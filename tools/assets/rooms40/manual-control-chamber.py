@@ -23,4 +23,19 @@ def bank(x, y, width, depth):
 for index,(x,y,w,d) in enumerate([(290,140,260,280),(990,140,260,280),(640,980,260,120),(640,380,144,44)]):
     bank(x,y,w,d)
     kit.asset(f"authorization-bank-{index}")
+# Dispatch position fits the west vestibule furnishing collider.
+kit.box(13,406,18,23,81,36,"panel",2)
+kit.box(14,406,38,25,82,5,"edge",2)
+for y in (380,406,432):
+    kit.box(8,y,53,12,22,24,"panel",1)
+    kit.box(13,y,55,2,18,18,"screen",0)
+    for h in (50,54,58):
+        kit.box(14.2,y-1,h,1,12,1,"screenDark",0)
+kit.box(25,410,41,13,22,2,"screenDark")
+kit.box(30,429,17,14,15,4,"edge",1)
+kit.box(36,429,24,4,16,18,"rubber",1)
+kit.rod((30,429,2),(30,429,16),2,"panel")
+kit.box(28,427,2,17,19,3,"panel")
+kit.box(10,420,43,9,12,1.2,"paper",0)
+kit.asset("authorization-bank-4")
 kit.save()

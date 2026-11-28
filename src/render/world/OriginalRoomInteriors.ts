@@ -1,3 +1,4 @@
+import {addRoom40Vestibule} from './Room40Vestibule';
 import {room40Kit} from './Room40Kit';
 import {ARMORY_CENTER} from '../../game/world/armoryCarouselLayout';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
@@ -182,6 +183,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             addStoryIncident(root,t);
             for(const object of root.children.slice(firstIncident))object.applyMatrix4(incidentTransform(t.id));
             addRoom14Fittings(root,t.id);
+            addRoom40Vestibule(root,t);
             const raised=root.children.slice(firstDetail).filter(o=>o.name.startsWith('inc13-')||o.name==='room14-landmark-worklight');
             registerOriginalInteriorCutaways(root,raised.flatMap((object):InteriorCutaway[]=>{
                 const shelter=object.name==='inc13-reactor-feeder-refuge';

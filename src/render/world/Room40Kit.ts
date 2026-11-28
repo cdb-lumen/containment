@@ -2,7 +2,7 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance, OriginalKitPack} from './OriginalShipKitAssets';
 
 const kits: Readonly<Record<string, readonly [OriginalKitPack, string, number]>> = {
-  'manual-control-chamber': ['p11-room40-manual', 'authorization-bank', 4],
+  'manual-control-chamber': ['p11-room40-manual', 'authorization-bank', 5],
   'coolant-plant': ['p11-room40-coolant', 'coolant-pump', 6],
   'swarm-junction': ['p11-room40-swarm', 'brood-plenum', 2],
   'shielding-gate': ['p11-room40-shielding', 'shield-machinery', 3],

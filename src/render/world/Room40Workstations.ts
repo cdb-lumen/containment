@@ -5,18 +5,6 @@ import {IncidentPieces} from './Inc13StoryIncidents';
 export function addRoom40Workstation(root: Group, id: string): void {
   const pieces = new IncidentPieces();
   switch (id) {
-    case 'manual-control-chamber':
-      // Cabinet side desk, folded log and enamel mug.
-      pieces.box(0, 20, 0, 94, 40, 45, 0x484944);
-      pieces.box(0, 41, 0, 94, 3, 45, 0x7a6852);
-      pieces.box(-15, 43, 4, 16, 1, 12, 0x9a8a6e, .16);
-      for (let i = 0; i < 3; i++) pieces.box(-15, 44, i * 2 + 1, 10, .4, .5, 0x47483e);
-      pieces.rod([12, 42, 0], [12, 50, 0], 3.5, 0x657f81);
-      pieces.rod([12, 50.1, 0], [12, 50.3, 0], 2.7, 0x263534);
-      pieces.rod([15, 48, 0], [18, 47, 0], .8, 0x657f81);
-      pieces.rod([18, 47, 0], [15, 44, 0], .8, 0x657f81);
-      pieces.finish(root, 'authorization-shift-log', 310, 246);
-      break;
     case 'coolant-plant':
       // Flanged expansion vessel and the wrench kept on its base.
       pieces.box(0, 12, 0, 102, 24, 43, 0x384e54);
