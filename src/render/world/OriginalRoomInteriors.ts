@@ -207,7 +207,11 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
                 if(object instanceof T.Mesh&&object.geometry.userData.cutawayRanges){
                     object.updateWorldMatrix(true,false);
                     const ranges=object.geometry.userData.cutawayRanges as {bounds:T.Box3;start:number;end:number}[];
-                    return ranges.map(({bounds,start,end})=>({bounds:bounds.clone().applyMatrix4(object.matrixWorld),
+                    // Flush guide strips are below the feet and do not need
+                    // actor overlap queries every frame.
+                    const raisedRanges=object.name==='inc13-baked-room-practicals'
+                        ? ranges.filter(({bounds})=>bounds.max.y>.03) : ranges;
+                    return raisedRanges.map(({bounds,start,end})=>({bounds:bounds.clone().applyMatrix4(object.matrixWorld),
                         floorCover:shelter||t.id==='swarm-junction',actorsOnly:shelter,parts:[],indices:{attribute:object.geometry.index!,start,end},hidden:false}));
                 }
                 // A fitted accessory must disappear with the imported machine under it.

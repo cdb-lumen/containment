@@ -70,19 +70,6 @@ const localLights = ShaderChunk.lights_fragment_begin
         // Outside the point's cutoff, the practical and floor aperture contribute exactly zero.
         if ( directLight.visible ) {\n${practicalOcclusion}
         }
-      #elif UNROLLED_LOOP_INDEX == 4
-        // On High the four practicals precede the arena key. Treat its
-        // housing as an extended source at very close range so a machine
-        // cap directly beside a lens still shows its painted surface.
-        if(surfacePaint.x>.5){
-          vec3 toLens=pointLight.position-geometryPosition;
-          directLight.color*=min(1.,dot(toLens,toLens)*.60);
-          #ifndef ROOM_FLOOR_SURFACE
-          if(roomValue.z>0.)directLight.color*=1.55;
-          #else
-          directLight.color*=arenaDeckResponse.x;
-          #endif
-        }
       #endif
     }`)
   .replace(directionalShadowExpression, `
@@ -137,19 +124,38 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
     shader.uniforms.arenaReceiver=arenaReceiver;shader.uniforms.arenaReceiverColor=arenaReceiverColor;const rv=valueUniforms(material);shader.uniforms.roomCastField=castField;shader.uniforms.roomCastColor=castColor;shader.uniforms.roomBlackout=blackout;shader.uniforms.roomValue=rv.value;shader.uniforms.roomValueTint=rv.tint;shader.uniforms.roomMarineGlow=MARINE_FLOOR_GLOW;shader.uniforms.roomMarineGlowColor=MARINE_FLOOR_GLOW_COLOR;ROOM_VALUE_FIELD.forEach((pool,index)=>{shader.uniforms[`roomValuePool${index}`]=pool;});shader.uniforms.roomLandmark=ROOM_LANDMARK;shader.uniforms.roomLandmarkColor=ROOM_LANDMARK_COLOR;shader.uniforms.roomLandmarkGains=ROOM_LANDMARK_GAINS;shader.uniforms.roomValueExit=ROOM_VALUE_EXIT;shader.uniforms.roomDiffuseEnvironmentGain=environmentGain!;shader.uniforms.roomPracticalShadowFill=shadowFill!;shader.uniforms.roomPracticalNearField=nearField;shader.uniforms.roomShadowReadability=bounce!;shader.uniforms.surfacePaint=surfacePaint;shader.uniforms.roomLandmarkTrim=ROOM_LANDMARK_TRIM;
     const actorSurface = shader.fragmentShader.includes('uniform float actorStageLight;');
     if(!actorSurface&&!floor){
-      shader.vertexShader='uniform vec4 arenaReceiver;varying float roomLensPaint;\n'+shader.vertexShader.replace(
+      shader.vertexShader='uniform vec4 arenaReceiver;varying vec2 roomLensPaint;\n'+shader.vertexShader.replace(
         '#include <project_vertex>',`#include <project_vertex>
-        roomLensPaint=0.0;
-        if(arenaReceiver.w>0.){
+        roomLensPaint=vec2(0.0);
+        if(arenaReceiver.w!=0.){
           vec3 lens=(viewMatrix*vec4(arenaReceiver.xyz,1.0)).xyz-mvPosition.xyz;
           float distanceSquared=max(.01,dot(lens,lens));
           float incidence=max(0.0,dot(normalize(transformedNormal),lens*inversesqrt(distanceSquared)));
           float reach=max(0.0,1.0-distanceSquared/22.0);
-          roomLensPaint=incidence*reach*reach/(1.0+distanceSquared*.32);
+          roomLensPaint.y=(1.0-smoothstep(3.0,24.0,distanceSquared))*(1.0-incidence);
+          if(arenaReceiver.w>0.)roomLensPaint.x=1.65*incidence*reach*reach/(1.0+distanceSquared*.32);
+          else if(distanceSquared<100.){
+            float edge=1.0-distanceSquared*distanceSquared*.0001;
+            roomLensPaint.x=-arenaReceiver.w*edge*edge*incidence/(PI*max(9.0,distanceSquared));
+          }
         }`);
-      shader.fragmentShader='varying float roomLensPaint;\n'+shader.fragmentShader;
+      shader.fragmentShader='varying vec2 roomLensPaint;\n'+shader.fragmentShader;
     }
+    const actorKey = actorSurface ? `
+      if(arenaReceiver.w<0.){
+        vec3 delta=(viewMatrix*vec4(arenaReceiver.xyz,1.)).xyz-geometryPosition;
+        float radius2=dot(delta,delta);
+        if(radius2<100.){
+          float edge=1.-radius2*radius2*.0001;
+          IncidentLight key;
+          key.direction=delta*inversesqrt(max(radius2,.01));
+          key.color=arenaReceiverColor*(-arenaReceiver.w*edge*edge/max(9.,radius2));
+          key.visible=true;
+          RE_Direct(key,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+        }
+      }` : '';
     shader.fragmentShader = (actorSurface ? '#define CAST_ACTOR_RIM\n' : '') + 'uniform sampler2D roomPracticalMap;uniform vec4 roomPracticalBounds;uniform vec4 arenaDeckResponse;uniform vec4 arenaReceiver;uniform vec3 arenaReceiverColor;uniform vec4 roomCastField;uniform vec3 roomCastColor;uniform float roomBlackout;uniform vec4 roomLandmark;uniform vec3 roomLandmarkColor;uniform vec2 roomLandmarkGains;uniform vec4 roomValue;uniform vec3 roomValueTint;uniform vec4 roomMarineGlow;uniform vec3 roomMarineGlowColor;uniform vec4 roomValuePool0;uniform vec4 roomValuePool1;uniform vec4 roomValuePool2;uniform vec4 roomValuePool3;uniform vec4 roomValueExit;uniform vec4 surfacePaint;uniform float roomLandmarkTrim;\n'+(floor?'#define ROOM_FLOOR_SURFACE\n':'')+'float roomPoolWeight(vec2 worldXZ, vec4 pool){return pool.w>0.0?1.0-smoothstep(pool.z,pool.w,distance(worldXZ,pool.xy)):0.0;}\nvec3 roomValueGrade(vec3 c){return mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,roomValue.y)*roomValueTint*roomValue.x;}\nuniform float roomDiffuseEnvironmentGain;uniform float roomPracticalShadowFill;uniform float roomPracticalNearField;uniform float roomShadowReadability;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>', floor?localLights.replace(practicalOcclusion,practicalOcclusion+floorShape):localLights).replace('#include <lights_fragment_maps>',reflectionLighting).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      ${actorKey}
       float roomShadowLuma=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+reflectedLight.directSpecular,vec3(.2126,.7152,.0722));
       reflectedLight.indirectDiffuse+=vec3(.68,.82,1.0)*roomShadowReadability*(1.0-smoothstep(.008,.04,roomShadowLuma));
       vec3 roomWorld=transpose(mat3(viewMatrix))*geometryPosition+cameraPosition;
@@ -167,10 +173,10 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
       // LIGHT13 field: fight circle and exit in light, perimeter falling to roomValue.w.
       float roomField=1.0;
       if(roomValue.w!=1.0){
-        float roomPool=max(max(roomPoolWeight(roomWorld.xz,roomValuePool0),roomPoolWeight(roomWorld.xz,roomValuePool1)),
-          max(roomPoolWeight(roomWorld.xz,roomValuePool2),roomPoolWeight(roomWorld.xz,roomValuePool3)));
-        if(arenaReceiver.w!=0. && (surfacePaint.y>.5||roomWorld.y<.06)){
-          roomPool=.24;
+        float roomPool=.24;
+        if(arenaReceiver.w==0. || (surfacePaint.y<=.5&&roomWorld.y>=.06)){
+          roomPool=max(max(roomPoolWeight(roomWorld.xz,roomValuePool0),roomPoolWeight(roomWorld.xz,roomValuePool1)),
+            max(roomPoolWeight(roomWorld.xz,roomValuePool2),roomPoolWeight(roomWorld.xz,roomValuePool3)));
         }
         roomField=mix(roomValue.w,1.0,roomPool);
         roomField=max(roomField,mix(roomValue.w,1.0,roomValueExit.w*(1.0-smoothstep(0.0,roomValueExit.z,distance(roomWorld.xz,roomValueExit.xy)))));
@@ -181,6 +187,15 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
       if(arenaReceiver.w!=0. && roomValue.z>0.){
         vec3 lensDelta=arenaReceiver.xyz-roomWorld;
         #ifdef ROOM_FLOOR_SURFACE
+        if(arenaReceiver.w<0.){
+          float radius2=dot(lensDelta,lensDelta);
+          if(radius2<100.){
+            float edge=1.-radius2*radius2*.0001;
+            float incidence=max(0.,dot(geometryNormal,mat3(viewMatrix)*lensDelta))*inversesqrt(max(.01,radius2));
+            reflectedLight.directDiffuse+=roomValueGrade(diffuseColor.rgb)*arenaReceiverColor*
+              (-arenaReceiver.w*edge*edge*incidence*roomField*arenaDeckResponse.x/(PI*max(roomPracticalNearField,radius2)));
+          }
+        }
         reflectedLight.indirectDiffuse*=arenaDeckResponse.y;
         float separation=1.-smoothstep(1.6,4.3,length(lensDelta.xz));
         reflectedLight.indirectDiffuse+=roomValueGrade(diffuseColor.rgb)*vec3(.30,.36,.38)*
@@ -192,14 +207,11 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
             (.65*arenaDeckResponse.x*lensFacing*exp(-.73*lensRadius*lensRadius));
         }
         #else
-        float lensDistance=dot(lensDelta,lensDelta);
-        float lensNear=1.0-smoothstep(3.0,24.0,lensDistance);
-        float lensFacing=max(0.,dot(geometryNormal,normalize(mat3(viewMatrix)*(lensDelta+vec3(0.,.001,0.)))));
-        // Keep bounce on the lit face and preserve a darker return on the
-        // opposite face. The High point still supplies all direct irradiance.
-        reflectedLight.indirectDiffuse*=1.0-.48*lensNear*(1.0-lensFacing);
-        if(arenaReceiver.w>0.)
-          reflectedLight.directDiffuse+=roomValueGrade(diffuseColor.rgb)*arenaReceiverColor*(1.65*roomLensPaint);
+        // Static finish incidence and distance are interpolated from the
+        // mesh. This keeps the fixture-facing contrast out of the pixel loop.
+        reflectedLight.indirectDiffuse*=1.0-.48*roomLensPaint.y;
+        reflectedLight.directDiffuse+=roomValueGrade(diffuseColor.rgb)*arenaReceiverColor*
+          (roomLensPaint.x*(arenaReceiver.w<0.?1.55*roomField:1.));
         #endif
       }
       if(arenaReceiver.w!=0. && roomValue.z>0. && roomPracticalBounds.x>0.){
