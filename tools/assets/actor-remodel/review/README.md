@@ -10,9 +10,15 @@ Each row shows the original submission before integration refinements. Astra is 
 | [Pyro](pyro-blender.webp) | **Opus marine.** The separate exhaust stacks rise above the transverse fuel drum and stay visible in three-quarter views. Astra's two lower bottles give a strong rear accent but shorten the profile from the side. |
 | [Arc](arc-blender.webp) | **Opus marine.** Three violet insulator rings make the mast legible through aim and recoil. Astra's open induction yoke has a distinctive rear profile, but overlaps the helmet and shoulder from the front. |
 
-The selected marine shares one ceramic breastplate, a projecting brow, segmented pressure suit and armoured boots across its outfits. The five original high meshes produce two visible skin draws. After selection, the existing seam-preserving index simplifier supplied matching Low/shadow geometry using the original skin weights and vertex colours. The selected body and equipped outfit range from 22,978 to 23,822 triangles at full detail and 9,927 to 10,403 with the reduced indices. Weapons remain separate.
+The selected marine shares one ceramic breastplate, a projecting brow, segmented pressure suit and armoured boots across its outfits. The five original high meshes produce two visible skin draws. After selection, the existing seam-preserving index simplifier supplied matching Low/shadow geometry using the original skin weights and vertex colours. Weapons remain separate.
 
 The original paired Blender authoring sources are in ../astra/ and ../opus/. The original Matron submissions were Astra 25d3aafa and Opus c95f5788. The marine submissions were Astra e987911e and Opus e605e585. The owner reference generator is ../../matron-study/build.py.
+
+## Desktop renderer
+
+These paired sheets use the actual animation mixer, equipped weapon, lighting, post-processing and socket constraints. Each column uses the same camera and pose setup for both artists. The Matron's outer knees and exposed membrane stay visible in the rear view. The marine sheets show the large cylinders, fuel drum and induction mast rotating with the body. In the original Opus submission the renderer culled several outward-facing armour panels on one side, including part of the helmet. The close-up investigation traced this to the winding of mirrored plates and the helmet dome.
+
+[Matron](matron-game.webp) · [Breacher](breacher-game.webp) · [Cryo](cryo-game.webp) · [Pyro](pyro-game.webp) · [Arc](arc-game.webp)
 
 ## Equipped marine and camera
 
