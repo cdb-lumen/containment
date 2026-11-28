@@ -75,6 +75,36 @@ function paintTraffic(c: CanvasRenderingContext2D, room: RoomTemplate): void {
   }
 }
 
+const ruptureTrails: Readonly<Record<string, {path: string; edge: string; fill: string}>> = {
+  'coolant-plant': {
+    path: 'M 390 321 Q 428 333 436 365 Q 452 387 473 401 L 461 416 Q 415 402 412 375 Q 411 350 372 330 Z',
+    edge: '#536e70', fill: '#3c5559',
+  },
+  'swarm-junction': {
+    path: 'M 278 342 Q 290 374 308 383 L 321 412 L 362 430 L 345 438 L 317 427 L 297 407 L 268 392 L 264 354 Z',
+    edge: '#615751', fill: '#443d3c',
+  },
+  'shielding-gate': {
+    path: 'M 430 437 L 456 456 L 475 451 L 503 479 L 513 477 L 541 496 L 510 486 L 498 487 L 473 462 L 453 467 L 431 451 Z',
+    edge: '#5b5969', fill: '#383740',
+  },
+  'manual-control-chamber': {
+    path: 'M 473 547 L 511 531 L 535 494 L 554 478 L 572 435 L 592 392 L 607 398 L 587 442 L 563 485 L 542 504 L 520 540 L 480 556 Z',
+    edge: '#6d5948', fill: '#3a3530',
+  },
+};
+
+function paintRuptureTrail(c: CanvasRenderingContext2D, id: string): void {
+  const trail = ruptureTrails[id];
+  if (!trail) return;
+  const path = new Path2D(trail.path);
+  c.strokeStyle = trail.edge;
+  c.lineWidth = 4;
+  c.stroke(path);
+  c.fillStyle = trail.fill;
+  c.fill(path);
+}
+
 export function paintFightingDeck(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Point){
   const profile=roomValueProfile(room.id);
   if(!profile?.landmark)return;
@@ -98,6 +128,7 @@ export function paintFightingDeck(c:CanvasRenderingContext2D,room:RoomTemplate,a
   for(let x=-150;x<154;x+=10)c.fillRect(x,36,3,35);
   c.fillRect(-156,52,312,3);c.restore();
   paintRoomFunction(c,room,arena);
+  paintRuptureTrail(c, room.id);
   paintFixtureShadow(c,room,arena,profile.perimeter.inner*32);
   c.restore();
 }
