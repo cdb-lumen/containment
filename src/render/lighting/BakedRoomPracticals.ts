@@ -51,8 +51,14 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
   if(!plan)return;
   const pieces=new IncidentPieces(),lamps:Practical[]=[];
   function strip(x:number,y:number,z:number,length:number,yaw:number,color:number,reach:number,gain:number){
-    pieces.box(x,y+1.1,z,length+2,3,6,0x343b3e,yaw);
-    pieces.box(x,y+2.7,z,length,1.2,4,color,yaw);
+    if(y<3){
+      // The original hatch is a flush floor insert. Keep this inset below
+      // the crest of its rim so it never reads as a raised obstruction.
+      pieces.box(x,.679,z,length,.024,3.5,color,yaw);
+    }else{
+      pieces.box(x,y+1.1,z,length+2,3,6,0x343b3e,yaw);
+      pieces.box(x,y+2.7,z,length,1.2,4,color,yaw);
+    }
     lamps.push({x,y,z,color,reach,gain});
   }
   const furnishing=shipInteriorFurnishings(room);
