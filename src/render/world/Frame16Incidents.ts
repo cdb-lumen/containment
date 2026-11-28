@@ -65,17 +65,6 @@ export function addFrame16Incidents(root: Group, id: string) {
       for(const x of [-14,14])pieces.box(x,13,9,3,20,2,0xc2b28d);
       pieces.finish(root,'relay-shoulder',176,414);
       break;
-    case 'residential-gallery':
-      for (const x of [-18, -3, 15]) {
-        pieces.box(x, 1.5, 0, 11, 3, 18, 0x312d2a);
-        pieces.box(x, 5, 0, 10, 5, 16, 0x625043);
-        pieces.box(x, 11, -4, 9, 12, 8, 0x82705a);
-        pieces.box(x, 17.3, -4, 6, 1, 5, 0x272e31);
-        pieces.rod([x - 3, 11, .4], [x + 3, 9, 2], .65, 0xb39a77);
-        pieces.rod([x + 3, 11, .4], [x - 3, 9, 2], .65, 0xb39a77);
-      }
-      pieces.finish(root, 'cabin-boots', 337, 315);
-      break;
     case 'diagnostic-gallery':
       pieces.box(0, 8, 0, 28, 3, 17, steel);
       pieces.box(-5, 10, 0, 15, 1.2, 13, 0xbdb9a9);
