@@ -61,8 +61,9 @@ export function deckGuidePracticals(room:RoomTemplate, alreadyLit:readonly Mark[
       if(weighted>score){winner=candidate;score=weighted;}
     }
     if(!winner)break;
-    selected.push({...winner,reach:washReach});
-    uncovered=uncovered.filter(point=>distanceSquared(point,winner!)>=supportedRadius**2);
+    const chosen=winner;
+    selected.push({...chosen,reach:washReach});
+    uncovered=uncovered.filter(point=>distanceSquared(point,chosen)>=supportedRadius**2);
   }
   return selected;
 }

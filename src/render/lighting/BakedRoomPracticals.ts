@@ -31,9 +31,8 @@ function bakePracticalWash(room:RoomTemplate,lamps:Practical[]):PracticalBake{
       for(const lamp of sources){
         const dx=(lamp.x-x)/32,dz=(lamp.z-z)/32,dy=lamp.y/32-surfaceHeight;
         const radius2=dx*dx+dy*dy+dz*dz;
-        const skirt=Math.max(0,1-radius2/(lamp.reach*lamp.reach));
-        const facing=level===0?.35+.65*Math.max(0,dy)/Math.sqrt(Math.max(.01,radius2)):.67;
-        const weight=skirt*skirt*facing;
+        const skirt=1-radius2/(lamp.reach*lamp.reach);
+        if(skirt<=0)continue;
         if(lamp.guide){
           const contribution=skirt*skirt*(level===0?.65:.21);
           guideWeight=Math.max(guideWeight,lamp.gain*contribution);
@@ -41,6 +40,8 @@ function bakePracticalWash(room:RoomTemplate,lamps:Practical[]):PracticalBake{
           guideG=Math.max(guideG,lamp.tint.g*contribution);
           guideB=Math.max(guideB,lamp.tint.b*contribution);
         }else{
+          const facing=level===0?.35+.65*Math.max(0,dy)/Math.sqrt(Math.max(.01,radius2)):.67;
+          const weight=skirt*skirt*facing;
           r+=lamp.tint.r*weight;g+=lamp.tint.g*weight;b+=lamp.tint.b*weight;
         }
       }
@@ -125,10 +126,13 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
       break;
     }
   }
-  if(room.id==='manual-control-chamber'){
-    const key=arenaKeySource(room.id);
-    const occupied=key?[...lamps,{x:key.x*32,z:key.z*32}]:lamps;
-    const washColor=0xb0b7b0;
+  const key=arenaKeySource(room.id);
+  if(key){
+    const occupied=[...lamps.filter(source=>source.reach>=2.4),{x:key.x*32,z:key.z*32}];
+    const washColor=room.id==='manual-control-chamber'?0xb0b7b0:
+      new Color(0xaeb9b8).lerp(new Color(key.color),.19).getHex();
+    const dimLane=['manual-control-chamber','swarm-junction','transmission-chamber','infested-workshop','containment-annulus'].includes(room.id);
+    const gain=dimLane?.93:room.id==='coolant-plant'?.72:.83;
     for(const guide of deckGuidePracticals(room,occupied)){
       const {x,z,yaw,wall,reach}=guide;
       const y=wall?17:.598;
@@ -138,7 +142,7 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
         pieces.box(x+along*Math.cos(yaw),y+(wall?2.15:.064),z-along*Math.sin(yaw),
           wall?12:10,wall?1:.025,wall?3:2.6,0x859b98,yaw);
       }
-      lamps.push({x,y,z,color:washColor,reach,gain:.93,guide:true});
+      lamps.push({x,y,z,color:washColor,reach,gain,guide:true});
     }
   }
   if(!lamps.length)return;
