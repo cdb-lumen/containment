@@ -1,3 +1,4 @@
+import {room41KitA} from './Room41DressA';
 import {ROOM40_IDS} from './Room40Doors';
 import {addRoom40ShieldGuide} from './Room40ShieldGuide';
 import {addRoom40BroodDeck} from './Room40BroodDeck';
@@ -112,7 +113,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         instances.push({ pack: 'structure', asset: 'door-threshold', matrix: matrix((p.x + q.x) / 64, -.025, (p.y + q.y) / 64, -Math.atan2(dz, dx), length / 4.5, 1, 1), purpose: 'Flush manufactured doorway threshold', castShadow: false });
     }
     instances.push(...room14Debris(id),...p11IncidentPlacements(id),...p11InfestedPlacements(id),...p11HabitationPlacements(id),...p11ControlPlacements(id),...p11ClinicalSecurityPlacements(id),...p11CargoPlacements(id),...p11MaintenancePlacements(id),...p11ServicePlacements(t));
-    instances.push(...room40Kit(t));
+    instances.push(...room40Kit(t), ...room41KitA(id));
     for(const piece of instances)alignIncidentInstance(id,piece);
     return instances;
 }
@@ -235,7 +236,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
                 const [lo,hi]=p.bounds;
                 if (p.pack.startsWith('p11-room40-') && hi[1] < .035) continue;
                 replacements.push({x:(lo[0]+hi[0])/2,z:(lo[2]+hi[2])/2,angle:0,scale:1,
-                    width:hi[0]-lo[0],depth:hi[2]-lo[2],bottom:Math.max(0,lo[1]),top:p.pack.startsWith('p11-room40-')?Math.max(2.15,hi[1]):hi[1]});
+                    width:hi[0]-lo[0],depth:hi[2]-lo[2],bottom:Math.max(0,lo[1]),top:/^p11-room4[01]-/.test(p.pack)?Math.max(2.15,hi[1]):hi[1]});
             }
             // P11 owns the full native north bank, including edge headers that
             // sit just beyond the imported hero's mesh bounds.

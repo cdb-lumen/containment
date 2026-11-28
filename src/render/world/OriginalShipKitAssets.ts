@@ -11,10 +11,18 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
 
-export type OriginalKitPack = 'p11-room40-manual' | 'p11-room40-coolant' | 'p11-room40-swarm' | 'p11-room40-shielding' | 'p11-room14' | 'clinical' | 'security' | 'industrial' | 'structure' | 'p11-comms' | 'p11-habitation' | 'p11-infested' | 'p11-reactor' | 'p11-control' | 'p11-clinical-security' | 'p11-cargo' | 'p11-service' | 'p11-maintenance' | 'p11-incidents' | 'p11-brood' | 'p11-inc13-awakening' | 'p11-inc13-residential' | 'p11-inc13-coolant' | 'p11-inc13-workshop' | 'p11-inc13-manual';
+export type OriginalKitPack = 'p11-room41-awakening-bay' | 'p11-room41-passenger-vault' | 'p11-room41-residential-gallery' | 'p11-room41-communal-atrium' | 'p11-room41-crew-checkpoint' | 'p11-room41-armory' | 'p11-room41-freight-hold' | 'p11-room41-breached-loading-bay' | 'p11-room40-manual' | 'p11-room40-coolant' | 'p11-room40-swarm' | 'p11-room40-shielding' | 'p11-room14' | 'clinical' | 'security' | 'industrial' | 'structure' | 'p11-comms' | 'p11-habitation' | 'p11-infested' | 'p11-reactor' | 'p11-control' | 'p11-clinical-security' | 'p11-cargo' | 'p11-service' | 'p11-maintenance' | 'p11-incidents' | 'p11-brood' | 'p11-inc13-awakening' | 'p11-inc13-residential' | 'p11-inc13-coolant' | 'p11-inc13-workshop' | 'p11-inc13-manual';
 
 const base = import.meta.env.BASE_URL + 'assets/e9-ship-kit/';
 const URLs: Record<OriginalKitPack, string> = {
+  'p11-room41-awakening-bay': import.meta.env.BASE_URL + 'assets/rooms41/awakening-bay.glb',
+  'p11-room41-passenger-vault': import.meta.env.BASE_URL + 'assets/rooms41/passenger-vault.glb',
+  'p11-room41-residential-gallery': import.meta.env.BASE_URL + 'assets/rooms41/residential-gallery.glb',
+  'p11-room41-communal-atrium': import.meta.env.BASE_URL + 'assets/rooms41/communal-atrium.glb',
+  'p11-room41-crew-checkpoint': import.meta.env.BASE_URL + 'assets/rooms41/crew-checkpoint.glb',
+  'p11-room41-armory': import.meta.env.BASE_URL + 'assets/rooms41/armory.glb',
+  'p11-room41-freight-hold': import.meta.env.BASE_URL + 'assets/rooms41/freight-hold.glb',
+  'p11-room41-breached-loading-bay': import.meta.env.BASE_URL + 'assets/rooms41/breached-loading-bay.glb',
   'p11-room40-manual': import.meta.env.BASE_URL + 'assets/rooms40/manual-control-chamber.glb',
   'p11-room40-coolant': import.meta.env.BASE_URL + 'assets/rooms40/coolant-plant.glb',
   'p11-room40-swarm': import.meta.env.BASE_URL + 'assets/rooms40/swarm-junction.glb',
@@ -241,7 +249,7 @@ export function buildOriginalShipKit(
         const support=new T.Vector3().setFromMatrixPosition(instance.matrix);support.y=0;
         if(heroBounds.some(b=>b.containsPoint(support)))continue;
       }
-      const atlasKit = instance.pack.startsWith('p11-room40-');
+      const atlasKit = instance.pack.startsWith('p11-room40-') || instance.pack.startsWith('p11-room41-');
       const source = sources.get(instance.pack), asset = source?.getObjectByName(instance.asset);
       if (!source || !asset) throw Error(`Original ${instance.pack} ship kit asset missing: ${instance.asset}`);
       if (!instance.matrix.elements.every(Number.isFinite) || Math.abs(instance.matrix.determinant()) < 1e-12)
