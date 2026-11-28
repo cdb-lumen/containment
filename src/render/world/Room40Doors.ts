@@ -1,4 +1,5 @@
-import type {Material} from 'three';
+import {BoxGeometry, type Material, type Mesh} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {StoryTemplateId} from '../../game/roguelike/storyRooms';
 import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
 
@@ -9,7 +10,7 @@ export const ROOM40_IDS = new Set<string>([
 type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number) => void;
 
 /** Mount the leaves on the sealed hull, keeping the playable vestibules clear. */
-export function addRoom40Doors(id: string, box: Box, steel: Material, dark: Material, arrival: Material): void {
+export function addRoom40Doors(id: string, box: Box, steel: Material, dark: Material, arrival: Material, guidance: Mesh | undefined): void {
   if (!ROOM40_IDS.has(id)) return;
   const plan = SHIP_ARCHITECTURE_PLANS[id as StoryTemplateId];
   if (!plan) return;
@@ -26,6 +27,19 @@ export function addRoom40Doors(id: string, box: Box, steel: Material, dark: Mate
       box(dark, x - side * .23, .010, z + end * width * .47, .46, .014, .07);
     }
     box(steel, x - side * .25, .008, z, .5, .016, width);
-    if (index === 0) box(arrival, x - side * .061, 1.95, z, .03, .085, .27);
+    if (index === 0) {
+      box(arrival, x + side * .08, 2.285, z, .075, .025, .30);
+    } else if (guidance?.parent) {
+      const exit = guidance.parent;
+      const indicator = new BoxGeometry(.075, .025, .30);
+      indicator.translate(x + side * .08 - exit.position.x, 2.285, z - exit.position.z);
+      const combined = mergeGeometries([guidance.geometry, indicator], false);
+      indicator.dispose();
+      if (combined) {
+        guidance.geometry.dispose();
+        guidance.geometry = combined;
+        exit.userData.room40Door = true;
+      }
+    }
   }
 }

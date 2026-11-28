@@ -319,11 +319,10 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
   if (ROOM40_IDS.has(templateId)) {
     const arrival = make('arrival-status', 0x347457, .1, .5, 0x438b62, .5);
     materials.push(arrival);
-    addRoom40Doors(templateId, box, steel, dark, arrival);
+    const guidance = world.getObjectByName('exit-guidance');
+    addRoom40Doors(templateId, box, steel, dark, arrival, guidance instanceof T.Mesh ? guidance : undefined);
     addRoom40Cover(template, box, steel, dark, paint);
     addRoom40Workstation(root, templateId);
-    const exit = world.getObjectByName('exit-guidance')?.parent;
-    if (exit) exit.userData.room40Door = true;
   }
   const ingressBuckets=new Set(buckets.keys());
   root.userData.mountedIngress=addMountedIngress(templateId,template,{box,vertexCount:m=>(buckets.get(m)??[]).reduce((n,g)=>n+g.attributes.position.count,0)},{steel,dark,signal});
