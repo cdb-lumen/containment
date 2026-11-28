@@ -3,16 +3,18 @@ import {instantiateAsset} from './assets';
 import type {ActorModel} from './models';
 import {setActorLOD} from './ActorLOD';
 import type {PodStage} from '../game/enemies/EnemySystem';
+import {enemyBodyRadius} from '../game/enemies/catalog';
 
 /** Native enemy snapshots own hatch timing and the transition to a living actor. */
 export function broodPodModel(): ActorModel {
  const source=instantiateAsset('brood-pod');
  const root=new T.Group();
  const body=new T.Group();
- root.add(source.root);
+ root.add(body);
+ body.add(source.root);
  root.userData.broodPod=true;
  root.name='brood-pod-actor';
- root.userData.colliderRadius=14/32;
+ root.userData.colliderRadius=enemyBodyRadius('crawler',false)/32;
 
  // Linked satellite sac shares the baked vertices and both shell/core draws.
  const hatching=root.getObjectByName('brood-pod-hatching');

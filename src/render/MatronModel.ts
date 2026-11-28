@@ -73,6 +73,7 @@ export function matronModel(): ActorModel {
   let status = NO_AFFLICTION, phase: EnemyAttackPhase = 'approach', progress = 0;
   let broodMs = 0, castTail = 0, lastTime: number | undefined, gait = 0, idle = 0, flash = 0, dead = false;
   let deathFinished = false;
+  let marineBearing: number | undefined;
   let contact = 0, element = 0, effectStrength = 1;
   const showContact = (kind: AbilityElement) => {
     element = kind === 'cryo' ? 1 : kind === 'pyro' ? 2 : kind === 'arc' ? 3 : 4;
@@ -89,6 +90,7 @@ export function matronModel(): ActorModel {
     dead = deathFinished = false;
     broodMs = castTail = gait = idle = flash = progress = contact = element = 0;
     lastTime = undefined;
+    marineBearing = undefined;
     status = NO_AFFLICTION;
     phase = 'approach';
     effects.reset();
@@ -109,10 +111,11 @@ export function matronModel(): ActorModel {
       root.updateMatrixWorld(true);
       return out.setFromMatrixPosition(socket.matrixWorld);
     },
-    setBossState(_stun, remaining, _charge, cooldown = 0) {
+    setBossState(_stun, remaining, _charge, cooldown = 0, bearing) {
       // A successful release starts a six-second cooldown. An interrupt starts four.
       if (broodMs > 0 && remaining === 0) castTail = cooldown > 4000 ? castDuration - castRelease : 0;
       broodMs = remaining;
+      marineBearing = bearing;
       surface.prime(remaining > 0 ? 1 - remaining / 1000 : 0);
     },
     setEmissionRegion(region, strength) { if (region === 'matron-vents') surface.prime(strength); },
@@ -137,7 +140,11 @@ export function matronModel(): ActorModel {
       if (status.frozen) return;
       const travelling = moving > .3 && velocity && Math.hypot(velocity.x, velocity.y) > 2;
       const bearing = phase === 'approach' && !broodMs && travelling ? Math.atan2(velocity.y, velocity.x) : angle;
-      const heading = Math.PI / 2 - bearing;
+      // The native brood cast targets the Matron's own position. Plant her
+      // feet on the approach heading throughout the cast and its release.
+      const casting = broodMs > 0 || castTail > 0;
+      const heading = casting && !firstFrame ? root.rotation.y :
+        Math.PI / 2 - (casting ? marineBearing ?? bearing : bearing);
       const turn = Math.atan2(Math.sin(heading - root.rotation.y), Math.cos(heading - root.rotation.y));
       if (firstFrame || phase !== 'approach' || broodMs > 0) root.rotation.y = heading;
       else root.rotation.y += T.MathUtils.clamp(turn, -6 * dt, 6 * dt);
