@@ -1,3 +1,4 @@
+import {addRoom40Doors, ROOM40_IDS} from './Room40Doors';
 import type {RoomCutawayTargets} from './RoomCutawayTargets';
 import * as T from 'three';
 import type {CombatViewport} from '../camera/HudCombatFraming';
@@ -312,6 +313,13 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
       }
     }
     root.userData.breachCount=index+1;
+  }
+  if (ROOM40_IDS.has(templateId)) {
+    const arrival = make('arrival-status', 0x347457, .1, .5, 0x438b62, .5);
+    materials.push(arrival);
+    addRoom40Doors(templateId, box, steel, dark, arrival);
+    const exit = world.getObjectByName('exit-guidance')?.parent;
+    if (exit) exit.userData.room40Door = true;
   }
   const ingressBuckets=new Set(buckets.keys());
   root.userData.mountedIngress=addMountedIngress(templateId,template,{box,vertexCount:m=>(buckets.get(m)??[]).reduce((n,g)=>n+g.attributes.position.count,0)},{steel,dark,signal});
