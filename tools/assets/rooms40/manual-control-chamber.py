@@ -4,7 +4,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import Kit
 
 kit = Kit("manual-control-chamber", dict(shell=0x59666d, edge=0x8d8874, panel=0x343e43,
-    rubber=0x222b31, amber=0xa57e49, screen=0x528b86, screenDark=0x2e5c5a, paper=0xb0a082))
+    rubber=0x222b31, amber=0xa57e49, screen=0x528b86, screenDark=0x2e5c5a, paper=0xb0a082), vertex_palette=True)
 
 def bank(x, y, width, depth):
     kit.box(x,y,12,width-4,depth-4,24,"shell",3)

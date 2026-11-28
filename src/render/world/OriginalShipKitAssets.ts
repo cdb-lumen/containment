@@ -88,7 +88,7 @@ async function decodeCompressedRoomKit(spec: RoomModelSpec, renderer: T.WebGLRen
 }
 
 function originalPackCache(pack: OriginalKitPack, renderer?:T.WebGLRenderer) {
-  const paletteKit = /^p11-room4[01]-/.test(pack);
+  const paletteKit = pack !== 'p11-room40-manual' && /^p11-room4[01]-/.test(pack);
   const formats = (pack === 'p11-brood' || pack === 'p11-room14' || paletteKit) && renderer ? compressedFormats.filter(name => renderer.extensions.has(name)).join(',') : '';
   const compressed = Boolean(formats);
   const url = compressed && !paletteKit ? (pack === 'p11-room14' ? URLs[pack].replace('/plain/', '/') : import.meta.env.BASE_URL + 'assets/brood-growth/brood-growth-ktx.glb') : URLs[pack];
@@ -258,7 +258,7 @@ export function buildOriginalShipKit(
         const support=new T.Vector3().setFromMatrixPosition(instance.matrix);support.y=0;
         if(heroBounds.some(b=>b.containsPoint(support)))continue;
       }
-      const atlasKit = instance.pack.startsWith('p11-room40-') || instance.pack.startsWith('p11-room41-');
+      const atlasKit = instance.pack !== 'p11-room40-manual' && /^p11-room4[01]-/.test(instance.pack);
       const source = sources.get(instance.pack), asset = source?.getObjectByName(instance.asset);
       if (!source || !asset) throw Error(`Original ${instance.pack} ship kit asset missing: ${instance.asset}`);
       if (!instance.matrix.elements.every(Number.isFinite) || Math.abs(instance.matrix.determinant()) < 1e-12)

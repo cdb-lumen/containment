@@ -342,7 +342,9 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             retire();
         }
     };
-    const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Original ship kit preparation timed out')), 3000); });
+    // Transcoding and static batching can take several seconds on a busy host.
+    // Only abandon the kit after a sustained stall or an explicit asset error.
+    const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Original ship kit preparation timed out after 30 s')), 30_000); });
     const cancelled = new Promise<void>(resolve => controller.signal.addEventListener('abort', () => resolve(), { once: true }));
     owner.ready = Promise.race([work(), deadline, cancelled]).catch(error => {
         if (!active)

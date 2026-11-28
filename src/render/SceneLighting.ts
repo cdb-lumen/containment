@@ -23,7 +23,8 @@ export class SceneLighting {
  readonly ambient=new T.HemisphereLight();
  private readonly directionalKey=new T.DirectionalLight();
  readonly coreKey=new T.SpotLight(0xffdfad,352,60,Math.PI*.4,.65,2);
- get key():T.DirectionalLight|T.SpotLight{return this.mood.environment==='reactor'?this.coreKey:this.directionalKey;}
+ private get usesCoreSpot():boolean{return this.mood.environment==='reactor'&&(this.bossArena||this.keyPower===0);}
+ get key():T.DirectionalLight|T.SpotLight{return this.usesCoreSpot?this.coreKey:this.directionalKey;}
  readonly fill=new T.DirectionalLight();
  readonly rim=new T.DirectionalLight();
  readonly practicalShapes=Array.from({length:4},()=>new T.Vector4(1,0,1,3));
@@ -55,7 +56,7 @@ export class SceneLighting {
  setQuality(tier:GraphicsTier,dynamicLights=true,atmosphere=true,flashIntensity=1,shadows:ShadowQuality='high',halfPool=false){
   this.tier=tier;this.shadowQuality=shadows;this.dynamicLights=dynamicLights;this.flashIntensity=Math.max(0,Math.min(1,flashIntensity));
   this.pool.setIntensityScale(this.flashIntensity);
-  this.key.castShadow=tier==='high'&&shadows!=='off'&&!(this.coreKey.visible&&this.keyPower>0);const size=shadows==='low'?512:1024;if(this.key.shadow.mapSize.x!==size){this.key.shadow.map?.dispose();this.key.shadow.map=null;this.key.shadow.mapSize.set(size,size);this.key.shadow.needsUpdate=true;}this.pool.setQuality(tier,tier==='high'&&dynamicLights,halfPool);
+  this.key.castShadow=tier==='high'&&shadows!=='off';const size=shadows==='low'?512:1024;if(this.key.shadow.mapSize.x!==size){this.key.shadow.map?.dispose();this.key.shadow.map=null;this.key.shadow.mapSize.set(size,size);this.key.shadow.needsUpdate=true;}this.pool.setQuality(tier,tier==='high'&&dynamicLights,halfPool);
   this.updateArenaKey();
   this.blast.visible=dynamicLights;this.lamp.setQuality(tier==='high',atmosphere);
   if(!dynamicLights){this.blastLife=0;this.blast.intensity=0;}
@@ -267,7 +268,7 @@ export class SceneLighting {
   return{coreX:(bounds.min.x+bounds.max.x)/2,coreY:3.2,coreZ:(bounds.min.z+bounds.max.z)/2,coreColor:0xffdfad,coreRadius:Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)/2};
  }
  private applyMood(width:number,height:number){
-  const mood=this.mood;const reactor=mood.environment==='reactor';this.key.castShadow=this.tier==='high'&&this.shadowQuality!=='off';this.directionalKey.visible=!reactor;this.coreKey.visible=reactor;this.lamp.setRoom(this.templateArchitecture?0:mood.environment==='cargo'?40:this.manualConsole?36:this.overloadFloor?48:24);this.ambient.color.setHex(mood.ambient.sky);this.ambient.groundColor.setHex(mood.ambient.ground);this.ambient.intensity=mood.ambient.intensity;
+  const mood=this.mood;const reactor=mood.environment==='reactor';this.key.castShadow=this.tier==='high'&&this.shadowQuality!=='off';this.directionalKey.visible=!this.usesCoreSpot;this.coreKey.visible=this.usesCoreSpot;this.lamp.setRoom(this.templateArchitecture?0:mood.environment==='cargo'?40:this.manualConsole?36:this.overloadFloor?48:24);this.ambient.color.setHex(mood.ambient.sky);this.ambient.groundColor.setHex(mood.ambient.ground);this.ambient.intensity=mood.ambient.intensity;
   this.lamp.light.intensity=mood.environment==='infested'?8:12;
   for(const [light,data] of [[this.key,mood.key],[this.fill,mood.fill],[this.rim,mood.rim]] as const){light.color.setHex(data.color);light.intensity=data.intensity*(data.irradianceScale??1);light.target.position.set(width/2,0,height/2);light.position.set(width/2+data.offset[0],data.offset[1],height/2+data.offset[2]);}
   if(this.valueProfile){this.ambient.intensity*=this.valueProfile.ambient;this.fill.intensity*=this.valueProfile.ambient;if(this.manualConsole)this.fill.intensity*=.45;}
@@ -280,8 +281,9 @@ export class SceneLighting {
    if(this.keyPower>0){
     // The story reactor rooms use their mounted arena lens. The legacy core
     // spotlight was throwing a second broad pool with no matching optic.
-    this.coreKey.intensity=0;
-    this.coreKey.castShadow=false;
+    // Keep the ship shader topology. This directional key contributes no
+    // radiance here because the mounted lens supplies the actual room light.
+    if(!this.usesCoreSpot)this.directionalKey.intensity=0;
    }
    if(this.bossArena){this.coreKey.position.set(width/2,9,height/2+7);this.coreKey.target.position.set(width/2,1.2,height/2);this.coreKey.intensity=720;this.coreKey.color.setHex(0xffe6c6);this.fill.intensity=5.5;this.rim.color.setHex(0x9ecfe6);this.rim.intensity=.65;this.ambient.intensity=.18;}
   }

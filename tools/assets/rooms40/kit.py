@@ -7,11 +7,13 @@ import bpy
 from mathutils import Vector
 
 class Kit:
-    def __init__(self, room, colors):
+    def __init__(self, room, colors, vertex_palette=False):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.room = room
         self.palette = {name: i for i, name in enumerate(colors)}
         self.objects = []
+        self.vertex_palette = vertex_palette
+        self.colors = colors
         self.finish = bpy.data.materials.new("dress40-" + room)
         self.finish.use_nodes = True
         nodes = self.finish.node_tree.nodes
@@ -20,6 +22,9 @@ class Kit:
         shader.inputs["Roughness"].default_value = .71
         shader.inputs["Metallic"].default_value = .16
         shader.inputs["Emission Strength"].default_value = .32
+        if vertex_palette:
+            shader.inputs["Emission Strength"].default_value = 0
+            return
         atlas = bpy.data.images.new("room-palette", width=64, height=32, alpha=False)
         swatches = list(colors.values())
         pixels = []
@@ -50,10 +55,12 @@ class Kit:
         for loop in uv.data:
             loop.uv = ((token % 8 + .5) / 8, (token // 8 + .5) / 4)
         tint = obj.data.color_attributes.new(name="finish", type="BYTE_COLOR", domain="CORNER")
+        rgb = tuple(((self.colors[color] >> shift) & 255) / 255 for shift in (16, 8, 0))
+        linear = tuple(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb)
         for poly in obj.data.polygons:
             tone = .92 if poly.normal.z > .6 else .67
             for index in poly.loop_indices:
-                tint.data[index].color = (tone, tone, tone, 1)
+                tint.data[index].color = (*[v * tone for v in linear], 1) if self.vertex_palette else (tone, tone, tone, 1)
         self.objects.append(obj)
         return obj
 
@@ -135,4 +142,9 @@ class Kit:
         root = Path(__file__).resolve().parents[3]
         target = root / "public" / "assets" / "rooms40"
         target.mkdir(parents=True, exist_ok=True)
-        self.export_atlas_glb(target / (self.room + ".glb"))
+        path = target / (self.room + ".glb")
+        if self.vertex_palette:
+            bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True,
+                export_vertex_color="ACTIVE", export_texcoords=False)
+        else:
+            self.export_atlas_glb(path)

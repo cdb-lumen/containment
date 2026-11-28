@@ -17,10 +17,12 @@ assert(rooms.every(r => allRooms.includes(r)), 'Unknown room');
 const label = option('label', 'p1-rooms');
 assert(/^[\w.-]+$/.test(label));
 const out = resolve('artifacts/nextgen', label), dist = resolve(option('dist', 'dist'));
+const quality=option('quality','high');
+assert(quality==='high'||quality==='low','Unknown graphics quality');
 const baseline = args.includes('--baseline');
 const modes=option('modes','fresh,sequential').split(',');assert(modes.every(mode=>['fresh','sequential','ahead','revisit'].includes(mode)),'Unknown audit mode');
 const host = () => ({at: new Date().toISOString(), load: loadavg(), cores: cpus().length});
-const report = {distSourceSHA:option('dist-source-sha','unrecorded'),sha: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), dist, baseline, host: host(), rows: [], errors: [], failures: [], notes: ['Fresh page per room; sequential rows retain the same renderer through all rooms, using validated checkpoint routes. Sequential staging is accumulation coverage, not an organic twenty-room campaign.', 'Revisit mode primes each room and then repeats the same traversal in the same renderer.', 'Phases are inclusive and may overlap. Model fetch and parse durations sum across parallel loads. Compressed texture loading includes worker setup and is nested within parse. Total is the complete public gotoRoom readiness hold.']};
+const report = {quality,distSourceSHA:option('dist-source-sha','unrecorded'),sha: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), dist, baseline, host: host(), rows: [], errors: [], failures: [], notes: ['Fresh page per room; sequential rows retain the same renderer through all rooms, using validated checkpoint routes. Sequential staging is accumulation coverage, not an organic twenty-room campaign.', 'Revisit mode primes each room and then repeats the same traversal in the same renderer.', 'Phases are inclusive and may overlap. Model fetch and parse durations sum across parallel loads. Compressed texture loading includes worker setup and is nested within parse. Total is the complete public gotoRoom readiness hold.']};
 await mkdir(out, {recursive: true});
 if (!args.includes('--no-build')) execFileSync('npm',['run','build'],{stdio:'inherit'});
 const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
@@ -43,8 +45,9 @@ try {
     page.on('console',m => {if(m.type()==='error') report.errors.push(m.text());});
     await page.goto(`http://127.0.0.1:${server.address().port}/containment/?debug=1&seed=1729`);
     await page.waitForFunction(() => !!window.__containmentDebug);
-    await page.evaluate(() => {
+    await page.evaluate(quality => {
       const r = window.__containmentDebug.renderer;
+      r.setQuality(quality);
       const gl = r.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
       window.__roomAudit = {gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER), phases:{}, calls:{}};
       const prepare=r.prepare;
@@ -78,7 +81,7 @@ try {
           catch(e) {done();throw e;}
         };
       }
-    });
+    },quality);
   }
   for (const mode of modes) {
     if (mode!=='fresh') await reset();
