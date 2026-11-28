@@ -11,10 +11,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
 
-export type OriginalKitPack = 'p11-room14' | 'clinical' | 'security' | 'industrial' | 'structure' | 'p11-comms' | 'p11-habitation' | 'p11-infested' | 'p11-reactor' | 'p11-control' | 'p11-clinical-security' | 'p11-cargo' | 'p11-service' | 'p11-maintenance' | 'p11-incidents' | 'p11-brood' | 'p11-inc13-awakening' | 'p11-inc13-residential' | 'p11-inc13-coolant' | 'p11-inc13-workshop' | 'p11-inc13-manual';
+export type OriginalKitPack = 'p11-room40-manual' | 'p11-room40-coolant' | 'p11-room40-swarm' | 'p11-room40-shielding' | 'p11-room14' | 'clinical' | 'security' | 'industrial' | 'structure' | 'p11-comms' | 'p11-habitation' | 'p11-infested' | 'p11-reactor' | 'p11-control' | 'p11-clinical-security' | 'p11-cargo' | 'p11-service' | 'p11-maintenance' | 'p11-incidents' | 'p11-brood' | 'p11-inc13-awakening' | 'p11-inc13-residential' | 'p11-inc13-coolant' | 'p11-inc13-workshop' | 'p11-inc13-manual';
 
 const base = import.meta.env.BASE_URL + 'assets/e9-ship-kit/';
 const URLs: Record<OriginalKitPack, string> = {
+  'p11-room40-manual': import.meta.env.BASE_URL + 'assets/rooms40/manual-control-chamber.glb',
+  'p11-room40-coolant': import.meta.env.BASE_URL + 'assets/rooms40/coolant-plant.glb',
+  'p11-room40-swarm': import.meta.env.BASE_URL + 'assets/rooms40/swarm-junction.glb',
+  'p11-room40-shielding': import.meta.env.BASE_URL + 'assets/rooms40/shielding-gate.glb',
   'p11-room14': import.meta.env.BASE_URL + 'assets/room14/plain/incidents.glb',
   'p11-inc13-manual': import.meta.env.BASE_URL + 'assets/inc13/manual/dais.glb',
   'p11-inc13-workshop': import.meta.env.BASE_URL + 'assets/inc13/workshop/duct.glb',
@@ -237,6 +241,7 @@ export function buildOriginalShipKit(
         const support=new T.Vector3().setFromMatrixPosition(instance.matrix);support.y=0;
         if(heroBounds.some(b=>b.containsPoint(support)))continue;
       }
+      const atlasKit = instance.pack.startsWith('p11-room40-');
       const source = sources.get(instance.pack), asset = source?.getObjectByName(instance.asset);
       if (!source || !asset) throw Error(`Original ${instance.pack} ship kit asset missing: ${instance.asset}`);
       if (!instance.matrix.elements.every(Number.isFinite) || Math.abs(instance.matrix.determinant()) < 1e-12)
@@ -257,7 +262,7 @@ export function buildOriginalShipKit(
           const sourceMaterial = object.material, original = object.geometry;
           if (!(sourceMaterial instanceof T.MeshStandardMaterial) || !sourceMaterial.name)
             throw Error('Original ship kit requires named stock-PBR finishes: ' + instance.asset);
-          if (Object.entries(sourceMaterial).some(([key,value]) => value instanceof T.Texture && key !== 'normalMap'))
+          if (Object.entries(sourceMaterial).some(([key,value]) => value instanceof T.Texture && key !== 'normalMap' && !(atlasKit && (key === 'map' || key === 'emissiveMap'))))
             throw Error('Original ship kit has an unexpected texture: ' + instance.asset);
           const position = original.getAttribute('position'), normal = original.getAttribute('normal'), color = original.getAttribute('color');
           const vertexCount = original.index?.count ?? position?.count ?? 0;
@@ -270,7 +275,7 @@ export function buildOriginalShipKit(
           for (let i = 0; i < sourceColor.count; i++) {
             rgb[i * 4] = sourceColor.getX(i) * (instance.surfaceGain ?? 1); rgb[i * 4 + 1] = sourceColor.getY(i) * (instance.surfaceGain ?? 1); rgb[i * 4 + 2] = sourceColor.getZ(i) * (instance.surfaceGain ?? 1);rgb[i*4+3]=1;
           }
-          for (const name of Object.keys(geometry.attributes)) if (name !== 'position' && name !== 'normal' && !(name === 'uv' && sourceMaterial.normalMap)) geometry.deleteAttribute(name);
+          for (const name of Object.keys(geometry.attributes)) if (name !== 'position' && name !== 'normal' && !(name === 'uv' && (sourceMaterial.normalMap || atlasKit))) geometry.deleteAttribute(name);
           geometry.setAttribute('color', new T.BufferAttribute(rgb, 4));
           if (instance.asset === 'shifted-load') {
             geometry.applyMatrix4(relative);
@@ -301,7 +306,7 @@ export function buildOriginalShipKit(
           const finish = sourceMaterial.name;
           // Each pack owns a distinct UV atlas; equal finish names cannot merge across it.
           const rooted = instance.asset === 'split-plenum' && finish === 'p11-rubber';
-          const bucketKey = (rooted ? 'torn-root/' : '') + (sourceMaterial.normalMap || instance.pack==='p11-room14' ? instance.pack + '/' + finish : finish) + (instance.emissionGain === undefined ? '' : '/emission-' + instance.emissionGain);
+          const bucketKey = (rooted ? 'torn-root/' : '') + (sourceMaterial.normalMap || atlasKit || instance.pack==='p11-room14' ? instance.pack + '/' + finish : finish) + (instance.emissionGain === undefined ? '' : '/emission-' + instance.emissionGain);
           let bucket = buckets.get(bucketKey);
           if (!bucket) {
             const material = sourceMaterial.clone();
@@ -324,7 +329,7 @@ export function buildOriginalShipKit(
               material.customProgramCacheKey = () => key + ':dress13-brood-' + (pod ? 'pod' : 'lantern');
             }
             if (finish.startsWith('e9-floor-')) material.userData.floorDressing = true;
-            if (material.emissive.getHex() !== 0 && material.emissiveIntensity > 0) material.userData.motivatedEmitter = true;
+            if (!atlasKit && material.emissive.getHex() !== 0 && material.emissiveIntensity > 0) material.userData.motivatedEmitter = true;
             if (material.transparent || material.opacity < 1) material.depthWrite = false;
             bucket = {material, geometries: [], castShadow: false,vertices:0,lowVertices:0,cutaway:false}; buckets.set(bucketKey, bucket);
           }
@@ -348,7 +353,7 @@ export function buildOriginalShipKit(
           if(!instance.highDetail)bucket.lowVertices+=vertices;
           bucket.geometries.push(geometry);
           bucket.castShadow ||= instance.castShadow !== false;
-          if (sourceMaterial.emissive.getHex() !== 0 && sourceMaterial.emissiveIntensity > 0 && !sourceMaterial.transparent) {
+          if (!atlasKit && sourceMaterial.emissive.getHex() !== 0 && sourceMaterial.emissiveIntensity > 0 && !sourceMaterial.transparent) {
             let emitters = emitterCache.get(original);
             if (!emitters) {emitters = sourceEmitters(original); emitterCache.set(original, emitters);}
             for (const emitter of emitters) lamps.push({

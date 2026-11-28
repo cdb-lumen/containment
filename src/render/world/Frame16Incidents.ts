@@ -24,34 +24,6 @@ export function addFrame16Incidents(root: Group, id: string) {
       pieces.face([[34,.68,135],[49,.68,148],[66,.68,179],[55,.68,174],[49,.68,182]],0x66787b);
       pieces.finish(root, 'folded-rib', 563, 488);
       break;
-    case 'shielding-gate':
-      // Hinge barrel sits on the sill. The torn skin folds toward the approach.
-      pieces.rod([1,23,-38],[28,23,-38],4,edge);
-      pieces.face([[1,23,-38],[28,23,-38],[28,11,-25],[2,16,-25]],0x8d9897);
-      pieces.face([[2,16,-25],[28,11,-25],[28,4,-5],[3,10,-7]],0x889594);
-      pieces.face([[-33, 2, 15], [-29, 15, -13], [8, 14, -16], [30, 3, -7], [34, 2, 14]], 0x576475);
-      pieces.face([[-29, 15, -13], [-28, 10, -17], [9, 10, -20], [8, 14, -16]], 0xa4b4b2);
-      pieces.rod([-29, 13, -11], [8, 12, -14], 2.2, edge);
-      pieces.rod([8, 12, -14], [31, 4, -6], 2.2, edge);
-      for (const x of [-23, 0, 23])
-        pieces.box(x, 10, 7, 5, 3, 12, steel);
-      // A full door half twists down the approach with its heel still on the carriage.
-      pieces.face([[-27,12,9],[27,11,1],[33,20,92],[-23,6,104]],0x84949d);
-      pieces.face([[-23,6,104],[33,20,92],[32,7,141],[-16,2,139]],0xadb8b4);
-      for(const x of [-17,18])pieces.rod([x,13,13],[x,14,96],2.1,steel);
-      pieces.box(4,13,77,42,3,6,0xb7b9ac);
-      pieces.face([[16,.68,18],[32,.68,14],[102,.68,111],[95,.68,110],[96,.68,120],[82,.68,111]],0x707b83);
-      pieces.rod([-21,11,94],[28,22,91],3.2,0x48535d);
-      pieces.box(-16,13,105,9,6,13,0xc0beab);
-      // The lower knuckle has pulled out with its bolted backing plate.
-      pieces.box(-1,13,83,62,6,21,0x44505a,.07);
-      for(const x of [-22,0,22]){
-        pieces.rod([x-8,20,88],[x+8,20,88],5,edge);
-        pieces.face([[x-6,19,85],[x+5,19,85],[x+5,13,48],[x-7,12,43]],0x647482);
-      }
-      pieces.rod([-33,20,88],[32,20,88],2.8,0x404952);
-      pieces.finish(root, 'ejected-leaf', 407, 364).scale.x = .82;
-      break;
     case 'overload-floor':
       // Armour the core-facing side of the native blocked perimeter. The bank route
       // bends behind these faces as it leaves the exposed eastern approach.
