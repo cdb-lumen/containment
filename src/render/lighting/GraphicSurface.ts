@@ -116,6 +116,11 @@ const minorPointResponse = /* glsl */ `
   if (graphicEnabled > .5) {
    float graphicMinorDot = saturate(dot(geometryNormal, directLight.direction));
    float graphicMinorDiffuse = mix(graphicMinorDot, graphicDiffuseRamp(graphicMinorDot), graphicResponse.x);
+   #if UNROLLED_LOOP_INDEX == 4
+    // The fixture's spill crosses broad deck and prop tops. Preserve the
+    // continuous cosine falloff there; actor paints own their cel response.
+    graphicMinorDiffuse=mix(graphicMinorDiffuse,graphicMinorDot,surfacePaint.x);
+   #endif
    reflectedLight.directDiffuse += graphicMinorDiffuse * directLight.color * graphicDiffuseTint(graphicMinorDot) * BRDF_Lambert(material.diffuseContribution);
   } else {
    RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );

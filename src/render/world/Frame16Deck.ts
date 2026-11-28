@@ -130,7 +130,6 @@ export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point): v
   const fixtures=[laneWorklight(room.id),landmarkHousing(room.id)];
   function paintDeckResponse(c:CanvasRenderingContext2D){
     c.save();c.globalAlpha=.47;paintFightingDeck(c,room,arena);c.restore();
-
   }
   paintIncidentDeck(root, 'frame16-deck-wear', [0, 0, room.width, room.height], c => {
     c.save();

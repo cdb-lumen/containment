@@ -68,6 +68,14 @@ const localLights = ShaderChunk.lights_fragment_begin
         // Outside the point's cutoff, the practical and floor aperture contribute exactly zero.
         if ( directLight.visible ) {\n${practicalOcclusion}
         }
+      #elif UNROLLED_LOOP_INDEX == 4
+        // On High the four practicals precede the arena key. Treat its
+        // housing as an extended source at very close range so a machine
+        // cap directly beside a lens still shows its painted surface.
+        if(surfacePaint.x>.5){
+          vec3 toLens=pointLight.position-geometryPosition;
+          directLight.color*=min(1.,dot(toLens,toLens)*.60);
+        }
       #endif
     }`)
   .replace(directionalShadowExpression, `
