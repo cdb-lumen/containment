@@ -127,7 +127,9 @@ function paintCentreMarks(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Poi
 }
 
 /** Bake contact shadows, service joints and traffic wear into one lit relief sheet. */
-export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point): void {
+export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point,
+  paintInsert?: (c: CanvasRenderingContext2D) => void,
+): void {
   const fixtures=[laneWorklight(room.id),landmarkHousing(room.id)];
   function paintDeckResponse(c:CanvasRenderingContext2D){
     c.save();c.globalAlpha=.47;paintFightingDeck(c,room,arena);c.restore();
@@ -138,6 +140,7 @@ export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point): v
     c.save();clipFightingDeck(c,room);paintWorkingLane(c,room,arena);c.restore();
     contactShadows(c, room);
     paintServiceDeck(c, room, arena);
+    paintInsert?.(c);
     paintLaneContacts(c,room,root);
     const terminal=laneTerminal(room.id);
     if(terminal){
