@@ -23,6 +23,10 @@ k.base(600,126,234,61,height=28)
 for x in range(504,707,32):
     k.box(x,126,32,27,50,8,"steel",2)
     k.panel(x,143,37,16,12)
+# Brass tally counter and its reset key on the lower lip.
+k.box(628,151,32,18,10,5,"dark",1)
+for x in (623,629,635): k.rod((x,151,34),(x,151,37),2,"cart",6)
+k.rod((642,149,31),(655,151,32),1.7,"edge",6)
 k.asset("north-issue-cabinets")
 k.base(374,606,66,40,height=13)
 k.box(373,602,23,53,26,16,"dark",3)

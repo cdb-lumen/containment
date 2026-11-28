@@ -17,6 +17,11 @@ k.asset("thaw-header")
 k.base(365,635,170,30,height=17)
 for x in (310,350,390,429):
     k.panel(x,635,20,31,17)
+# Used triage ticket and a capped ampoule on the recovery tray.
+k.box(317,630,22,17,10,1,"edge",0,-.13)
+for x in (312,318,324): k.box(x,630,22.8,2,6,.3,"dark",0)
+k.rod((342,637,22),(355,637,22),2.4,"pipe",8)
+k.rod((353,637,22),(357,637,22),2.7,"frost",8)
 k.asset("west-recovery-tray")
 # The cutaway immediate west of the release spawn is an actual solid panel.
 k.base(136,440,89,118,height=19)

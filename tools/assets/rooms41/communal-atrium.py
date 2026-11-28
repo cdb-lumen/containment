@@ -17,6 +17,11 @@ k.rod((204,152,25),(769,152,25),6,"root")
 k.panel(300,151,33,24,12)
 k.asset("steward-grow-bed")
 k.base(216,186,48,32,height=17); k.panel(215,187,20,29,18)
+# Garden shears rest against a ledger-shaped service tablet.
+k.box(208,179,21,13,9,1,"edge",0,.15)
+for x in (209,214,219): k.box(x,178,22,1,6,.4,"dark",0)
+k.rod((205,190,20),(222,194,23),1.5,"root",6)
+k.rod((205,197,20),(222,192,23),1.5,"root",6)
 k.asset("garden-valve")
 for i,y in enumerate((398,430)):
     k.box(1072,y,10,7.5,19,20,"edge",1)

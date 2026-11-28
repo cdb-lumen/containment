@@ -19,5 +19,9 @@ k.base(630,346,118,100,height=12)
 for y in (319,346,374): k.box(630,y,17,115,12,10,"pressure",2)
 k.box(629,343,19,10,82,5,"brace",1)
 k.panel(647,371,24,27,10)
+# Survey seals cluster around the crack gauge.
+for i in range(3):
+    k.box(650+i*7,383-i*2,19+i*.2,6,9,1,"brace",0,.2)
+k.rod((657,388,16),(676,389,18),1.6,"edge",6)
 k.asset("breach-cheek")
 k.save()

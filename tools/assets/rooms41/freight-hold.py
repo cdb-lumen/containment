@@ -22,6 +22,10 @@ for i,(x,y,w,d) in enumerate([(560,160,320,160),(470,848,300,64),(1140,360,120,2
 k.base(366,458,97,39,height=21)
 k.rod((329,459,29),(402,459,29),14,"restraint")
 for x in (331,398): k.rod((x,459,29),(x+4,459,29),17,"edge")
+# Load receipt clipped to the foot of the restraint drum.
+k.box(372,472,23,19,11,1,"edge",0,-.09)
+for x in (365,370,376): k.box(x,472,23.8,1,7,.3,"dark",0)
+k.box(381,476,25,6,4,2,"restraint",0)
 k.asset("port-tow-restraint")
 k.base(474,447.5,110,69,height=15)
 k.box(460,445,26,73,49,24,"paint",4,.07)

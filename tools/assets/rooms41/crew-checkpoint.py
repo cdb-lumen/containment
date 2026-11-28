@@ -22,5 +22,9 @@ for i,(x,y) in enumerate([(208,358.5),(208,521.45),(668,358.5),(668,521.45)]):
     k.asset(f"scanner-head-{i}")
 k.base(830,306,88,44,height=23)
 k.panel(825,311,27,62,21)
+# Unclaimed baggage tags stacked at the watch position.
+for i in range(3):
+    k.box(850+i*3,295+i*2,25+i*.7,13,8,1,"amber",0,.18-i*.10)
+k.rod((847,292,24),(851,293,28),1.1,"edge",6)
 k.asset("watch-officer-desk")
 k.save()
