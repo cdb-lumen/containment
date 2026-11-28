@@ -23,6 +23,7 @@ import type {AbilityEvent,AbilitySlot,RigId} from './game/abilities/contract';
 import {RunStats,type DamageSource,type IncomingDamageOrigin} from './game/abilities/RunStats';
 import {chooseExpeditionRig} from './game/roguelike/expedition';
 import {enemyShotRadius,sweptCircle} from './game/combat/enemyContact';
+import {moveMarine} from './game/world/marineMovement';
 import {wallContact} from './game/world/wallContact';
 import type {BoonEffect} from './game/roguelike/ElementalRuntime';
 import {familyBonuses} from './game/roguelike/builds';
@@ -376,7 +377,7 @@ export class DepthGame {
   pending.push({kind,amount});
   this.protectedStatuses.set(target.id,pending);
  }
- private makeAbilities(){return new AbilitySystem({roomDepth:()=>this.node.depth,enabled:()=>this.status==='playing',overdriveRoomLimit:()=>this.expedition.run.version===3&&this.node.depth!==9&&this.node.depth!==19?1:Infinity,placementRevision:()=>this.geometry,dashDistanceScale:p=>this.roomCondition?.slick(p)?1.5:1,chainThrough:(a,b)=>this.roomCondition?.condition.id==='conduit'&&this.roomCondition.zones.some(z=>onConditionZone(a,z)&&onConditionZone(b,z))||false,advance:ms=>this.mutations.update(ms),player:()=>this.player,targets:()=>this.targets(),visible:(a,b)=>hasClearExpeditionShot(this.geometry,a,b),traverse:(a,b,r)=>canTraverseExpedition(this.geometry,a,b,r),movePlayer:(dx,dy)=>{const p=this.moveCorpse(this.player,dx,dy);this.player.x=p.x;this.player.y=p.y;},damage:(target,n)=>{const r=this.damage(target.id,n,undefined,'ability');this.abilityPulseDamage+=r.damage;if(r.died)this.mutations.kill(target,'direct');return r.died;},statuses:id=>this.mutations.statuses(id),consumeBurn:id=>this.mutations.consumeBurn(id),impede:t=>this.mutations.impedeWithFire(t),status:(t,k,n)=>this.applyRigStatus(t,k,n),launch:(t,x,y)=>this.mutations.launchAbility(t,x,y),arc:(t,others)=>this.mutations.abilityArc(t,others),has:id=>this.combat.hasMutation(id),upgraded:id=>this.expedition.build.augmentUpgrades?.includes(id)??false,reload:()=>{if(this.combat.instantReload())this.mutations.completedReload(this.player);},emit:(ability,x,y)=>{const measured=ability.targetIds&&['tick','impact','burst','link','dash-end'].includes(ability.phase);const totalDamage=measured?this.abilityPulseDamage:undefined;if(measured)this.abilityPulseDamage=0;this.observeRigDrill(ability);this.presentation.push({type:'ability',ability:totalDamage===undefined?ability:{...ability,totalDamage},x,y});}});}
+ private makeAbilities(){return new AbilitySystem({roomDepth:()=>this.node.depth,enabled:()=>this.status==='playing',overdriveRoomLimit:()=>this.expedition.run.version===3&&this.node.depth!==9&&this.node.depth!==19?1:Infinity,placementRevision:()=>this.geometry,dashDistanceScale:p=>this.roomCondition?.slick(p)?1.5:1,chainThrough:(a,b)=>this.roomCondition?.condition.id==='conduit'&&this.roomCondition.zones.some(z=>onConditionZone(a,z)&&onConditionZone(b,z))||false,advance:ms=>this.mutations.update(ms),player:()=>this.player,targets:()=>this.targets(),visible:(a,b)=>hasClearExpeditionShot(this.geometry,a,b),traverse:(a,b,r)=>canTraverseExpedition(this.geometry,a,b,r),movePlayer:(dx,dy)=>{const p=this.moveMarine(dx,dy,false);this.player.x=p.x;this.player.y=p.y;return p.blocked;},damage:(target,n)=>{const r=this.damage(target.id,n,undefined,'ability');this.abilityPulseDamage+=r.damage;if(r.died)this.mutations.kill(target,'direct');return r.died;},statuses:id=>this.mutations.statuses(id),consumeBurn:id=>this.mutations.consumeBurn(id),impede:t=>this.mutations.impedeWithFire(t),status:(t,k,n)=>this.applyRigStatus(t,k,n),launch:(t,x,y)=>this.mutations.launchAbility(t,x,y),arc:(t,others)=>this.mutations.abilityArc(t,others),has:id=>this.combat.hasMutation(id),upgraded:id=>this.expedition.build.augmentUpgrades?.includes(id)??false,reload:()=>{if(this.combat.instantReload())this.mutations.completedReload(this.player);},emit:(ability,x,y)=>{const measured=ability.targetIds&&['tick','impact','burst','link','dash-end'].includes(ability.phase);const totalDamage=measured?this.abilityPulseDamage:undefined;if(measured)this.abilityPulseDamage=0;this.observeRigDrill(ability);this.presentation.push({type:'ability',ability:totalDamage===undefined?ability:{...ability,totalDamage},x,y});}});}
  /** World-space cursor point for placed abilities; null falls back to aim and maximum range. */
  get currentAimPoint(){return this.aimPoint && Object.freeze({...this.aimPoint});}
  setAimPoint(point:{x:number;y:number}|null){this.aimPoint=point&&Number.isFinite(point.x)&&Number.isFinite(point.y)?{...point}:null;this.abilities.setIntent(this.player.vx,this.player.vy,this.aimPoint);}
@@ -923,6 +924,10 @@ export class DepthGame {
  private awardCredits(amount:number){
   this.combat.setCredits(this.combat.snapshot.credits+amount);
   if(amount>0)this.runStats.recordCredits(amount);
+ }
+ private moveMarine(dx:number,dy:number,slide:boolean){
+  const solids=this.boss.snapshot.active?this.targets().filter(t=>t.immovable&&t.health>0):[];
+  return moveMarine(this.geometry,this.player,dx,dy,solids,slide);
  }
  moveCorpse(p:{x:number;y:number;radius:number},dx:number,dy:number){
   const solids=p===this.player?this.targets().filter(t=>t.immovable&&t.health>0):[];
@@ -1840,7 +1845,7 @@ export class DepthGame {
    x=x*(1-keep)+this.player.vx*keep;
    y=y*(1-keep)+this.player.vy*keep;
   }
-  return this.moveCorpse(this.player,x*dt,y*dt);
+  return this.moveMarine(x*dt,y*dt,true);
  }
 
  private shoveEnemy(id:number,x:number,y:number){
