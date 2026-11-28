@@ -74,7 +74,7 @@ const vec=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 // Metres of travel per M10 run cycle for the fitted base skins. Measured at
 // the contacting toe or heel. Elite size and seeded visual scale follow below.
 const BROOD_STRIDE: Readonly<Record<string,number>> = {
- crawler:.95, stalker:.76, spitter:.92, carrier:1.66, brute:1.80, warden:2.45,
+ crawler:.95, stalker:.76, spitter:.95, carrier:1.66, brute:1.80, warden:2.45,
 };
 const species:Record<string,{asset:AssetName;span:number;height?:number}>={
  crawler:{asset:'dretch',span:ENEMY_SPAN.crawler},stalker:{asset:'basilisk',span:ENEMY_SPAN.stalker},spitter:{asset:'marauder',span:ENEMY_SPAN.spitter},

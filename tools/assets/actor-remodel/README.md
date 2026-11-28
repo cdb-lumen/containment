@@ -58,3 +58,30 @@ For a matched single-sided Blender inspection, the renderer accepts either autho
 python3 tools/assets/actor-remodel/astra-roster/review.py stalker \
   --input=path/to/submission/stalker.glb --rank=elite --out="$review/candidate/blender/stalker/elite"
 ```
+
+## Rebuilding the playable GLBs
+
+The selected marine has a separate shadow mesh for each kit. Its generator and complete packing command are in [the marine source notes](opus/README.md#shipping-marine). The [Matron source notes](astra/MATRON.md) give the two commands for her embedded clips and mesh.
+
+The Astra family generator writes the raw GLB beside the generator. Pass `-- brute --with-warden` to emit the combined regular, elite and guardian raw file under `artifacts/nextgen/astra-roster/tyrant.glb`. The shipping packer uses the name `brute` for this combined file. The retained Queen uses a separate asset. Each regular Astra family gets a simplified distance index set before meshopt packing. For example, these commands reproduce both shipping Crawler capability paths.
+
+```sh
+sources=tools/assets/actor-remodel/astra-roster
+stage=artifacts/nextgen/actor-remodel-pack
+mkdir -p "$stage/plain"
+blender -b --python-exit-code 1 -P "$sources/build.py" -- crawler
+cp "$sources/crawler.glb" "$stage/dretch.glb"
+cp "$sources/crawler.glb" "$stage/plain/dretch.glb"
+K11_PACK_MODEL=dretch node tools/assets/i11-models/lod.mjs --models="$stage" --out="$stage/dretch.json"
+node tools/assets/i11-models/optimize.mjs --actor=dretch --input="$stage/dretch.glb"
+```
+
+The corresponding simplify/pack names are `basilisk/basilisk` for Stalker, `marauder/marauder` for Spitter, `dragoon/dragoon` for Carrier and `tyrant/brute` for the combined Brute and Warden. Each Opus regular GLB already includes its full and distance skins. To build and pack the Opus Spitter, for example, run the following.
+
+```sh
+sources=tools/assets/actor-remodel/opus-roster
+blender -b --python-exit-code 1 -P "$sources/build.py" -- spitter
+node tools/assets/i11-models/optimize.mjs --actor=marauder --input="$sources/out/spitter.glb"
+```
+
+The Lacuna pod generator is `tools/assets/actor-remodel/astra-roster/pod.py`. Pack its `pod.glb` with `optimize.mjs --actor=brood-pod`. The compressed-texture and fallback capability paths use the same self-contained palette finish.
