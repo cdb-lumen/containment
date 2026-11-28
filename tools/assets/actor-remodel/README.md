@@ -12,6 +12,13 @@ The marine belongs to the industrial salvage facility. Use a human ribcage and p
 
 Supply rebuildable original Blender sources and skinned candidate GLBs. Identify any reused animation data and its existing license. Preserve the game coordinate frame, contact footprint, hit rules, named sockets, native pose vocabulary, pooling and graphics-tier loading. The existing actor contracts and runtime in src/render/models.ts describe those interfaces. A distinct Matron rig may use its own embedded motion actions if their timing and integration are documented. Agree the exact contract with integration. Keep per-character geometry and material draws within the envelope of the current game assets. Compare the two submissions for each design under the same lighting, ground, framing, scale, facing, idle, mid-stride and attack poses. Inspect the winning actors on High and Low at native desktop size and downsampled to 480 by 270.
 
+The desktop comparison uses `slice-studio.json`. With a candidate installed, run the following from the repository root. Use a separate output directory for each artist. The saved setup holds the key and rim lighting, actor yaw, camera, orthographic span, equipped weapons and animation samples fixed across both builds.
+
+```sh
+npm run build
+node scripts/nextgen/studio.mjs tools/assets/actor-remodel/slice-studio.json --out=artifacts/nextgen/actor-remodel-review/candidate/studio
+```
+
 ## Remaining playable designs
 
 Use the two selected slice models as the shared exemplars when building the rest of the roster. Match the way light breaks across a shell, the width of its exposed rim and the spacing of its surface detail at the game camera. Preserve differences in body plan and gait.
