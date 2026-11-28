@@ -12,7 +12,7 @@ class RoomKit(Kit):
     def __init__(self, room, paint, signal):
         super().__init__(room, {
             'base': 0x253036, 'shell': paint, 'rim': 0x5A6262,
-            'inset': 0x20282C, 'line': signal, 'paper': 0x777466,
+            'inset': 0x20282C, 'line': signal, 'paper': 0x777466, 'growth': 0x795970,
         })
 
     def cabinet(self, rect, name, style='modules'):
@@ -31,12 +31,20 @@ class RoomKit(Kit):
             return self.box(cx + across, cy + along, z, breadth, span, height, color)
 
         panel(0, -cross * .32, 48, length * .78, 4, 2, 'line')
-        if style == 'lathe':
+        if style in ('lathe', 'infested-lathe'):
             self.rod((x + w * .12, cy, 62), (x + w * .42, cy, 62), 14, 'rim')
             self.rod((x + w * .42, cy, 62), (x + w * .5, cy, 62), 11, 'shell')
             for sign in (-1, 1):
                 panel(0, sign * cross * .17, 50, length * .8, 4, 4, 'rim')
             panel(length * .25, 0, 54, length * .20, cross * .44, 12, 'shell')
+            if style == 'infested-lathe':
+                for n in range(4):
+                    px=x+w*(.2+n*.18)
+                    foot=(px,y+d-5,2)
+                    knot=(px+3,y+d*.83,26+n*4)
+                    head=(px-5,y+d*.52,49+n*3)
+                    self.rod(foot,knot,3,'growth',7)
+                    self.rod(knot,head,5,'growth',7)
         else:
             count = max(2, min(12, int(length / (31 if style == 'spine' else 48))))
             for i in range(count):
@@ -65,7 +73,7 @@ class RoomKit(Kit):
             for py in (y+5, y+d-5):
                 self.box(px, py, 15, 8, 8, 30, 'shell')
                 if infested:
-                    self.rod((px,py,2),(cx,py,24),3,'line',7)
+                    self.rod((px,py,2),(cx,py,24),3,'growth',7)
         self.box(cx,cy,31,w,d,6,'rim')
         self.box(cx,cy,11,w-6,d-6,6,'base')
         self.box(cx+w*.21,cy,38,w*.29,d*.55,9,'shell')

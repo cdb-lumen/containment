@@ -39,6 +39,13 @@ export function addRoom41Kit(room: RoomTemplate, instances: OriginalKitInstance[
   if (!kit) return;
   const replace = instances.findIndex(instance => instance.asset === 'relay-monolith-spine');
   if (replace !== -1) instances.splice(replace, 1);
+  for (let i = instances.length - 1; i >= 0; i--) {
+    const asset = instances[i].asset;
+    if ((room.id === 'infested-workshop' && (asset === 'swallowed-workbay' || asset === 'engulfed-milling-machine')) ||
+        (room.id === 'transmission-chamber' && asset === 'uplink-tracking-dish')) {
+      instances.splice(i, 1);
+    }
+  }
   instances.push(...kit());
 }
 

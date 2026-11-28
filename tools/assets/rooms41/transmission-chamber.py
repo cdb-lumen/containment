@@ -26,8 +26,13 @@ for x in (785,814,843):
     kit.box(x,348,72,17,22,18,'shell')
 kit.rod((766,348,83),(866,348,83),10,'rim',16)
 kit.rod((815,348,84),(815,348,117),9,'shell',14)
-kit.rod((815,348,111),(815,348,117),11,'rim',20,inner=7)
-kit.box(815,348,121,14,14,13,'line')
+# A flat-faced reflector is shallow enough to stay inside the 24-unit screen.
+kit.rod((815,345,120),(815,351,120),36,'rim',24,inner=31)
+kit.rod((815,346,120),(815,349,120),31,'shell',24)
+kit.rod((815,349,120),(815,352,120),20,'inset',20)
+kit.rod((815,352,120),(815,359,120),8,'line',14)
+for x,z in ((790,108),(840,108),(815,146)):
+    kit.rod((x,350,z),(815,354,120),2.2,'paper',8)
 kit.asset('array-feed-mast')
 # Terminal, headset and logbook all sit on the existing two-piece blocker.
 kit.box(872,470,12,67,31,24,'base')

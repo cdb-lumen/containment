@@ -29,4 +29,6 @@ for y in range(284,456,22):
 for y in (333,371,408):
     kit.box(-5,y,31,10,27,10,'rim')
 kit.asset('wall-tool-board')
+kit.cabinet((497,267,94,79), 'infested-lathe-carriage', 'infested-lathe')
+kit.bench((606,282,77,41), 'stranded-tool-cart', True)
 kit.save()

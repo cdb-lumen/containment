@@ -6,6 +6,8 @@ const assets = [
   'lathe-tool-bench',
   'pedestal-press',
   'wall-tool-board',
+  'infested-lathe-carriage',
+  'stranded-tool-cart',
 
   'long-bed-lathe',
   'infested-workshop-housing-1',
