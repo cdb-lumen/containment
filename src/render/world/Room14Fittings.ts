@@ -103,12 +103,12 @@ export function addRoom14Fittings(root:T.Group,id:string):void {
     root.add(mesh);
   }
   addArenaInsert(root,plan.arena,insert);
-  if(id==='passenger-vault'||id==='freight-hold'){
-    // The luggage and cargo spilled onto their transport bases. The broad
+  if(id==='freight-hold'){
+    // The cargo spilled onto its transport base. The broad
     // blocking footprint is visible even between individual loose pieces.
-    const cover=INCIDENT_OBSTACLES[id][id==='passenger-vault'?1:0];
+    const cover=INCIDENT_OBSTACLES[id][0];
     const base=new T.Mesh(new T.BoxGeometry((cover.width-1.4)/32,.24,(cover.height-1.4)/32),
-      new T.MeshStandardMaterial({color:id==='passenger-vault'?0x687b83:0x253c4e,roughness:.82,metalness:.18}));
+      new T.MeshStandardMaterial({color:0x253c4e,roughness:.82,metalness:.18}));
     base.name='room14-displaced-transport-base';
     base.position.set((cover.x+cover.width*.5)/32,.12,(cover.y+cover.height*.5)/32);
     base.receiveShadow=true;

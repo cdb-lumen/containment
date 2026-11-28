@@ -40,27 +40,6 @@ export function addIncidentLane(root:Group,id:string,layout:IncidentLaneLayout):
       box(L-42,8,22,41,2,31,0xad744c,-.16);
       box(L+6,12,0,26,5,8,steel);break;
     }
-    case 'passenger-vault':
-      // Three waiting berths sit across the old transfer axis, each with a pillow and foot latch.
-      for(const x of [L-109,L-59,L-9]){
-        box(x,5,0,43,8,84,iron);box(x,10,0,36,5,74,0x849897);
-        box(x,15,-28,28,7,14,ice);box(x,13,26,40,3,7,ochre);
-      }
-      // A child's coat spills over the open case, sleeves hanging off both edges.
-      p.face([[L-50,20,-8],[L-39,22,-13],[L-33,21,-6],[L-25,22,-10],[L-13,12,1],[L-19,10,6],[L-27,18,1],[L-25,19,16],[L-45,20,19],[L-47,16,4],[L-54,11,8],[L-59,10,4]],0xbb8067);
-      break;
-    case 'residential-gallery':
-      rails(21);
-      for(const x of [L-110,L-40])for(const z of [-21,21])disc(x,2,z,9,7,iron);
-      box(L-75,10,0,94,8,52,ochre);box(L-75,15,0,83,3,42,steel);
-      box(L-116,19,0,6,12,50,iron);
-      box(L,6,0,44,8,26,iron,.1);
-      for(const x of [L-16,L+16])for(const z of [-10,10])
-        p.rod([x,7,z],[x,16,z],2,steel);
-      box(L,16,0,44,3,27,ochre);disc(L-9,18,2,7,2,0xa5aea4);
-      disc(L+7,18,-3,7,7,0xb1a089);
-      pipe(L+12,-3,L+20,-3,22,2.5,ochre);
-      disc(L-26,15,9,13,4,0x9e9782);break;
     case 'communal-atrium':
       pipe(0,0,L,0,4,4,0x756e53);
       for(let x=22;x<L;x+=40){pipe(x,0,x+9,13,3,2.5,iron);disc(x+9,4,13,4,3,steel);}
@@ -82,17 +61,6 @@ export function addIncidentLane(root:Group,id:string,layout:IncidentLaneLayout):
       for(const [x,z,t] of [[L-6,0,0],[L+10,4,.25],[L+27,18,-.43],[L+43,28,.72]]){
         box(x,5,z,11,10,26,0x9cae91,t);
         box(x,11,z,10,2,8,0xd8c693,t);
-      }
-      break;
-    case 'breached-loading-bay':
-      for(const x of [L-67,L-31,L+5]){
-        p.rod([x,2,7],[x+28,-39,49],5,0x66797d);
-        p.rod([x+28,-39,49],[x+58,-39,53],5,0x465963);
-      }
-      for(let i=0;i<6;i++){
-        const x=i*L/6,z=Math.sin(i*1.8)*12;
-        p.face([[x,1,z-34],[x+L/6,1,z-28],[x+L/6,7+i,z+3],[x,3+i,z]],iron);
-        pipe(x,z,x+L/6,z+3,4+i,2.2,steel);
       }
       break;
     case 'diagnostic-gallery':
@@ -190,8 +158,8 @@ export function addIncidentLane(root:Group,id:string,layout:IncidentLaneLayout):
   }
   // Inspection plates sit on the actual casing, blanket, worktop or cradle.
   const labels:Record<string,[number,number,number,number]>={
-    'awakening-bay':[L-46,9.3,23,0xb38b5e], 'passenger-vault':[L-60,13,14,0x738f89],
-    'residential-gallery':[L-77,17,12,0xa18366], 'freight-hold':[L-38,8,22,0xa38763],
+    'awakening-bay':[L-46,9.3,23,0xb38b5e],
+    'freight-hold':[L-38,8,22,0xa38763],
     'diagnostic-gallery':[L+17,18,55,0x72958c], 'safety-interlock-station':[L+13,10,8,0xab8855],
     'infested-workshop':[L-13,26,-15,0x927951], 'swarm-junction':[L,10,11,0x896d73],
     'containment-annulus':[L-12,16,0,0x74988b], 'overload-floor':[L-14,23,-20,0xbc8755],

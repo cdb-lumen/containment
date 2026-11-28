@@ -21,12 +21,6 @@ export function addFightLaneDamage(root:Group,id:string){
         rack.rod([x+14,41,z-19],[x+29,37,z-8],2.7,0x718683);
       }
       rack.finish(root,'berth-train-wall-impact',0,0,new MeshBasicMaterial({vertexColors:true}));
-      for(const [x,z,h] of [[148,527,16],[366,523,22],[588,516,28],[810,517,17],[323,794,41]]){
-        // A deep folded berth pan, a torn padded back and two empty rail eyes.
-        p.box(x,h*.5,z,72,h,12,0x445660,-.07);
-        p.box(x,h,z-4,66,5,22,0x7e9292,-.07,-.05);
-        for(const dx of [-27,27])p.box(x+dx,h*.6,z-10,6,9,10,0x39464b);
-      }
       break;
     }
     case 'crew-checkpoint':
