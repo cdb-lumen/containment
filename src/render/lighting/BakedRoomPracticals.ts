@@ -117,7 +117,11 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     }
     case 'swarm-junction':
       for(const [index,breach] of room.breaches.entries()){
-        mount(breach,2.5,20,[0,-.88,-.48,Math.PI*.84][index]??0,0xbc829c,1.75,.67);
+        const yaw=[0,-.88,-.48,Math.PI*.84][index]??0;
+        // The torn hatch's outflow covers its centre. Mount the inset on
+        // the upstream lip, clear of the painted runoff at every rotation.
+        const inset={x:breach.x-11*Math.sin(yaw),y:breach.y-11*Math.cos(yaw)};
+        mount(inset,2.5,20,yaw,0xc48ca5,1.75,.67);
       }
       break;
     case 'shielding-gate': {
