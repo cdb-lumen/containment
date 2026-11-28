@@ -1,3 +1,4 @@
+import {room41DoorBaysA} from './Room41DoorsA';
 import {BoxGeometry, type Material, type Mesh} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
@@ -7,6 +8,8 @@ import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayo
 
 export const ROOM40_IDS = new Set<string>([
   'manual-control-chamber', 'coolant-plant', 'swarm-junction', 'shielding-gate',
+  'awakening-bay', 'passenger-vault', 'residential-gallery', 'communal-atrium',
+  'crew-checkpoint', 'armory', 'freight-hold', 'breached-loading-bay',
 ]);
 
 type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number, angle?: number) => void;
@@ -17,7 +20,7 @@ export function addRoom40Doors(room: RoomTemplate, box: Box, frame: Material, da
   if (!ROOM40_IDS.has(id)) return;
   const plan = SHIP_ARCHITECTURE_PLANS[id as StoryTemplateId];
   if (!plan) return;
-  for (const [index, {from, to}] of plan.bays.entries()) {
+  for (const [index, {from, to}] of (room41DoorBaysA[id] ?? plan.bays).entries()) {
     const side = index === 0 ? -1 : 1;
     const depth = (from.y + to.y) / 2;
     const collider = shipInteriorFurnishings(room).flatMap(furnishing => furnishing.colliders).find(rect =>

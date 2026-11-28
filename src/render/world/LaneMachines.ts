@@ -2,7 +2,7 @@ import {addFightLaneDamage} from './FightLaneDamage';
 import {brokenLaneEnd} from './BrokenLaneEnds';
 import {addIncidentLane} from './IncidentLaneMachines';
 import {incidentLanes} from '../lighting/IncidentLaneLayouts';
-import {CylinderGeometry,type Group} from 'three';
+import type {Group} from 'three';
 import {IncidentPieces} from './Inc13StoryIncidents';
 
 import {laneTerminal} from '../lighting/LaneWorklight';
@@ -11,7 +11,7 @@ type Pin=[number,number];
 
 export function addLaneMachine(root:Group,id:string){
   addFightLaneDamage(root,id);
-  if (id === 'coolant-plant' || id === 'shielding-gate') return; // Their dedicated kits own the machinery.
+  if (id === 'coolant-plant' || id === 'shielding-gate' || id === 'armory') return; // Their dedicated kits own the machinery.
   const incident=incidentLanes[id];
   if(incident){addIncidentLane(root,id,incident);return;}
   const end=laneTerminal(id);if(!end)return;
@@ -53,35 +53,6 @@ export function addLaneMachine(root:Group,id:string){
         p.box(x,10,z,63,7,11,0xbd9866,a);
       p.box(-60,17,39,34,14,24,0x748c80,-.29);
       break;
-    case 'armory':{
-      function cartridge(x:number,y:number,z:number,yaw:number){
-        // The flared case head and tapered copper nose survive the incident crop.
-        for(const [start,length,base,tip,color] of [
-          [-21,3,5.8,5.8,0xe0b45b],[-18,23,5,4.8,0xc9953f],
-          [5,4,4.8,3.6,0xdcb767],[9,12,3.6,.4,0xb26a4e]
-        ]){
-          const geometry=new CylinderGeometry(tip,base,length,8);
-          geometry.rotateZ(-Math.PI/2);geometry.translate(start+length/2,0,0);
-          geometry.rotateY(yaw);geometry.translate(x,y,z);p.add(geometry,color);
-        }
-      }
-      const belt:Pin[]=[[-57,-175],[-57,-99],[-37,-59],[5,4]];
-      for(let i=1;i<belt.length;i++){
-        const [x,z]=belt[i-1],[ex,ez]=belt[i];
-        const dx=ex-x,dz=ez-z,length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
-        p.box((x+ex)/2,.38,(z+ez)/2,39,.55,length+2,rubber,yaw);
-        for(let step=7;step<length;step+=15){
-          const cx=x+dx*step/length,cz=z+dz*step/length;
-          cartridge(cx,6,cz,yaw+.28*Math.sin(step*.11));
-          p.box(cx,11,cz,8,4,12,rubber,yaw);
-        }
-      }
-      p.box(7,4,11,54,7,43,metal,-.54);
-      for(const x of [-13,29])p.box(x,11,14,7,14,45,edge,-.54);
-      for(const [x,z,yaw] of [[5,15,.84],[15,22,-.62],[-14,43,.28],[-33,35,1.23],[12,55,-.12]])
-        cartridge(x,z<30?16:6,z,yaw);
-      break;
-    }
     case 'transmission-chamber':
       // Flat reel beside the severed line; the broken end curls back on the flanges.
       p.rod([99,1,43],[99,3,43],22,rubber);p.rod([99,3,43],[99,6,43],18,0x81755d);

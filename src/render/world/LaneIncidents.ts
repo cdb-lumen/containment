@@ -136,24 +136,10 @@ export function addLaneIncident(root:T.Group,id:string){
       p.box(-22, 14, -3, 17, 5, 8, iron);
       lit(root,p,'fractured-guide-shoe',574,515,[[-22,17,-3]],0xc2d5ce);
       break;
-    case 'freight-hold': {
-      // Trace a wide length of folded webbing from the old eye to a sprung ratchet.
-      const path:Pin[]=[[0,3,0],[22,6,22],[61,3,38],[86,7,67],[101,3,75],[121,3,84]];
-      for(let i=1;i<path.length;i++){
-        const [a,h,b]=path[i-1],[c,k,d]=path[i];
-        p.face([[a-5,h,b+5],[a+5,h,b-5],[c+5,k,d-5],[c-5,k,d+5]],i%2?0xb29770:0x937858);
-        p.rod([a-4,h+.6,b+4],[c-4,k+.6,d+4],.9,cut);
-      }
-      for(let j=0;j<6;j++)p.rod([118+j*1.7,3,89-j*1.5],[124+j*2.5,2,97-j*1.3],1.1,brass);
-      p.box(155,3,106,42,5,33,iron,-.48);
-      for(const j of [-1,1])p.box(150+j*9,8,104,4,11,27,steel,-.35);
-      p.rod([138,10,105],[157,10,111],6,brass);
-      p.face([[137,6,100],[148,6,93],[138,4,88],[131,4,91],[130,4,88],[126,4,93]],0xab906c);
-      cable(p,[[143,12,108],[153,24,125],[164,24,122],[156,12,106]],2.5,cut);
-      p.rod([151,24,125],[164,24,122],4.1,0x393e38);
+    case 'freight-hold':
+      p.box(169,3,112,14,5,9,iron);
       lit(root,p,'cargo-web-ratchet',550,531,[[169,7,112]],0xe4c891);
       break;
-    }
     case 'infested-workshop': {
       // Split casting, exposed spindle, and a branching root mat leaving its jaws.
       p.box(0,16,0,54,30,43,iron);
