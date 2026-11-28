@@ -1,4 +1,4 @@
-import {room41KitA} from './Room41DressA';
+import {addRoom41DeckA, room41KitA} from './Room41DressA';
 import {ROOM40_IDS} from './Room40Doors';
 import {addRoom40ShieldGuide} from './Room40ShieldGuide';
 import {addRoom40BroodDeck} from './Room40BroodDeck';
@@ -193,6 +193,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             addRoom40Vestibule(root,t);
             addRoom40BroodDeck(root,t);
             addRoom40ShieldGuide(root,t);
+            addRoom41DeckA(root,t);
             const raised=root.children.slice(firstDetail).filter(o=>o.name.startsWith('inc13-')||o.name==='room14-landmark-worklight');
             registerOriginalInteriorCutaways(root,raised.flatMap((object):InteriorCutaway[]=>{
                 const shelter=object.name==='inc13-reactor-feeder-refuge';

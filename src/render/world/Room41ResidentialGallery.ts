@@ -24,4 +24,9 @@ export const residentialGallery: Room41Dressing = {
     'gallery-mail-locker',
     'housekeeping-console',
   ],
+  traffic: {
+    deck: '#695441', edge: '#a28c69',
+    lanes: 'M 50 202 H 297 L 333 284 V 480 H 1152 M 77 480 H 340',
+    trim: 'M 174 258 V 386 L 236 446 H 1060', label: 'QUARTERS', labelAt: [230, 174],
+  },
 };

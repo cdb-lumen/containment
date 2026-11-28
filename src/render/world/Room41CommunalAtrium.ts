@@ -9,4 +9,9 @@ export const communalAtrium: Room41Dressing = {
     'garden-valve',
     'steward-grow-bed',
   ],
+  traffic: {
+    deck: '#5f654b', edge: '#8e9671',
+    lanes: 'M 203 437 H 470 L 505 465 H 825 L 937 486 H 1271',
+    trim: 'M 212 399 H 398 L 458 441 H 814', label: 'GARDEN', labelAt: [365, 420],
+  },
 };
