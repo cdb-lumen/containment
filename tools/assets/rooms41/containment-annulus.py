@@ -8,7 +8,7 @@ kit = RoomKit("containment-annulus", 0x495e62, 0x628c84)
 kit.cabinet((160, 0, 1120, 140), "containment-annulus-housing-0", "modules")
 kit.cabinet((160, 900, 1120, 140), "containment-annulus-housing-1", "modules")
 # Inscribed in the sealed core; segments expose withdrawal joints.
-for x in (648, 750, 850, 952):
+for x in (652, 750, 850, 948):
     for y in (365, 675):
         kit.box(x, y, 25, 104, 48, 50, 'shell')
         kit.box(x, y, 52, 88, 35, 6, 'rim')
