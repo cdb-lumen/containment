@@ -16,4 +16,4 @@ export function room41ContainmentAnnulus(): OriginalKitInstance[] {
 
 export const room41ContainmentAnnulusTraffic = [[0, 463, 555, 111], [450, 218, 699, 86], [450, 754, 699, 86], [1053, 218, 90, 621], [454, 218, 89, 621], [1143, 463, 297, 111]] as const;
 
-export const room41ContainmentAnnulusMark = [400, 213, 'RING', false] as const;
+export const room41ContainmentAnnulusMark = [193, 408, 'RING', false] as const;
