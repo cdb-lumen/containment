@@ -1,3 +1,5 @@
+import {addRoom41Doors} from './Room41Doors';
+
 import {addRoom40Workstation} from './Room40Workstations';
 import {addRoom40Cover} from './Room40Cover';
 import {addRoom40Doors, ROOM40_IDS} from './Room40Doors';
@@ -329,6 +331,8 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     addRoom40Cover(template, box, steel, dark);
     addRoom40Workstation(root, templateId);
   }
+  addRoom41Doors(template, box, steel, dark, paint, signal, world.getObjectByName("exit-guidance") as T.Mesh | undefined);
+
   const ingressBuckets=new Set(buckets.keys());
   root.userData.mountedIngress=addMountedIngress(templateId,template,{box,vertexCount:m=>(buckets.get(m)??[]).reduce((n,g)=>n+g.attributes.position.count,0)},{steel,dark,signal});
   root.userData.ingressNewFinishes=[...buckets.keys()].filter(m=>!ingressBuckets.has(m)).map(m=>m.name);
