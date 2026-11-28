@@ -1,7 +1,7 @@
 import {Color, DataTexture, LinearFilter, MeshBasicMaterial, RGBAFormat, Vector4, type Group} from 'three';
 import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
 import type {ShipPlan} from '../../game/roguelike/shipArchitecturePlan';
-import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
+import {doorPracticalMounts} from './DoorPracticalMounts';
 import type {Point, RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from '../world/Inc13StoryIncidents';
 import {arenaKeySource} from './ArenaKey';
@@ -9,6 +9,7 @@ import {deckGuidePracticals} from './DeckGuidePracticals';
 
 const size=128;
 type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number;guide?:boolean};
+type KitPlacement={asset:string;bounds:readonly [readonly number[],readonly number[]]};
 type PracticalBake={map:DataTexture;bounds:Vector4};
 export const roomPracticalMap={value:null as DataTexture|null};
 export const roomPracticalBounds={value:new Vector4()};
@@ -58,7 +59,7 @@ function bakePracticalWash(room:RoomTemplate,lamps:Practical[]):PracticalBake{
   return {map,bounds:new Vector4(32/room.width,32/room.height,.5/size,1-.5/size)};
 }
 
-export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
+export function addBakedRoomPracticals(root:Group,room:RoomTemplate,world:Group):void{
   const plan=SHIP_ARCHITECTURE_PLANS[room.id as keyof typeof SHIP_ARCHITECTURE_PLANS] as ShipPlan|undefined;
   if(!plan)return;
   const pieces=new IncidentPieces(),lamps:Practical[]=[];
@@ -73,30 +74,29 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     }
     lamps.push({x,y,z,color,reach,gain});
   }
-  const furnishing=shipInteriorFurnishings(room);
-  const hullFixtures=furnishing.flatMap(item=>item.colliders);
-  for(const [index,{from,to}] of plan.bays.entries()){
-    // Only hull-facing vestibules have a door across the bay segment.
-    if(from.x!==to.x || (from.x!==0&&from.x!==room.width))continue;
-    const side=from.x===0?-1:1;
-    const depth=(from.y+to.y)/2;
-    const blocker=hullFixtures.find(rect=>
-      (side<0?rect.x<2:rect.x+rect.width>room.width-2)&&rect.y<=depth&&rect.y+rect.height>=depth);
-    const inset=blocker?(side<0?blocker.x+blocker.width:room.width-blocker.x):4;
-    strip(from.x-side*(inset+1),72,depth,Math.min(65,(to.y-from.y)*.45),Math.PI/2,
-      index===0?0x72ad94:0xb08959,3.4,.32);
+  const doors=doorPracticalMounts(world);
+  for(const door of doors){
+    const {x,y,z,width,inward}=door;
+    const color=inward>0?0x88a69a:0xb29a76;
+    // Set the diffuser into the existing metal recess. Keep the floor
+    // footprint on the playable side of the jamb, away from the sealed hull.
+    for(const offset of [-.22,.22]){
+      pieces.box((x+inward*.012)*32,y*32,(z+offset*width)*32,
+        width*.36*32,1.8,1.2,color,Math.PI/2);
+    }
+    lamps.push({x:(x+inward*.68)*32,y:y*32,z:z*32,color,reach:3.8,gain:.37});
   }
-  for(const aperture of plan.apertures??[]){
-    if(aperture.kind!=='door')continue;
-    const {from,to}=aperture,dx=to.x-from.x,dz=to.y-from.y;
-    strip((from.x+to.x)/2,69,(from.y+to.y)/2,Math.min(54,Math.hypot(dx,dz)*.68),
-      -Math.atan2(dz,dx),0x89a39e,3.4,.28);
-  }
-  // Some rooms use authored scanner or security portals instead of an
-  // aperture record. Read the same location and transform as their mesh.
-  for(const portal of furnishing){
-    if(portal.source!=='portal'||lamps.some(lamp=>Math.hypot(lamp.x-portal.x,lamp.z-portal.z)<42))continue;
-    strip(portal.x,71*portal.scale[1],portal.z,38,portal.angle+Math.PI/2,0x80ab9f,3.1,.27);
+  const placements=(root.userData.placements??[]) as readonly KitPlacement[];
+  for(const {asset,bounds:[min,max]} of placements){
+    if(!asset.startsWith('scanner-portal-'))continue;
+    const x=(min[0]+max[0])*16,z=(min[2]+max[2])*16;
+    const y=max[1]*32-7.5,color=0x82a8a0;
+    // The rebuilt lintel runs north-south. Its reader-side diffusers
+    // sit just proud of the two indicators moulded into the kit face.
+    for(const offset of [-57,57]){
+      pieces.box(x-13,y,z+offset,25,3.8,1,color,Math.PI/2);
+    }
+    lamps.push({x:x-14,y,z,color,reach:3.7,gain:.32});
   }
   const mount=(point:Point,height:number,length:number,yaw:number,color:number,reach:number,gain:number)=>
     strip(point.x,height,point.y,length,yaw,color,reach,gain);
@@ -137,14 +137,14 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
       new Color(0xaeb9b8).lerp(new Color(key.color),.19).getHex();
     const dimLane=['manual-control-chamber','swarm-junction','transmission-chamber','infested-workshop','containment-annulus'].includes(room.id);
     const gain=dimLane?.93:room.id==='coolant-plant'?.72:.83;
-    for(const guide of deckGuidePracticals(room,occupied)){
+    for(const guide of deckGuidePracticals(room,occupied,doors)){
       const {x,z,yaw,wall,reach}=guide;
-      const y=wall?17:.598;
-      pieces.box(x,y,z,wall?32:27,wall?4:.095,wall?5:6,0x303e3f,yaw);
+      const y=wall?17:.670;
+      pieces.box(x,y,z,wall?32:27,wall?4:.034,wall?5:6,0x303e3f,yaw);
       for(const side of [-1,1]){
         const along=side*(wall?7:6);
-        pieces.box(x+along*Math.cos(yaw),y+(wall?2.15:.064),z-along*Math.sin(yaw),
-          wall?12:10,wall?1:.025,wall?3:2.6,0x859b98,yaw);
+        pieces.box(x+along*Math.cos(yaw),y+(wall?2.15:.020),z-along*Math.sin(yaw),
+          wall?12:10,wall?1:.020,wall?3:2.6,0x859b98,yaw);
       }
       lamps.push({x,y,z,color:washColor,reach,gain,guide:true});
     }
