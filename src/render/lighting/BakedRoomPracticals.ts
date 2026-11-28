@@ -4,7 +4,6 @@ import type {ShipPlan} from '../../game/roguelike/shipArchitecturePlan';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
 import type {Point, RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from '../world/Inc13StoryIncidents';
-import {laneTerminal} from './LaneWorklight';
 
 const size=128;
 type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number};
@@ -85,9 +84,12 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     strip(point.x,height,point.y,length,yaw,color,reach,gain);
   switch(room.id){
     case 'manual-control-chamber': {
-      // The lit side of the existing authorization screens is the operator side.
-      const terminal=laneTerminal(room.id);
-      if(terminal)mount({x:terminal[0]-27,y:terminal[1]-20},37,24,.12,0xa3d6c1,2.4,.47);
+      // The centre authorization bank sits in the shallow booth blocker.
+      const console=room.obstacles.find(rect=>rect.width>rect.height*3&&
+        plan.arena.x>=rect.x&&plan.arena.x<=rect.x+rect.width&&
+        rect.y<plan.arena.y&&plan.arena.y-rect.y<240);
+      if(console)mount({x:console.x+console.width*.39,y:console.y+console.height*.84},
+        45,21,0,0xa3d6c1,3.35,.55);
       break;
     }
     case 'coolant-plant': {
