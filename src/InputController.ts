@@ -32,7 +32,8 @@ export class InputController {
   canvas.addEventListener('pointermove',e=>{
    if(e.pointerType!=='mouse')return;
    this.mouse={x:e.clientX,y:e.clientY,active:true};
-   if(!(e.buttons&1)||e.clientX<0||e.clientY<0||e.clientX>=window.innerWidth||e.clientY>=window.innerHeight)this.shooting=false;
+   // Captured drags may leave the window; only a released button ends fire.
+   if(!(e.buttons&1))this.shooting=false;
   });
   canvas.addEventListener('pointerdown',e=>{if(!this.gameplayReady()||e.pointerType!=='mouse'||e.button!==0||game.status!=='playing')return;canvas.focus?.({preventScroll:true});this.shooting=true;this.mouse={x:e.clientX,y:e.clientY,active:true};canvas.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>canvas.addEventListener(t,()=>{this.shooting=false;}));
   window.addEventListener('mouseup',e=>{if(e.button===0)this.shooting=false;},true);
