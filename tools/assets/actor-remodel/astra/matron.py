@@ -17,6 +17,8 @@ bones = {}
 legs = []
 # Blender -Y is forward. Authoring scale fits the 46 / 32 metre boss radius.
 SCALE = .83
+STANCE = .60
+STEP_TRAVEL = 1.08
 PETROL, EDGE, DARK = '365e61', 'ab8960', '1c353b'
 WINE, PLUM, MILK = '683b53', 'a9618c', 'dfc391'
 
@@ -207,6 +209,7 @@ body=skin.object('Lacuna carapace')
 body.data.materials.append(finish_material())
 body.parent=arm
 body.modifiers.new('Bind','ARMATURE').object=arm
+arm['strideMetres'] = STEP_TRAVEL * SCALE / STANCE
 arm.animation_data_create()
 
 
@@ -221,12 +224,12 @@ def aim_legs(t, mantle_offset, action, collapse):
         foot=c.copy()
         if action=='walk':
             # Linear support interval reverses nominal forward root travel.
-            if phase<.60:
-                foot.y+=-.11+.22*phase/.6
+            if phase<STANCE:
+                foot.y+=STEP_TRAVEL*(phase/STANCE-.5)
             else:
-                u=(phase-.60)/.40
-                foot.y+=.11-.22*(u*u*(3-2*u))
-                foot.z+=.16*sin(pi*u)**2
+                u=(phase-STANCE)/(1-STANCE)
+                foot.y+=STEP_TRAVEL*(.5-u*u*(3-2*u))
+                foot.z+=.24*sin(pi*u)**2
         foot.x+=side*.09*collapse
         start=a+mantle_offset
         delta=foot-start
@@ -295,6 +298,6 @@ for p in arm.pose.bones:
     p.matrix_basis.identity()
 scene.frame_set(0)
 bpy.ops.export_scene.gltf(filepath=str(HERE/'matron.glb'),export_animations=True,
-    export_animation_mode='ACTIONS',export_frame_range=False,export_yup=True,
+    export_extras=True,export_animation_mode='ACTIONS',export_frame_range=False,export_yup=True,
     export_all_influences=False,export_def_bones=False,export_vertex_color='ACTIVE',
     export_force_sampling=True,export_optimize_animation_size=True,export_anim_slide_to_zero=True)
