@@ -22,6 +22,10 @@ export function room40Kit(room: RoomTemplate): OriginalKitInstance[] {
     pack, asset: 'ruptured-header-and-pump', matrix: new Matrix4(),
     purpose: 'Room 40 / connected pressure failure', cutaway: true, castShadow: false,
   });
+  if (id === 'shielding-gate') instances.push({
+    pack, asset: 'jammed-shield-leaf', matrix: new Matrix4(),
+    purpose: 'Room 40 / jammed shield leaf', cutaway: true, castShadow: false,
+  });
   if (id === 'swarm-junction') {
     for (const [index, breach] of room.breaches.entries()) {
       const angle = [0, -.88, -.48, Math.PI * .84][index];

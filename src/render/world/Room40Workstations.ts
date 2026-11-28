@@ -16,13 +16,6 @@ export function addRoom40Workstation(root: Group, id: string): void {
       pieces.rod([19, 27, 17], [32, 27, 17], 1.5, 0x9caaa6);
       pieces.finish(root, 'return-expansion-vessel', 680, 625);
       break;
-    case 'shielding-gate':
-      // Laminated leaf parked in its receiver, with calibration tags on the rim.
-      pieces.box(0, 29, 0, 119, 58, 177, 0x444b60);
-      for (const x of [-41, 0, 41]) pieces.box(x, 58, 0, 12, 6, 173, 0x747789);
-      pieces.box(0, 36, -88, 107, 8, 2, 0x8a8394);
-      for (const x of [-40, -28, -16]) pieces.box(x, 39, -89.4, 7, 9, 1, 0x968266);
-      pieces.finish(root, 'shield-leaf-receiver', 978, 724);
-      break;
+
   }
 }
