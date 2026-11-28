@@ -8,6 +8,13 @@ export function addFrozenSpill(root: Group, room: RoomTemplate): void {
   paintIncidentDeck(root,'inc13-frozen-discharge',[70,280,440,300],c=>{
     c.save();
     clipFightingDeck(c, room);
+    // The west pump catwalk runs north of the main crossing.
+    c.fillStyle = '#393f46';
+    c.fillRect(72, 357, 431, 33);
+    c.fillStyle = '#717d7b';
+    for (const y of [357, 388]) c.fillRect(72, y, 431, 2);
+    c.fillStyle = '#505d64';
+    for (let x = 81; x < 497; x += 13) c.fillRect(x, 362, 3, 23);
     const rim = new Path2D('M 348 307 L 374 318 Q 368 353 342 376 Q 319 390 298 421 L 269 438 L 256 461 L 221 466 L 193 489 L 162 491 L 128 523 L 93 530 L 111 511 L 138 491 L 137 476 L 177 459 L 202 432 L 227 430 L 243 408 L 265 388 Q 301 375 316 351 Q 335 327 348 307 Z');
     c.fillStyle = '#425c60';
     c.fill(rim);
@@ -32,8 +39,10 @@ export function addFrozenSpill(root: Group, room: RoomTemplate): void {
   }, .022, c => {
     c.save();
     clipFightingDeck(c, room);
-    c.strokeStyle = '#4e6462';
-    c.lineWidth = 12;
+    c.fillStyle = '#606b66';
+    for (const y of [357, 388]) c.fillRect(72, y, 431, 2);
+    c.strokeStyle = '#607c7e';
+    c.lineWidth = 18;
     c.stroke(new Path2D('M 349 319 Q 331 373 286 397 Q 250 419 238 438 Q 200 447 166 478 L 111 521'));
     c.restore();
   });

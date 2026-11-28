@@ -37,5 +37,17 @@ export function addRoom40ShieldGuide(root: Group, room: RoomTemplate): void {
     c.lineWidth = 9;
     c.stroke(new Path2D('M 430 502 L 452 513 L 466 511 L 483 517'));
     c.restore();
-  }, .0215);
+  }, .0215, c => {
+    c.save();
+    clipFightingDeck(c, room);
+    c.strokeStyle = '#687689';
+    c.lineWidth = 4;
+    for (const offset of [-11, 11]) {
+      c.save();
+      c.translate(0, offset);
+      c.stroke(new Path2D('M 405 347 L 405 506 L 552 515 L 584 534 L 662 548 L 744 570 L 849 595 L 978 633'));
+      c.restore();
+    }
+    c.restore();
+  });
 }
