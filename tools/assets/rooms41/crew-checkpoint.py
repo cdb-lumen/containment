@@ -14,20 +14,36 @@ for i,(x,y,w,d) in enumerate([(364,100,264,40),(364,780,264,40),(848,272,144,24)
         k.panel(cx,y,31,w*.10,d*.49)
     k.box(x,y+d*.40,23,w-13,3,2,"amber",0)
     k.asset(f"inspection-rack-{i}")
-for i,(x,y) in enumerate([(208,358.5),(208,521.45),(668,358.5),(668,521.45)]):
-    k.base(x,y,38,19,height=39)
-    k.box(x,y,42,32,15,5,"edge",2)
-    k.panel(x,y,46,23,10)
-    side = 1 if i%2==0 else -1
-    k.box(x,y+side*7,24,27,2,19,"amber",0)
-    k.box(x,y,45,21,16,2,"signal",1)
-    k.box(x,y-side*3,46,15,3,.8,"dark",0)
-    k.asset(f"scanner-head-{i}")
-k.base(830,306,88,44,height=23)
-k.panel(825,311,27,62,21)
-# Unclaimed baggage tags stacked at the watch position.
-for i in range(3):
-    k.box(850+i*3,295+i*2,25+i*.7,13,8,1,"amber",0,.18-i*.10)
-k.rod((847,292,24),(851,293,28),1.1,"edge",6)
+for i, x in enumerate((208,668)):
+    for y, direction in ((358.5,1),(521.45,-1)):
+        k.base(x,y,38,19,height=63)
+        k.box(x,y,66,35,18,8,"edge",2)
+        k.box(x,y+direction*7,42,28,3,24,"amber",1)
+        k.box(x,y+direction*8,49,17,4,11,"dark",1)
+        k.box(x,y+direction*10,50,12,1,5,"signal",0)
+        k.box(x-11,y,64,4,16,6,"signal",1)
+    # The crosspiece clears the lane while the readers face the queue.
+    k.box(x,440,77,24,176,10,"dark",2)
+    k.box(x,440,83,19,173,3,"edge",1)
+    for y in (383,497):
+        k.box(x-12,y,77,2,26,4,"signal",0)
+    k.asset(f"scanner-portal-{i}")
+
+k.base(830,306,88,44,height=21)
+k.box(830,289,42,81,6,43,"dark",1)
+for x in (792,830,868):
+    k.box(x,302,45,5,25,49,"edge",1)
+k.box(830,294,56,76,4,20,"panel",1)
+k.box(830,293,56,71,1,14,"signal",0)
+k.box(830,294,69,81,6,5,"edge",1)
+k.panel(817,316,25,33,15)
 k.asset("watch-officer-desk")
+
+# Queue rails sit on the existing inspection rack reservations.
+for i,y in enumerate((116,764)):
+    for x in (244,304,364,424,484):
+        k.rod((x,y,4),(x,y,35),3,"dark",8)
+    for z in (20,34):
+        k.rod((244,y,z),(484,y,z),2.4,"amber",8)
+    k.asset(f"queue-rail-{i}")
 k.save()
