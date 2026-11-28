@@ -9,12 +9,22 @@ import {createHash} from 'node:crypto';
 await MeshoptEncoder.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const report=[];
-for(const name of ['dretch','basilisk','marauder','tyrant','dragoon','marine']) {
- if(process.env.K11_PACK_MODEL && name!==process.env.K11_PACK_MODEL) continue;
+const option=name=>process.argv.find(arg=>arg.startsWith(`--${name}=`))?.slice(name.length+3);
+const candidate=option('input'), target=option('actor');
+const legacy=['dretch','basilisk','marauder','tyrant','dragoon','marine'];
+if ((candidate || target) && (!candidate || ![...legacy,'matron'].includes(target))) {
+ throw new Error('Packing an authored asset requires --input=<GLB> and --actor=<asset name>');
+}
+for(const name of target?[target]:legacy) {
+ if(!candidate && process.env.K11_PACK_MODEL && name!==process.env.K11_PACK_MODEL) continue;
  const path=`public/assets/models/${name}.glb`;
- const original=await readFile(path);
+ const original=await readFile(candidate??path);
  const doc=await io.readBinary(original);
- if (name === 'tyrant') {
+ if (candidate) {
+  for (const material of doc.getRoot().listMaterials()) {
+   material.setExtras({...material.getExtras(),authoredActorFinish:true});
+  }
+ } else if (name === 'tyrant') {
   for (const mesh of doc.getRoot().listMeshes()) {
    for (const primitive of mesh.listPrimitives()) fairPaintSeams(primitive);
   }
@@ -36,8 +46,12 @@ for(const name of ['dretch','basilisk','marauder','tyrant','dragoon','marine']) 
  const view=new DataView(result.buffer);view.setUint32(8,result.length,true);view.setUint32(12,padded,true);view.setUint32(16,0x4e4f534a,true);
  result.fill(32,20,20+padded);result.set(json,20);result.set(tail,20+padded);bytes=result;
  await writeFile(path,bytes);
+ // Candidate PNG/vertex-colour finishes work with both graphics capability paths.
+ if(candidate && name!=='matron')await writeFile(`public/assets/models/plain/${name}.glb`,bytes);
  report.push({name,before:original.length,after:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
 }
-await mkdir('artifacts/nextgen/i11-final',{recursive:true});
-await writeFile('artifacts/nextgen/i11-final/asset-sizes.json',JSON.stringify(report,null,2));
+if(!candidate){
+ await mkdir('artifacts/nextgen/i11-final',{recursive:true});
+ await writeFile('artifacts/nextgen/i11-final/asset-sizes.json',JSON.stringify(report,null,2));
+}
 console.log(JSON.stringify(report,null,2));
