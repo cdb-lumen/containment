@@ -59,6 +59,7 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
     c.save();
     c.translate(x, y);
     if (vertical) c.rotate(-Math.PI / 2);
+    if (room.id === 'infested-workshop') c.scale(.48, .48);
     c.fillStyle = 'rgba(89,104,102,.72)';
     c.fillRect(-52, -20, 104, 37);
     c.fillStyle = 'rgba(39,47,48,.89)';

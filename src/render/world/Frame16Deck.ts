@@ -119,6 +119,7 @@ function paintCentreMarks(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Poi
   c.fillStyle=kind==='chevron'?'#84785b':'rgba(26,31,30,.79)';
   c.fill(new Path2D(paths[kind]));
   c.translate(-x*1.65,-y*1.65);c.rotate(-.19);
+  if (room.id === 'infested-workshop') c.scale(.48, .48);
   c.fillStyle='#555e5f';c.fill(new Path2D('M-51 -19L39 -19 54 -8 47 18 -49 18Z'));
   c.fillStyle='#273134';c.fillRect(-47,9,92,3);c.fillRect(27,-17,3,25);
   c.font='bold 14px monospace';c.fillStyle='#a9aa98';c.fillText(label,-41,3);

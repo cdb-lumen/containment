@@ -99,6 +99,8 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         if (Math.min(w, d) > 1.55 || p.length !== 4)
             continue;
         const x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
+        // The loading-bay arbor press occupies this short partition cheek.
+        if (id === 'infested-workshop' && x * 32 === 260 && z * 32 === 330) continue;
         addWall(x, z, Math.max(w, d), Math.min(w, d), w >= d ? 0 : Math.PI / 2, z > (plan?.arena.y ?? t.height / 2) / 32, 'Partition ' + index + ' / capped panel wall');
     }
     const solids = [hull, ...t.voids ?? [], ...t.obstacles.map(r => [{ x: r.x, y: r.y }, { x: r.x + r.width, y: r.y }, { x: r.x + r.width, y: r.y + r.height }, { x: r.x, y: r.y + r.height }])];

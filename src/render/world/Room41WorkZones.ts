@@ -1,5 +1,6 @@
 import type {RoomTemplate} from '../../game/roguelike/types';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
+import {sealedFloorServices} from './RoomInteriors';
 import {room41ReplacesFurnishing} from './Room41Kit';
 
 type DeckRect = readonly [number, number, number, number];
@@ -74,6 +75,16 @@ export function paintRoom41WorkZones(c: CanvasRenderingContext2D, room: RoomTemp
       outlinedBay(c, [112, 355, 230, 63], '#a18759');
       outlinedBay(c, [116, 621, 235, 68], '#a18759');
       break;
+  }
+  for (const {x, z, width, depth} of sealedFloorServices(room)) {
+    const w = width * 32, d = depth * 32;
+    const left = x - w / 2, top = z - d / 2;
+    c.fillStyle = '#66675c';
+    c.fillRect(left, top, w, d);
+    c.fillStyle = '#434944';
+    c.fillRect(left + 2, top + 2, w - 4, d - 4);
+    c.fillStyle = '#70756a';
+    for (const dx of [7, w - 10]) c.fillRect(left + dx, z - 2, 4, 4);
   }
 }
 
