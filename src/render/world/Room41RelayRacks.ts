@@ -19,4 +19,4 @@ export function room41RelayRacks(): OriginalKitInstance[] {
 
 export const room41RelayRacksTraffic = [[3, 447, 580, 106], [706, 448, 570, 104], [530, 210, 250, 82], [530, 710, 250, 82]] as const;
 
-export const room41RelayRacksMark = [120, 317, 'A / PATCH', false] as const;
+export const room41RelayRacksMark = [345, 405, 'A / PATCH', false] as const;

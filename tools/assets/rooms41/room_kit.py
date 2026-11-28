@@ -31,11 +31,7 @@ class RoomKit(Kit):
             return self.box(cx + across, cy + along, z, breadth, span, height, color)
 
         panel(0, -cross * .32, 48, length * .78, 4, 2, 'line')
-        if style == 'waveguide':
-            self.rod((cx, cy, 48), (cx, cy, 68), cross * .32, 'rim', 16)
-            self.rod((cx, cy + cross * .28, 74), (cx, cy - cross * .28, 84),
-                     cross * .18, 'shell', 16, inner=cross * .13)
-        elif style == 'lathe':
+        if style == 'lathe':
             self.rod((x + w * .12, cy, 62), (x + w * .42, cy, 62), 14, 'rim')
             self.rod((x + w * .42, cy, 62), (x + w * .5, cy, 62), 11, 'shell')
             for sign in (-1, 1):
