@@ -2392,7 +2392,7 @@
   },
   "lesson-crawler": {
     "file": "lesson-crawler.webp",
-    "bytes": 9050,
+    "bytes": 8576,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2423,7 +2423,7 @@
   },
   "lesson-stalker": {
     "file": "lesson-stalker.webp",
-    "bytes": 8056,
+    "bytes": 7508,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2454,7 +2454,7 @@
   },
   "lesson-spitter": {
     "file": "lesson-spitter.webp",
-    "bytes": 11898,
+    "bytes": 10868,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2492,7 +2492,7 @@
   },
   "lesson-brute": {
     "file": "lesson-brute.webp",
-    "bytes": 12036,
+    "bytes": 11870,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2523,7 +2523,7 @@
   },
   "lesson-carrier": {
     "file": "lesson-carrier.webp",
-    "bytes": 10836,
+    "bytes": 10274,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2554,7 +2554,7 @@
   },
   "lesson-warden": {
     "file": "lesson-warden.webp",
-    "bytes": 11980,
+    "bytes": 10682,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2586,7 +2586,7 @@
   },
   "lesson-matron": {
     "file": "lesson-matron.webp",
-    "bytes": 10126,
+    "bytes": 10060,
     "shot": {
       "width": 640,
       "height": 360,
@@ -4204,7 +4204,7 @@
   },
   "route-threat-crawler": {
     "file": "route-threat-crawler.webp",
-    "bytes": 6836,
+    "bytes": 9266,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4224,7 +4224,7 @@
   },
   "route-threat-stalker": {
     "file": "route-threat-stalker.webp",
-    "bytes": 11526,
+    "bytes": 7980,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4244,7 +4244,7 @@
   },
   "route-threat-spitter": {
     "file": "route-threat-spitter.webp",
-    "bytes": 7384,
+    "bytes": 7634,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4264,7 +4264,7 @@
   },
   "route-threat-brute": {
     "file": "route-threat-brute.webp",
-    "bytes": 10418,
+    "bytes": 8536,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4284,7 +4284,7 @@
   },
   "route-threat-carrier": {
     "file": "route-threat-carrier.webp",
-    "bytes": 11154,
+    "bytes": 11580,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4304,7 +4304,7 @@
   },
   "route-threat-warden": {
     "file": "route-threat-warden.webp",
-    "bytes": 9264,
+    "bytes": 9640,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4325,7 +4325,7 @@
   },
   "route-threat-matron": {
     "file": "route-threat-matron.webp",
-    "bytes": 9956,
+    "bytes": 13752,
     "shot": {
       "width": 1120,
       "height": 476,
