@@ -66,3 +66,9 @@ blender -b -t 2 --python-exit-code 1 -P tools/assets/actor-remodel/astra-roster/
 ```
 
 The candidate review scripts discard backfaces in Cycles. All shipped materials use glTF front faces. The generative shell charts check their winding against an outward reference on the crown, including the reflected blade faces.
+
+### Native integration observations
+
+The Lacuna comparison build is `7840cd14` on the art branch. Ordinary full-detail and distance triangles are respectively 10,410 / 3,828 (Crawler), 10,082 / 3,424 (Stalker), 10,376 / 4,072 (Spitter), 9,938 / 5,104 (Carrier), and 10,364 / 5,690 (Brute). Each distance skin retains its full-detail vertices and weights and substitutes the shorter index set. Elite and guardian skins use their authored detail.
+
+In native Relay Racks playback the Warden initially drove a forefoot 0.45 m through the deck during wall stun. The renderer now samples the heels and toes of the posed support limbs. At the captured calm, windup, charge, wall-stun and recovery frames the lowest points were 0, 0, −0.006, 0 and −0.009 m respectively. The same run observed the full charge and recovery cycle, zero post-ready shader programs, and zero browser errors. The regular Brute's contact solver uses its own knuckle pads. The deck and the simulation retain their original collision geometry. [Warden in the native encounter](../review/warden-lacuna-contact.webp).

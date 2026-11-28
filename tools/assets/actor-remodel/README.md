@@ -42,3 +42,19 @@ For sizing and pose timing consult src/game/enemies/catalog.ts, meleeAttacks.ts 
 When authoring an in-place walk, measure the distance one planted foot travels backwards in the fitted game model. Divide that distance by the fraction of the cycle the foot spends in stance to obtain metres of root travel per cycle. Supply this value with each new walk and check it against the creature's native speed (32 simulation units per metre). New attack clips should identify the frame of contact or release and give the name of the animated jaw, claw, or vent socket. The renderer can then follow the native warning, strike and recovery clocks even when an elite has a shorter windup.
 
 The stationary brood pod uses the ordinary crawler's native radius of 0.546875 m. Its shell begins swelling at 65% remaining hatch time, opens during the last 500 ms and yields to the crawler on the next native transition. Keep the root at the deck throughout those stages.
+
+The remaining roster uses one native studio plan for both submissions. The 76 views cover front and rear locomotion, attack preparation and contact for both ranks of all five regular families, ranged fire for the Spitter, charge and wall stun for the Warden, and six views of the pod hatch. For each submission, build its game assets, then run the same commands with its own output directory.
+
+```sh
+review=artifacts/nextgen/actor-remodel-review/roster
+mkdir -p "$review"
+node tools/assets/actor-remodel/roster-studio.mjs > "$review/poses.json"
+node scripts/nextgen/studio.mjs "$review/poses.json" --out="$review/candidate/studio"
+```
+
+For a matched single-sided Blender inspection, the renderer accepts either author's raw K11-compatible export. For example:
+
+```sh
+python3 tools/assets/actor-remodel/astra-roster/review.py stalker \
+  --input=path/to/submission/stalker.glb --rank=elite --out="$review/candidate/blender/stalker/elite"
+```
