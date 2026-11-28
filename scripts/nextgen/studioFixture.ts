@@ -18,7 +18,7 @@ import {retireRoomModels} from '../../src/render/RoomModelCache';
 type Mark = {x?:number; z?:number; aim?:number; y?:number; scale?:number; shadow?:number};
 type Subject = Mark & (
   {kind:'marine'; rig:RigId; weapon:WeaponId; pose?:string; frame?:number; reload?:number; ghost?:boolean}
-  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'walk'|'attack'|'hit'|'frozen'; frame?:number}
+  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'idle'|'walk'|'attack'|'windup'|'spit'|'charge'|'stun'|'hit'|'frozen'; frame?:number; settleFrames?:number}
   | {kind:'pod'; swollen?:boolean; hatchRemainingMs?:number}
   | {kind:'ordnance'; weapon:'plasma'|'rocket'|'acid'; from:[number,number,number]}
   | {kind:'supply'; id:string}
@@ -158,16 +158,23 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         case 'enemy': {
           const pool=owner['actorPool'],actor=pool.take(subject.family,subject.elite??false,subject.champion);
           actor.reset?.(); actor.setMotionSeed?.(1729); actor.setThreat?.(0,null,subject.champion,1);
-          if(subject.pose==='attack'){
+          const lead=subject.settleFrames??0;
+          for(let tick=0;tick<lead;tick++)actor.animate(tick/60,0,subject.aim??-2);
+          if(subject.pose==='attack'||subject.pose==='windup'){
             const shape=subject.family==='queen'?undefined:MELEE_ATTACKS[subject.family]?.shape;
-            actor.setAttackState?.('strike',subject.frame??.45,subject.aim??-2,shape);
-            actor.attack?.();
-            if(subject.champion==='warden')actor.setBossState?.(0,0,250);
-            if(subject.champion==='matron')actor.setBossState?.(0,320,0);
+            actor.setAttackState?.(subject.pose==='windup'?'windup':'strike',subject.frame??.45,subject.aim??-2,shape);
+            if(subject.pose==='attack'){
+              actor.attack?.();
+              if(subject.champion==='warden')actor.setBossState?.(0,0,250);
+              if(subject.champion==='matron')actor.setBossState?.(0,320,0);
+            }
           }
+          if(subject.pose==='spit')actor.setThreat?.(180,'spit',subject.champion,1);
+          if(subject.pose==='charge')actor.setBossState?.(0,0,250);
+          if(subject.pose==='stun')actor.setBossState?.(650,0,0);
           if(subject.pose==='hit')actor.hit?.(.85,subject.aim??-2,true);
           if(subject.pose==='frozen')actor.setAffliction?.({chilled:true,frozen:true,burning:false,poisoned:false,shocked:false});
-          for(let tick=0;tick<18;tick++)actor.animate(tick/60,subject.pose==='walk'?1:0,subject.aim??-2);
+          for(let tick=0;tick<18;tick++)actor.animate((lead+tick)/60,subject.pose==='walk'?1:0,subject.aim??-2);
           if(shot.breachLight)actor.setStageLight?.(.58);
           root=actor.root; disposable.push(()=>{actor.root.removeFromParent();pool.release(actor);});
           // The title banks a cutout in the aperture. Its deck reflection belongs to the floor.
