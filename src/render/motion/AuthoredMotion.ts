@@ -463,6 +463,7 @@ export class AuthoredMarineMotion {
 export class AuthoredEnemyMotion {
     private previous: number | undefined;
     private age = 0;
+    private runSeconds = 0;
     private hitAge = 10;
     private hitDirection = 0;
     private facing = 0;
@@ -582,6 +583,9 @@ export class AuthoredEnemyMotion {
             return true;
         }
         this.age += dt;
+        // Accumulate distance at the current speed. Multiplying the entire
+        // room clock by a new speed jumps the feet to a different stance.
+        if (moving > .3) this.runSeconds += dt * speed;
         this.hitAge += dt;
         this.staggerAge += dt;
         this.rifleContactAge += dt;
@@ -661,7 +665,9 @@ export class AuthoredEnemyMotion {
             poseDelta = continuing ? Math.min(.05, Math.max(dt, time - this.idlePoseTime)) : dt;
             this.idlePoseTime = time;
         }
-        const cycle = name === this.waitingClip ? (this.age / duration + this.waitOffset) % 1 : (time * (moving > .3 ? speed : 1) % duration) / duration;
+        const seconds = name === 'm10-run' ? this.runSeconds : name === this.waitingClip ? this.age : time * (moving > .3 ? speed : 1);
+        const offset = name === 'm10-run' || name === this.waitingClip ? this.waitOffset : 0;
+        const cycle = (seconds / duration + offset) % 1;
         return this.player.sample(name, cycle, poseDelta, .06, name === 'm10-shocked' || name === 'm10-burning' ? this.feedback : 1);
     }
     private clearReaction(): void {
@@ -715,6 +721,7 @@ export class AuthoredEnemyMotion {
         this.staggerAge = 1;
         this.setWaitingState(false);
         this.age = 0;
+        this.runSeconds = 0;
         this.element = undefined; this.elementAge = 10;
         this.rifleContactAge = Infinity;
         this.hitAge = this.attackAge = 10;
