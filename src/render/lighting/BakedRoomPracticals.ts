@@ -66,7 +66,7 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     if(y<3){
       // The original hatch is a flush floor insert. Keep this inset below
       // the crest of its rim so it never reads as a raised obstruction.
-      pieces.box(x,.679,z,length,.024,3.5,color,yaw);
+      pieces.box(x,.693,z,length,.014,4.6,color,yaw);
     }else{
       pieces.box(x,y+1.1,z,length+2,3,6,0x343b3e,yaw);
       pieces.box(x,y+2.7,z,length,1.2,4,color,yaw);
@@ -117,7 +117,7 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     }
     case 'swarm-junction':
       for(const [index,breach] of room.breaches.entries()){
-        mount(breach,2.5,15,[0,-.88,-.48,Math.PI*.84][index]??0,0x865078,1.45,.50);
+        mount(breach,2.5,20,[0,-.88,-.48,Math.PI*.84][index]??0,0xbc829c,1.75,.67);
       }
       break;
     case 'shielding-gate': {
