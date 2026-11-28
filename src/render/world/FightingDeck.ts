@@ -1,4 +1,3 @@
-import {room41Marks, room41Traffic} from './Room41Kit';
 import {paintFixtureShadow} from './ArenaFixtures';
 import {paintRoomFunction} from './RoomFunctionMarks';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
@@ -40,7 +39,7 @@ const roomTraffic: Readonly<Record<string, readonly (readonly [number, number, n
 };
 
 function paintTraffic(c: CanvasRenderingContext2D, room: RoomTemplate): void {
-  const lanes = roomTraffic[room.id] ?? room41Traffic[room.id];
+  const lanes = roomTraffic[room.id];
   if (!lanes) return;
   for (const [x, y, width, depth] of lanes) {
     const horizontal = width > depth;
@@ -60,23 +59,6 @@ function paintTraffic(c: CanvasRenderingContext2D, room: RoomTemplate): void {
       if (horizontal) c.fillRect(x + offset, y + 6, 19, 2.5);
       else c.fillRect(x + 6, y + offset, 2.5, 19);
     }
-  }
-  const mark = room41Marks[room.id];
-  if (mark) {
-    const [x, y, label, vertical] = mark;
-    c.save();
-    c.translate(x, y);
-    if (vertical) c.rotate(-Math.PI / 2);
-    c.fillStyle = 'rgba(89,104,102,.62)';
-    c.fillRect(-52, -20, 104, 37);
-    c.fillStyle = 'rgba(39,47,48,.89)';
-    c.fillRect(-48, -17, 96, 29);
-    c.fillStyle = 'rgba(140,145,127,.77)';
-    c.font = 'bold 16px Barlow, sans-serif';
-    c.textAlign = 'center';
-    c.fillText(label, 0, 4);
-    for (const screw of [-44, 44]) c.fillRect(screw, 8, 3, 3);
-    c.restore();
   }
   c.strokeStyle = 'rgba(91,105,106,.62)';
   c.lineWidth = 8;

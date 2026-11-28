@@ -4,6 +4,7 @@ import {addRoom40BroodDeck} from './Room40BroodDeck';
 import {addRoom40Vestibule} from './Room40Vestibule';
 import {room40Kit} from './Room40Kit';
 import {addRoom41Kit} from './Room41Kit';
+import {addRoom41Deck} from './Room41Deck';
 import {ARMORY_CENTER} from '../../game/world/armoryCarouselLayout';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
 import {alignIncidentInstance,incidentTransform} from './Room14Mounts';
@@ -192,6 +193,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             for(const object of root.children.slice(firstIncident))object.applyMatrix4(incidentTransform(t.id));
             addRoom14Fittings(root,t.id);
             addRoom40Vestibule(root,t);
+            addRoom41Deck(root,t);
             addRoom40BroodDeck(root,t);
             addRoom40ShieldGuide(root,t);
             const raised=root.children.slice(firstDetail).filter(o=>o.name.startsWith('inc13-')||o.name==='room14-landmark-worklight');

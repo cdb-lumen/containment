@@ -6,7 +6,7 @@ type Box = (material: Material, x: number, y: number, z: number, width: number, 
 
 // Use the active hull stations. Some architectural bays are service frontage
 // rather than the endpoints of the live route.
-const stations: Readonly<Record<string, readonly [number, number, number, number]>> = {
+export const room41DoorStations: Readonly<Record<string, readonly [number, number, number, number]>> = {
   'relay-racks': [0, 500, 1280, 500],
   'transmission-chamber': [0, 440, 1200, 440],
   'diagnostic-gallery': [0, 480, 1280, 480],
@@ -18,7 +18,7 @@ const stations: Readonly<Record<string, readonly [number, number, number, number
 };
 
 export function addRoom41Doors(room: RoomTemplate, box: Box, frame: Material, dark: Material, warning: Material, status: Material, guidance?: Mesh): void {
-  const pair = stations[room.id];
+  const pair = room41DoorStations[room.id];
   if (!pair) return;
   for (const side of [-1, 1]) {
     const offset = side === -1 ? 0 : 2;
