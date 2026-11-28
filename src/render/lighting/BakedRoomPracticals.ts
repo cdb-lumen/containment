@@ -4,9 +4,11 @@ import type {ShipPlan} from '../../game/roguelike/shipArchitecturePlan';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
 import type {Point, RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from '../world/Inc13StoryIncidents';
+import {arenaKeySource} from './ArenaKey';
+import {deckGuidePracticals} from './DeckGuidePracticals';
 
 const size=128;
-type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number};
+type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number;guide?:boolean};
 type PracticalBake={map:DataTexture;bounds:Vector4};
 export const roomPracticalMap={value:null as DataTexture|null};
 export const roomPracticalBounds={value:new Vector4()};
@@ -25,20 +27,30 @@ function bakePracticalWash(room:RoomTemplate,lamps:Practical[]):PracticalBake{
     const surfaceHeight=level*1.05;
     for(let row=0;row<size;row++)for(let column=0;column<size;column++){
       const x=(column+.5)*room.width/size,z=(row+.5)*room.height/size;
-      let r=0,g=0,b=0;
+      let r=0,g=0,b=0,guideR=0,guideG=0,guideB=0,guideWeight=0;
       for(const lamp of sources){
         const dx=(lamp.x-x)/32,dz=(lamp.z-z)/32,dy=lamp.y/32-surfaceHeight;
         const radius2=dx*dx+dy*dy+dz*dz;
-        const skirt=Math.max(0,1-radius2/(lamp.reach*lamp.reach));
-        const facing=level===0?.35+.65*Math.max(0,dy)/Math.sqrt(Math.max(.01,radius2)):.67;
-        const weight=skirt*skirt*facing;
-        r+=lamp.tint.r*weight;g+=lamp.tint.g*weight;b+=lamp.tint.b*weight;
+        const skirt=1-radius2/(lamp.reach*lamp.reach);
+        if(skirt<=0)continue;
+        if(lamp.guide){
+          const contribution=skirt*skirt*(level===0?.65:.21);
+          guideWeight=Math.max(guideWeight,lamp.gain*contribution);
+          guideR=Math.max(guideR,lamp.tint.r*contribution);
+          guideG=Math.max(guideG,lamp.tint.g*contribution);
+          guideB=Math.max(guideB,lamp.tint.b*contribution);
+        }else{
+          const facing=level===0?.35+.65*Math.max(0,dy)/Math.sqrt(Math.max(.01,radius2)):.67;
+          const weight=skirt*skirt*facing;
+          r+=lamp.tint.r*weight;g+=lamp.tint.g*weight;b+=lamp.tint.b*weight;
+        }
       }
+      r+=guideR;g+=guideG;b+=guideB;
       const index=((level*size+row)*size+column)*4;
       bytes[index]=Math.round(Math.min(1,r)*255);
       bytes[index+1]=Math.round(Math.min(1,g)*255);
       bytes[index+2]=Math.round(Math.min(1,b)*255);
-      bytes[index+3]=255;
+      bytes[index+3]=Math.round(Math.min(1,guideWeight)*255);
     }
   }
   const map=new DataTexture(bytes,size,size*2,RGBAFormat);
@@ -54,7 +66,7 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     if(y<3){
       // The original hatch is a flush floor insert. Keep this inset below
       // the crest of its rim so it never reads as a raised obstruction.
-      pieces.box(x,.679,z,length,.024,3.5,color,yaw);
+      pieces.box(x,.693,z,length,.014,4.6,color,yaw);
     }else{
       pieces.box(x,y+1.1,z,length+2,3,6,0x343b3e,yaw);
       pieces.box(x,y+2.7,z,length,1.2,4,color,yaw);
@@ -105,13 +117,36 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     }
     case 'swarm-junction':
       for(const [index,breach] of room.breaches.entries()){
-        mount(breach,2.5,15,[0,-.88,-.48,Math.PI*.84][index]??0,0x865078,1.45,.50);
+        const yaw=[0,-.88,-.48,Math.PI*.84][index]??0;
+        // The torn hatch's outflow covers its centre. Mount the inset on
+        // the upstream lip, clear of the painted runoff at every rotation.
+        const inset={x:breach.x-11*Math.sin(yaw),y:breach.y-11*Math.cos(yaw)};
+        mount(inset,2.5,20,yaw,0xc48ca5,1.75,.67);
       }
       break;
     case 'shielding-gate': {
       const rail=room.incidentObstacles?.find(rect=>rect.width>rect.height*3);
       if(rail)mount({x:rail.x+rail.width*.52,y:rail.y+6},25,rail.width*.60,0,0x9e9dd0,2.5,.42);
       break;
+    }
+  }
+  const key=arenaKeySource(room.id);
+  if(key){
+    const occupied=[...lamps.filter(source=>source.reach>=2.4),{x:key.x*32,z:key.z*32}];
+    const washColor=room.id==='manual-control-chamber'?0xb0b7b0:
+      new Color(0xaeb9b8).lerp(new Color(key.color),.19).getHex();
+    const dimLane=['manual-control-chamber','swarm-junction','transmission-chamber','infested-workshop','containment-annulus'].includes(room.id);
+    const gain=dimLane?.93:room.id==='coolant-plant'?.72:.83;
+    for(const guide of deckGuidePracticals(room,occupied)){
+      const {x,z,yaw,wall,reach}=guide;
+      const y=wall?17:.598;
+      pieces.box(x,y,z,wall?32:27,wall?4:.095,wall?5:6,0x303e3f,yaw);
+      for(const side of [-1,1]){
+        const along=side*(wall?7:6);
+        pieces.box(x+along*Math.cos(yaw),y+(wall?2.15:.064),z-along*Math.sin(yaw),
+          wall?12:10,wall?1:.025,wall?3:2.6,0x859b98,yaw);
+      }
+      lamps.push({x,y,z,color:washColor,reach,gain,guide:true});
     }
   }
   if(!lamps.length)return;
