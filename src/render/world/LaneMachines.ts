@@ -11,6 +11,7 @@ type Pin=[number,number];
 
 export function addLaneMachine(root:Group,id:string){
   addFightLaneDamage(root,id);
+  if (id === 'coolant-plant') return; // The connected Blender pressure failure owns this source.
   const incident=incidentLanes[id];
   if(incident){addIncidentLane(root,id,incident);return;}
   const end=laneTerminal(id);if(!end)return;
@@ -156,20 +157,7 @@ export function addLaneMachine(root:Group,id:string){
       for(const x of [-19,-8,7])p.rod([x,17,-12],[x+8,19,14],2.3,0xd69a69);
       for(let i=0;i<5;i++)p.box(-14+i*7,14,0,4,4,15,0x84ad9c);
       break;
-    case 'coolant-plant':
-      // The split return header fans rivulets and ice plates sideways.
-      for(const [dx,dz] of [[-78,39],[-56,67],[-23,78],[18,66]]){
-        p.face([[-12,2,-15],[dx*.5-8,2,dz*.4],[dx,1,dz],[dx*.53+7,2,dz*.55],[5,3,-7]],0x628084);
-      }
-      for(const x of [-10,10])run([[-32+x,-144],[-32+x,-88],[x,-49],[x,0],[x+10,44]],2,2.6,metal);
-      for(let i=0;i<10;i++){
-        const x=-7+5*Math.sin(i*2),z=-48+i*9;
-        p.face([[x-5,2,z],[x+5,3,z-8],[x+9,2,z+4],[x+1,2,z+8]],i%2?0x899fa1:0x70898c);
-      }
-      p.rod([-26,11,4],[26,11,4],11,0x6e939a);
-      for(const x of [-23,-14,-5,4,13,22])p.rod([x,11,4],[x+3,11,4],13,0x82999a);
-      for(const z of [-89,-78])p.box(-33,8,z,28,5,5,0xc7aa77);
-      p.rod([-20,22,8],[21,22,8],2.8,0x8b9d9b);
+
   }
   brokenLaneEnd(p,id,0);
   const articulated=['transmission-chamber','crew-checkpoint','shielding-gate','service-shaft-landing'].includes(id);

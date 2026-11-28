@@ -1,3 +1,4 @@
+import type {RoomTemplate} from '../../game/roguelike/types';
 import {ROOM_TEMPLATES} from '../../game/roguelike/roomTemplates';
 import type {TemplateId} from '../../game/roguelike/types';
 import {placeLooseGeometry,incidentTransform} from './Room14Mounts';
@@ -9,7 +10,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Static incident evidence, all built before preparation. Geometry has no
  * collision ownership and each room owns its one vertex-colour finish. */
-export function addDress13ServiceDetails(root: T.Group, id: string): void {
+export function addDress13ServiceDetails(root: T.Group, room: RoomTemplate): void {
+  const id = room.id;
   const parts: T.BufferGeometry[] = [];
   const steel = 0x657174, rubber = 0x202b30, stain = 0x343739;
   const put = (g: T.BufferGeometry, color: number) => {
@@ -111,7 +113,7 @@ export function addDress13ServiceDetails(root: T.Group, id: string): void {
   } else if (id === 'infested-workshop') {
     addWorkshopResin(root);
   } else if (id === 'coolant-plant') {
-    addFrozenSpill(root);
+    addFrozenSpill(root, room);
   } else if (id === 'service-shaft-landing') {
     line([337, .9, 421], [376, -.65, 452], .055, steel);
     line([337, .8, 480], [391, -.6, 486], .05, rubber);

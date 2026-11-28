@@ -6,8 +6,8 @@ type Box = (material: Material, x: number, y: number, z: number, width: number, 
 
 /** Keep the readable outer face inside the native blocking rectangle. */
 export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, dark: Material): void {
-  if (!ROOM40_IDS.has(room.id)) return;
-  for (const [index, rect] of (room.incidentObstacles ?? []).entries()) {
+  if (!ROOM40_IDS.has(room.id) || room.id === 'coolant-plant') return;
+  for (const rect of room.incidentObstacles ?? []) {
     const x = (rect.x + rect.width / 2) / 32;
     const z = (rect.y + rect.height / 2) / 32;
     const width = rect.width / 32 - .02;
@@ -24,9 +24,6 @@ export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, da
       const pz = long ? z : z + depth * offset;
       box(dark, px, height + .012, pz, long ? .09 : width * .76, .024, long ? depth * .76 : .09);
     }
-    if (room.id === 'coolant-plant' && index === 1) {
-      box(dark, x, height + .12, z, .60, .24, depth * .74);
-      box(steel, x + .26, height + .12, z, .10, .29, depth * .82);
-    }
+
   }
 }

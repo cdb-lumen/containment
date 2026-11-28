@@ -177,7 +177,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             record?.('kitMerge',performance.now()-mergeStarted);
             const dressingStarted=performance.now();
             const firstDetail=root.children.length;
-            addDress13ServiceDetails(root, t.id);
+            addDress13ServiceDetails(root, t);
             addDress13EarlyDetails(root, t.id);
             const firstIncident=root.children.length;
             addStoryIncident(root,t);

@@ -12,8 +12,13 @@ export function room40Kit(id: string): OriginalKitInstance[] {
   const kit = kits[id];
   if (!kit) return [];
   const [pack, asset, count] = kit;
-  return Array.from({length: count}, (_, index) => ({
+  const instances: OriginalKitInstance[] = Array.from({length: count}, (_, index) => ({
     pack, asset: `${asset}-${index}`, matrix: new Matrix4(), purpose: 'Room 40 / ' + asset,
     cutaway: true, castShadow: false,
   }));
+  if (id === 'coolant-plant') instances.push({
+    pack, asset: 'ruptured-header-and-pump', matrix: new Matrix4(),
+    purpose: 'Room 40 / connected pressure failure', cutaway: true, castShadow: false,
+  });
+  return instances;
 }
