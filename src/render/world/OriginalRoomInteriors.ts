@@ -1,3 +1,4 @@
+import {ROOM40_IDS} from './Room40Doors';
 import {addRoom40ShieldGuide} from './Room40ShieldGuide';
 import {addRoom40BroodDeck} from './Room40BroodDeck';
 import {addRoom40Vestibule} from './Room40Vestibule';
@@ -57,6 +58,9 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         // The low plenum preserves the full blocker footprint and leaves the
         // Matron's crown and legs in view just south of the brood banks.
         if (furnishing.asset === 'swarm-plenum-tall') continue;
+        if (ROOM40_IDS.has(id) && furnishing.colliders.some(rect =>
+            rect.y <= t.spawn.y && rect.y + rect.height >= t.spawn.y
+            && (rect.x < 2 || rect.x + rect.width > t.width - 2))) continue;
         const asset = furnishing.asset;
         instances.push({ pack: furnishing.pack, asset, matrix: matrix(furnishing.x / 32, 0, furnishing.z / 32, furnishing.angle, ...furnishing.scale), purpose: furnishing.space + ' / ' + asset,cutaway:furnishing.source==='portal' });
     }

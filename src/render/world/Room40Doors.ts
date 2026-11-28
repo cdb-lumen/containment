@@ -1,5 +1,7 @@
 import {BoxGeometry, type Material, type Mesh} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
+import type {RoomTemplate} from '../../game/roguelike/types';
 import type {StoryTemplateId} from '../../game/roguelike/storyRooms';
 import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
 
@@ -10,23 +12,32 @@ export const ROOM40_IDS = new Set<string>([
 type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number, angle?: number) => void;
 
 /** Mount the leaves on the sealed hull, keeping the playable vestibules clear. */
-export function addRoom40Doors(id: string, box: Box, frame: Material, dark: Material, warning: Material, arrival: Material, guidance: Mesh | undefined): void {
+export function addRoom40Doors(room: RoomTemplate, box: Box, frame: Material, dark: Material, warning: Material, arrival: Material, guidance: Mesh | undefined): void {
+  const id = room.id;
   if (!ROOM40_IDS.has(id)) return;
   const plan = SHIP_ARCHITECTURE_PLANS[id as StoryTemplateId];
   if (!plan) return;
   for (const [index, {from, to}] of plan.bays.entries()) {
     const side = index === 0 ? -1 : 1;
-    const x = from.x / 32;
-    const z = (from.y + to.y) / 64;
-    const width = 3.64;
+    const depth = (from.y + to.y) / 2;
+    const collider = shipInteriorFurnishings(room).flatMap(furnishing => furnishing.colliders).find(rect =>
+      (side < 0 ? rect.x < 2 : rect.x + rect.width > room.width - 2) &&
+      rect.y <= depth && rect.y + rect.height >= depth);
+    const inset = collider
+      ? (side < 0 ? collider.x + collider.width : room.width - collider.x) / 32
+      : .12;
+    const x = from.x / 32 - side * (inset - .26);
+    const z = depth / 32;
+    const width = collider ? Math.min(3.64, (collider.height - 2) / 32) : 3.64;
     // Deep frames sit outboard of the native hull. The sole inboard
     // extension is the flush sill and its painted warning band.
     box(dark, x + side * .38, 1.02, z, .52, 2.04, width + .60);
     box(frame, x + side * .10, 2.08, z, .45, .29, width + .72);
     box(dark, x - side * .14, 1.99, z, .055, .09, width * .72);
     for (const end of [-1, 1]) {
-      box(frame, x + side * .13, 1.03, z + end * width / 2, .52, 2.06, .44);
+      box(frame, x + side * .20, 1.03, z + end * width / 2, .52, 2.06, .44);
       box(frame, x + side * .17, .95, z + end * width * .36, .34, 1.86, width * .20);
+      box(warning, x - side * .02, 1.05, z + end * width / 2, .035, 1.33, .10);
       for (const height of [.38, .88, 1.38]) {
         box(dark, x - side * .01, height, z + end * width * .36, .025, .08, width * .16);
       }

@@ -319,11 +319,13 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
   }
   if (ROOM40_IDS.has(templateId)) {
     const arrival = make('arrival-status', 0x347457, .1, .5, 0x438b62, .5);
-    const jamb = make('door-enamel', 0x546568, .28, .64, 0x455456, .29);
+    const frameColor = templateId === 'manual-control-chamber' ? 0x756b57
+      : templateId === 'shielding-gate' ? 0x636881 : 0x5d7371;
+    const jamb = make('door-enamel', frameColor, .22, .68, frameColor, .44);
     const warning = make('door-hazard-stripe', 0x796445, .12, .79, 0x9a7841, .26);
     materials.push(arrival, jamb, warning);
     const guidance = world.getObjectByName('exit-guidance');
-    addRoom40Doors(templateId, box, jamb, dark, warning, arrival, guidance instanceof T.Mesh ? guidance : undefined);
+    addRoom40Doors(template, box, jamb, dark, warning, arrival, guidance instanceof T.Mesh ? guidance : undefined);
     addRoom40Cover(template, box, steel, dark);
     addRoom40Workstation(root, templateId);
   }

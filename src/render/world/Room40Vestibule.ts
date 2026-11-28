@@ -9,10 +9,10 @@ export function addRoom40Vestibule(root: Group, room: RoomTemplate): void {
   paintIncidentDeck(root, 'room40-authorization-vestibule', [0, 345, 435, 350], c => {
     c.save();
     clipFightingDeck(c, room);
-    c.fillStyle = '#474744';
+    c.fillStyle = '#4f4537';
     c.fillRect(33, 462, 400, 116);
     for (let x = 34, index = 0; x < 425; x += 52, index++) {
-      c.fillStyle = index % 2 ? '#5e5b50' : '#686254';
+      c.fillStyle = index % 2 ? '#645039' : '#786247';
       c.fillRect(x + 1, 466, 48, 108);
       c.fillStyle = '#282d2c';
       c.fillRect(x + 49, 466, 3, 108);
@@ -20,7 +20,7 @@ export function addRoom40Vestibule(root: Group, room: RoomTemplate): void {
       c.fillRect(x + 43, 567, 2, 3);
     }
     for (const y of [462, 575]) {
-      c.fillStyle = '#837053';
+      c.fillStyle = '#94724b';
       c.fillRect(39, y, 390, 4);
       c.fillStyle = '#292c28';
       for (let x = 44; x < 415; x += 28) c.fillRect(x, y, 10, 4);
@@ -37,11 +37,19 @@ export function addRoom40Vestibule(root: Group, room: RoomTemplate): void {
     c.lineWidth = 3;
     c.stroke(cable);
     c.restore();
-  }, .021, c => {
+  }, .0217, c => {
     c.save();
     clipFightingDeck(c, room);
-    c.fillStyle = '#756450';
-    c.fillRect(40, 468, 390, 104);
+    for (let x = 34, index = 0; x < 425; x += 52, index++) {
+      c.fillStyle = index % 2 ? '#75604a' : '#927350';
+      c.fillRect(x + 1, 466, 48, 108);
+    }
+    c.fillStyle = '#b38b58';
+    for (const y of [462, 575]) c.fillRect(39, y, 390, 4);
+    const cable = new Path2D('M 35 426 H 157 L 226 381 H 388 L 428 407');
+    c.strokeStyle = '#ab7853';
+    c.lineWidth = 4;
+    c.stroke(cable);
     c.restore();
   });
 }
