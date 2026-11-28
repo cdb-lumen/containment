@@ -13,3 +13,5 @@ export function room41ServiceShaftLanding(): OriginalKitInstance[] {
 }
 
 export const room41ServiceShaftLandingTraffic = [[112, 90, 104, 646], [164, 74, 1036, 90], [164, 711, 1036, 99]] as const;
+
+export const room41ServiceShaftLandingMark = [284, 401, 'LIFT', true] as const;

@@ -19,3 +19,5 @@ export function room41DiagnosticGallery(): OriginalKitInstance[] {
 }
 
 export const room41DiagnosticGalleryTraffic = [[0, 427, 1280, 105], [450, 158, 82, 269], [591, 533, 110, 333]] as const;
+
+export const room41DiagnosticGalleryMark = [126, 291, 'RECORD', false] as const;

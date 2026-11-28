@@ -16,3 +16,5 @@ export function room41SafetyInterlockStation(): OriginalKitInstance[] {
 }
 
 export const room41SafetyInterlockStationTraffic = [[0, 427, 1280, 106], [318, 160, 77, 267], [879, 170, 81, 365]] as const;
+
+export const room41SafetyInterlockStationMark = [165, 330, 'CHECK', false] as const;

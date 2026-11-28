@@ -18,3 +18,5 @@ export function room41InfestedWorkshop(): OriginalKitInstance[] {
 }
 
 export const room41InfestedWorkshopTraffic = [[0, 440, 956, 105], [951, 604, 329, 73], [350, 168, 82, 273]] as const;
+
+export const room41InfestedWorkshopMark = [154, 398, 'LATHE', false] as const;

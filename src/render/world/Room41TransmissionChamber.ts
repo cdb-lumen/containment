@@ -15,3 +15,5 @@ export function room41TransmissionChamber(): OriginalKitInstance[] {
 }
 
 export const room41TransmissionChamberTraffic = [[0, 390, 1200, 96], [614, 474, 90, 391]] as const;
+
+export const room41TransmissionChamberMark = [310, 222, 'UPLINK', false] as const;

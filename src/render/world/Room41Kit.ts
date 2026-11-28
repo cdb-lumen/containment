@@ -1,11 +1,11 @@
-import {room41ContainmentAnnulus, room41ContainmentAnnulusTraffic} from './Room41ContainmentAnnulus';
-import {room41DiagnosticGallery, room41DiagnosticGalleryTraffic} from './Room41DiagnosticGallery';
-import {room41InfestedWorkshop, room41InfestedWorkshopTraffic} from './Room41InfestedWorkshop';
-import {room41OverloadFloor, room41OverloadFloorTraffic} from './Room41OverloadFloor';
-import {room41RelayRacks, room41RelayRacksTraffic} from './Room41RelayRacks';
-import {room41SafetyInterlockStation, room41SafetyInterlockStationTraffic} from './Room41SafetyInterlockStation';
-import {room41ServiceShaftLanding, room41ServiceShaftLandingTraffic} from './Room41ServiceShaftLanding';
-import {room41TransmissionChamber, room41TransmissionChamberTraffic} from './Room41TransmissionChamber';
+import {room41ContainmentAnnulus, room41ContainmentAnnulusTraffic, room41ContainmentAnnulusMark} from './Room41ContainmentAnnulus';
+import {room41DiagnosticGallery, room41DiagnosticGalleryTraffic, room41DiagnosticGalleryMark} from './Room41DiagnosticGallery';
+import {room41InfestedWorkshop, room41InfestedWorkshopTraffic, room41InfestedWorkshopMark} from './Room41InfestedWorkshop';
+import {room41OverloadFloor, room41OverloadFloorTraffic, room41OverloadFloorMark} from './Room41OverloadFloor';
+import {room41RelayRacks, room41RelayRacksTraffic, room41RelayRacksMark} from './Room41RelayRacks';
+import {room41SafetyInterlockStation, room41SafetyInterlockStationTraffic, room41SafetyInterlockStationMark} from './Room41SafetyInterlockStation';
+import {room41ServiceShaftLanding, room41ServiceShaftLandingTraffic, room41ServiceShaftLandingMark} from './Room41ServiceShaftLanding';
+import {room41TransmissionChamber, room41TransmissionChamberTraffic, room41TransmissionChamberMark} from './Room41TransmissionChamber';
 import type {RoomTemplate} from '../../game/roguelike/types';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
@@ -37,4 +37,15 @@ export const room41Traffic: Readonly<Partial<Record<string, readonly (readonly [
   'infested-workshop': room41InfestedWorkshopTraffic,
   'containment-annulus': room41ContainmentAnnulusTraffic,
   'overload-floor': room41OverloadFloorTraffic,
+};
+
+export const room41Marks: Readonly<Partial<Record<string, readonly [number, number, string, boolean]>>> = {
+  'relay-racks': room41RelayRacksMark,
+  'transmission-chamber': room41TransmissionChamberMark,
+  'diagnostic-gallery': room41DiagnosticGalleryMark,
+  'safety-interlock-station': room41SafetyInterlockStationMark,
+  'service-shaft-landing': room41ServiceShaftLandingMark,
+  'infested-workshop': room41InfestedWorkshopMark,
+  'containment-annulus': room41ContainmentAnnulusMark,
+  'overload-floor': room41OverloadFloorMark,
 };
