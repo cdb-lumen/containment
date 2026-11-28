@@ -7,6 +7,7 @@ The game remains the authority for final motion blending, sockets and lighting.
 """
 import argparse
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,9 @@ def arguments():
     fit.add_argument('--height', type=float)
     parser.add_argument('--poses', nargs=3, required=True, metavar=('IDLE', 'WALK', 'ATTACK'))
     parser.add_argument('--rig', choices=['breacher', 'cryo', 'pyro', 'arc'], default='breacher')
+    parser.add_argument('--rank', choices=['base', 'elite', 'boss'], default='base')
+    parser.add_argument('--span', type=float, help='Orthographic frame width in metres')
+    parser.add_argument('--focus-height', type=float, help='Camera target above the deck in metres')
     parser.add_argument('--yaw', type=float, default=0, help='Degrees to align the front to Blender -Y')
     return parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
 
@@ -85,8 +89,15 @@ def render():
         if not obj.parent:
             obj.parent = group
         if obj.type == 'MESH':
-            obj.hide_render = '__lod_low' in obj.name or ('k10-rig-' in obj.name and opt.rig not in obj.name)
+            rank = re.match(r'k11-[a-z]+-(base|elite|boss)(?:$|[_.])', obj.name)
+            obj.hide_render = ('__lod_low' in obj.name or
+                               ('k10-rig-' in obj.name and opt.rig not in obj.name) or
+                               (rank is not None and rank[1] != opt.rank))
     group.rotation_euler.z = math.radians(opt.yaw)
+    # Contract-bound brood meshes carry a vertical design-space conversion.
+    # Blender imports the game's upright axis as Z.
+    group.scale.z = next((float(obj['k11Aspect']) for obj in imported if
+                          obj.type == 'MESH' and not obj.hide_render and obj.get('k11Aspect')), 1.)
     pose(arm, opt.poses[0], 0)
     meshes = [o for o in imported if o.type == 'MESH' and not o.hide_render and 'k10-rig-' not in o.name]
     points = list(vertices(meshes))
@@ -96,7 +107,8 @@ def render():
     scale = opt.radius / radius if opt.radius else opt.height / (high.z - low.z)
     group.scale *= scale
     group.location = -scale * Vector((center.x, center.y, low.z))
-    focus = Vector((0, 0, .72 if opt.radius else .98))
+    target_height = .72 * opt.radius / 1.4375 if opt.radius else .98
+    focus = Vector((0, 0, target_height if opt.focus_height is None else opt.focus_height))
     bpy.ops.mesh.primitive_plane_add(size=100)
     floor = bpy.data.materials.new('Review deck')
     floor.use_nodes = True
@@ -113,7 +125,7 @@ def render():
     camera = bpy.context.object
     scene.camera = camera
     camera.data.type = 'ORTHO'
-    camera.data.ortho_scale = 3.8 if opt.radius else 3.0
+    camera.data.ortho_scale = opt.span or (3.8 if opt.radius else 3.0)
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 10
     scene.cycles.use_denoising = True
