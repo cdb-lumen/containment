@@ -11,7 +11,7 @@ type Pin=[number,number];
 
 export function addLaneMachine(root:Group,id:string){
   addFightLaneDamage(root,id);
-  if (id === 'coolant-plant' || id === 'shielding-gate' || id === 'armory') return; // Their dedicated kits own the machinery.
+  if (id === 'coolant-plant' || id === 'shielding-gate' || id === 'armory' || id === 'relay-racks') return; // Their dedicated kits own the machinery.
   const incident=incidentLanes[id];
   if(incident){addIncidentLane(root,id,incident);return;}
   const end=laneTerminal(id);if(!end)return;
@@ -21,16 +21,6 @@ export function addLaneMachine(root:Group,id:string){
     for(let i=1;i<path.length;i++)p.rod([path[i-1][0],height,path[i-1][1]],[path[i][0],height,path[i][1]],radius,color);
   }
   switch(id){
-    case 'relay-racks':
-      // An open cable trench exposes alternating removable combs along the aisle.
-      p.box(94,2,-49,158,4,47,rubber);
-      for(const side of [-1,1])p.box(94,5,-49+side*23,166,6,4,edge);
-      for(let x=24;x<168;x+=17)p.box(x,7,-49,7,4,42,metal);
-      p.box(9,4,-75,39,6,43,metal,.34);
-      for(const z of [-7,0,7])run([[216,-56+z],[132,-56+z],[86,-12+z],[5,-12+z]],4,2.8,rubber);
-      p.box(0,5,0,57,9,35,metal);p.box(0,10,-1,48,2,28,0x35474d);
-      for(const x of [-16,-5,6,17])p.box(x,16,-1,7,15,22,0x988d6c,.26);
-      p.box(0,12,18,29,5,4,edge);break;
     case 'service-shaft-landing':
       // A taut standing part meets the sheave, then doubles back to the sling.
       for(let i=0;i<16;i++){
