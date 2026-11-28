@@ -128,7 +128,22 @@ export class DepthRenderer {
  private readonly strikePosition = (id:number) => this.actors.get(id)?.strikeSocket?.(this.recoveryPosition);
  private readonly actorPosition = (id:number) => this.actors.get(id)?.body.getWorldPosition(this.recoveryPosition);
  private pendingShots:GameEffect[]=[];private shotSocket=new T.Vector3();
- private reflection:RoomReflectionCapture;private roomWidth=0;private roomHeight=0;private roomEnvironment:ShipEnvironment='cryogenics';private recoveringGraphics=false;private loseGraphics=()=>{this.cancelRoomPrefetch?.();this.cancelRoomPrefetch=undefined;this.graphicsGeneration++;this.initializedTextures=new WeakMap();this.introspectedPrograms=new WeakSet();for(const target of this.preparationTargets)target.dispose();this.preparationTargets.clear();this.recoveringGraphics=true;this.contextResources.track(this.scene);this.contextResources.track(this.hudScene);this.contextResources.invalidate();this.reflection.invalidate(true);this.post.invalidate();this.lighting.invalidateShadows();};private restoreGraphics=()=>{this.shadowsDirty=true;this.recoveringGraphics=true;this.queueRoomWarmup();void this.roomWarmWork.finally(()=>{this.recoveringGraphics=false;}).catch(()=>{});};
+ private reflection:RoomReflectionCapture;private roomWidth=0;private roomHeight=0;private roomEnvironment:ShipEnvironment='cryogenics';private recoveringGraphics=false;private loseGraphics=()=>{this.cancelRoomPrefetch?.();this.cancelRoomPrefetch=undefined;this.graphicsGeneration++;this.initializedTextures=new WeakMap();this.introspectedPrograms=new WeakSet();for(const target of this.preparationTargets)target.dispose();this.preparationTargets.clear();this.recoveringGraphics=true;this.contextResources.track(this.scene);this.contextResources.track(this.hudScene);this.contextResources.invalidate();this.reflection.invalidate(true);this.post.invalidate();this.lighting.invalidateShadows();};private restoreGraphics=()=>{
+  this.shadowsDirty=true;this.recoveringGraphics=true;
+  const generation=this.graphicsGeneration;
+  // An in-flight room warmup belongs to the lost context, even while it waits on assets.
+  if(this.roomWarmPending)this.warmAgain=true;
+  else this.queueRoomWarmup();
+  void this.finishGraphicsRecovery(generation);
+ };
+ private async finishGraphicsRecovery(generation:number){
+  try{
+   while(this.roomWarmPending&&generation===this.graphicsGeneration)await this.roomWarmWork;
+  }catch{
+   // queueRoomWarmup reports preparation failures and the renderer can still draw.
+  }
+  if(!this.disposed&&generation===this.graphicsGeneration)this.recoveringGraphics=false;
+ }
  private focus=new T.Vector3(18,0,14);private raycaster=new T.Raycaster();private ground=new T.Plane(new T.Vector3(0,1,0),0);
  private post:PostPipeline;private tier:GraphicsTier='high';private shadowTime=0;private shadowsDirty=true;private pixelRatio=1;
  private options:GraphicsOptions=GRAPHICS_PRESETS.high;
@@ -946,7 +961,9 @@ export class DepthRenderer {
   const excluded=this.scene.children.filter(object=>object!==this.world&&object!==this.lighting.root&&object!==this.arena?.root);
   excluded.push(this.lighting.lamp.root,this.lighting.pool.root,this.lighting.blast);
   const storyParticles=this.world.getObjectByName('source-anchored-story-particles');if(storyParticles)excluded.push(storyParticles);
-  this.reflection.capture(this.roomWidth/2,2,this.roomHeight/2,excluded);
+  // High retains the capture-state program variants so later rooms skip relinking them;
+  // Low keeps its smaller program inventory and relinks per room.
+  this.reflection.capture(this.roomWidth/2,2,this.roomHeight/2,excluded,this.tier==='high'?this.materialWarmup?.root:undefined);
  }
 
  /** Fit both silhouettes below the boss header and above the desktop action bar. */

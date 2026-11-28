@@ -1,0 +1,94 @@
+{
+  "results": {
+    "D held": {
+      "distance": 33,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "W before resize": {
+      "distance": 22,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "W after resize": {
+      "distance": 14.67,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "S before pause": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "S paused": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "paused"
+    },
+    "S resumed with repeat": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "fire before resize": {
+      "distance": 0,
+      "rounds": 1,
+      "status": "playing"
+    },
+    "fire after resize": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "fire after outside release": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "A with dash": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "A with Control": {
+      "distance": 0,
+      "rounds": 0,
+      "status": "playing"
+    },
+    "D after pause button and canvas click": {
+      "distance": 11,
+      "rounds": 0,
+      "status": "playing"
+    }
+  },
+  "errors": [],
+  "additionalChecks": {
+    "resizeHeldMovement": 0,
+    "resumedMovement": 1.2345679012345678,
+    "dashHeldMovement": 1,
+    "dashCalls": [
+      "dash"
+    ],
+    "metaMovement": 0,
+    "hudFocusedMovement": 0,
+    "resizeHeldMouse": {
+      "x": 0,
+      "y": 0,
+      "fire": true,
+      "aim": true
+    },
+    "outsideRelease": {
+      "x": 0,
+      "y": 0,
+      "fire": false,
+      "aim": true
+    },
+    "errors": []
+  },
+  "initialFix": {
+    "commit": "9c0aa89a46440faedfde6d770e5dbcaf7a841a3e",
+    "resizeHeldMovementDistance": 117.33,
+    "resumeRepeatMovementDistance": 84.33,
+    "resizeHeldFireRounds": 1
+  }
+}

@@ -863,6 +863,11 @@ export async function stageKiting(attempt=0){
   }
   g.setAimPoint(null);g.player.angle=previous;return available;
  };
+ // Match the exact family and elite body used at each pack index.
+ const familyAt=index=>index%5===0?'spitter':'brute';
+ const eliteAt=index=>index%3===0;
+ const radii=Array.from({length:26},(_,index)=>d.enemyBodyRadius(familyAt(index),eliteAt(index)));
+ const fitsBody=(p,index)=>d.canStand(p.x,p.y,radii[index]);
  const choosePacking=()=>{
   let choice=[],angleChoice=null,choiceScore=-Infinity;const spacing=65.01,row=spacing*Math.sqrt(3)/2,layouts=[];
   // All points within each hex phase already satisfy the original65-unit
@@ -887,7 +892,13 @@ export async function stageKiting(attempt=0){
    const angle=shotAngle??heading+Math.PI+i*Math.PI/24,fx=Math.cos(angle),fy=Math.sin(angle);
    if(![60,120,180,240].every(radius=>d.canStand(origin.x+fx*radius,origin.y+fy*radius,16))||!d.clearShot(origin.x+fx*260,origin.y+fy*260))continue;
    for(const points of layouts){
-    const packed=points.filter(p=>{const dx=p.x-origin.x,dy=p.y-origin.y,along=dx*fx+dy*fy;return !(along>0&&along<320&&Math.abs(dx*fy-dy*fx)<75);}).slice(0,26);
+    const packed=[];
+    for(const p of points){
+     const dx=p.x-origin.x,dy=p.y-origin.y,along=dx*fx+dy*fy;
+     if(along>0&&along<320&&Math.abs(dx*fy-dy*fx)<75)continue;
+     if(fitsBody(p,packed.length))packed.push(p);
+     if(packed.length===radii.length)break;
+    }
     const score=packed.length*10000+packed.reduce((sum,p)=>sum+p.interior,0);
     if(score>choiceScore&&glacierFits(angle)){choice=packed;angleChoice=angle;choiceScore=score;}
    }
@@ -902,7 +913,7 @@ export async function stageKiting(attempt=0){
    const fx=Math.cos(shotAngle),fy=Math.sin(shotAngle);
    for(let y=bounds.y+28;y<bounds.y+bounds.height-28&&best.length<26;y+=35)for(let x=bounds.x+28;x<bounds.x+bounds.width-28&&best.length<26;x+=35){
     const dx=x-origin.x,dy=y-origin.y,distance=Math.hypot(dx,dy),along=dx*fx+dy*fy,across=Math.abs(dx*fy-dy*fx);
-    if(distance<packingExclusion||distance>650||along>0&&along<320&&across<75||d.renderer.visible(x,y)||!d.canStand(x,y,28)||!d.clearShot(x,y)||best.some(p=>Math.hypot(p.x-x,p.y-y)<65.01))continue;
+    if(distance<packingExclusion||distance>650||along>0&&along<320&&across<75||d.renderer.visible(x,y)||!d.canStand(x,y,28)||!fitsBody({x,y},best.length)||!d.clearShot(x,y)||best.some(p=>Math.hypot(p.x-x,p.y-y)<65.01))continue;
     best.push({x,y});
    }
   }
@@ -912,7 +923,7 @@ export async function stageKiting(attempt=0){
   // against actual contacts below; no provisional pack is a saved fixture.
   if(!best.length||shotAngle===null)return [];
   g.enemies.reset();const placed=[];
-  for(const p of best){const id=d.spawn(placed.length%5===0?'spitter':'brute',p.x,p.y,placed.length%3===0);if(id){
+  for(const p of best){const id=d.spawn(familyAt(placed.length),p.x,p.y,eliteAt(placed.length));if(id){
    const actor=g.enemies.getSnapshot(id);
    if(!actor||!d.canStand(p.x,p.y,actor.radius)||!d.clearShot(p.x,p.y)||Math.hypot(p.x-origin.x,p.y-origin.y)<actor.radius+g.player.radius+12)throw Error('Kiting native spawn clearance failed');
    placed.push({...p,id,radius:actor.radius});
