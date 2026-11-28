@@ -217,7 +217,7 @@ def orientation(x=0,y=0,z=0):
     return Euler((x,y,z)).to_quaternion()
 
 
-def aim_legs(t, mantle_offset, action, collapse):
+def aim_legs(t, mantle_offset, action, collapse, cast_load):
     """Solve two rigid bones against eight in-place contact trajectories."""
     for upper,lower,a,b,c,side,i in legs:
         phase=(t+(i%2)*.5+(.5 if side<0 else 0))%1.
@@ -230,6 +230,10 @@ def aim_legs(t, mantle_offset, action, collapse):
                 u=(phase-STANCE)/(1-STANCE)
                 foot.y+=STEP_TRAVEL*(.5-u*u*(3-2*u))
                 foot.z+=.24*sin(pi*u)**2
+        elif action=='attack' and i==0:
+            # Unweight the two front claws while the other six support the
+            # raised brood sac. The forelegs spread outside the head outline.
+            foot+=V((side*.29,-.25,.58))*cast_load
         foot.x+=side*.09*collapse
         start=a+mantle_offset
         delta=foot-start
@@ -280,14 +284,14 @@ for action,frames in [('idle',90),('walk',30),('attack',36),('bite',18),('death'
         shift=V((.024*stride, .060*load+.045*wind-.115*snap,
                  .019*breath-.46*drop-.060*load-.033*wind))
         set_joint('mantle',orientation(.018*stride-.08*drop,.017*stride+.11*drop),shift)
-        set_joint('brood_sac',orientation(.045*breath+.39*load-.13*recoil-.07*drop,0,.035*stride),
-                  scale=(1+.027*breath+.10*load,1-.035*load,1+.033*breath+.10*load))
+        set_joint('brood_sac',orientation(.045*breath+.53*load-.13*recoil-.07*drop,0,.035*stride),
+                  scale=(1+.027*breath+.14*load,1-.035*load,1+.033*breath+.12*load))
         set_joint('skull',orientation(-.035*breath+.14*load-.24*recoil+.18*drop-.11*wind+.21*snap,0,-.035*stride),
                   (0,-.115*snap,0))
         for side in [-1,1]:
             set_joint('valve_'+str(side),orientation(0,0,-side*(.035*breath+.46*load+.16*recoil)))
             set_joint('mandible_'+str(side),orientation(0,0,side*(.048*breath+ .31*load-.10*recoil-.10*drop+.43*wind-.23*snap)))
-        aim_legs(t,shift,action,drop)
+        aim_legs(t,shift,action,drop,load)
     track=arm.animation_data.nla_tracks.new()
     track.name=action
     track.strips.new(action,0,act)

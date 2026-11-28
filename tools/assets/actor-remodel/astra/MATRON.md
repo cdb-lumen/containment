@@ -17,7 +17,7 @@ At neutral authoring scale use identity placement with glTF +Y up, +Z toward the
 | --- | ---: | --- |
 | idle | 3.0 | Loop. Sac, valve, mandibles and mantle breathe together. |
 | walk | 1.0 | Loop in place. Each leg supports weight for 60% of its cycle. The armature stores 1.494 m of root travel per cycle before the native footprint fit. |
-| attack | 1.2 | Sample the first second from the native 1,000 ms brood countdown. At release play the remaining 0.2 seconds. Blend directly back to locomotion on interrupt. |
+| attack | 1.2 | Sample the first second from the native 1,000 ms brood countdown. The front pair of claws lifts and spreads while six stay planted and the sac tilts up. At release play the remaining 0.2 seconds. Blend directly back to locomotion on interrupt. |
 | bite | 0.6 | Telegraph with opening mandibles through frame 5. Jaw closure and neck extension peak at frame 8 (0.267 s), followed by recovery. |
 | death | 1.4 | Play once and clamp the last pose. The body settles between the feet. |
 
