@@ -11,3 +11,21 @@ The marine belongs to the industrial salvage facility. Use a human ribcage and p
 ## Review and delivery
 
 Supply rebuildable original Blender sources and skinned candidate GLBs. Identify any reused animation data and its existing license. Preserve the game coordinate frame, contact footprint, hit rules, named sockets, native pose vocabulary, pooling and graphics-tier loading. The existing actor contracts and runtime in src/render/models.ts describe those interfaces. A distinct Matron rig may use its own embedded motion actions if their timing and integration are documented. Agree the exact contract with integration. Keep per-character geometry and material draws within the envelope of the current game assets. Compare the two submissions for each design under the same lighting, ground, framing, scale, facing, idle, mid-stride and attack poses. Inspect the winning actors on High and Low at native desktop size and downsampled to 480 by 270.
+
+## Remaining playable designs
+
+Use the two selected slice models as the shared exemplars when building the rest of the roster. Match the way light breaks across a shell, the width of its exposed rim and the spacing of its surface detail at the game camera. Preserve differences in body plan and gait.
+
+| Design | Silhouette and performance |
+| --- | --- |
+| Swarm crawler | Low wedge with a forward biting end, a narrow rear and ground clearance between legs. The pack's individual headings should be visible during a turn. |
+| Stalker | Long forelimbs tuck against a lean torso, then reach down the line of its lunge. The shoulder and elbow must carry that motion through its recovery. |
+| Spitter | Give the head a directional muzzle and the throat a flexible reservoir. Show their connection during the ranged windup and through the short melee cone. |
+| Brood carrier | Carry the swollen brood chamber between weight-bearing legs. Use fewer, shorter ribs than the Matron so its own profile remains legible beside her. |
+| Brute | Forequarters and heavy knuckles take the weight. Build an arm arc around a clear shoulder fulcrum and leave enough space for the wrist to pass the chest. |
+| Warden | The charged guardian has a load-bearing ram and a wider frontal shield. Its recoil at a wall and exposed feature during stun must remain legible from overhead. |
+| Brood pod | An attached sac with a foot that stays on the deck. Model the closed, swelling and opening reads, retaining the native transition to a live crawler. |
+
+Each of the five regular families has an elite. Carry over its base anatomy, locomotion and contact points, with a larger or more mature identifying structure. Include each elite in both authors' submissions. The Warden and Matron receive their own comparisons. The legacy Reactor Vault Queen keeps its existing save coverage.
+
+For sizing and pose timing consult src/game/enemies/catalog.ts, meleeAttacks.ts and bossDefinitions.ts. At the starting revision the ordinary full-detail skins range from 7,600 to 11,500 triangles, and the two guardians are approximately 20,000 each. The full-detail marine body plus its largest outfit is 24,842 triangles. Use these values as production references.
