@@ -110,7 +110,7 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
   }
   if(!lamps.length)return;
   const material=new MeshBasicMaterial({vertexColors:true});
-  const mesh=pieces.finish(root,'baked-room-practicals',0,0,material);
+  const mesh=pieces.finish(root,'baked-room-practicals',0,0,material,true);
   mesh.castShadow=false;
   mesh.receiveShadow=false;
   const bake=bakePracticalWash(room,lamps);
