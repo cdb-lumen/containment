@@ -1,16 +1,8 @@
 {
   "source": "brood-pod.glb",
-  "compressed": "brood-pod-ktx.glb",
-  "normalAtlas": {
-    "width": 512,
-    "height": 512,
-    "encoding": "UASTC quality 4, linear, Zstd 18, full mip chain",
-    "pngBytes": 460403,
-    "ktxBytes": 307924,
-    "rgba8MipBytes": 1398100,
-    "compressed8bppMipBytes": 349552
-  },
-  "sourceBytes": 622720,
-  "compressedBytes": 470360,
-  "rebuild": "TOKTX=/path/to/toktx node tools/assets/t12-textures/pack-brood.mjs"
+  "alternate": "brood-pod-ktx.glb",
+  "encoding": "Meshopt-compressed skin and motion, embedded PNG material palette on both loader paths",
+  "bytesPerFile": 101832,
+  "sha256": "34e10d916d1e6ddcf4fae256191d09de722d387747c07423b0d555d4b1489250",
+  "rebuild": "node tools/assets/i11-models/optimize.mjs --actor=brood-pod --input=tools/assets/actor-remodel/astra-roster/pod.glb"
 }

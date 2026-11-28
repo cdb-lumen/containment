@@ -1,87 +1,32 @@
 {
- "name": "Containment Carrier Matron brood pod",
- "license": "MIT",
- "author": "Containment contributors",
- "source": "tools/assets/k11-creatures/growth/build.py",
- "rebuild": "sh tools/assets/k11-creatures/growth/rebuild.sh --set=pod",
- "coordinateSystem": "glTF Y-up, metres; bottom-centred origins, fronts face +Z (camera side); wall-backed pieces put the wall at -Z",
- "format": "P11 set-piece contract: COLOR_0 albedo x baked AO multiplier, one shared tangent normal atlas, single opaque finish + two emissive finishes",
- "finishes": {
-  "brood-pod-shell": "opaque shell/cup (vertex colour + normal atlas)",
-  "pod-core": "emission region pod-core: drive emissiveIntensity as the hatch countdown"
- },
- "normalAtlas": {
-  "file": "brood-pod-normal.png",
-  "size": 512
- },
- "models": [
-  {
-   "name": "brood-pod",
-   "triangles": 1500,
-   "budget": 1500,
-   "sizeNote": "size = glTF x, y (height), z",
-   "size": [
-    1.437,
-    0.98,
-    1.264
-   ],
-   "bounds": {
-    "min": [
-     -0.559,
-     0.0,
-     -0.492
-    ],
-    "max": [
-     0.878,
-     0.98,
-     0.772
-    ]
-   },
-   "finishes": [
-    "brood-pod-shell",
-    "pod-core"
-   ],
-   "nominalWidthDepthHeight": [
-    1.5,
-    1.5,
-    0.95
-   ],
-   "anchor": "floor, bottom-centred",
-   "placement": "spawned by the Carrier Matron; drive the pod-core finish emissive 0.3 -> 3.0 as the hatch countdown; swap to brood-pod-hatching for the final 0.5 s"
-  },
-  {
-   "name": "brood-pod-hatching",
-   "triangles": 1500,
-   "budget": 1500,
-   "sizeNote": "size = glTF x, y (height), z",
-   "size": [
-    1.55,
-    0.963,
-    1.254
-   ],
-   "bounds": {
-    "min": [
-     -0.683,
-     -0.0,
-     -0.488
-    ],
-    "max": [
-     0.867,
-     0.963,
-     0.766
-    ]
-   },
-   "finishes": [
-    "brood-pod-shell",
-    "pod-core"
-   ],
-   "nominalWidthDepthHeight": [
-    1.5,
-    1.5,
-    0.95
-   ],
-   "anchor": "floor, bottom-centred",
-   "placement": "spawned by the Carrier Matron; drive the pod-core finish emissive 0.3 -> 3.0 as the hatch countdown; swap to brood-pod-hatching for the final 0.5 s"
-  }
- ]
+  "name": "Lacuna brood pod",
+  "author": "Containment contributors",
+  "license": "MIT",
+  "source": "tools/assets/actor-remodel/astra-roster/pod.py",
+  "rebuild": "blender -b --python-exit-code 1 -P tools/assets/actor-remodel/astra-roster/pod.py",
+  "coordinateSystem": "glTF metres, +Y up, +Z forward, root centred on the planted adhesion pads",
+  "models": [
+    {
+      "name": "brood-pod",
+      "triangles": 7106,
+      "joints": 7,
+      "draws": 1,
+      "sealedBounds": {
+        "min": [
+          -0.5280975103378296,
+          0,
+          -0.45834705233573914
+        ],
+        "max": [
+          0.5280975103378296,
+          0.5579013228416443,
+          0.5461541414260864
+        ]
+      },
+      "footRadius": 0.546875,
+      "action": "brood-hatch",
+      "durationSeconds": 2.4,
+      "placement": "Five shell leaves open around a recessed siphon. Native podProgress starts the swelling phase at 65% remaining. The last 500 ms opens the shell."
+    }
+  ]
 }

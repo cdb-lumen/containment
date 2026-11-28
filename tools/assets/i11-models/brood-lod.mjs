@@ -31,6 +31,8 @@ function emit(json,bin){
 }
 for(const asset of (process.argv.includes('--pod-only')?['brood-pod']:['brood-growth','brood-pod'])){
 const source=parse(await readFile(directory+'/'+asset+'.glb'));
+// The playable pod is a skinned actor. Its generator owns both shipping URLs.
+if(asset==='brood-pod' && source.json.skins?.length)continue;
 const document=await io.readBinary(emit(source.json,source.bin));
 const meshes=[];
 for(const[index,mesh]of document.getRoot().listMeshes().entries()){

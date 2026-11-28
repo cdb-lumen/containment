@@ -7,6 +7,8 @@ const directory='public/assets/brood-growth', encoder=process.env.TOKTX??'toktx'
 for(const asset of (process.argv.includes('--pod-only')?['brood-pod']:['brood-growth','brood-pod'])){
 const original=await readFile(directory+'/'+asset+'.glb');
 const jsonLength=original.readUInt32LE(12),json=JSON.parse(original.toString('utf8',20,20+jsonLength)),bin=original.subarray(28+jsonLength);
+// The animated pod ships its embedded actor palette on both capability paths.
+if(asset==='brood-pod' && json.skins?.length)continue;
 if(json.images.length!==1||json.images[0].mimeType!=='image/png')throw Error('Expected one embedded Brood PNG normal atlas');
 const image=json.images[0],view=json.bufferViews[image.bufferView],start=view.byteOffset??0,end=start+((view.byteLength+3)&~3),source=bin.subarray(start,start+view.byteLength);
 const temp=await mkdtemp(join(tmpdir(),'dress13-brood-'));

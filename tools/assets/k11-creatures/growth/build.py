@@ -26,7 +26,7 @@ import pieces as PC
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ONLY = next((a.split("=", 1)[1].split(",") for a in args if a.startswith("--only=")), None)
 RENDER = "--no-render" not in args
-OUT = K.ROOT / "public/assets/brood-growth"
+OUT = K.ROOT / ("artifacts/nextgen/k11-final/static-pod" if "--set=pod" in args else "public/assets/brood-growth")
 REVIEW = K.ROOT / ("artifacts/nextgen/k11-final/brood-pod" if "--set=pod" in args else "artifacts/nextgen/growth-final")
 ATLAS = 512 if "--set=pod" in args else 1024
 started = time.time()
