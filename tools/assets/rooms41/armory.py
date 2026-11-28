@@ -24,4 +24,13 @@ for x in range(504,707,32):
     k.box(x,126,32,27,50,8,"steel",2)
     k.panel(x,143,37,16,12)
 k.asset("north-issue-cabinets")
+k.base(374,606,66,40,height=13)
+k.box(373,602,23,53,26,16,"dark",3)
+for y in (592,612):
+    k.rod((350,y,25),(395,y,27),4,"steel")
+for x in range(353,397,9):
+    k.rod((x,592,26),(x,612,27),3.4,"cart",8)
+k.plate([(354,588,32),(396,591,33),(382,603,42),(358,600,38)],"edge")
+k.box(383,620,23,36,8,8,"signal",2)
+k.asset("split-ammunition-feed")
 k.save()

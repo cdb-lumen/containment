@@ -1,4 +1,4 @@
-import {addRoom41DeckA, room41KitA} from './Room41DressA';
+import {addRoom41DeckA, room41KeepInstanceA, room41KitA} from './Room41DressA';
 import {ROOM40_IDS} from './Room40Doors';
 import {addRoom40ShieldGuide} from './Room40ShieldGuide';
 import {addRoom40BroodDeck} from './Room40BroodDeck';
@@ -115,7 +115,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
     instances.push(...room14Debris(id),...p11IncidentPlacements(id),...p11InfestedPlacements(id),...p11HabitationPlacements(id),...p11ControlPlacements(id),...p11ClinicalSecurityPlacements(id),...p11CargoPlacements(id),...p11MaintenancePlacements(id),...p11ServicePlacements(t));
     instances.push(...room40Kit(t), ...room41KitA(id));
     for(const piece of instances)alignIncidentInstance(id,piece);
-    return instances;
+    return instances.filter(piece => room41KeepInstanceA(id, piece.asset));
 }
 /** Prepare only compressed or raw GLB bytes. Geometry work stays in the hold. */
 export function prefetchOriginalRoomInteriors(t:RoomTemplate, renderer:T.WebGLRenderer):()=>Promise<void> {

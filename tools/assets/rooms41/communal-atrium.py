@@ -28,4 +28,13 @@ for x in range(502,680,32):
     k.box(x,352,38,20,52,2,"soil")
     k.rod((x,348,39),(x-3,357,49),7,"leaf",6)
 k.asset("garden-irrigation-basin")
+k.base(556.5,411.5,107,57,height=13)
+k.box(541,409,20,71,43,16,"edge",3)
+k.box(541,409,29,58,31,3,"soil")
+k.rod((507,424,16),(564,424,16),6,"root")
+k.rod((569,423,18),(601,419,27),6,"root",inner=3.5)
+for x in (519,535,550):
+    k.rod((x,409,28),(x+5,399,40),6,"leaf",6)
+k.plate([(561,389,27),(583,390,24),(574,408,30),(559,421,34)],"edge")
+k.asset("split-irrigation-trough")
 k.save()

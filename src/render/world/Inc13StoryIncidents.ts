@@ -460,11 +460,10 @@ export function addStoryIncident(root:T.Group,room:RoomTemplate):void {
     c.clip(deck,'evenodd');
     c.translate(x,z);c.lineJoin='round';c.lineCap='round';incident.paint(c);
   },id==='containment-annulus'||id==='crew-checkpoint'?.022:.021);
-  if(id==='shielding-gate') return; // The new leaf occupies the native blocker.
+  if(id==='shielding-gate'||id==='communal-atrium'||id==='armory'||id==='freight-hold') return; // Dedicated kits own the raised incident.
   if(id==='swarm-junction') addLivingPlenum(root,x,z);
   if(id==='overload-floor')addOverloadVents(root,x,z);
-  const pieces=new IncidentPieces();incident.pieces(pieces);const hero=pieces.finish(root,id,x,z,undefined,id==='service-shaft-landing');
-  if(id==='communal-atrium')hero.scale.y=.22; // plate shards lie flat beyond the bench
+  const pieces=new IncidentPieces();incident.pieces(pieces);pieces.finish(root,id,x,z,undefined,id==='service-shaft-landing');
 }
 
 /** Short plasma vents stay within the torn perimeter plates. Share one

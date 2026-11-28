@@ -17,6 +17,7 @@ export type Room41Dressing = Readonly<{
   id: 'awakening-bay' | 'passenger-vault' | 'residential-gallery' | 'communal-atrium'
     | 'crew-checkpoint' | 'armory' | 'freight-hold' | 'breached-loading-bay';
   machinery: readonly string[];
+  incident?: Readonly<{trace: string; color: string; retire: readonly string[]}>;
   traffic: Readonly<{
     deck: string; edge: string; lanes: string; trim: string;
     label: string; labelAt: readonly [number, number];
@@ -38,12 +39,18 @@ export function room41KitA(id: string): OriginalKitInstance[] {
 }
 
 
+export function room41KeepInstanceA(id: string, asset: string): boolean {
+  return !rooms.get(id)?.incident?.retire.includes(asset);
+}
+
 /** One clipped, flush texture combines the traffic path, rail edge and route marks. */
 export function addRoom41DeckA(root: Group, template: RoomTemplate): void {
-  const traffic = rooms.get(template.id)?.traffic;
+  const room = rooms.get(template.id);
+  const traffic = room?.traffic;
   if (!traffic) return;
   const lanes = new Path2D(traffic.lanes);
   const trim = new Path2D(traffic.trim);
+  const incident = room.incident;
   const hull = new Path2D();
   for (const ring of [template.boundary, ...template.voids ?? []]) {
     if (!ring?.length) continue;
@@ -73,6 +80,17 @@ export function addRoom41DeckA(root: Group, template: RoomTemplate): void {
     c.stroke(trim);
     c.lineWidth = 10;
     c.stroke(hull);
+    if (incident) {
+      const trail = new Path2D(incident.trace);
+      c.strokeStyle = '#353638';
+      c.lineWidth = 20;
+      c.stroke(trail);
+      c.strokeStyle = incident.color;
+      c.lineWidth = template.id === 'armory' ? 8 : 5;
+      c.setLineDash(template.id === 'armory' ? [7, 9] : []);
+      c.stroke(trail);
+      c.setLineDash([]);
+    }
     c.font = 'bold 16px monospace';
     c.fillStyle = traffic.edge;
     c.fillText(traffic.label, ...traffic.labelAt);
