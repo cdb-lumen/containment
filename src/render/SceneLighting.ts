@@ -1,3 +1,4 @@
+import {publishBakedRoomPracticals} from './lighting/BakedRoomPracticals';
 import {actorArenaKey,arenaKeySource,arenaReceiver,arenaReceiverColor} from './lighting/ArenaKey';
 import {laneWorklight} from './lighting/LaneWorklight';
 import {SHIP_ARCHITECTURE_LAYOUTS} from '../game/roguelike/shipArchitectureLayouts';
@@ -61,6 +62,7 @@ export class SceneLighting {
   for(let i=0;i<this.fixtures.length;i++){this.fixtures[i].visible=tier==='high'||i<2;if(!this.fixtures[i].visible){this.fixtures[i].intensity=0;this.practicalShapes[i].z=0;}}this.playerX=NaN;
  }
  loadRoom(world:T.Group,width:number,height:number,environment?:ShipEnvironment,templateId?:string){
+  if(this.publishActorKey)publishBakedRoomPracticals(world);
   this.interiorPresentation=!!world.getObjectByName('e9-room-interiors');
   this.templateArchitecture=Object.hasOwn(SHIP_ARCHITECTURE_LAYOUTS,templateId??'');
   this.width=width;this.height=height;this.bossArena=templateId==='reactor-vault';this.manualConsole=templateId==='manual-control-chamber';this.overloadFloor=templateId==='overload-floor';this.composition=roomComposition(templateId);this.valueProfile=roomValueProfile(templateId);this.menuPresentation=false;

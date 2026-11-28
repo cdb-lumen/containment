@@ -1,3 +1,4 @@
+import {addBakedRoomPracticals} from '../lighting/BakedRoomPracticals';
 import {paintTransmissionBus} from './TransmissionBus';
 import {AdditiveBlending,CanvasTexture,Mesh,MeshBasicMaterial,NormalBlending,PlaneGeometry,SRGBColorSpace,type Group} from 'three';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
@@ -15,6 +16,7 @@ export function addIncidentLightFootprints(root:Group,room:RoomTemplate){
   const plan=SHIP_ARCHITECTURE_PLANS[room.id as keyof typeof SHIP_ARCHITECTURE_PLANS];
   const arena=plan?.arena??{x:room.width/2,y:room.height/2};
   addArenaFixture(root,room,arena,profile.perimeter.inner*32);
+  addBakedRoomPracticals(root,room);
   // Only these rooms have physical markings in the old receiver draw.
   if(!['transmission-chamber','coolant-plant','overload-floor'].includes(room.id))return;
   const canvas=document.createElement('canvas');
