@@ -26,7 +26,10 @@ export function addRoom40Doors(id: string, box: Box, steel: Material, dark: Mate
       box(steel, x + side * .08, 1.06, z + end * width * .32, .17, 1.92, width * .27);
       box(dark, x - side * .23, .010, z + end * width * .47, .46, .014, .07);
     }
-    box(steel, x - side * .25, .008, z, .5, .016, width);
+    box(steel, x - side * .40, .008, z, .80, .016, width);
+    for (const mark of [-2, -1, 0, 1, 2]) {
+      box(dark, x - side * .61, .012, z + mark * width * .14, .23, .008, .084);
+    }
     if (index === 0) {
       box(arrival, x + side * .08, 2.285, z, .075, .025, .30);
     } else if (guidance?.parent) {

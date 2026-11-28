@@ -5,7 +5,7 @@ import {ROOM40_IDS} from './Room40Doors';
 type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number) => void;
 
 /** Keep the readable outer face inside the native blocking rectangle. */
-export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, dark: Material, trim: Material): void {
+export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, dark: Material): void {
   if (!ROOM40_IDS.has(room.id)) return;
   for (const [index, rect] of (room.incidentObstacles ?? []).entries()) {
     const x = (rect.x + rect.width / 2) / 32;
@@ -14,8 +14,8 @@ export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, da
     const depth = rect.height / 32 - .02;
     const height = room.id === 'shielding-gate' ? 1.10 : .91;
     box(dark, x, .10, z, width, .20, depth);
-    box(steel, x, height / 2 + .08, z, width - .045, height - .16, depth - .045);
-    box(trim, x, height - .045, z, width, .09, depth);
+    box(dark, x, height / 2 + .08, z, width - .045, height - .16, depth - .045);
+    box(steel, x, height - .045, z, width, .09, depth);
     const long = width > depth;
     const count = Math.max(2, Math.round(Math.max(width, depth) / .62));
     for (let i = 0; i < count; i++) {
@@ -26,7 +26,7 @@ export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, da
     }
     if (room.id === 'coolant-plant' && index === 1) {
       box(dark, x, height + .12, z, .60, .24, depth * .74);
-      box(trim, x + .26, height + .12, z, .10, .29, depth * .82);
+      box(steel, x + .26, height + .12, z, .10, .29, depth * .82);
     }
   }
 }

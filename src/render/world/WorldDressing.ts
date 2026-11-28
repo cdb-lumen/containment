@@ -321,7 +321,7 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     materials.push(arrival);
     const guidance = world.getObjectByName('exit-guidance');
     addRoom40Doors(templateId, box, steel, dark, arrival, guidance instanceof T.Mesh ? guidance : undefined);
-    addRoom40Cover(template, box, steel, dark, paint);
+    addRoom40Cover(template, box, steel, dark);
     addRoom40Workstation(root, templateId);
   }
   const ingressBuckets=new Set(buckets.keys());
