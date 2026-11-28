@@ -961,7 +961,9 @@ export class DepthRenderer {
   const excluded=this.scene.children.filter(object=>object!==this.world&&object!==this.lighting.root&&object!==this.arena?.root);
   excluded.push(this.lighting.lamp.root,this.lighting.pool.root,this.lighting.blast);
   const storyParticles=this.world.getObjectByName('source-anchored-story-particles');if(storyParticles)excluded.push(storyParticles);
-  this.reflection.capture(this.roomWidth/2,2,this.roomHeight/2,excluded,this.materialWarmup?.root);
+  // High retains the capture-state program variants so later rooms skip relinking them;
+  // Low keeps its smaller program inventory and relinks per room.
+  this.reflection.capture(this.roomWidth/2,2,this.roomHeight/2,excluded,this.tier==='high'?this.materialWarmup?.root:undefined);
  }
 
  /** Fit both silhouettes below the boss header and above the desktop action bar. */
