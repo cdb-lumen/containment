@@ -2,7 +2,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { AnimationClip } from 'three';
 const FILES: Record<string, readonly string[]> = {
     marine: ['marine-motion'],
-    dretch: ['crawler-motion'], tyrant: ['brute-motion'],
+    dretch: ['crawler-motion'], tyrant: ['brute-motion'], brute: ['brute-motion'],
     basilisk: ['stalker-motion'], marauder: ['spitter-motion'], dragoon: ['carrier-motion'],
 };
 const pending = new Map<string, Promise<readonly AnimationClip[]>>();

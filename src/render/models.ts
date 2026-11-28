@@ -6,7 +6,7 @@ import {weaponTopEdge} from './lighting/WeaponTopEdge';
 import * as T from 'three';
 import {AuthoredMotionPlayer,AuthoredMarineMotion,AuthoredEnemyMotion} from './motion/AuthoredMotion';
 import {AnatomicalFrost} from './motion/AnatomicalFrost';
-import {originalCreatureFrost,originalCreatureHeight,originalCreatureFootprints,originalCreatureRankScale,originalCreatureRankHeight,originalCreatureEmission,type CreatureEmissionRegion} from './OriginalCreatureAnatomy';
+import {originalCreatureFrost,originalCreatureHeight,originalCreatureFootprints,originalCreatureRankScale,originalCreatureRankHeight,originalCreatureStandingBounds,wardenDeckOffset,originalCreatureEmission,type CreatureEmissionRegion} from './OriginalCreatureAnatomy';
 import {EnemyMotion,type EnemyAttackPhase,type EnemyStrikeShape} from './motion/EnemyMotion';
 import {MarineMotion} from './motion/MarineMotion';
 import {MarineActionMotion} from './motion/MotionEvents';
@@ -73,7 +73,7 @@ export type ActorModel={strikeLight?:(point:T.Vector3|undefined,strength:number)
 const vec=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const species:Record<string,{asset:AssetName;span:number;height?:number}>={
  crawler:{asset:'dretch',span:ENEMY_SPAN.crawler},stalker:{asset:'basilisk',span:ENEMY_SPAN.stalker},spitter:{asset:'marauder',span:ENEMY_SPAN.spitter},
- carrier:{asset:'dragoon',span:ENEMY_SPAN.carrier},brute:{asset:'tyrant',span:ENEMY_SPAN.brute},queen:{asset:'tyrant',span:ENEMY_SPAN.queen},
+ carrier:{asset:'dragoon',span:ENEMY_SPAN.carrier},brute:{asset:'brute',span:ENEMY_SPAN.brute},queen:{asset:'tyrant',span:ENEMY_SPAN.queen},
 };
 // Reference stand envelopes keep edits to a claw or muzzle from rescaling the animal.
 const standBounds: Partial<Record<AssetName,{size:T.Vector3;center:T.Vector3;minY:number}>> = {
@@ -132,7 +132,6 @@ function rig(name:AssetName,span:number,human=false,collisionRadius?:number){
 }
 export function alien(kind:string,elite=false):ActorModel{
  const def=species[kind]??species.crawler,collisionRadius=(kind==='queen'?92:ENEMIES[kind as keyof typeof ENEMIES]?.radius??14)/32,r=rig(def.asset,def.span,false,kind==='brute'?28/32:collisionRadius);r.root.name=`alien-${kind}`;r.root.userData.graphicActorBase=ENEMY_BODY_COLORS[kind as keyof typeof ENEMY_BODY_COLORS];
- const contacts=kind==='brute'?heavyContacts(r.root):undefined;
  const recoilJaw=kind==='brute'&&elite?wardenRecoil(r.root):undefined;
  const family=kind as keyof typeof ENEMY_FAMILY_SCALE;
  const familyScale=ENEMY_FAMILY_SCALE[family]??1;
@@ -140,6 +139,7 @@ export function alien(kind:string,elite=false):ActorModel{
  const original=r.materials.some(m=>m.userData.k11Original);
  const authoredShape=r.materials.some(m=>m.userData.authoredActorFinish);
  const legacyFinish=original&&!authoredShape;
+ const contacts=kind==='brute'?heavyContacts(r.root):undefined;
  if(kind==='brute'&&!original){r.assetRoot.scale.y*=.78;r.body.position.y*=.78;r.height*=.78;}
  if(kind==='queen'){r.assetRoot.scale.y*=1.08;r.body.position.y*=1.08;r.height*=1.08;}
  if(kind==='stalker'&&!original){r.assetRoot.scale.z*=.62;r.assetRoot.scale.y*=.72;r.body.position.y*=.72;r.height*=.72;}
@@ -150,6 +150,7 @@ export function alien(kind:string,elite=false):ActorModel{
  if(original)r.root.userData.k11FootprintFits=footprintFits;
  const groundY=r.body.position.y;
  let visualJitter=1;// CREATURE18: presentation-only crowd scale (colliders, reach and span unchanged)
+ let fittedStandHeight: number | undefined;
  const fitFootprint=(rank?:string)=>{
   if(!original||kind==='queen')return;
   const jitter=rank?1:visualJitter;
@@ -166,6 +167,11 @@ export function alien(kind:string,elite=false):ActorModel{
   r.assetRoot.scale.x=sourceScale.x*fit*jitter;r.assetRoot.scale.z=sourceScale.z*fit*jitter;
   // K11 boss tier: uniform rank scale; keep the feet on the deck by moving the asset origin, not the pooled body.
   r.assetRoot.scale.y=sourceScale.y*verticalScale*jitter;r.assetRoot.position.y=sourcePosition.y+groundY*(verticalScale*jitter-1);
+  const standing=authoredShape?originalCreatureStandingBounds(kind,rankKey):undefined;
+  if(standing){
+   r.assetRoot.position.y-=standing.floor*verticalScale*jitter;
+   fittedStandHeight=(standing.top-standing.floor)*verticalScale*jitter;
+  }
   r.assetRoot.position.x=sourcePosition.x*fit*jitter;r.assetRoot.position.z=sourcePosition.z*fit*jitter;r.span=sourceSpan*fit;
   if(r.root.userData.affliction)r.root.userData.affliction.span=r.span;
  };
@@ -222,7 +228,7 @@ export function alien(kind:string,elite=false):ActorModel{
  const frameHeight=kind==='brute'&&!original?r.height/.78:r.height;
  // I13: world attachments must clear the full authored boss tier across clips,
  // even if rank selection first occurs in a low spawn/anticipation pose.
- const attachmentHeight=()=>original&&kind!=='queen'
+ const attachmentHeight=()=>fittedStandHeight!==undefined?fittedStandHeight+.08:original&&kind!=='queen'
   ?Math.max(champion==='warden'?4.5:champion==='matron'?4.8:kind==='brute'?3.03:0,originalCreatureHeight(r.root)+.08,frameHeight*Math.max(kind==='stalker'?1.3:1.12,champion?1.4:elite?1.25:1))
   :frameHeight*Math.max(kind==='queen'?1.4:kind==='spitter'?1.55:kind==='carrier'?1.35:kind==='stalker'?1.5:1,champion?1.72:elite?1.28:1);
 
@@ -286,6 +292,7 @@ export function alien(kind:string,elite=false):ActorModel{
  if(kind==='carrier'){attach('attack','claw.R');attach('brood','tip');}
  if(kind==='brute'){
   attach('attack','fingertip.0.r');
+  if(r.assetRoot.getObjectByName('socket_attack_warden'))attach('attack_warden','jaw');
   attach('ram','jaw');
   // The regular and elite club's centre digit is rigid on the shoulder.
   // This is its distal point from heavy_support.planted_hand in mesh space.
@@ -293,7 +300,7 @@ export function alien(kind:string,elite=false):ActorModel{
  }
  return{root:r.root,body:r.body,limbs:[],strikeLight:surface.strike,strikeSocket(out){
    const key=champion==='matron' && brood>0?'brood':champion==='warden' && threatKind==='charge'?'ram':kind==='brute' && !champion?'club':'attack';
-   const socket=sockets.get(key);
+   const socket=champion==='warden' && key==='attack' ? sockets.get('attack_warden')??sockets.get(key) : sockets.get(key);
    return socket?.(out);
   },powerAccent(element,bearing){
    if (!impulsePivot) {
@@ -395,7 +402,8 @@ export function alien(kind:string,elite=false):ActorModel{
    const peel=(u:number)=>walk?T.MathUtils.smoothstep(u%1,.58,.67)*(1-T.MathUtils.smoothstep(u%1,.73,.88)):0;
    surface.grip(grip(phase),grip(phase+.5),peel(phase),peel(phase+.5),contacts.bossOffsets);
   }
-  if(kind==='queen')surface.expose(identity.mesh.material.uniforms.identityOpening.value);identity.update(time,windup>0?1-Math.min(1,windup/windupDuration):0,champion,exposed,kind==='stalker'?alpha:1,dead);if(original&&r.root.userData.affliction)r.root.userData.affliction.height=attachmentHeight();effects?.animate(time);const hex=status.frozen?0x79ddff:0xffdfb0,intensity=flash*.1+(status.frozen?.018:0);
+  if(kind==='queen')surface.expose(identity.mesh.material.uniforms.identityOpening.value);identity.update(time,windup>0?1-Math.min(1,windup/windupDuration):0,champion,exposed,kind==='stalker'?alpha:1,dead);if(champion==='warden' && authoredShape && !dead)r.body.position.y+=wardenDeckOffset(r.root);
+  if(original&&r.root.userData.affliction)r.root.userData.affliction.height=attachmentHeight();effects?.animate(time);const hex=status.frozen?0x79ddff:0xffdfb0,intensity=flash*.1+(status.frozen?.018:0);
   const boost=1+flash*.65+(elite?.28:0)+(champion==='matron'?1.45:champion?.45:0)+(windup>0?(1-Math.min(1,windup/windupDuration))*1.8:0);
   // The small directional marks hold their exposure as the pose changes.
   // Compensate for the actor surface's higher emission gain on elite bodies.

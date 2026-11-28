@@ -312,6 +312,35 @@ export function originalCreatureHeight(root: T.Object3D): number {
 const footprintFits = new Map<string, Partial<Record<Rank, number>>>();
 const rankScales = new Map<string, Partial<Record<Rank, number>>>();
 const rankHeights = new Map<string, Partial<Record<Rank, number>>>();
+type StandingBounds = { floor: number; top: number };
+const authoredStandingBounds = new Map<string, Partial<Record<Rank, StandingBounds>>>();
+const soleDirections = [[0,1,0], ...[-.5,0,.5,1.5].flatMap(rise =>
+  Array.from({length: 8}, (_, i) => [Math.cos(i * Math.PI / 4), rise, Math.sin(i * Math.PI / 4)]))];
+const palmSoles = new WeakMap<T.BufferGeometry, Map<number,T.Vector3[]>>();
+export function originalPalmSole(root: T.Object3D, joint: number) {
+  const skin = skins.get(root), full = skin?.variants[skin.rank];
+  return full && palmSoles.get(full)?.get(joint);
+}
+const wardenSoles = new WeakMap<T.BufferGeometry, number[]>();
+const solePoint = new T.Vector3();
+
+/** Sample the heel and toe extremes of the posed limbs as their pads roll. */
+export function wardenDeckOffset(root: T.Object3D): number {
+  const skin = skins.get(root);
+  if (!skin) return 0;
+  const indices = wardenSoles.get(skin.mesh.geometry);
+  if (!indices?.length) return 0;
+  root.updateMatrixWorld(true);
+  let lowest = Infinity;
+  for (const index of indices) {
+    skin.mesh.getVertexPosition(index, solePoint).applyMatrix4(skin.mesh.matrixWorld);
+    lowest = Math.min(lowest, solePoint.y);
+  }
+  return root.matrixWorld.elements[13] - lowest;
+}
+export function originalCreatureStandingBounds(family: string, rank: Rank): StandingBounds | undefined {
+  return authoredStandingBounds.get(family)?.[rank];
+}
 /** Boss-tier uniform scale authored per rank skin (mesh extras k11RankScale); 1 when absent. */
 export function originalCreatureRankScale(family: string, rank: Rank): number {
   return rankScales.get(family)?.[rank] ?? 1;
@@ -340,20 +369,55 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
   asset.traverse(object => {
     if (!(object instanceof T.SkinnedMesh)) return;
     const rank = rankOf(object.name);if(!rank)return;
-    let radial = 0, top = -Infinity;
+    let radial = 0, top = -Infinity, floor = Infinity;
     const material = Array.isArray(object.material) ? object.material[0] : object.material;
     if (family === 'brute' && rank !== 'boss' && !material.userData.authoredActorFinish) {
       radial = BRUTE_IDLE_FIT.radius * asset.scale.x;
       top = (rank === 'elite' ? BRUTE_IDLE_FIT.eliteTop : BRUTE_IDLE_FIT.top) * asset.scale.y;
     } else {
       const positions = object.geometry.getAttribute('position');
+      // Select support vertices once in the same fixed idle as the footprint.
+      // Sloped directions cover the heel and toes through charge recoil.
+      const soles = material.userData.authoredActorFinish && family === 'brute'
+        ? new Map<number, {score: number; index: number}[]>() : undefined;
+      const joints = object.geometry.getAttribute('skinIndex'), weights = object.geometry.getAttribute('skinWeight');
       for(let i=0;i<positions.count;i++) {
         object.getVertexPosition(i,point).applyMatrix4(object.matrixWorld).applyMatrix4(inverse);
         radial = Math.max(radial,Math.hypot(point.x,point.z));
         top = Math.max(top, point.y);
+        floor = Math.min(floor, point.y);
+        if (soles) {
+          let channel = 0;
+          for (let c = 1; c < 4; c++) if (weights.getComponent(i,c) > weights.getComponent(i,channel)) channel = c;
+          const joint = joints.getComponent(i,channel);
+          if (!/^(foot|shoulder|hand|wrist)/i.test(object.skeleton.bones[joint].name)) continue;
+          let samples = soles.get(joint);
+          if (!samples) { samples = soleDirections.map(() => ({score: Infinity, index: -1})); soles.set(joint, samples); }
+          for (let corner = 0; corner < soleDirections.length; corner++) {
+            const [x,y,z] = soleDirections[corner];
+            const sample = samples[corner], score = x * point.x + y * point.y + z * point.z;
+            if (score < sample.score) { sample.score = score; sample.index = i; }
+          }
+        }
+      }
+      if (soles && rank === 'boss') {
+        wardenSoles.set(object.geometry, [...new Set([...soles.values()].flatMap(samples => samples.map(p => p.index)))]);
+      } else if (soles) {
+        const pads = new Map<number,T.Vector3[]>();
+        for (const [joint,samples] of soles) {
+          const local = object.skeleton.boneInverses[joint].clone().multiply(object.bindMatrix);
+          const indices = new Set(samples.map(p => p.index));
+          pads.set(joint, [...indices].map(i => new T.Vector3().fromBufferAttribute(positions,i).applyMatrix4(local)));
+        }
+        palmSoles.set(object.geometry,pads);
       }
     }
     const scale = Number(object.userData.k11RankScale) || 1;
+    if (material.userData.authoredActorFinish && Number.isFinite(floor)) {
+      const bounds = authoredStandingBounds.get(family) ?? {};
+      bounds[rank] = {floor, top};
+      authoredStandingBounds.set(family, bounds);
+    }
     const scales = rankScales.get(family) ?? {};scales[rank] = scale;rankScales.set(family, scales);
     // fitFootprint scales from the grounded actor origin, preserving floor contact.
     const heights = rankHeights.get(family) ?? {};heights[rank] = Math.max(0,top)*scale;rankHeights.set(family,heights);
