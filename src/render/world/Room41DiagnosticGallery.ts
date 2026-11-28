@@ -1,0 +1,19 @@
+import {Matrix4} from 'three';
+import type {OriginalKitInstance} from './OriginalShipKitAssets';
+
+const assets = [
+  'chart-recorder',
+  'diagnostic-gallery-housing-1',
+  'diagnostic-gallery-housing-2',
+  'diagnostic-gallery-housing-3',
+  'diagnostic-gallery-housing-4',
+  'diagnostic-gallery-housing-5',
+  'diagnostic-gallery-housing-6',
+];
+
+export function room41DiagnosticGallery(): OriginalKitInstance[] {
+  return assets.map(asset => ({
+    pack: 'p11-room41-diagnostic-gallery', asset, matrix: new Matrix4(),
+    purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
+  }));
+}

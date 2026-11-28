@@ -1,0 +1,16 @@
+import {Matrix4} from 'three';
+import type {OriginalKitInstance} from './OriginalShipKitAssets';
+
+const assets = [
+  'captive-breaker-bank',
+  'safety-interlock-station-housing-1',
+  'safety-interlock-station-housing-2',
+  'safety-interlock-station-housing-3',
+];
+
+export function room41SafetyInterlockStation(): OriginalKitInstance[] {
+  return assets.map(asset => ({
+    pack: 'p11-room41-safety-interlock-station', asset, matrix: new Matrix4(),
+    purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
+  }));
+}

@@ -3,6 +3,7 @@ import {addRoom40ShieldGuide} from './Room40ShieldGuide';
 import {addRoom40BroodDeck} from './Room40BroodDeck';
 import {addRoom40Vestibule} from './Room40Vestibule';
 import {room40Kit} from './Room40Kit';
+import {addRoom41Kit} from './Room41Kit';
 import {ARMORY_CENTER} from '../../game/world/armoryCarouselLayout';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
 import {alignIncidentInstance,incidentTransform} from './Room14Mounts';
@@ -113,6 +114,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
     }
     instances.push(...room14Debris(id),...p11IncidentPlacements(id),...p11InfestedPlacements(id),...p11HabitationPlacements(id),...p11ControlPlacements(id),...p11ClinicalSecurityPlacements(id),...p11CargoPlacements(id),...p11MaintenancePlacements(id),...p11ServicePlacements(t));
     instances.push(...room40Kit(t));
+    addRoom41Kit(t, instances);
     for(const piece of instances)alignIncidentInstance(id,piece);
     return instances;
 }
