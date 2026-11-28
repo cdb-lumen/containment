@@ -469,6 +469,7 @@ def build_helmet(b, J):
         return p + g * off, g
     H = {'head': 1.0}
     with b.mark('helmet'):
+        first_face = len(b.faces)
         rows = []
         for i in range(15):
             el = -math.pi / 2 + math.pi * i / 14
@@ -478,6 +479,8 @@ def build_helmet(b, J):
             for j in range(24):
                 k = (j + 1) % 24
                 b.f((rows[i][j], rows[i][k], rows[i + 1][k], rows[i + 1][j]), PLATE)
+        if b.outward_faces:
+            b.reverse_faces_since(first_face)
 
         # Brow peak: a heavy forward-jutting V plate, the helmet's heading from every angle.
         def brow(u, v):
@@ -725,12 +728,12 @@ def build_rig(b, J, rig):
 def make_objects(J):
     env = Envelope(J)
     objs, receipts = {}, {}
-    body = kit.Builder(PAL)
+    body = kit.Builder(PAL, outward_faces='--candidate' not in ARGS)
     build_body(body, J, env)
     objs['k10-body'] = body.to_object('k10-body')
     receipts['k10-body'] = {'triangles': body.tris(), 'parts': body.parts}
     for rig in RIGS:
-        rb = kit.Builder(PAL)
+        rb = kit.Builder(PAL, outward_faces=body.outward_faces)
         build_rig(rb, J, rig)
         name = 'k10-rig-' + rig
         objs[name] = rb.to_object(name)

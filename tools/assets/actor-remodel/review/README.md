@@ -16,7 +16,7 @@ The original paired Blender authoring sources are in ../astra/ and ../opus/. The
 
 ## Desktop renderer
 
-These paired sheets use the actual animation mixer, equipped weapon, lighting, post-processing and socket constraints. Each column uses the same camera and pose setup for both artists. The Matron's outer knees and exposed membrane stay visible in the rear view. The marine sheets show the large cylinders, fuel drum and induction mast rotating with the body. In the original Opus submission the renderer culled several outward-facing armour panels on one side, including part of the helmet. The close-up investigation traced this to the winding of mirrored plates and the helmet dome.
+These paired sheets use the actual animation mixer, equipped weapon, lighting, post-processing and socket constraints. Each column uses the same camera and pose setup for both artists. The Matron's outer knees and exposed membrane stay visible in the rear view. The marine sheets show the large cylinders, fuel drum and induction mast rotating with the body. In the original Opus submission the renderer culled several outward-facing armour panels on one side, including part of the helmet. The close-up investigation traced this to the winding of mirrored plates, ellipsoids and the helmet dome. Correcting the generator restored the cream visor brow, chest, left and right greaves and shoulder lames with single-sided materials. All five full-detail meshes retain their original vertex positions. [Breacher before and after the winding correction](marine-armour-finish.webp).
 
 [Matron](matron-game.webp) · [Breacher](breacher-game.webp) · [Cryo](cryo-game.webp) · [Pyro](pyro-game.webp) · [Arc](arc-game.webp)
 

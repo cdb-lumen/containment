@@ -157,3 +157,5 @@ node tools/assets/i11-models/optimize.mjs --actor=marine --input="$stage/marine.
 ```
 
 The authored material flag preserves the helmet and rig colours in the renderer. The palette is intrinsic to the mesh. The shared weapon solver positions the support hand after the firing wrist and weapon pose are known.
+
+The shipping generator orients mirrored plate patches against the modelled exterior normal and emits the helmet dome and ellipsoids with outward winding. This keeps the ceramic and optics visible under the single-sided game material. For the original comparison submission use `-- --candidate`. The shipping full-detail body and selected outfit use 22,978–23,822 triangles, or 9,913–10,385 with the shadow indices.

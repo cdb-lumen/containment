@@ -114,8 +114,9 @@ class Palette:
 class Builder:
     """Accumulates one mesh: vertices with colour + bone weights, faces with palette zones."""
 
-    def __init__(self, palette):
+    def __init__(self, palette, outward_faces=False):
         self.pal = palette
+        self.outward_faces = outward_faces
         self.co, self.col, self.w, self.faces = [], [], [], []
         self.parts = {}
 
@@ -127,6 +128,11 @@ class Builder:
 
     def f(self, idx, zone):
         self.faces.append((tuple(idx), zone))
+
+    def reverse_faces_since(self, start):
+        for i in range(start, len(self.faces)):
+            loop, zone = self.faces[i]
+            self.faces[i] = ((loop[0], *reversed(loop[1:])), zone)
 
     def tris(self):
         return sum(len(i) - 2 for i, _ in self.faces)
@@ -182,6 +188,7 @@ class Builder:
         """Latitude/longitude ellipsoid; local axis Y is the pole axis. squash(lat, lon) -> radial mul."""
         c = V(centre)
         R = rot.to_3x3() if rot is not None else Matrix.Identity(3)
+        first_face = len(self.faces)
         top = None
         rows = []
         for i in range(nv + 1):
@@ -208,6 +215,9 @@ class Builder:
                     self.f((a[j], a[k], b[0]), zone(lat, lon))
                 else:
                     self.f((a[j], a[k], b[k], b[j]), zone(lat, lon))
+        # Longitude followed by latitude points inward in this Y-polar frame.
+        if self.outward_faces and R.determinant() > 0:
+            self.reverse_faces_since(first_face)
 
     def shell(self, surf, rings, around, thick, colour, weight, zone, shape=4.0, aspect=(1, 1),
               rim=(.93, .975), drop=.45, under_zone=None, taper=None, grooves=(), groove_depth=.006):
@@ -228,6 +238,7 @@ class Builder:
 
         def groove(rho):
             return max([math.exp(-((rho - g) / .007) ** 2) for g in grooves] or [0.0])
+        first_face = len(self.faces)
         top = []
         ci = None
         p0, n0 = surf(0.0, 0.0)
@@ -269,6 +280,12 @@ class Builder:
             self.f((top[-1][j], lip[j], lip[k], top[-1][k]), zone(1.0, u, v))
             self.f((lip[j], bottom[j], bottom[k], lip[k]), zone(1.0, u, v))
             self.f((bottom[j], cb, bottom[k]), uz)
+        # A mirrored limb or a reversed surface parameter swaps handedness.
+        # Keep the painted outer plate visible with ordinary back-face culling.
+        a = self.co[top[0][0]] - p0
+        b = self.co[top[0][1]] - p0
+        if self.outward_faces and a.cross(b).dot(n0) < 0:
+            self.reverse_faces_since(first_face)
 
     # ---- object ------------------------------------------------------------------------------
     def to_object(self, name, collection=None):
