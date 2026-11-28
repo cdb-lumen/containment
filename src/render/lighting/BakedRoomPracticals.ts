@@ -6,10 +6,10 @@ import type {Point, RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from '../world/Inc13StoryIncidents';
 import {arenaKeySource} from './ArenaKey';
 import {deckGuidePracticals} from './DeckGuidePracticals';
+import {installedKitPracticals,type KitPlacement} from './KitPracticalMounts';
 
 const size=128;
 type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number;guide?:boolean};
-type KitPlacement={asset:string;bounds:readonly [readonly number[],readonly number[]]};
 type PracticalBake={map:DataTexture;bounds:Vector4};
 export const roomPracticalMap={value:null as DataTexture|null};
 export const roomPracticalBounds={value:new Vector4()};
@@ -148,6 +148,12 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate,world:Group)
       }
       lamps.push({x,y,z,color:washColor,reach,gain,guide:true});
     }
+  }
+  for(const {x,y,z,length,yaw=0,color,reach,gain} of installedKitPracticals(room.id,placements)){
+    // These low-profile lenses reuse the kit's support and the shared
+    // practical draw. The lower deck wash can also reach the shaft well.
+    pieces.box(x,y+.6,z,length,1.6,3,color,yaw);
+    lamps.push({x,y,z,color,reach,gain});
   }
   if(!lamps.length)return;
   const material=new MeshBasicMaterial({vertexColors:true});
