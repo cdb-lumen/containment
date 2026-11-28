@@ -57,12 +57,13 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     lamps.push({x,y,z,color,reach,gain});
   }
   const furnishing=shipInteriorFurnishings(room);
+  const hullFixtures=furnishing.flatMap(item=>item.colliders);
   for(const [index,{from,to}] of plan.bays.entries()){
     // Only hull-facing vestibules have a door across the bay segment.
     if(from.x!==to.x || (from.x!==0&&from.x!==room.width))continue;
     const side=from.x===0?-1:1;
     const depth=(from.y+to.y)/2;
-    const blocker=furnishing.flatMap(item=>item.colliders).find(rect=>
+    const blocker=hullFixtures.find(rect=>
       (side<0?rect.x<2:rect.x+rect.width>room.width-2)&&rect.y<=depth&&rect.y+rect.height>=depth);
     const inset=blocker?(side<0?blocker.x+blocker.width:room.width-blocker.x):4;
     strip(from.x-side*(inset+1),72,depth,Math.min(65,(to.y-from.y)*.45),Math.PI/2,
@@ -73,6 +74,12 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     const {from,to}=aperture,dx=to.x-from.x,dz=to.y-from.y;
     strip((from.x+to.x)/2,69,(from.y+to.y)/2,Math.min(54,Math.hypot(dx,dz)*.68),
       -Math.atan2(dz,dx),0x89a39e,3.4,.28);
+  }
+  // Some rooms use authored scanner or security portals instead of an
+  // aperture record. Read the same location and transform as their mesh.
+  for(const portal of furnishing){
+    if(portal.source!=='portal'||lamps.some(lamp=>Math.hypot(lamp.x-portal.x,lamp.z-portal.z)<42))continue;
+    strip(portal.x,71*portal.scale[1],portal.z,38,portal.angle+Math.PI/2,0x80ab9f,3.1,.27);
   }
   const mount=(point:Point,height:number,length:number,yaw:number,color:number,reach:number,gain:number)=>
     strip(point.x,height,point.y,length,yaw,color,reach,gain);
