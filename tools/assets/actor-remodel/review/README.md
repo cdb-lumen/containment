@@ -20,6 +20,10 @@ These paired sheets use the actual animation mixer, equipped weapon, lighting, p
 
 [Matron](matron-game.webp) · [Breacher](breacher-game.webp) · [Cryo](cryo-game.webp) · [Pyro](pyro-game.webp) · [Arc](arc-game.webp)
 
+The selected slice at 4f5b0e61 produced 22 desktop combat PNGs with no capture failures or browser errors on Apple M1 Pro / ANGLE Metal at 1920×1080. High and Low Armory views show all four equipped kits during their native ability effects. The High effects partially cover the forearms at peak brightness. The Matron sheet shows the two graphics presets in Armory, her melee strike in Awakening Bay and the open-pod encounter in Swarm Junction. The original deck panel in Swarm Junction partly occludes the far legs; the room lead received the capture. These are visual observations. Frame-time comparisons use the separate benchmark.
+
+[Matron encounters at 480×270](matron-combat.webp) · [All four rigs at 480×270, High and Low](marine-combat.webp) · [Original-pixel marine crops](marine-native-crops.webp)
+
 ## Equipped marine and camera
 
 The old and selected models share a 2.05 m standing fit, centred root and 0.5 m simulation radius. The equipment and limb silhouettes change the drawn extent. Both revisions' marine factory, socket solver and DrawnMarineEnvelope were sampled with their shipping GLBs at the same camera tilt, four headings and four poses (ready, run, fire and a rig-specific cast). Across those 64 paired samples, the Arc marine running across the view occupied 1.77 m of camera-plane height, previously 2.55 m. Firing toward the camera, Arc occupied 2.40 m, previously 2.17 m. Pyro running across the view occupied 1.92 m, previously 2.58 m. These dimensions include the equipped weapon and feet locator. Pixel size and HUD clearance also depend on the room camera.
