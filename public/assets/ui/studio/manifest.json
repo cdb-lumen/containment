@@ -1,46 +1,146 @@
 {
   "portrait-breacher": {
     "file": "portrait-breacher.png",
-    "bytes": 217739,
+    "bytes": 289531,
     "shot": {
-      "source": "selection24",
-      "rig": "breacher",
       "width": 640,
       "height": 640,
-      "transparent": true
+      "span": 2.8,
+      "subjects": [
+        {
+          "kind": "marine",
+          "rig": "breacher",
+          "weapon": "shotgun",
+          "pose": "idle",
+          "aim": 1.12
+        }
+      ],
+      "framePortrait": true,
+      "transparent": true,
+      "card": true,
+      "cameraDirection": [
+        -0.46,
+        0.47,
+        1
+      ],
+      "key": [
+        -3,
+        6,
+        4
+      ],
+      "rim": [
+        4,
+        3,
+        -5
+      ]
     }
   },
   "portrait-cryo": {
     "file": "portrait-cryo.png",
-    "bytes": 144699,
+    "bytes": 284163,
     "shot": {
-      "source": "selection24",
-      "rig": "cryo",
       "width": 640,
       "height": 640,
-      "transparent": true
+      "span": 2.8,
+      "subjects": [
+        {
+          "kind": "marine",
+          "rig": "cryo",
+          "weapon": "rifle",
+          "pose": "idle",
+          "aim": 1.12
+        }
+      ],
+      "framePortrait": true,
+      "transparent": true,
+      "card": true,
+      "cameraDirection": [
+        -0.46,
+        0.47,
+        1
+      ],
+      "key": [
+        -3,
+        6,
+        4
+      ],
+      "rim": [
+        4,
+        3,
+        -5
+      ]
     }
   },
   "portrait-pyro": {
     "file": "portrait-pyro.png",
-    "bytes": 209990,
+    "bytes": 315795,
     "shot": {
-      "source": "selection24",
-      "rig": "pyro",
       "width": 640,
       "height": 640,
-      "transparent": true
+      "span": 2.8,
+      "subjects": [
+        {
+          "kind": "marine",
+          "rig": "pyro",
+          "weapon": "rocket",
+          "pose": "idle",
+          "aim": 1.12
+        }
+      ],
+      "framePortrait": true,
+      "transparent": true,
+      "card": true,
+      "cameraDirection": [
+        -0.46,
+        0.47,
+        1
+      ],
+      "key": [
+        -3,
+        6,
+        4
+      ],
+      "rim": [
+        4,
+        3,
+        -5
+      ]
     }
   },
   "portrait-arc": {
     "file": "portrait-arc.png",
-    "bytes": 180617,
+    "bytes": 246338,
     "shot": {
-      "source": "selection24",
-      "rig": "arc",
       "width": 640,
       "height": 640,
-      "transparent": true
+      "span": 2.8,
+      "subjects": [
+        {
+          "kind": "marine",
+          "rig": "arc",
+          "weapon": "plasma",
+          "pose": "idle",
+          "aim": 1.12
+        }
+      ],
+      "framePortrait": true,
+      "transparent": true,
+      "card": true,
+      "cameraDirection": [
+        -0.46,
+        0.47,
+        1
+      ],
+      "key": [
+        -3,
+        6,
+        4
+      ],
+      "rim": [
+        4,
+        3,
+        -5
+      ]
     }
   },
   "reward-reserve-thruster": {

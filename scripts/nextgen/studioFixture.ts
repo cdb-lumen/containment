@@ -516,8 +516,8 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
     }
     if(shot.transparent){
       const foreground=ctx.getImageData(0,0,shot.width,shot.height);
-      if(shot.breachLight){
-        // Two mattes preserve the ink and the nearly black shell interiors.
+      if(shot.breachLight||shot.framePortrait){
+        // Two mattes preserve dark hardware, ink and shell interiors.
         scene.background=new T.Color(0xffffff);
         post.render(0);ctx.drawImage(renderer.domElement,0,0);
         const white=ctx.getImageData(0,0,shot.width,shot.height).data;

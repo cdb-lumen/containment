@@ -12,7 +12,10 @@ const marine=(rig,pose)=>({kind:'marine',rig,weapon:rigKit[rig][5],pose});
 const pickup=id=>({kind:'pickup',id});
 const prop=name=>({kind:'prop',kit:'industrial',name});
 for(const rig of Object.keys(rigKit)){
-  plan['portrait-'+rig]={source:'selection24',rig,width:640,height:640,transparent:true};
+  add('portrait-'+rig,[{...marine(rig,'idle'),aim:1.12}],{
+    width:640,height:640,span:2.8,framePortrait:true,transparent:true,card:true,
+    cameraDirection:[-.46,.47,1],key:[-3,6,4],rim:[4,3,-5],
+  });
 }
 const rewards={
   'reserve-thruster':['breacher',0],'slide-loader':['breacher',0],'tactical-salvage':['cryo',1],
