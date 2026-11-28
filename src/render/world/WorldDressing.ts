@@ -319,7 +319,6 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     }
     root.userData.breachCount=index+1;
   }
-  const doorBox = captureDoorPracticalMounts(world, template.width / (2 * UNIT), box, dark);
   if (ROOM40_IDS.has(templateId)) {
     const arrival = make('arrival-status', 0x347457, .1, .5, 0x438b62, .5);
     const frameColor = templateId === 'manual-control-chamber' ? 0x756b57
@@ -328,11 +327,14 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     const warning = make('door-hazard-stripe', 0x796445, .12, .79, 0x9a7841, .26);
     materials.push(arrival, jamb, warning);
     const guidance = world.getObjectByName('exit-guidance');
+    const doorBox = captureDoorPracticalMounts(world, template.width / (2 * UNIT), box, jamb);
     addRoom40Doors(template, doorBox, jamb, dark, warning, arrival, guidance instanceof T.Mesh ? guidance : undefined);
     addRoom40Cover(template, box, steel, dark);
     addRoom40Workstation(root, templateId);
+  } else {
+    const doorBox = captureDoorPracticalMounts(world, template.width / (2 * UNIT), box, steel);
+    addRoom41Doors(template, doorBox, steel, dark, paint, signal, world.getObjectByName('exit-guidance'));
   }
-  addRoom41Doors(template, doorBox, steel, dark, paint, signal, world.getObjectByName('exit-guidance'));
 
   const ingressBuckets=new Set(buckets.keys());
   root.userData.mountedIngress=addMountedIngress(templateId,template,{box,vertexCount:m=>(buckets.get(m)??[]).reduce((n,g)=>n+g.attributes.position.count,0)},{steel,dark,signal});

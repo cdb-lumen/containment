@@ -78,25 +78,25 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate,world:Group)
   for(const door of doors){
     const {x,y,z,width,inward}=door;
     const color=inward>0?0x88a69a:0xb29a76;
-    // Set the diffuser into the existing metal recess. Keep the floor
-    // footprint on the playable side of the jamb, away from the sealed hull.
-    for(const offset of [-.22,.22]){
-      pieces.box((x+inward*.012)*32,y*32,(z+offset*width)*32,
-        width*.36*32,1.8,1.2,color,Math.PI/2);
+    // The narrow diffusers stay on the inboard shoulder of the cap,
+    // clear of the centre's existing ready-state indicator.
+    for(const offset of [-.23,.23]){
+      pieces.box(x*32,y*32+.34,(z+offset*width)*32,
+        width*.25*32,.75,2.3,color,Math.PI/2);
     }
-    lamps.push({x:(x+inward*.68)*32,y:y*32,z:z*32,color,reach:3.8,gain:.37});
+    lamps.push({x:(x+inward*.78)*32,y:(y-.23)*32,z:z*32,color,reach:3.8,gain:.37});
   }
   const placements=(root.userData.placements??[]) as readonly KitPlacement[];
   for(const {asset,bounds:[min,max]} of placements){
     if(!asset.startsWith('scanner-portal-'))continue;
     const x=(min[0]+max[0])*16,z=(min[2]+max[2])*16;
-    const y=max[1]*32-7.5,color=0x82a8a0;
-    // The rebuilt lintel runs north-south. Its reader-side diffusers
-    // sit just proud of the two indicators moulded into the kit face.
+    const y=max[1]*32,color=0x82a8a0;
+    // The rebuilt lintel runs north-south. Seat the two diffusers on
+    // its cap at the same stations as the existing reader indicators.
     for(const offset of [-57,57]){
-      pieces.box(x-13,y,z+offset,25,3.8,1,color,Math.PI/2);
+      pieces.box(x-4,y+.35,z+offset,25,.8,2.8,color,Math.PI/2);
     }
-    lamps.push({x:x-14,y,z,color,reach:3.7,gain:.32});
+    lamps.push({x:x-14,y:y-7.5,z,color,reach:3.7,gain:.32});
   }
   const mount=(point:Point,height:number,length:number,yaw:number,color:number,reach:number,gain:number)=>
     strip(point.x,height,point.y,length,yaw,color,reach,gain);
