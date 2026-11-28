@@ -4,14 +4,12 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rooms40"))
 from kit import Kit
-import bpy
 
 class RoomKit(Kit):
     def save(self):
         asset_path = Path(__file__).resolve().parents[3] / "public" / "assets" / "rooms41"
         asset_path.mkdir(parents=True, exist_ok=True)
-        bpy.ops.export_scene.gltf(filepath=str(asset_path / (self.room + ".glb")),
-            export_format="GLB", export_apply=True, export_vertex_color="ACTIVE")
+        self.export_atlas_glb(asset_path / (self.room + ".glb"))
 
     def base(self, x, y, w, d, color="shell", height=18):
         self.box(x,y,height/2,w-2,d-2,height,color,min(2,w/9,d/9))

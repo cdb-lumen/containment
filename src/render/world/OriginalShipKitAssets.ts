@@ -63,7 +63,7 @@ const p11Packs = new Map<string,RoomModelCache>();
 const compressedFormats = ['WEBGL_compressed_texture_astc', 'WEBGL_compressed_texture_etc', 'WEBGL_compressed_texture_s3tc', 'EXT_texture_compression_bptc'];
 /** The cache owns decoded textures; a short-lived transcoder owns only workers.
  * Cancelled room borrowers retire independently through RoomModelCache. */
-async function decodeBrood(spec: RoomModelSpec, renderer: T.WebGLRenderer, record?:ModelPhase) {
+async function decodeCompressedRoomKit(spec: RoomModelSpec, renderer: T.WebGLRenderer, record?:ModelPhase) {
   const bytes=await fetchRoomModel(spec,record);
   const transcoder = new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL + 'assets/basis/').setWorkerLimit(1).detectSupport(renderer);
   const load=transcoder.load.bind(transcoder);
@@ -80,14 +80,15 @@ async function decodeBrood(spec: RoomModelSpec, renderer: T.WebGLRenderer, recor
 }
 
 function originalPackCache(pack: OriginalKitPack, renderer?:T.WebGLRenderer) {
-  const formats = (pack === 'p11-brood' || pack === 'p11-room14') && renderer ? compressedFormats.filter(name => renderer.extensions.has(name)).join(',') : '';
+  const paletteKit = /^p11-room4[01]-/.test(pack);
+  const formats = (pack === 'p11-brood' || pack === 'p11-room14' || paletteKit) && renderer ? compressedFormats.filter(name => renderer.extensions.has(name)).join(',') : '';
   const compressed = Boolean(formats);
-  const url = compressed ? (pack === 'p11-room14' ? URLs[pack].replace('/plain/', '/') : import.meta.env.BASE_URL + 'assets/brood-growth/brood-growth-ktx.glb') : URLs[pack];
+  const url = compressed && !paletteKit ? (pack === 'p11-room14' ? URLs[pack].replace('/plain/', '/') : import.meta.env.BASE_URL + 'assets/brood-growth/brood-growth-ktx.glb') : URLs[pack];
   if (!url) throw Error('Unknown original ship kit pack: ' + pack);
   if(pack.startsWith('p11-')) {
     const cacheKey = url + '/' + formats;
     let cache=p11Packs.get(cacheKey);
-    if(!cache){cache=new RoomModelCache([{url,maxBytes:pack==='p11-brood'?4_000_000:2_000_000,label:'Original '+pack+' set pieces'}], compressed ? (spec, phase) => decodeBrood(spec, renderer!, phase) : pack==='p11-room14' ? async(spec,phase)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchRoomModel(spec,phase),spec.url.slice(0,spec.url.lastIndexOf('/')+1)) : undefined);p11Packs.set(cacheKey,cache);}
+    if(!cache){cache=new RoomModelCache([{url,maxBytes:pack==='p11-brood'?4_000_000:2_000_000,label:'Original '+pack+' set pieces'}], compressed ? (spec, phase) => decodeCompressedRoomKit(spec, renderer!, phase) : pack==='p11-room14' ? async(spec,phase)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await fetchRoomModel(spec,phase),spec.url.slice(0,spec.url.lastIndexOf('/')+1)) : undefined);p11Packs.set(cacheKey,cache);}
     return {cache,url};
   }
   return {cache:pack==='structure'?structurePack:functionPacks,url};

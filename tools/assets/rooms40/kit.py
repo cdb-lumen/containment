@@ -1,6 +1,8 @@
 """Generate a batched room kit. Coordinates are native XY deck units with Z up."""
 from pathlib import Path
+import json
 import math
+import struct
 import bpy
 from mathutils import Vector
 
@@ -108,8 +110,29 @@ class Kit:
         obj.data.name = name
         self.objects.clear()
 
+    def export_atlas_glb(self, path):
+        bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True,
+            export_vertex_color="ACTIVE", export_image_add_compressed_images=True,
+            export_compressed_images_type="KTX2", export_compressed_images_fallback=False)
+        # The exporter assigns independent texture indices to base and emissive
+        # even when they share the same sRGB image and sampler.
+        glb = path.read_bytes()
+        json_size = struct.unpack_from("<I", glb, 12)[0]
+        document = json.loads(glb[20:20+json_size])
+        textures = document["textures"]
+        if not all(entry == textures[0] for entry in textures):
+            raise ValueError("The room material must use one shared atlas")
+        document["textures"] = [textures[0]]
+        for material in document["materials"]:
+            material["emissiveTexture"]["index"] = 0
+            material["pbrMetallicRoughness"]["baseColorTexture"]["index"] = 0
+        payload = json.dumps(document, separators=(",", ":")).encode()
+        payload += b" " * ((-len(payload)) % 4)
+        chunks = struct.pack("<I4s", len(payload), b"JSON") + payload + glb[20+json_size:]
+        path.write_bytes(struct.pack("<4sII", b"glTF", 2, 12+len(chunks)) + chunks)
+
     def save(self):
         root = Path(__file__).resolve().parents[3]
         target = root / "public" / "assets" / "rooms40"
         target.mkdir(parents=True, exist_ok=True)
-        bpy.ops.export_scene.gltf(filepath=str(target / (self.room + ".glb")), export_format="GLB", export_apply=True, export_vertex_color="ACTIVE")
+        self.export_atlas_glb(target / (self.room + ".glb"))
