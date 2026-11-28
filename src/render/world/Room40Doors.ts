@@ -7,10 +7,10 @@ export const ROOM40_IDS = new Set<string>([
   'manual-control-chamber', 'coolant-plant', 'swarm-junction', 'shielding-gate',
 ]);
 
-type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number) => void;
+type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number, angle?: number) => void;
 
 /** Mount the leaves on the sealed hull, keeping the playable vestibules clear. */
-export function addRoom40Doors(id: string, box: Box, steel: Material, dark: Material, arrival: Material, guidance: Mesh | undefined): void {
+export function addRoom40Doors(id: string, box: Box, frame: Material, dark: Material, warning: Material, arrival: Material, guidance: Mesh | undefined): void {
   if (!ROOM40_IDS.has(id)) return;
   const plan = SHIP_ARCHITECTURE_PLANS[id as StoryTemplateId];
   if (!plan) return;
@@ -18,24 +18,35 @@ export function addRoom40Doors(id: string, box: Box, steel: Material, dark: Mate
     const side = index === 0 ? -1 : 1;
     const x = from.x / 32;
     const z = (from.y + to.y) / 64;
-    const width = Math.min(3.5, Math.abs(to.y - from.y) / 32 - 1);
-    box(dark, x + side * .25, 1.12, z, .28, 2.24, width);
-    box(steel, x + side * .08, 2.19, z, .24, .18, width + .34);
+    const width = 3.64;
+    // Deep frames sit outboard of the native hull. The sole inboard
+    // extension is the flush sill and its painted warning band.
+    box(dark, x + side * .38, 1.02, z, .52, 2.04, width + .60);
+    box(frame, x + side * .10, 2.08, z, .45, .29, width + .72);
+    box(dark, x - side * .14, 1.99, z, .055, .09, width * .72);
     for (const end of [-1, 1]) {
-      box(steel, x + side * .08, 1.1, z + end * width / 2, .28, 2.2, .24);
-      box(steel, x + side * .08, 1.06, z + end * width * .32, .17, 1.92, width * .27);
-      box(dark, x - side * .23, .010, z + end * width * .47, .46, .014, .07);
+      box(frame, x + side * .13, 1.03, z + end * width / 2, .52, 2.06, .44);
+      box(frame, x + side * .17, .95, z + end * width * .36, .34, 1.86, width * .20);
+      for (const height of [.38, .88, 1.38]) {
+        box(dark, x - side * .01, height, z + end * width * .36, .025, .08, width * .16);
+      }
+      box(frame, x - side * .19, .017, z + end * width * .48, .65, .012, .12);
     }
-    box(steel, x - side * .40, .008, z, .80, .016, width);
+    box(frame, x - side * 1.12, .011, z, 2.24, .019, width + .28);
+    box(dark, x - side * 1.12, .020, z, 2.12, .004, width - .18);
     for (const mark of [-2, -1, 0, 1, 2]) {
-      box(dark, x - side * .61, .012, z + mark * width * .14, .23, .008, .084);
+      for (const end of [-1, 1]) {
+        box(warning, x - side * 1.84, .024, z + mark * .58 + end * .09, .30, .004, .075, side * end * .62);
+      }
     }
+    const markerX = x + side * .03;
+    const markerY = 2.235;
     if (index === 0) {
-      box(arrival, x + side * .08, 2.285, z, .075, .025, .30);
+      box(arrival, markerX, markerY, z, .16, .026, .58);
     } else if (guidance?.parent) {
       const exit = guidance.parent;
-      const indicator = new BoxGeometry(.075, .025, .30);
-      indicator.translate(x + side * .08 - exit.position.x, 2.285, z - exit.position.z);
+      const indicator = new BoxGeometry(.16, .026, .58);
+      indicator.translate(markerX - exit.position.x, markerY, z - exit.position.z);
       const combined = mergeGeometries([guidance.geometry, indicator], false);
       indicator.dispose();
       if (combined) {
