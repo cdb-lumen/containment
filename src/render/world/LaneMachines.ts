@@ -11,7 +11,8 @@ type Pin=[number,number];
 
 export function addLaneMachine(root:Group,id:string){
   addFightLaneDamage(root,id);
-  if (id === 'coolant-plant' || id === 'shielding-gate' || id === 'armory' || id === 'relay-racks') return; // Their dedicated kits own the machinery.
+  if (id === 'coolant-plant' || id === 'shielding-gate' || id === 'armory' || id === 'relay-racks' ||
+    id === 'passenger-vault' || id === 'residential-gallery' || id === 'breached-loading-bay') return; // Their dedicated kits own the machinery.
   const incident=incidentLanes[id];
   if(incident){addIncidentLane(root,id,incident);return;}
   const end=laneTerminal(id);if(!end)return;

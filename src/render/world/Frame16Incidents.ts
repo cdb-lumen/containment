@@ -4,26 +4,6 @@ import { IncidentPieces } from './Inc13StoryIncidents';
 export function addFrame16Incidents(root: Group, id: string) {
   const pieces = new IncidentPieces(), steel = 0x76858a, edge = 0xa3a99d;
   switch (id) {
-    case 'breached-loading-bay':
-      for (const x of [-10, 10]) {
-        pieces.rod([x, 25, -35], [x, 8, 5], 3, steel);
-        pieces.rod([x, 8, 5], [x - 2, 3, 16], 3, edge);
-      }
-      pieces.face([[-11, 26, -35], [-7, 26, -35], [-9, 9, 4], [-13, 9, 4]], 0xa3aba7);
-      pieces.box(0, 8, 4, 24, 4, 5, steel);
-      pieces.face([[-12,30,-67],[15,27,-61],[11,6,9],[-8,9,9]],0x697e8c);
-      pieces.face([[-8,9,9],[11,6,9],[13,.4,17],[-11,.4,17]],0xb2bdba);
-      // Beyond the rib the torn sheet is mashed into the deck, below the walkable relief limit.
-      pieces.face([[-11,.69,17],[13,.69,17],[48,.69,146],[32,.69,134],[19,.69,156],[-1,.69,93]],0xacb9b7);
-      for(const [x,z] of [[4,63],[11,86],[22,117]]) {
-        pieces.face([[x,.697,z],[x+4,.697,z+1],[x+6,.697,z+5],[x+2,.697,z+4]],0x38474b);
-      }
-      // Creased plating fans out from the rib onto the turning apron.
-      pieces.face([[-10,.67,17],[7,.67,18],[6,.67,101],[-17,.67,127],[-12,.67,86],[-23,.67,99]],0x737e83);
-      pieces.face([[12,.68,22],[29,.68,35],[61,.68,105],[54,.68,99],[59,.68,125],[39,.68,100]],0x919e9d);
-      pieces.face([[34,.68,135],[49,.68,148],[66,.68,179],[55,.68,174],[49,.68,182]],0x66787b);
-      pieces.finish(root, 'folded-rib', 563, 488);
-      break;
     case 'overload-floor':
       // Armour the core-facing side of the native blocked perimeter. The bank route
       // bends behind these faces as it leaves the exposed eastern approach.
@@ -84,17 +64,6 @@ export function addFrame16Incidents(root: Group, id: string) {
       pieces.box(0,23,0,39,3,18,edge);
       for(const x of [-14,14])pieces.box(x,13,9,3,20,2,0xc2b28d);
       pieces.finish(root,'relay-shoulder',176,414);
-      break;
-    case 'residential-gallery':
-      for (const x of [-18, -3, 15]) {
-        pieces.box(x, 1.5, 0, 11, 3, 18, 0x312d2a);
-        pieces.box(x, 5, 0, 10, 5, 16, 0x625043);
-        pieces.box(x, 11, -4, 9, 12, 8, 0x82705a);
-        pieces.box(x, 17.3, -4, 6, 1, 5, 0x272e31);
-        pieces.rod([x - 3, 11, .4], [x + 3, 9, 2], .65, 0xb39a77);
-        pieces.rod([x + 3, 11, .4], [x - 3, 9, 2], .65, 0xb39a77);
-      }
-      pieces.finish(root, 'cabin-boots', 337, 315);
       break;
     case 'diagnostic-gallery':
       pieces.box(0, 8, 0, 28, 3, 17, steel);

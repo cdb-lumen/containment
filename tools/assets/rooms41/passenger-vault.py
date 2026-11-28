@@ -29,4 +29,26 @@ k.rod((622,495,32),(622,495,33),3,"dark",8)
 k.rod((625,495,30),(630,495,29),.9,"edge",6)
 k.rod((630,495,29),(626,495,26),.9,"edge",6)
 k.asset("medical-log")
+# A single transfer rack buckled at its hinge, confined to the two blocked patches.
+for y in (532,601):
+    k.rod((315,y,5),(327,y,29),2.7,"dark",8)
+    k.rod((327,y,29),(381,y+7,22),2.7,"edge",8)
+for x in (334,353,372):
+    k.box(x,569,20,16,66,14,"shell",3,.10)
+    k.box(x,569,27,12,60,2,"dark",1,.10)
+for y in (596,628):
+    k.rod((381,y,20),(425,y,13),2.7,"edge",8)
+    k.rod((425,y,13),(478,y,6),2.7,"dark",8)
+for x,z in ((400,17),(428,12),(455,8)):
+    k.box(x,611,z,24,29,8,"shell",3)
+k.asset("burst-luggage-rack")
+
+# Upright status strips and separators carry the capsule rhythm into the lane.
+for i,(x,y) in enumerate(((420,353),(780,353),(420,527),(780,527))):
+    for xx in (x-68,x-23,x+23,x+68):
+        k.box(xx,y,23,43,12,43,"shell",2)
+        k.box(xx,y,44,36,10,4,"edge",1)
+        k.box(xx+13,y,33,4,13,13,"signal",0)
+        k.box(xx-3,y,25,16,13,15,"dark",2)
+    k.asset(f"vault-pod-collars-{i}")
 k.save()
