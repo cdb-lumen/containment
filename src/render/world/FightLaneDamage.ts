@@ -105,7 +105,15 @@ export function addFightLaneDamage(root:Group,id:string){
       // Keep the approach (east) open. The back rail carries a hooded lamp
       // above the fire and its underside throws a short cool wash into the seat.
       lip.box(-55,1.0,-33,39,1,31,0x17282b);
-      lip.box(-55,1.7,-33,32,.6,24,0x496667);
+      // Bake the local lamp into the seat's vertices. Its light falls from
+      // the back edge to the entrance without spending another light slot.
+      const seat=lip.parts.length;
+      lip.box(-55,1.7,-33,32,.6,24,0x8eb8ad);
+      const vertices=lip.parts[seat].attributes.position,colors=lip.parts[seat].attributes.color;
+      for(let i=0;i<vertices.count;i++){
+        const gain=.23+.64/(1+((vertices.getX(i)+69)/16)**2);
+        colors.setXYZ(i,colors.getX(i)*gain,colors.getY(i)*gain,colors.getZ(i)*gain);
+      }
       for(const dx of [-62,-49]){
         lip.box(dx,2.1,-32,8,.45,15,0x192b2e,-.12);
         lip.box(dx-1,2.45,-38,6,.38,2.8,0x96c9c0,-.12);

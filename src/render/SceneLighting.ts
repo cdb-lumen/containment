@@ -65,7 +65,7 @@ export class SceneLighting {
   this.templateArchitecture=Object.hasOwn(SHIP_ARCHITECTURE_LAYOUTS,templateId??'');
   this.width=width;this.height=height;this.bossArena=templateId==='reactor-vault';this.manualConsole=templateId==='manual-control-chamber';this.overloadFloor=templateId==='overload-floor';this.composition=roomComposition(templateId);this.valueProfile=roomValueProfile(templateId);this.menuPresentation=false;
   const source=arenaKeySource(templateId??'');
-  this.keyPower=source?10*source.y*source.y:0;
+  this.keyPower=source?18*source.y*source.y:0;
   if(source){
    this.arenaKey.position.set(source.x,source.y,source.z);
    this.arenaKey.color.setHex(source.color).lerp(new T.Color(0xfff4dd),.50);
