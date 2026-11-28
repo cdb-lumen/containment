@@ -102,7 +102,8 @@ export function addRoom14Fittings(root:T.Group,id:string):void {
     mesh.name = 'hull-cap-diffusers';
     root.add(mesh);
   }
-  addArenaInsert(root,plan.arena,insert);
+  // The Workshop's centre trench is baked into the deck wear atlas.
+  if (id !== 'infested-workshop') addArenaInsert(root,plan.arena,insert);
   if(id==='freight-hold'){
     // The cargo spilled onto its transport base. The broad
     // blocking footprint is visible even between individual loose pieces.

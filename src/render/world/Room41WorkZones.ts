@@ -1,3 +1,4 @@
+import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
 import type {RoomTemplate} from '../../game/roguelike/types';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
 import {sealedFloorServices} from './RoomInteriors';
@@ -49,6 +50,17 @@ export function paintRoom41WorkZones(c: CanvasRenderingContext2D, room: RoomTemp
       for (const r of [...room.obstacles, ...shipInteriorFurnishings(room).filter(f => room41ReplacesFurnishing(room, f.x, f.z)).flatMap(f => f.colliders)]) {
         outlinedBay(c, [r.x, r.y, r.width, r.height], '#827044');
       }
+      const arena = SHIP_ARCHITECTURE_PLANS['infested-workshop']?.arena;
+      if (!arena) break;
+      c.save();
+      c.translate(arena.x, arena.y + 35.2);
+      c.rotate(.15);
+      c.fillStyle = 'rgba(24,30,30,.5)';
+      c.fillRect(-38, -14, 76, 28);
+      c.fillStyle = 'rgba(106,111,99,.58)';
+      for (const y of [-13, 12]) c.fillRect(-38, y, 76, 2);
+      for (const x of [-34, -15, 4, 23]) c.fillRect(x, -10, 13, 20);
+      c.restore();
       break;
     case 'transmission-chamber':
       for (const y of [383, 525]) grating(c, [322, y, 525, 27], '#55666e');
