@@ -3,8 +3,10 @@ import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
   'wall-vice-bench',
+  'loading-bay-arbor-press',
+  'parts-trolley',
+  'parts-shelf',
   'lathe-tool-bench',
-  'pedestal-press',
   'wall-tool-board',
   'infested-lathe-carriage',
   'stranded-tool-cart',
@@ -26,4 +28,4 @@ export function room41InfestedWorkshop(): OriginalKitInstance[] {
 
 export const room41InfestedWorkshopTraffic = [[0, 440, 956, 105], [951, 604, 329, 73], [350, 168, 82, 273]] as const;
 
-export const room41InfestedWorkshopMark = [154, 398, 'LATHE', false] as const;
+export const room41InfestedWorkshopMark = [54, 391, 'LATHE', false] as const;

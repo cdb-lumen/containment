@@ -22,7 +22,7 @@ const rect = (x: number, y: number, width: number, height: number): Point[] => [
 const overlap = (a: Rect, b: Rect) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 /** Captive, flush service openings are presentation only: native floor remains
  * continuous for movement while glass/grating exposes its actual shallow pipes. */
-export function interiorFloorServices(id: string, t: RoomTemplate): readonly InteriorFloorService[] {
+function floorServiceSites(id: string, t: RoomTemplate): readonly InteriorFloorService[] {
     // Cryogenic floor atlases already carry recessed drain motifs. Additional
     // glass service windows intersect those baked grilles at the exit views.
     // Wall/pod practicals provide the light hierarchy in these two rooms.
@@ -56,6 +56,16 @@ export function interiorFloorServices(id: string, t: RoomTemplate): readonly Int
         if(result.length===2)break;
     }
     return result;
+}
+const sealedFloorServiceRooms = new Set(['infested-workshop', 'service-shaft-landing']);
+
+export function interiorFloorServices(id: string, t: RoomTemplate): readonly InteriorFloorService[] {
+    return sealedFloorServiceRooms.has(id) ? [] : floorServiceSites(id, t);
+}
+
+/** Flush clean-out plates share the room wear atlas and need no recess. */
+export function sealedFloorServices(t: RoomTemplate): readonly InteriorFloorService[] {
+    return sealedFloorServiceRooms.has(t.id) ? floorServiceSites(t.id, t) : [];
 }
 /** Broad named material fields, distinct from wall/casing paint. Original
  * Blender equipment, wall modules and recessed floor hardware arrive together
