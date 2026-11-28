@@ -1,3 +1,4 @@
+import {patchAuthoredActorFinish} from './AuthoredActorFinish';
 import * as T from 'three';
 import {patchActorRegions} from '../ActorRegions';
 import {optimizeLocalLights} from '../lighting/LocalLightShading';
@@ -57,6 +58,15 @@ export function actorSurface(materials: readonly T.MeshStandardMaterial[], frien
   const zoneLevel = { value: new T.Vector4(.040, .056, .15, .165) }, wetPick = { value: 0 };
   for (const material of materials) {
     material.userData.containmentMarineSurface=friendly;
+    if (material.userData.authoredActorFinish) {
+      patchAuthoredActorFinish(material, {
+        actorStageLight: stageLight, actorFlash: flash, actorFlashIntensity: flashIntensity,
+        actorReveal: reveal, actorDissolve: dissolve, actorCamouflage: camouflage,
+        actorStrikeLight: strikeLight, actorContact: contact, broodRelease: broodPrime,
+      });
+      optimizeLocalLights(material);
+      continue;
+    }
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey();
     material.onBeforeCompile = (shader, renderer) => {

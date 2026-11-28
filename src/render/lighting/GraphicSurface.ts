@@ -168,7 +168,7 @@ const normals = ShaderChunk.normal_fragment_maps.replace(
  * No textures, render targets or disposal obligations are introduced.
  */
 export function patchGraphicSurface(material: MeshStandardMaterial): void {
-  if (installed.has(material) || material.transparent) return;
+  if (installed.has(material) || material.transparent || material.userData.authoredActorFinish) return;
   const key = material.customProgramCacheKey();
   // Retained preparation proxies copy an already-patched hook and cache key.
   if (key.includes(':graphic-surface-v5') || key.includes(':graphic-surface-hero19')) return;
