@@ -5,7 +5,7 @@ import { ARENA_APERTURE, MARINE_FLOOR_GLOW, MARINE_FLOOR_GLOW_COLOR, ROOM_VALUE_
 const blackout={value:0};
 export function setRoomBlackout(enabled:boolean){blackout.value=enabled?1:0;}
 
-export const LOCAL_LIGHT_CACHE_SUFFIX = ':local-light-rejection-v16-cast-pulse';
+export const LOCAL_LIGHT_CACHE_SUFFIX = ':local-light-rejection-v17-arena';
 /** SURFACE22: x = painted detail (panels, landmark trim) on High; Low keeps top planes and dark base. */
 const surfacePaint={value:new Vector4(1,0,0,0)};
 export function setSurfacePaintDiagnostic(enabled:boolean):void{surfacePaint.value.y=enabled?0:1;}
@@ -141,12 +141,9 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
           max(roomPoolWeight(roomWorld.xz,roomValuePool2),roomPoolWeight(roomWorld.xz,roomValuePool3)));
         if(surfacePaint.y>.5||roomWorld.y<.06){
           vec2 p=(roomWorld.xz-roomValuePool0.xy)/(roomValuePool0.z*arenaAperture.xy);
-          float widthAtZ=1.0+arenaAperture.z*clamp(p.y,-1.,1.);
-          float edge=max(abs(p.y),abs(p.x)/widthAtZ);
-          roomPool=1.-smoothstep(.94,1.07,edge);
-          float louvre=(p.y*.5+.5)*arenaAperture.w;
-          if(arenaAperture.w>1. && louvre>.5 && louvre<arenaAperture.w-.5)
-            roomPool*=mix(.23,1.,smoothstep(.035,.095,abs(fract(louvre+.5)-.5)));
+          // High gets direct irradiance from the lens. Low paints one soft
+          // elliptical throw, with about 40% energy at the nominal rim.
+          roomPool=surfacePaint.x>.5 ? .24 : 1.-smoothstep(0.,1.8,length(p));
         }
         roomField=mix(roomValue.w,1.0,roomPool);
         roomField=max(roomField,mix(roomValue.w,1.0,roomValueExit.w*(1.0-smoothstep(0.0,roomValueExit.z,distance(roomWorld.xz,roomValueExit.xy)))));

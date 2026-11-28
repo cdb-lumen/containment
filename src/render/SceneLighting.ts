@@ -1,3 +1,4 @@
+import {actorArenaKey,arenaKeySource} from './lighting/ArenaKey';
 import {laneWorklight} from './lighting/LaneWorklight';
 import {SHIP_ARCHITECTURE_LAYOUTS} from '../game/roguelike/shipArchitectureLayouts';
 import {ENVIRONMENT_COMPOSITION} from './lighting/EnvironmentComposition';
@@ -26,6 +27,8 @@ export class SceneLighting {
  readonly rim=new T.DirectionalLight();
  readonly practicalShapes=Array.from({length:4},()=>new T.Vector4(1,0,1,3));
  readonly fixtures=Array.from({length:4},()=>new T.PointLight(0x9edcec,0,5.8,2));
+ private readonly arenaKey=new T.PointLight(0xffffff,0,10,2);
+ private keyPower=0;
  readonly blast=new T.PointLight(0xffc18a,0,7,2);
  readonly pool=new LightPool('high',4);
  readonly lamp=new MarineLamp();
@@ -37,14 +40,14 @@ export class SceneLighting {
  private laneLight:{x:number;y:number;z:number;color:number;priority:number;duration:number;distance:number;intensity:number}|undefined;
  private blackout=false;
  private blastLife=0;private time=0;private tier:GraphicsTier='high';private fixtureCount=0;private dynamicLights=true;private flashIntensity=1;private disposed=false;private shadowQuality:ShadowQuality='high';
- constructor(){
+ constructor(private readonly publishActorKey=false){
   this.directionalKey.castShadow=true;this.coreKey.visible=false;this.coreKey.castShadow=true;
   this.coreKey.shadow.mapSize.set(1024,1024);this.coreKey.shadow.camera.near=.3;this.coreKey.shadow.camera.far=75;this.coreKey.shadow.normalBias=.025;this.coreKey.shadow.bias=-.0002;this.coreKey.shadow.radius=3.5;this.coreKey.shadow.intensity=.38;
   const shadow=this.directionalKey.shadow;shadow.mapSize.set(1024,1024);
   Object.assign(shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.5,far:70});
   shadow.normalBias=.015;shadow.bias=-.0002;shadow.radius=3.5;shadow.intensity=.38;
   this.root.name='scene-lighting';
-  this.root.add(this.ambient,this.directionalKey,this.directionalKey.target,this.coreKey,this.coreKey.target,this.fill,this.fill.target,this.rim,this.rim.target,...this.fixtures,this.blast,this.pool.root,this.lamp.root);
+  this.root.add(this.ambient,this.directionalKey,this.directionalKey.target,this.coreKey,this.coreKey.target,this.fill,this.fill.target,this.rim,this.rim.target,...this.fixtures,this.arenaKey,this.blast,this.pool.root,this.lamp.root);
   this.applyMood(0,0);
  }
  /** Settings changes may alter shader topology; updates and combat effects never do. */
@@ -52,6 +55,7 @@ export class SceneLighting {
   this.tier=tier;this.shadowQuality=shadows;this.dynamicLights=dynamicLights;this.flashIntensity=Math.max(0,Math.min(1,flashIntensity));
   this.pool.setIntensityScale(this.flashIntensity);
   this.key.castShadow=tier==='high'&&shadows!=='off';const size=shadows==='low'?512:1024;if(this.key.shadow.mapSize.x!==size){this.key.shadow.map?.dispose();this.key.shadow.map=null;this.key.shadow.mapSize.set(size,size);this.key.shadow.needsUpdate=true;}this.pool.setQuality(tier,tier==='high'&&dynamicLights,halfPool);
+  this.updateArenaKey();
   this.blast.visible=dynamicLights;this.lamp.setQuality(tier==='high',atmosphere);
   if(!dynamicLights){this.blastLife=0;this.blast.intensity=0;}
   for(let i=0;i<this.fixtures.length;i++){this.fixtures[i].visible=tier==='high'||i<2;if(!this.fixtures[i].visible){this.fixtures[i].intensity=0;this.practicalShapes[i].z=0;}}this.playerX=NaN;
@@ -60,6 +64,12 @@ export class SceneLighting {
   this.interiorPresentation=!!world.getObjectByName('e9-room-interiors');
   this.templateArchitecture=Object.hasOwn(SHIP_ARCHITECTURE_LAYOUTS,templateId??'');
   this.width=width;this.height=height;this.bossArena=templateId==='reactor-vault';this.manualConsole=templateId==='manual-control-chamber';this.overloadFloor=templateId==='overload-floor';this.composition=roomComposition(templateId);this.valueProfile=roomValueProfile(templateId);this.menuPresentation=false;
+  const source=arenaKeySource(templateId??'');
+  this.keyPower=source?10*source.y*source.y:0;
+  if(source){
+   this.arenaKey.position.set(source.x,source.y,source.z);
+   this.arenaKey.color.setHex(source.color).lerp(new T.Color(0xfff4dd),.50);
+  }
   const service=laneWorklight(templateId??'');
   this.laneLight=service?{x:service.x/32,y:service.y,z:service.z/32,color:service.color,priority:-10,duration:1,distance:9.2,intensity:0}:undefined;
   this.blastLife=0;this.blast.intensity=0;this.pool.reset();this.time=0;
@@ -71,7 +81,7 @@ export class SceneLighting {
    const consoleFixture=world.getObjectByName('g2-world-dressing')?.userData.lightFixtures?.[0] as Fixture|undefined;
    if(consoleFixture)this.staging={coreX:consoleFixture.x,coreY:consoleFixture.y+1.6,coreZ:consoleFixture.z,coreColor:0xffdfad,coreRadius:3};
   }
-  this.blackout=false;this.applyMood(width,height);
+  this.blackout=false;this.updateArenaKey();this.applyMood(width,height);
   world.updateWorldMatrix(true,true);const candidates:Fixture[]=[],position=new T.Vector3();
   world.traverse(object=>{
    const authored=object.userData.lightFixtures as Fixture[]|undefined;
@@ -119,6 +129,12 @@ export class SceneLighting {
     light.distance=fixture.distance??(core?10:this.mood.environment==='reactor'?7.5:this.mood.practical.distance);
    }
   });
+ }
+ private updateArenaKey(){
+  const light=this.arenaKey;
+  light.visible=this.tier==='high';
+  light.intensity=light.visible&&!this.menuPresentation&&!this.blackout?this.keyPower:0;
+  if(this.publishActorKey)actorArenaKey.value.set(light.position.x,light.position.y,light.position.z,light.intensity);
  }
  private setFixtureShape(light:T.PointLight,fixture:Fixture,index:number){
   const angle=fixture.poolAngle??Math.atan2(this.width/2-fixture.x,this.height/2-fixture.z);
@@ -192,7 +208,7 @@ export class SceneLighting {
  }
  setBlackout(active:boolean){
   if(this.blackout===active)return;
-  this.blackout=active;this.playerX=this.playerZ=NaN;
+  this.blackout=active;this.updateArenaKey();this.playerX=this.playerZ=NaN;
   this.applyMood(this.width,this.height);
   this.lamp.setBlackout(active);
   if(active){
@@ -201,7 +217,7 @@ export class SceneLighting {
  }
  /** Reuses the prepared fixed lights; menu transitions create no shader topology. */
  setMenu(enabled:boolean){
-  if(this.menuPresentation===enabled)return;this.menuPresentation=enabled;
+  if(this.menuPresentation===enabled)return;this.menuPresentation=enabled;this.updateArenaKey();
   if(!enabled){this.applyMood(this.width,this.height);this.playerX=this.playerZ=NaN;return;}
   this.suppressCombatFeedback();
   this.ambient.intensity=.078;this.ambient.color.setHex(0x8098b0);

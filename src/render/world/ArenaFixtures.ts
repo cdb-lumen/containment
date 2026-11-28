@@ -1,6 +1,7 @@
 import {CylinderGeometry,DoubleSide,MeshBasicMaterial,type Group} from 'three';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from './Inc13StoryIncidents';
+import {fixtureMount} from '../lighting/ArenaKey';
 import {arenaAperture} from '../lighting/ArenaAperture';
 
 type Mount='surgery'|'berth'|'pendant'|'skylight'|'channel'|'searchlight'|'gantry'|'jib'|'rack'|'coil'|'scope'|'signal'|'pipe'|'hoist'|'welder'|'vent'|'shield'|'iris'|'desk'|'port';
@@ -28,11 +29,7 @@ function wallSocket(room:RoomTemplate,x:number,z:number,dx:number,dz:number):[nu
 
 export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:number){
  const mount=mounts[room.id];if(!mount)return;
- const [,depth]=arenaAperture(room.id);
- // The checkpoint scanner occupies the middle of its short throw.
- // Hang the inspection channel over its exposed left jamb.
- const sourceX=arena.x-(mount==='channel'?radius*.82:0);
- const z=arena.y-radius*depth;
+ const {x:sourceX,z}=fixtureMount(room.id,arena,radius);
  const p=new IncidentPieces();
  const steel=0x475354,edge=0x697575,iron=0x30393b,copper=0x886952,cold=0xa3c4c5,amber=0xd4a567;
  const side=['surgery','pendant','gantry','rack','scope','pipe','welder','shield','desk'].includes(mount)?-1:1;
