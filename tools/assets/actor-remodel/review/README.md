@@ -51,3 +51,9 @@ The Blender sheets use single-sided materials and the same orthographic cameras,
 The Spitter forelimbs originally sank 0.22 m on the base and 0.28 m on the elite during the sampled shot. After fitting the ground contact, their lowest points stayed within 3 mm of deck from windup into recovery. The muzzle continues to follow its authored joint. In settled travel the four distal foot samples returned at 2.39–2.51 m/s against 2.44 m/s of root travel. The adjustments affect presentation only.
 
 The complete prior Lacuna configuration at 7840cd14 cleared all 20 rooms unassisted with Arc, seed 1729, and zero runtime errors. Its campaign runner exited 1 for two room loads exceeding five seconds, in Passenger Vault and Manual Control Chamber.
+
+## Frozen desktop build 301b4a3c
+
+The type-check and Vite production build passed. Eight 1920×1080 crowd frames cover High and Low in Armory and Infested Workshop. Both presets show the marine exchanging fire with regular and elite enemies. Broad shoulder plates and brood chambers still read at 480×270. The small Crawler's mandibles and the Spitter's muzzle are easier to see in native pixels. There were zero browser errors or capture failures. [Crowd at 480×270 per frame](roster-combat.webp)
+
+Five native encounters ran in Relay Racks with the normal game camera and a stationary invulnerable marine. They recorded windup and strike for the Stalker, the Warden charging into the wall and recovering, and the Matron casting, opening pods and hatching crawlers. The Spitter and Carrier remained at range in this placement. The Warden's lowest vertex at calm, load, charge, stun and recovery was 0, 0, −0.006, 0 and −0.009 m. All five encounters reported zero post-ready compilations, console errors, request failures and page errors. A foreground rail partly occludes the calm small actors here. This placement and the affected frames were shared with the environment lead. [Native-pixel crops](roster-pixel-crops.webp)
