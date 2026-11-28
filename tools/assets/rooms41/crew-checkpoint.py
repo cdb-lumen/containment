@@ -18,7 +18,10 @@ for i,(x,y) in enumerate([(208,358.5),(208,521.45),(668,358.5),(668,521.45)]):
     k.base(x,y,38,19,height=39)
     k.box(x,y,42,32,15,5,"edge",2)
     k.panel(x,y,46,23,10)
-    k.box(x,y+6,24,20,2,18,"amber",0)
+    side = 1 if i%2==0 else -1
+    k.box(x,y+side*7,24,27,2,19,"amber",0)
+    k.box(x,y,45,21,16,2,"signal",1)
+    k.box(x,y-side*3,46,15,3,.8,"dark",0)
     k.asset(f"scanner-head-{i}")
 k.base(830,306,88,44,height=23)
 k.panel(825,311,27,62,21)

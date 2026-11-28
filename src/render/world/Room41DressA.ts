@@ -17,10 +17,11 @@ export type Room41Dressing = Readonly<{
   id: 'awakening-bay' | 'passenger-vault' | 'residential-gallery' | 'communal-atrium'
     | 'crew-checkpoint' | 'armory' | 'freight-hold' | 'breached-loading-bay';
   machinery: readonly string[];
+  retiredScanners?: readonly number[];
   incident?: Readonly<{trace: string; color: string; retire: readonly string[]}>;
   traffic: Readonly<{
     deck: string; edge: string; lanes: string; trim: string;
-    label: string; labelAt: readonly [number, number];
+    label: string; labelAt: readonly [number, number]; panel?: number;
   }>;
 }>;
 
@@ -39,8 +40,11 @@ export function room41KitA(id: string): OriginalKitInstance[] {
 }
 
 
-export function room41KeepInstanceA(id: string, asset: string): boolean {
-  return !rooms.get(id)?.incident?.retire.includes(asset);
+export function room41KeepInstanceA(id: string, instance: OriginalKitInstance): boolean {
+  const room = rooms.get(id);
+  if (room?.incident?.retire.includes(instance.asset)) return false;
+  return instance.asset !== 'security-scanner-gate' ||
+    !room?.retiredScanners?.some(x => Math.abs(x - instance.matrix.elements[12] * 32) < 2);
 }
 
 /** One clipped, flush texture combines the traffic path, rail edge and route marks. */
@@ -68,7 +72,7 @@ export function addRoom41DeckA(root: Group, template: RoomTemplate): void {
     c.strokeStyle = traffic.deck;
     c.lineWidth = 84;
     c.stroke(lanes);
-    c.setLineDash([51, 5]);
+    c.setLineDash([traffic.panel ?? 51, 5]);
     c.lineWidth = 75;
     c.globalAlpha = .34;
     c.strokeStyle = traffic.edge;
@@ -102,6 +106,13 @@ export function addRoom41DeckA(root: Group, template: RoomTemplate): void {
     c.strokeStyle = traffic.deck;
     c.lineWidth = 82;
     c.stroke(lanes);
+    c.setLineDash([traffic.panel ?? 51, 5]);
+    c.strokeStyle = traffic.edge;
+    c.globalAlpha = .16;
+    c.lineWidth = 70;
+    c.stroke(lanes);
+    c.globalAlpha = 1;
+    c.setLineDash([]);
     c.strokeStyle = traffic.edge;
     c.lineWidth = 4;
     c.stroke(trim);
