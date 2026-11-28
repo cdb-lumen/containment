@@ -4,6 +4,7 @@ import {clipFightingDeck} from './FightingDeck';
 import {paintIncidentDeck} from './Inc13DeckPaint';
 import {room41DoorStations} from './Room41Doors';
 import {room41Marks, room41Traffic} from './Room41Kit';
+import {paintRoom41RelayTrench} from './Room41RelayRacks';
 
 export function addRoom41Deck(root: Group, room: RoomTemplate): void {
   const lanes = room41Traffic[room.id];
@@ -51,6 +52,7 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
       }
       c.restore();
     }
+    if (room.id === 'relay-racks') paintRoom41RelayTrench(c);
     const [x, y, label, vertical] = mark;
     c.save();
     c.translate(x, y);
