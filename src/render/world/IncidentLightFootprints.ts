@@ -10,13 +10,13 @@ import {reactorReturn} from './FightLaneDamage';
 
 import {addArenaFixture} from './ArenaFixtures';
 
-export function addIncidentLightFootprints(root:Group,room:RoomTemplate){
+export function addIncidentLightFootprints(root:Group,room:RoomTemplate,world:Group){
   const profile=roomValueProfile(room.id);
   if(!profile?.landmark)return;
   const plan=SHIP_ARCHITECTURE_PLANS[room.id as keyof typeof SHIP_ARCHITECTURE_PLANS];
   const arena=plan?.arena??{x:room.width/2,y:room.height/2};
   addArenaFixture(root,room,arena,profile.perimeter.inner*32);
-  addBakedRoomPracticals(root,room);
+  addBakedRoomPracticals(root,room,world);
   // Only these rooms have physical markings in the old receiver draw.
   if(!['transmission-chamber','coolant-plant','overload-floor'].includes(room.id))return;
   const canvas=document.createElement('canvas');

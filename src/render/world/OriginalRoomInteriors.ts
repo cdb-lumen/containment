@@ -193,7 +193,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             const firstIncident=root.children.length;
             addStoryIncident(root,t);
             for(const object of root.children.slice(firstIncident))object.applyMatrix4(incidentTransform(t.id));
-            addRoom14Fittings(root,t.id);
+            addRoom14Fittings(root,t.id,world);
             addRoom40Vestibule(root,t);
             addRoom41Deck(root,t);
             addRoom40BroodDeck(root,t);

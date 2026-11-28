@@ -38,7 +38,7 @@ const inserts:Record<string,Insert>={
 
 /** Floor inserts fit within the known clear arena disc. The bed, lip and
  * removable covers have separate heights; only the top 20 mm are visible. */
-export function addRoom14Fittings(root:T.Group,id:string):void {
+export function addRoom14Fittings(root:T.Group,id:string,world:T.Group):void {
   const plan=SHIP_ARCHITECTURE_PLANS[id as keyof typeof SHIP_ARCHITECTURE_PLANS],insert=inserts[id];
   if(!plan||!insert)return;
   addFrame16Incidents(root,id);
@@ -47,7 +47,7 @@ export function addRoom14Fittings(root:T.Group,id:string):void {
   addMachineEmitters(root,id);
   const room = ROOM_TEMPLATES[id as keyof typeof ROOM_TEMPLATES];
   addFrame16Deck(root,room,plan.arena);
-  addIncidentLightFootprints(root,room);
+  addIncidentLightFootprints(root,room,world);
   // A recessed diffuser follows the top of each original hull module.
   // Keep the line outboard of the deck, with a short break at each joint.
   const rim: number[] = [];
