@@ -1,3 +1,4 @@
+import {addRoom40Workstation} from './Room40Workstations';
 import {addRoom40Cover} from './Room40Cover';
 import {addRoom40Doors, ROOM40_IDS} from './Room40Doors';
 import type {RoomCutawayTargets} from './RoomCutawayTargets';
@@ -320,6 +321,7 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     materials.push(arrival);
     addRoom40Doors(templateId, box, steel, dark, arrival);
     addRoom40Cover(template, box, steel, dark, paint);
+    addRoom40Workstation(root, templateId);
     const exit = world.getObjectByName('exit-guidance')?.parent;
     if (exit) exit.userData.room40Door = true;
   }
