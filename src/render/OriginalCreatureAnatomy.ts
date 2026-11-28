@@ -20,7 +20,7 @@ function rankOf(name: string): Rank | undefined {
 export type CreatureEmissionRegion = 'warden-ram' | 'matron-vents';
 
 /** Source-space masks follow the skin. No atlas copies, extra draws or pose queries. */
-function prepareEmissionRegions(mesh: T.SkinnedMesh, rank: Rank): void {
+function prepareEmissionRegions(mesh: T.SkinnedMesh, rank: Rank, authoredShape: boolean): void {
   const geometry = mesh.geometry;
   if (geometry.hasAttribute('k11EmissionRegion')) return;
   // Third pass: masks are authored in the sculpture and exported as _K11REGION (x warden-ram, y matron-vents).
@@ -36,6 +36,10 @@ function prepareEmissionRegions(mesh: T.SkinnedMesh, rank: Rank): void {
   }
   const positions = geometry.getAttribute('position');
   const values = new Uint8Array(positions.count * 2);
+  if (authoredShape) {
+    geometry.setAttribute('k11EmissionRegion', new T.Uint8BufferAttribute(values, 2, true));
+    return;
+  }
   const family = mesh.userData.k11Family;
   const aspect = Number(mesh.userData.k11Aspect) || 1;
   const point = new T.Vector3();
@@ -117,10 +121,11 @@ export function prepareOriginalCreature(root: T.Object3D): boolean {
     if (!(object instanceof T.SkinnedMesh)) return;
     const rank = rankOf(object.name);
     const materials = Array.isArray(object.material) ? object.material : [object.material];
-    if (!rank || !materials.some(material => material.userData.k11Original)) return;
+    const authoredShape = materials.some(material => material.userData.authoredActorFinish);
+    if (!rank || (!authoredShape && !materials.some(material => material.userData.k11Original))) return;
     found = true;
-    prepareEmissionRegions(object, rank);
-    if(object.userData.k11Family!=='brute')prepareBroodInk(object.geometry);
+    prepareEmissionRegions(object, rank, authoredShape);
+    if(!authoredShape && object.userData.k11Family!=='brute')prepareBroodInk(object.geometry);
     object.visible = rank === 'base';
     for (const material of materials) {
       material.userData.k11Original = true;
@@ -336,7 +341,8 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
     if (!(object instanceof T.SkinnedMesh)) return;
     const rank = rankOf(object.name);if(!rank)return;
     let radial = 0, top = -Infinity;
-    if (family === 'brute' && rank !== 'boss') {
+    const material = Array.isArray(object.material) ? object.material[0] : object.material;
+    if (family === 'brute' && rank !== 'boss' && !material.userData.authoredActorFinish) {
       radial = BRUTE_IDLE_FIT.radius * asset.scale.x;
       top = (rank === 'elite' ? BRUTE_IDLE_FIT.eliteTop : BRUTE_IDLE_FIT.top) * asset.scale.y;
     } else {
