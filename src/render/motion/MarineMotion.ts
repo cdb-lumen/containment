@@ -1,6 +1,6 @@
 import * as T from 'three';
 import type {WeaponId} from '../../game/combat/types';
-import {WEAPON_FIT, WEAPON_MOTION} from '../weapons';
+import {SUPPORT_WRIST, WEAPON_FIT, WEAPON_MOTION} from '../weapons';
 
 /** Feet may correct authored stance error, but never pull the actor off its native root. */
 export const MARINE_FOOT_CORRECTION = .12;
@@ -465,7 +465,7 @@ export class MarineMotion {
     if(this.rig==='breacher' && !this.dead){
       this.shieldCarry();
       this.stanceFeet(.10,.20);
-    }else if(!this.dead && !this.action && !reload && (weapon!=='rifle'||this.rig==='arc')){
+    }else if(!this.dead && !this.action && !reload && !SUPPORT_WRIST[weapon]){
       if(this.rig==='arc'){
         // A bent arm outside the chest leaves daylight under the plasma fork.
         this.castArm(this.leftArm,this.leftForearm,this.leftHand,.18,-.77,.08,1);
@@ -477,8 +477,8 @@ export class MarineMotion {
         this.rightHand.localToWorld(this.target);
         this.solveChain(this.leftArm,this.leftForearm,this.leftHand);
       }
-    }else if(weapon==='rifle' &&!this.dead&&!this.action&&reload===0&&this.hitRecover===0&&this.switchedFor>.18)this.supportGrip(T.MathUtils.smoothstep(this.switchedFor,.18,.35));
-    if(this.rig==='arc' && !this.dead && !reload && this.leftArm && this.leftHand){
+    }
+    if(this.rig==='arc' && (this.action||!SUPPORT_WRIST[weapon]) && !this.dead && !reload && this.leftArm && this.leftHand){
       // Open the elbow around the existing cast or carry target. Preserve the
       // hand's orientation so each action keeps its authored palm direction.
       this.leftArm.getWorldPosition(this.hip);
@@ -566,14 +566,15 @@ export class MarineMotion {
     this.rotate(this.leftForearm,this.axis,roll,this.yawQ);
   }
 
-  /** The original rifle is shorter than the retained animation's handguard.
-   * Solve the support arm to its underside without changing the receiver hand,
-   * skeleton, or authored cast/reload/death choreography. Weapon presentation
-   * deliberately drops the source skeleton scale, so this target does too. */
-  private supportGrip(weight:number){
+  /** The firing wrist has received its final aim correction. Place the free
+   * hand against the drawn receiver while the Breacher carries its shield. */
+  supportGrip(weapon: WeaponId, reload: number){
+    const wrist = SUPPORT_WRIST[weapon];
+    if(!wrist || !this.authored || this.rig==='breacher' || this.dead || this.action || reload || this.hitRecover || this.switchedFor<=.18)return;
     if(!this.leftArm||!this.leftForearm||!this.leftHand||!this.weaponSocket)return;
+    const weight=T.MathUtils.smoothstep(this.switchedFor,.18,.35);
     this.weaponSocket.getWorldQuaternion(this.parentQ);
-    this.offset.set(.10,-.14,.35).multiplyScalar(WEAPON_FIT.rifle.scale).applyQuaternion(this.parentQ);
+    this.offset.set(...wrist).multiplyScalar(WEAPON_FIT[weapon].scale).applyQuaternion(this.parentQ);
     this.weaponSocket.getWorldPosition(this.target).add(this.offset);
     this.leftHand.getWorldPosition(this.foot);this.target.lerp(this.foot,1-weight);
     // The retained rifle pose leaves its clavicle retracted: the short guard

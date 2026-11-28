@@ -441,7 +441,7 @@ export function marine():ActorModel{
  animate(time,moving,aim,recoil=0,reload=0,velocity){r.root.rotation.y=Math.PI/2-aim;
   actionMotion.update(time);motion.begin(time,moving,aim,velocity?.x??Math.cos(aim)*moving*220,velocity?.y??Math.sin(aim)*moving*220);
   r.assetRoot.rotation.y=-Math.PI/2+motion.gaitYaw;authoredPlayer.beginBatch();try{if(!authored.update(motion.visualTime,aim,recoil,reload,velocity?.x??Math.cos(aim)*moving*220,velocity?.y??Math.sin(aim)*moving*220,current.id))r.step(motion.visualTime,motion.moving,motion.backwards,motion.speed);}finally{authoredPlayer.endBatch();}
-  motion.finish(current.id,recoil,reload,aimPitch);syncWeaponPose();
+  motion.finish(current.id,recoil,reload,aimPitch);syncWeaponPose();motion.supportGrip(current.id,reload);
  }};
 }
 
