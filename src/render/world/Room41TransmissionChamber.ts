@@ -13,3 +13,5 @@ export function room41TransmissionChamber(): OriginalKitInstance[] {
     purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
   }));
 }
+
+export const room41TransmissionChamberTraffic = [[0, 390, 1200, 96], [614, 474, 90, 391]] as const;

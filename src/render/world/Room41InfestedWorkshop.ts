@@ -16,3 +16,5 @@ export function room41InfestedWorkshop(): OriginalKitInstance[] {
     purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
   }));
 }
+
+export const room41InfestedWorkshopTraffic = [[0, 440, 956, 105], [951, 604, 329, 73], [350, 168, 82, 273]] as const;

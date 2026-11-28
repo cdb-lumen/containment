@@ -17,3 +17,5 @@ export function room41DiagnosticGallery(): OriginalKitInstance[] {
     purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
   }));
 }
+
+export const room41DiagnosticGalleryTraffic = [[0, 427, 1280, 105], [450, 158, 82, 269], [591, 533, 110, 333]] as const;

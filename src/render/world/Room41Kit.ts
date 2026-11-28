@@ -1,11 +1,11 @@
-import {room41ContainmentAnnulus} from './Room41ContainmentAnnulus';
-import {room41DiagnosticGallery} from './Room41DiagnosticGallery';
-import {room41InfestedWorkshop} from './Room41InfestedWorkshop';
-import {room41OverloadFloor} from './Room41OverloadFloor';
-import {room41RelayRacks} from './Room41RelayRacks';
-import {room41SafetyInterlockStation} from './Room41SafetyInterlockStation';
-import {room41ServiceShaftLanding} from './Room41ServiceShaftLanding';
-import {room41TransmissionChamber} from './Room41TransmissionChamber';
+import {room41ContainmentAnnulus, room41ContainmentAnnulusTraffic} from './Room41ContainmentAnnulus';
+import {room41DiagnosticGallery, room41DiagnosticGalleryTraffic} from './Room41DiagnosticGallery';
+import {room41InfestedWorkshop, room41InfestedWorkshopTraffic} from './Room41InfestedWorkshop';
+import {room41OverloadFloor, room41OverloadFloorTraffic} from './Room41OverloadFloor';
+import {room41RelayRacks, room41RelayRacksTraffic} from './Room41RelayRacks';
+import {room41SafetyInterlockStation, room41SafetyInterlockStationTraffic} from './Room41SafetyInterlockStation';
+import {room41ServiceShaftLanding, room41ServiceShaftLandingTraffic} from './Room41ServiceShaftLanding';
+import {room41TransmissionChamber, room41TransmissionChamberTraffic} from './Room41TransmissionChamber';
 import type {RoomTemplate} from '../../game/roguelike/types';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
@@ -27,3 +27,14 @@ export function addRoom41Kit(room: RoomTemplate, instances: OriginalKitInstance[
   if (replace !== -1) instances.splice(replace, 1);
   instances.push(...kit());
 }
+
+export const room41Traffic: Readonly<Partial<Record<string, readonly (readonly [number, number, number, number])[]>>> = {
+  'relay-racks': room41RelayRacksTraffic,
+  'transmission-chamber': room41TransmissionChamberTraffic,
+  'diagnostic-gallery': room41DiagnosticGalleryTraffic,
+  'safety-interlock-station': room41SafetyInterlockStationTraffic,
+  'service-shaft-landing': room41ServiceShaftLandingTraffic,
+  'infested-workshop': room41InfestedWorkshopTraffic,
+  'containment-annulus': room41ContainmentAnnulusTraffic,
+  'overload-floor': room41OverloadFloorTraffic,
+};

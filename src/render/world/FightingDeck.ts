@@ -1,3 +1,4 @@
+import {room41Traffic} from './Room41Kit';
 import {paintFixtureShadow} from './ArenaFixtures';
 import {paintRoomFunction} from './RoomFunctionMarks';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
@@ -39,7 +40,7 @@ const roomTraffic: Readonly<Record<string, readonly (readonly [number, number, n
 };
 
 function paintTraffic(c: CanvasRenderingContext2D, room: RoomTemplate): void {
-  const lanes = roomTraffic[room.id];
+  const lanes = roomTraffic[room.id] ?? room41Traffic[room.id];
   if (!lanes) return;
   for (const [x, y, width, depth] of lanes) {
     const horizontal = width > depth;

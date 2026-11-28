@@ -13,3 +13,5 @@ export function room41OverloadFloor(): OriginalKitInstance[] {
     purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
   }));
 }
+
+export const room41OverloadFloorTraffic = [[41, 468, 448, 102], [445, 268, 480, 87], [445, 660, 480, 74], [909, 468, 331, 102]] as const;

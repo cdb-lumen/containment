@@ -11,3 +11,5 @@ export function room41ServiceShaftLanding(): OriginalKitInstance[] {
     purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
   }));
 }
+
+export const room41ServiceShaftLandingTraffic = [[112, 90, 104, 646], [164, 74, 1036, 90], [164, 711, 1036, 99]] as const;
