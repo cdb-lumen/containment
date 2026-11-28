@@ -1,3 +1,4 @@
+import {ROOM40_IDS} from './Room40Doors';
 import * as T from 'three';
 import {buildL8ShipSeamGrowth} from './L8ShipSeamGrowth';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -72,6 +73,11 @@ export function shipArchitectureRoom(id:string,t:RoomTemplate):T.Group|null {
     const height=dx>0?1.65:dx<0?.48:.85;
     box(midX+nx*.15,height/2,midZ+nz*.15,length,height,.30,steel,angle);
     box(midX+nx*.15,height+.025,midZ+nz*.15,length,.05,.32,trim,angle);
+    if (ROOM40_IDS.has(id)) {
+      box(midX+nx*.34,-.67,midZ+nz*.34,length,1.34,.68,dark,angle);
+      box(midX+nx*.29,.07,midZ+nz*.29,length,.14,.58,trim,angle);
+      box(midX+nx*.70,-1.42,midZ+nz*.70,length,.22,1.40,steel,angle);
+    }
     const count=Math.max(1,Math.ceil(length/3.8));
     for(let j=0;j<count;j++){
       const f=(j+.5)/count,x=(a.x+(b.x-a.x)*f)/32,z=(a.y+(b.y-a.y)*f)/32;

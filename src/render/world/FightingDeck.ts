@@ -31,6 +31,50 @@ export function paintDeckWetMask(c:CanvasRenderingContext2D,arena:Point){
   c.fill(wetContour());c.restore();
 }
 
+const roomTraffic: Readonly<Record<string, readonly (readonly [number, number, number, number])[]>> = {
+  'manual-control-chamber': [[0, 477, 1280, 86], [594, 0, 92, 1040]],
+  'coolant-plant': [[0, 438, 1360, 84], [398, 0, 76, 960], [892, 0, 76, 960]],
+  'swarm-junction': [[0, 467, 1200, 106], [550, 0, 100, 1040]],
+  'shielding-gate': [[0, 424, 1408, 112], [520, 740, 370, 76]],
+};
+
+function paintTraffic(c: CanvasRenderingContext2D, room: RoomTemplate): void {
+  const lanes = roomTraffic[room.id];
+  if (!lanes) return;
+  for (const [x, y, width, depth] of lanes) {
+    const horizontal = width > depth;
+    c.fillStyle = 'rgba(106,115,111,.25)';
+    c.fillRect(x, y, width, depth);
+    c.fillStyle = 'rgba(27,36,38,.65)';
+    if (horizontal) {
+      c.fillRect(x, y, width, 5);
+      c.fillRect(x, y + depth - 5, width, 5);
+    } else {
+      c.fillRect(x, y, 5, depth);
+      c.fillRect(x + width - 5, y, 5, depth);
+    }
+    c.fillStyle = 'rgba(122,129,118,.50)';
+    const length = horizontal ? width : depth;
+    for (let offset = 12; offset < length - 4; offset += 42) {
+      if (horizontal) c.fillRect(x + offset, y + 6, 19, 2.5);
+      else c.fillRect(x + 6, y + offset, 2.5, 19);
+    }
+  }
+  c.strokeStyle = 'rgba(91,105,106,.62)';
+  c.lineWidth = 8;
+  for (const r of [...room.obstacles, ...room.incidentObstacles ?? []]) {
+    c.strokeRect(r.x, r.y, r.width, r.height);
+  }
+  for (const ring of [room.boundary, ...room.voids ?? []]) {
+    if (!ring?.length) continue;
+    c.beginPath();
+    c.moveTo(ring[0].x, ring[0].y);
+    for (const p of ring.slice(1)) c.lineTo(p.x, p.y);
+    c.closePath();
+    c.stroke();
+  }
+}
+
 export function paintFightingDeck(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Point){
   const profile=roomValueProfile(room.id);
   if(!profile?.landmark)return;
@@ -45,6 +89,7 @@ export function paintFightingDeck(c:CanvasRenderingContext2D,room:RoomTemplate,a
     c.fillStyle='rgba(13,23,27,.50)';c.fillRect(x,y,width,2);c.fillRect(x,y,2,depth);
     c.fillStyle=tint(.72,.53);c.fillRect(x+3,y+2,width-6,2.5);
   }
+  paintTraffic(c, room);
   // A trimmed drainage grate interrupts the plate seams along the fighting lane.
   c.save();c.translate(arena.x,arena.y);c.rotate((seed%7-3)*.14);
   c.fillStyle='#556263';c.fillRect(-159,32,318,43);
