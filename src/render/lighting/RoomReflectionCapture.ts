@@ -16,7 +16,7 @@ export class RoomReflectionCapture {
     if (resetGenerator) { this.generator?.dispose(); this.generator = null; }
   }
   /** Returns false after the first successful capture. Exclude actors/VFX/atmosphere roots. */
-  capture(x: number, y: number, z: number, excluded: readonly T.Object3D[] = []): boolean {
+  capture(x: number, y: number, z: number, excluded: readonly T.Object3D[] = [], retainedMaterials?: T.Group): boolean {
     if (this.captured) return false;
     const cube = new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType, generateMipmaps: false });
     const camera = new T.CubeCamera(.1, 100, cube);
@@ -32,6 +32,20 @@ export class RoomReflectionCapture {
       this.scene.environment = null;
       if (this.renderer.shadowMap) this.renderer.shadowMap.enabled = false;
       for (const object of excluded) object.visible = false;
+      if (retainedMaterials) {
+        // Keep the unshadowed HDR programs alive when the current room's
+        // materials are disposed. Submit the variants before the first face
+        // asks the driver to resolve shader uniforms.
+        const previousTarget = this.renderer.getRenderTarget();
+        const previousFace = this.renderer.getActiveCubeFace();
+        const previousMip = this.renderer.getActiveMipmapLevel();
+        try {
+          this.renderer.setRenderTarget(cube);
+          this.renderer.compile(retainedMaterials, camera.children[0] as T.Camera, this.scene);
+        } finally {
+          this.renderer.setRenderTarget(previousTarget, previousFace, previousMip);
+        }
+      }
       camera.position.set(x, y, z); camera.update(this.renderer, this.scene);
       this.target = pmrem.fromCubemap(cube.texture);
       this.scene.environment = this.target.texture;
