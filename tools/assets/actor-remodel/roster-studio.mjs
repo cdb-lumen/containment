@@ -19,7 +19,7 @@ for (const [family,radius] of Object.entries(radii)) {
     shots[key] = {width:480,height:480,view:'gameplay',span,focus,cameraDirection:direction,subjects:[subject]};
   };
   if (family === 'pod') {
-    for (const [pose,remaining,view] of [['portrait',2400,portrait],['sealed',2400,front],['swelling',700,front],
+    for (const [pose,remaining,view] of [['portrait',2400,portrait],['sealed',2400,front],['swelling',510,front],
       ['opening',250,front],['open',1,front],['rear',1,rear]]) {
       shot('pod-'+pose,view,{kind:'pod',hatchRemainingMs:remaining});
     }
@@ -32,7 +32,10 @@ for (const [family,radius] of Object.entries(radii)) {
       ['load','windup',front],['attack','attack',front],['rear','walk',rear]];
     if(family==='spitter')poses.push(['spit','spit',portrait]);
     if(family==='warden')poses.push(['charge','charge',front],['stun','stun',portrait]);
-    for(const [name,pose,view] of poses)shot(family+'-'+rank+'-'+name,view,{...core,pose,frame:.72});
+    for(const [name,pose,view] of poses){
+      const action=family==='warden'&&pose==='attack'?'melee':family==='warden'&&pose==='windup'?'ram-load':pose;
+      shot(family+'-'+rank+'-'+name,view,{...core,pose:action,frame:.72});
+    }
   }
 }
 console.log(JSON.stringify(shots));

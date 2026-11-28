@@ -18,7 +18,7 @@ import {retireRoomModels} from '../../src/render/RoomModelCache';
 type Mark = {x?:number; z?:number; aim?:number; y?:number; scale?:number; shadow?:number};
 type Subject = Mark & (
   {kind:'marine'; rig:RigId; weapon:WeaponId; pose?:string; frame?:number; reload?:number; ghost?:boolean}
-  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'idle'|'walk'|'attack'|'windup'|'spit'|'charge'|'stun'|'hit'|'frozen'; frame?:number; settleFrames?:number}
+  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'idle'|'walk'|'attack'|'melee'|'windup'|'spit'|'ram-load'|'charge'|'stun'|'hit'|'frozen'; frame?:number; settleFrames?:number}
   | {kind:'pod'; swollen?:boolean; hatchRemainingMs?:number}
   | {kind:'ordnance'; weapon:'plasma'|'rocket'|'acid'; from:[number,number,number]}
   | {kind:'supply'; id:string}
@@ -160,16 +160,20 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           actor.reset?.(); actor.setMotionSeed?.(1729); actor.setThreat?.(0,null,subject.champion,1);
           const lead=subject.settleFrames??0;
           for(let tick=0;tick<lead;tick++)actor.animate(tick/60,0,subject.aim??-2);
-          if(subject.pose==='attack'||subject.pose==='windup'){
+          if(subject.pose==='attack'||subject.pose==='melee'||subject.pose==='windup'){
             const shape=subject.family==='queen'?undefined:MELEE_ATTACKS[subject.family]?.shape;
             actor.setAttackState?.(subject.pose==='windup'?'windup':'strike',subject.frame??.45,subject.aim??-2,shape);
-            if(subject.pose==='attack'){
+            if(subject.pose!=='windup'){
               actor.attack?.();
-              if(subject.champion==='warden')actor.setBossState?.(0,0,250);
-              if(subject.champion==='matron')actor.setBossState?.(0,320,0);
+              if(subject.pose==='attack'&&subject.champion==='warden')actor.setBossState?.(0,0,250);
+              if(subject.pose==='attack'&&subject.champion==='matron')actor.setBossState?.(0,320,0);
             }
           }
-          if(subject.pose==='spit')actor.setThreat?.(180,'spit',subject.champion,1);
+          if(subject.pose==='spit'||subject.pose==='ram-load'){
+            const spit=subject.pose==='spit', attack=spit?'spit':'charge', duration=spit?500:850;
+            actor.setThreat?.(duration,attack,subject.champion,1);
+            actor.setThreat?.(duration*(1-(subject.frame??.72)),attack,subject.champion,1);
+          }
           if(subject.pose==='charge')actor.setBossState?.(0,0,250);
           if(subject.pose==='stun')actor.setBossState?.(650,0,0);
           if(subject.pose==='hit')actor.hit?.(.85,subject.aim??-2,true);
