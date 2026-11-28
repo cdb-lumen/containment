@@ -36,7 +36,7 @@ export function addRoom40Workstation(root: Group, id: string): void {
         for (const y of [13, 19, 25, 31]) pieces.box(x, y, 18.3, 34, 1.5, 1, 0x67746c);
       }
       pieces.box(-46, 40, 17.6, 27, 4, 1, 0x99825f);
-      pieces.finish(root, 'north-airway-locker-bank', 265, 318);
+      pieces.finish(root, 'north-airway-locker-bank', 265, 318).scale.y = .60;
       break;
     case 'shielding-gate':
       // Laminated leaf parked in its receiver, with calibration tags on the rim.

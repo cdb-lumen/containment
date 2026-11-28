@@ -50,7 +50,10 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         if (furnishing.source === 'solid' && ((id === 'diagnostic-gallery' && furnishing.x === 790 && furnishing.z === 340)
             || (id === 'safety-interlock-station' && furnishing.x === 650 && furnishing.z === 365)
             || (id === 'manual-control-chamber' && furnishing.x === 640 && furnishing.z === 380))) continue;
-        instances.push({ pack: furnishing.pack, asset: furnishing.asset, matrix: matrix(furnishing.x / 32, 0, furnishing.z / 32, furnishing.angle, ...furnishing.scale), purpose: furnishing.space + ' / ' + furnishing.asset,cutaway:furnishing.source==='portal' });
+        // The low plenum preserves the full blocker footprint and leaves the
+        // Matron's crown and legs in view just south of the brood banks.
+        const asset = furnishing.asset === 'swarm-plenum-tall' ? 'swarm-plenum-low' : furnishing.asset;
+        instances.push({ pack: furnishing.pack, asset, matrix: matrix(furnishing.x / 32, 0, furnishing.z / 32, furnishing.angle, ...furnishing.scale), purpose: furnishing.space + ' / ' + asset,cutaway:furnishing.source==='portal' });
     }
     if(id==='relay-racks') {
         // Exactly inside the existing 100 × 400-unit central solid.
