@@ -323,6 +323,21 @@ export function originalPalmSole(root: T.Object3D, joint: number) {
 }
 const wardenSoles = new WeakMap<T.BufferGeometry, number[]>();
 const solePoint = new T.Vector3();
+const spitterPads = new WeakMap<T.BufferGeometry, {joint: number; point: T.Vector3}[]>();
+
+/** The winding-up Spitter folds its legs. Keep its lowest toe against the deck. */
+export function spitterDeckLift(root: T.Object3D): number {
+  const skin = skins.get(root);
+  const pads = skin && spitterPads.get(skin.variants[skin.rank]!);
+  if (!skin || !pads?.length) return 0;
+  root.updateMatrixWorld(true);
+  let lowest = Infinity;
+  for (const {joint, point} of pads) {
+    solePoint.copy(point).applyMatrix4(skin.mesh.skeleton.bones[joint].matrixWorld);
+    lowest = Math.min(lowest, solePoint.y);
+  }
+  return Math.max(0, root.matrixWorld.elements[13] - lowest);
+}
 
 /** Sample the heel and toe extremes of the posed limbs as their pads roll. */
 export function wardenDeckOffset(root: T.Object3D): number {
@@ -378,8 +393,9 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
       const positions = object.geometry.getAttribute('position');
       // Select support vertices once in the same fixed idle as the footprint.
       // Sloped directions cover the heel and toes through charge recoil.
-      const soles = material.userData.authoredActorFinish && family === 'brute'
+      const soles = material.userData.authoredActorFinish && (family === 'brute' || family === 'spitter')
         ? new Map<number, {score: number; index: number}[]>() : undefined;
+      const directions = family === 'spitter' ? [soleDirections[0]] : soleDirections;
       const joints = object.geometry.getAttribute('skinIndex'), weights = object.geometry.getAttribute('skinWeight');
       for(let i=0;i<positions.count;i++) {
         object.getVertexPosition(i,point).applyMatrix4(object.matrixWorld).applyMatrix4(inverse);
@@ -390,17 +406,26 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
           let channel = 0;
           for (let c = 1; c < 4; c++) if (weights.getComponent(i,c) > weights.getComponent(i,channel)) channel = c;
           const joint = joints.getComponent(i,channel);
-          if (!/^(foot|shoulder|hand|wrist)/i.test(object.skeleton.bones[joint].name)) continue;
+          const bone = object.skeleton.bones[joint].name;
+          if (!(family === 'spitter' ? /^(leg|hand)/i : /^(foot|shoulder|hand|wrist)/i).test(bone)) continue;
           let samples = soles.get(joint);
-          if (!samples) { samples = soleDirections.map(() => ({score: Infinity, index: -1})); soles.set(joint, samples); }
-          for (let corner = 0; corner < soleDirections.length; corner++) {
-            const [x,y,z] = soleDirections[corner];
+          if (!samples) { samples = directions.map(() => ({score: Infinity, index: -1})); soles.set(joint, samples); }
+          for (let corner = 0; corner < directions.length; corner++) {
+            const [x,y,z] = directions[corner];
             const sample = samples[corner], score = x * point.x + y * point.y + z * point.z;
             if (score < sample.score) { sample.score = score; sample.index = i; }
           }
         }
       }
-      if (soles && rank === 'boss') {
+      if (soles && family === 'spitter') {
+        const pads = [];
+        for (const [joint, samples] of soles) {
+          const local = object.skeleton.boneInverses[joint].clone().multiply(object.bindMatrix);
+          const index = samples[0].index;
+          pads.push({joint, point: new T.Vector3().fromBufferAttribute(positions, index).applyMatrix4(local)});
+        }
+        spitterPads.set(object.geometry, pads);
+      } else if (soles && rank === 'boss') {
         wardenSoles.set(object.geometry, [...new Set([...soles.values()].flatMap(samples => samples.map(p => p.index)))]);
       } else if (soles) {
         const pads = new Map<number,T.Vector3[]>();
