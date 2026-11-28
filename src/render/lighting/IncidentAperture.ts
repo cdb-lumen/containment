@@ -16,26 +16,13 @@ export const incidentApertures:Record<string,Aperture>={
 export function incidentTransmission(profile:Aperture,along:number,across:number){
  const [shape,length,width]=profile;
  const u=along/length,v=across/width;
- if(Math.abs(u)>1.2||Math.abs(v)>1.2)return 0;
- // Distance falloff keeps the aperture legible without turning its centre
- // into a flat patch. Only the broken ring has its maximum away from the lens.
- let distance:number;
- switch(shape){
-  case 'strip':distance=Math.hypot(.80*u,1.45*v);break;
-  case 'broken ring':distance=Math.abs(Math.hypot(u,v)-.53)*1.8;break;
-  case 'split fan':distance=Math.hypot(u+.18,v/(.53+.32*u));break;
-  case 'under-glow':distance=Math.hypot(u*1.28,(v+.16)*.85);break;
-  case 'spill':distance=Math.hypot(u*.92,v+.18*Math.sin(3*u));break;
- }
- // The head has three guard blades. As the throw moves away from the
- // shoe their projected shadows widen, while the reflector cuts the rim.
- const rim=Math.min(1,Math.max(0,(1-distance)*19));
- const blade=Math.abs(v/(1.2+.32*u)-.05*u);
- const blocked=shape==='broken ring'?u>.08&&v<-.16:
-   shape==='split fan'?blade<.095:Math.abs(blade-.34)<.08;
- const transmission=.09+.74*Math.max(0,1-distance)**1.75;
- return rim*(blocked?.065:1)*transmission;
-
+ const spread=shape==='strip'?1.24:shape==='split fan'?1.08:1;
+ const radius=Math.hypot(u,v*spread);
+ // About forty percent at the broad shoulder, feathering to zero
+ // within the existing stamp bounds on both the canvas and deck bake.
+ const shoulder=Math.exp(-2.4*radius*radius);
+ const edge=Math.max(0,Math.min(1,(1.2-radius)/.4));
+ return .83*shoulder*edge*edge*(3-2*edge);
 }
 
 export function paintIncidentAperture(c:CanvasRenderingContext2D,id:string,color:number){

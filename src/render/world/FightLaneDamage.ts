@@ -101,6 +101,32 @@ export function addFightLaneDamage(root:Group,id:string){
         lip.box(-77,21,z,11,3,12,0xa3c8c5);
         lip.rod([-77,18,z],[-60,12,z],2,0x8da6a1);
       }
+      // The last tread drops into a two-boot steel socket behind the sill.
+      // Keep the approach (east) open. The back rail carries a hooded lamp
+      // above the fire and its underside throws a short cool wash into the seat.
+      lip.box(-55,1.0,-33,39,1,31,0x17282b);
+      // Bake the local lamp into the seat's vertices. Its light falls from
+      // the back edge to the entrance without spending another light slot.
+      const seat=lip.parts.length;
+      lip.box(-55,1.7,-33,32,.6,24,0x8eb8ad);
+      const vertices=lip.parts[seat].attributes.position,colors=lip.parts[seat].attributes.color;
+      for(let i=0;i<vertices.count;i++){
+        const gain=.23+.64/(1+((vertices.getX(i)+69)/16)**2);
+        colors.setXYZ(i,colors.getX(i)*gain,colors.getY(i)*gain,colors.getZ(i)*gain);
+      }
+      for(const dx of [-62,-49]){
+        lip.box(dx,2.1,-32,8,.45,15,0x192b2e,-.12);
+        lip.box(dx-1,2.45,-38,6,.38,2.8,0x96c9c0,-.12);
+      }
+      for(const z of [-49,-17]){
+        lip.box(-55,3,z,40,6,4,0x475857);
+        lip.box(-54,6.25,z,34,.5,2,0xb3d3c6);
+      }
+      lip.box(-75,5,-33,5,10,35,0x314445);
+      lip.box(-76,16,-34,6,23,7,0x3b4c4b);
+      lip.box(-68,29,-34,23,5,14,0x435655);
+      lip.box(-66,29.3,-34,14,4,9,0xd6f4d6);
+      lip.box(-66,32,-37,19,2,6,0x586865);
       const steel=new MeshBasicMaterial({vertexColors:true});
       const sill=lip.finish(root,'reactor-feeder-refuge',833.71249,349.81813,steel,true);
       sill.scale.y=1.48;
