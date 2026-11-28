@@ -18,8 +18,9 @@ export function broodPodModel(): ActorModel {
   root.add(body);
   body.add(source.root);
 
-  const clip = source.clips.find(action => action.name === 'brood-hatch');
+  const clip = source.clips.find(action => action.name === 'brood-hatch' || action.name === 'hatch');
   if (!clip) throw new Error('The brood pod is missing its hatch animation');
+  const clipName = clip.name;
   const duration = clip.duration;
   const mixer = new T.AnimationMixer(source.root);
   const pose = new AuthoredMotionPlayer(mixer, [clip], undefined, source.root, true);
@@ -28,7 +29,7 @@ export function broodPodModel(): ActorModel {
   let previous = -1;
   function sample(seconds: number) {
     const progress = T.MathUtils.clamp(seconds / duration, 0, 1);
-    if (progress !== previous) pose.sample('brood-hatch', progress, 0, 0);
+    if (progress !== previous) pose.sample(clipName, progress, 0, 0);
     previous = progress;
   }
   function reset() {
@@ -51,7 +52,7 @@ export function broodPodModel(): ActorModel {
     animate() {},
     setPodCountdown(ms, stage: PodStage = 'sealed', remainingFraction = ms / 2400) {
       const openingSeconds = .5;
-      const swellingStart = clip.duration * .35;
+      const swellingStart = clip.name === 'hatch' ? .35 : clip.duration * .35;
       const openingStart = clip.duration - openingSeconds;
       if (stage === 'opening') sample(clip.duration - ms / 1000);
       else if (stage === 'swelling') {
@@ -59,7 +60,7 @@ export function broodPodModel(): ActorModel {
         const span = Math.max(1, initialMs * .65 - openingSeconds * 1000);
         const progress = T.MathUtils.clamp((initialMs * .65 - ms) / span, 0, 1);
         sample(T.MathUtils.lerp(swellingStart, openingStart, progress));
-      } else sample(0);
+      } else sample(clip.name === 'hatch' ? 1 - remainingFraction : 0);
     },
     setStageLight: surface.stage, dissolve: surface.dissolve,
     stop() { mixer.stopAllAction(); mixer.uncacheRoot(source.root); },
