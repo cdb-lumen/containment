@@ -62,7 +62,7 @@ export function actorSurface(materials: readonly T.MeshStandardMaterial[], frien
       patchAuthoredActorFinish(material, {
         actorStageLight: stageLight, actorFlash: flash, actorFlashIntensity: flashIntensity,
         actorReveal: reveal, actorDissolve: dissolve, actorCamouflage: camouflage,
-        actorStrikeLight: strikeLight, actorContact: contact, broodRelease: broodPrime,
+        actorStrikeLight: strikeLight, actorContact: contact, broodRelease: broodPrime, actorColdState: coldState,
       });
       optimizeLocalLights(material);
       continue;

@@ -19,6 +19,7 @@ export function patchAuthoredActorFinish(material: MeshStandardMaterial, uniform
       uniform float actorReveal;
       uniform float actorDissolve;
       uniform float actorCamouflage;
+      uniform float actorColdState;
       uniform vec4 actorStrikeLight;
       uniform vec4 actorContact;
       varying vec3 finishPosition;
@@ -29,6 +30,11 @@ export function patchAuthoredActorFinish(material: MeshStandardMaterial, uniform
         if (ash < actorDissolve) discard;
       }
       float rim = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.);
+      if (actorColdState > .5) {
+        float frost = actorColdState > 1.5 ? .55 : .22;
+        float light = dot(outgoingLight, vec3(.2126,.7152,.0722));
+        outgoingLight = mix(outgoingLight, vec3(.42,.72,.83) * (light + .06 + .20 * rim), frost);
+      }
       outgoingLight *= actorStageLight * actorCamouflage;
       outgoingLight += vec3(.64, .79, 1.) * actorReveal * rim * .32;
       outgoingLight += vec3(.95, .57, .24) * actorFlash * actorFlashIntensity * (.12 + .40 * rim);

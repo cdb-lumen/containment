@@ -122,7 +122,7 @@ export function matronModel(): ActorModel {
     setAttackState(next, fraction) { phase = next; progress = fraction; },
     setMotionOptions(strength, reduced) { effectStrength = reduced ? 0 : strength; },
     setMotionSeed(seed) { gait = idle = (seed * .618034) % 1; },
-    setAffliction(next) { status = next; effects.set(next); },
+    setAffliction(next) { status = next; effects.set(next); surface.cold(!!next.frozen, next.chilled); },
     hit(strength = 1) { flash = Math.max(flash, strength); },
     elementContact: showContact, powerAccent: showContact,
     reactToElement(kind) { showContact(kind === 'ice' ? 'cryo' : kind === 'fire' ? 'pyro' : kind); },
