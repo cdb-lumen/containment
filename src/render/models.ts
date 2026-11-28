@@ -71,6 +71,11 @@ export type ActorModel={strikeLight?:(point:T.Vector3|undefined,strength:number)
  reset?:()=>void;prepare?:()=>void;setAffliction?:(status:AfflictionStatus)=>void;freeze?:()=>void;attack?:()=>void;hit?:(strength?:number,direction?:number,heavy?:boolean,weapon?:WeaponId)=>void;setMotionOptions?:(strength:number,reducedMotion:boolean)=>void;setMotionSeed?:(seed:number)=>void;setAction?:(id:string,progress:number)=>void;setDead?:(dead:boolean)=>void;motionEvent?:(event:GameEffect)=>void;setExposed?:(exposed:boolean)=>void;stop?:()=>void;
  dissolve?:(progress:number)=>void;setFlashIntensity?:(value:number)=>void;setColliderDebug?:(visible:boolean,radius?:number)=>void;};
 const vec=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
+// Metres of travel per M10 run cycle for the fitted base skins. Measured at
+// the contacting toe or heel. Elite size and seeded visual scale follow below.
+const BROOD_STRIDE: Readonly<Record<string,number>> = {
+ crawler:.95, stalker:.76, spitter:.92, carrier:1.66, brute:1.80, warden:2.45,
+};
 const species:Record<string,{asset:AssetName;span:number;height?:number}>={
  crawler:{asset:'dretch',span:ENEMY_SPAN.crawler},stalker:{asset:'basilisk',span:ENEMY_SPAN.stalker},spitter:{asset:'marauder',span:ENEMY_SPAN.spitter},
  carrier:{asset:'dragoon',span:ENEMY_SPAN.carrier},brute:{asset:'brute',span:ENEMY_SPAN.brute},queen:{asset:'tyrant',span:ENEMY_SPAN.queen},
@@ -366,7 +371,12 @@ export function alien(kind:string,elite=false):ActorModel{
    liveCrack=authored.exposedIce;
    if(liveCrack)frost?.use();else frost?.reset();
   }
-  if(!dead&&bossStun===0){const visualTime=motion.begin(time,!!status.frozen);const speed=motion.rate*(velocity?T.MathUtils.clamp(Math.hypot(velocity.x,velocity.y)/(ENEMIES[kind as keyof typeof ENEMIES]?.speed??150),0,2):1);if(!authored.update(visualTime,moving,aim,windup>0,windup>0?1-Math.min(1,windup/windupDuration):0,!!status.frozen,status.burning,!!status.shocked,speed)&&!status.frozen)r.step(visualTime,windup>0?0:moving,false,speed);motion.apply(time,aim,moving,windup>0?1-Math.min(1,windup/windupDuration):0,windup>0,!!status.frozen,status.burning,!!status.shocked);
+  if(!dead&&bossStun===0){const visualTime=motion.begin(time,!!status.frozen);
+   const travel=velocity?Math.hypot(velocity.x,velocity.y):undefined;
+   const speed=motion.rate*(travel===undefined?1:T.MathUtils.clamp(travel/(ENEMIES[kind as keyof typeof ENEMIES]?.speed??150),0,2));
+   const stride=champion==='warden'?BROOD_STRIDE.warden:BROOD_STRIDE[kind]*(elite?ELITE_BODY_SCALE:1)*visualJitter;
+   const runSpeed=authoredShape&&travel!==undefined&&stride>0?travel/32*authored.player.duration('m10-run')/stride:speed;
+   if(!authored.update(visualTime,moving,aim,windup>0,windup>0?1-Math.min(1,windup/windupDuration):0,!!status.frozen,status.burning,!!status.shocked,speed,runSpeed)&&!status.frozen)r.step(visualTime,windup>0?0:moving,false,speed);motion.apply(time,aim,moving,windup>0?1-Math.min(1,windup/windupDuration):0,windup>0,!!status.frozen,status.burning,!!status.shocked);
    if(kind==='crawler')surface.load(status.frozen?0:motion.biteEdgeLight);
    if(kind==='spitter' && !status.frozen && (threatKind==='spit' || spitFollowThrough>0))motion.aimMuzzle(aim);
    if(champion==='matron' && (brood>0 || broodRelease>0)){

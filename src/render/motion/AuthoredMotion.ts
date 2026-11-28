@@ -569,7 +569,7 @@ export class AuthoredEnemyMotion {
     attack(): void {
         this.attackAge = 0;
     }
-    update(time: number, moving: number, aim: number, winding: boolean, anticipation: number, frozen: boolean, burning: boolean, shocked: boolean, speed: number): boolean {
+    update(time: number, moving: number, aim: number, winding: boolean, anticipation: number, frozen: boolean, burning: boolean, shocked: boolean, speed: number, runSpeed = speed): boolean {
         if (!this.player.available)
             return false;
         const dt = this.previous === undefined ? 0 : T.MathUtils.clamp(time - this.previous, 0, .05);
@@ -585,7 +585,7 @@ export class AuthoredEnemyMotion {
         this.age += dt;
         // Accumulate distance at the current speed. Multiplying the entire
         // room clock by a new speed jumps the feet to a different stance.
-        if (moving > .3) this.runSeconds += dt * speed;
+        if (moving > .3) this.runSeconds += dt * runSpeed;
         this.hitAge += dt;
         this.staggerAge += dt;
         this.rifleContactAge += dt;
