@@ -4,9 +4,11 @@ import type {ShipPlan} from '../../game/roguelike/shipArchitecturePlan';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
 import type {Point, RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from '../world/Inc13StoryIncidents';
+import {arenaKeySource} from './ArenaKey';
+import {deckGuidePracticals} from './DeckGuidePracticals';
 
 const size=128;
-type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number};
+type Practical={x:number;y:number;z:number;color:number;reach:number;gain:number;guide?:boolean};
 type PracticalBake={map:DataTexture;bounds:Vector4};
 export const roomPracticalMap={value:null as DataTexture|null};
 export const roomPracticalBounds={value:new Vector4()};
@@ -25,20 +27,29 @@ function bakePracticalWash(room:RoomTemplate,lamps:Practical[]):PracticalBake{
     const surfaceHeight=level*1.05;
     for(let row=0;row<size;row++)for(let column=0;column<size;column++){
       const x=(column+.5)*room.width/size,z=(row+.5)*room.height/size;
-      let r=0,g=0,b=0;
+      let r=0,g=0,b=0,guideR=0,guideG=0,guideB=0,guideWeight=0;
       for(const lamp of sources){
         const dx=(lamp.x-x)/32,dz=(lamp.z-z)/32,dy=lamp.y/32-surfaceHeight;
         const radius2=dx*dx+dy*dy+dz*dz;
         const skirt=Math.max(0,1-radius2/(lamp.reach*lamp.reach));
         const facing=level===0?.35+.65*Math.max(0,dy)/Math.sqrt(Math.max(.01,radius2)):.67;
         const weight=skirt*skirt*facing;
-        r+=lamp.tint.r*weight;g+=lamp.tint.g*weight;b+=lamp.tint.b*weight;
+        if(lamp.guide){
+          const contribution=skirt*skirt*(level===0?.65:.21);
+          guideWeight=Math.max(guideWeight,lamp.gain*contribution);
+          guideR=Math.max(guideR,lamp.tint.r*contribution);
+          guideG=Math.max(guideG,lamp.tint.g*contribution);
+          guideB=Math.max(guideB,lamp.tint.b*contribution);
+        }else{
+          r+=lamp.tint.r*weight;g+=lamp.tint.g*weight;b+=lamp.tint.b*weight;
+        }
       }
+      r+=guideR;g+=guideG;b+=guideB;
       const index=((level*size+row)*size+column)*4;
       bytes[index]=Math.round(Math.min(1,r)*255);
       bytes[index+1]=Math.round(Math.min(1,g)*255);
       bytes[index+2]=Math.round(Math.min(1,b)*255);
-      bytes[index+3]=255;
+      bytes[index+3]=Math.round(Math.min(1,guideWeight)*255);
     }
   }
   const map=new DataTexture(bytes,size,size*2,RGBAFormat);
@@ -112,6 +123,22 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
       const rail=room.incidentObstacles?.find(rect=>rect.width>rect.height*3);
       if(rail)mount({x:rail.x+rail.width*.52,y:rail.y+6},25,rail.width*.60,0,0x9e9dd0,2.5,.42);
       break;
+    }
+  }
+  if(room.id==='manual-control-chamber'){
+    const key=arenaKeySource(room.id);
+    const occupied=key?[...lamps,{x:key.x*32,z:key.z*32}]:lamps;
+    const washColor=0xb0b7b0;
+    for(const guide of deckGuidePracticals(room,occupied)){
+      const {x,z,yaw,wall,reach}=guide;
+      const y=wall?17:.598;
+      pieces.box(x,y,z,wall?32:27,wall?4:.095,wall?5:6,0x303e3f,yaw);
+      for(const side of [-1,1]){
+        const along=side*(wall?7:6);
+        pieces.box(x+along*Math.cos(yaw),y+(wall?2.15:.064),z-along*Math.sin(yaw),
+          wall?12:10,wall?1:.025,wall?3:2.6,0x859b98,yaw);
+      }
+      lamps.push({x,y,z,color:washColor,reach,gain:.93,guide:true});
     }
   }
   if(!lamps.length)return;

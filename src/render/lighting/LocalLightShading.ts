@@ -7,7 +7,7 @@ import { MARINE_FLOOR_GLOW, MARINE_FLOOR_GLOW_COLOR, ROOM_VALUE_EXIT, ROOM_VALUE
 const blackout={value:0};
 export function setRoomBlackout(enabled:boolean){blackout.value=enabled?1:0;}
 
-export const LOCAL_LIGHT_CACHE_SUFFIX = ':local-light-rejection-v21-room-wash';
+export const LOCAL_LIGHT_CACHE_SUFFIX = ':local-light-rejection-v22-deck-guides';
 /** SURFACE22: x = painted detail (panels, landmark trim) on High; Low keeps top planes and dark base. */
 const surfacePaint={value:new Vector4(1,0,0,0)};
 export function setSurfacePaintDiagnostic(enabled:boolean):void{surfacePaint.value.y=enabled?0:1;}
@@ -207,12 +207,20 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
         if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
           uv=clamp(uv,roomPracticalBounds.z,roomPracticalBounds.w);
           uv.y*=.5;
-          vec3 floorWash=texture2D(roomPracticalMap,uv).rgb;
+          vec4 practical=texture2D(roomPracticalMap,uv);
+          vec3 floorWash=practical.rgb;
           #ifndef ROOM_FLOOR_SURFACE
           floorWash=mix(floorWash,texture2D(roomPracticalMap,uv+vec2(0.,.5)).rgb,
             smoothstep(.05,1.05,roomWorld.y))*(1.0-smoothstep(1.8,3.2,roomWorld.y));
           #endif
           reflectedLight.directDiffuse+=roomValueGrade(diffuseColor.rgb)*floorWash;
+          #ifdef ROOM_FLOOR_SURFACE
+          // The lowest plate values can lose their texture to the display
+          // black point. Keep a short, bounded wash around actual guides.
+          float floorValue=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.2126,.7152,.0722));
+          float darkPlate=1.-smoothstep(.014,.13,floorValue);
+          reflectedLight.directDiffuse+=vec3(.72,.79,.77)*(.088*practical.a*darkPlate);
+          #endif
         }
       }
       #endif
