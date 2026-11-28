@@ -32,4 +32,4 @@ export function arenaKeySource(id:string){
 
 // The live scene publishes its source for the actors' authored cel finishes.
 // Ahead-room shader preparation has a separate SceneLighting instance.
-export const actorArenaKey={value:new Vector4()};
+export const actorArenaKey={value:new Vector4(0,0,0,0)};
