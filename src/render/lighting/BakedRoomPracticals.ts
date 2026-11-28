@@ -107,10 +107,11 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate):void{
     }
   }
   if(!lamps.length)return;
-  const mesh=pieces.finish(root,'baked-room-practicals',0,0,new MeshBasicMaterial({vertexColors:true}));
+  const material=new MeshBasicMaterial({vertexColors:true});
+  const mesh=pieces.finish(root,'baked-room-practicals',0,0,material);
   mesh.castShadow=false;
   mesh.receiveShadow=false;
   const bake=bakePracticalWash(room,lamps);
   mesh.userData.practicalBake=bake;
-  mesh.material.addEventListener('dispose',()=>bake.map.dispose());
+  material.addEventListener('dispose',()=>bake.map.dispose());
 }
