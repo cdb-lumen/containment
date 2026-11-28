@@ -53,7 +53,7 @@ export type ActorModel={strikeLight?:(point:T.Vector3|undefined,strength:number)
  setWaitingState?:(waiting:boolean,feintProgress?:number,ordinary?:boolean,paceSide?:number,planted?:boolean)=>void;
  setDeathAge?:(seconds:number)=>void;
  readonly groundedDeath?:boolean|'authored';
- setPodCountdown?:(remainingMs:number,stage?:import('../game/enemies/EnemySystem').PodStage)=>void;
+ setPodCountdown?:(remainingMs:number,stage?:import('../game/enemies/EnemySystem').PodStage,remainingFraction?:number)=>void;
  setPlateOpen?:(open:number)=>void;
  setBossState?:(stunMs:number,broodMs:number,chargeMs:number,specialCooldownMs?:number,marineBearing?:number)=>void;
  setEmissionRegion?:(region:CreatureEmissionRegion,strength:number)=>void;

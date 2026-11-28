@@ -19,7 +19,7 @@ type Mark = {x?:number; z?:number; aim?:number; y?:number; scale?:number; shadow
 type Subject = Mark & (
   {kind:'marine'; rig:RigId; weapon:WeaponId; pose?:string; frame?:number; reload?:number; ghost?:boolean}
   | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'walk'|'attack'|'hit'|'frozen'; frame?:number}
-  | {kind:'pod'; swollen?:boolean}
+  | {kind:'pod'; swollen?:boolean; hatchRemainingMs?:number}
   | {kind:'ordnance'; weapon:'plasma'|'rocket'|'acid'; from:[number,number,number]}
   | {kind:'supply'; id:string}
   | {kind:'pickup'; id:'health'|'armor'|'ammo'|'grenade'|'credits'}
@@ -180,7 +180,9 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         }
         case 'pod': {
           const pool=owner['actorPool'], actor=pool.take('brood-pod',false);
-          actor.setPodCountdown?.(160,subject.swollen?'swelling':'sealed');
+          const remaining=T.MathUtils.clamp(subject.hatchRemainingMs??(subject.swollen?1100:2400),0,2400);
+          const fraction=remaining/2400;
+          actor.setPodCountdown?.(remaining,remaining<=500?'opening':fraction<=.65?'swelling':'sealed',fraction);
           root=actor.root;
           disposable.push(()=>{root.removeFromParent();pool.release(actor);});
           break;
