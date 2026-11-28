@@ -57,3 +57,36 @@ class RoomKit(Kit):
         target.mkdir(parents=True, exist_ok=True)
         bpy.ops.export_scene.gltf(filepath=str(target / (self.room + '.glb')),
                                   export_format='GLB', export_apply=True, export_vertex_color='ACTIVE')
+
+    def bench(self, rect, name, infested=False):
+        x, y, w, d = rect
+        cx, cy = x + w/2, y + d/2
+        for px in (x+5, x+w-5):
+            for py in (y+5, y+d-5):
+                self.box(px, py, 15, 8, 8, 30, 'shell')
+                if infested:
+                    self.rod((px,py,2),(cx,py,24),3,'line',7)
+        self.box(cx,cy,31,w,d,6,'rim')
+        self.box(cx,cy,11,w-6,d-6,6,'base')
+        self.box(cx+w*.21,cy,38,w*.29,d*.55,9,'shell')
+        for side in (-1,1):
+            self.box(cx+w*.21,cy+side*d*.17,44,w*.27,5,5,'inset')
+        for i in range(3):
+            py=y+d*(.22+i*.26)
+            self.rod((x+w*.12,py,36),(x+w*.41,py,36),1.6,'paper',6)
+        self.asset(name)
+
+    def cabinet_wall(self, rect, name, mode):
+        x, y, w, d = rect
+        cx, cy = x+w/2, y+d/2
+        self.box(cx,cy,24,w,d,48,'shell',2)
+        for i in range(3):
+            py=y+(i+.5)*d/3
+            self.box(cx,py,49,w-4,d/3-3,3,'rim')
+            self.box(cx,py,51,w*.68,d*.18,2,'inset')
+            if mode=='locker':
+                self.box(cx,py,53,4,d*.15,4,'paper')
+            else:
+                for offset in (-.06,0,.06):
+                    self.box(cx,py+d*offset,53,w*.39,2,2,'line')
+        self.asset(name)

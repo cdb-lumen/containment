@@ -2,6 +2,10 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
+  'interlock-lockers',
+  'respirator-rack',
+  'decontamination-intake',
+
   'captive-breaker-bank',
   'safety-interlock-station-housing-1',
   'safety-interlock-station-housing-2',

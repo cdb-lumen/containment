@@ -20,6 +20,20 @@ const kits: Readonly<Partial<Record<string, () => OriginalKitInstance[]>>> = {
   'transmission-chamber': room41TransmissionChamber,
 };
 
+// Re-skin only the furnishing boxes represented by a new native-footprint asset.
+const replacedFurnishings: Readonly<Partial<Record<string, readonly (readonly [number, number])[]>>> = {
+  'infested-workshop': [[22.75, 340], [11.55, 500], [416, 179.55]],
+  'diagnostic-gallery': [[217.6, 260], [17.6, 400]],
+  'safety-interlock-station': [[19.55, 384], [19.55, 480], [14.11, 576]],
+  'containment-annulus': [[19.55, 392], [19.55, 520], [14.11, 616]],
+  'overload-floor': [[54.11, 424], [59.55, 520], [51.55, 648]],
+};
+
+export function room41ReplacesFurnishing(room: RoomTemplate, x: number, z: number): boolean {
+  return replacedFurnishings[room.id]?.some(([px, pz]) =>
+    Math.abs(x - px) < 1 && Math.abs(z - pz) < 1) ?? false;
+}
+
 export function addRoom41Kit(room: RoomTemplate, instances: OriginalKitInstance[]): void {
   const kit = kits[room.id];
   if (!kit) return;

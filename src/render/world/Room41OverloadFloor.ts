@@ -2,6 +2,12 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
+  'overload-isolator',
+  'overload-breakers',
+  'wall-feed-return',
+  'feed-isolation-bank',
+  'buckled-feed-breakers',
+
   'overload-floor-housing-0',
   'overload-floor-housing-1',
   'reaction-feed-crown',

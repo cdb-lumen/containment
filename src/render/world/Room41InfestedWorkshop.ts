@@ -2,6 +2,11 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
+  'wall-vice-bench',
+  'lathe-tool-bench',
+  'pedestal-press',
+  'wall-tool-board',
+
   'long-bed-lathe',
   'infested-workshop-housing-1',
   'infested-workshop-housing-2',

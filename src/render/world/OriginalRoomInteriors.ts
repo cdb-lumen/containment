@@ -3,7 +3,7 @@ import {addRoom40ShieldGuide} from './Room40ShieldGuide';
 import {addRoom40BroodDeck} from './Room40BroodDeck';
 import {addRoom40Vestibule} from './Room40Vestibule';
 import {room40Kit} from './Room40Kit';
-import {addRoom41Kit} from './Room41Kit';
+import {addRoom41Kit, room41ReplacesFurnishing} from './Room41Kit';
 import {addRoom41Deck} from './Room41Deck';
 import {ARMORY_CENTER} from '../../game/world/armoryCarouselLayout';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
@@ -40,6 +40,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
     const instances: OriginalKitInstance[] = [], id = t.id, plan = SHIP_ARCHITECTURE_PLANS[id as keyof typeof SHIP_ARCHITECTURE_PLANS];
     const matrix = (x: number, y: number, z: number, angle: number, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), angle), new T.Vector3(sx, sy, sz));
     for (const furnishing of shipInteriorFurnishings(t)) {
+        if (room41ReplacesFurnishing(t, furnishing.x, furnishing.z)) continue;
         // The north common-nook solid owns bespoke furniture. Its split low
         // mesh starts above deck height, so generic 3D hero bounds cannot
         // reliably remove the legacy cabinet mounted on this collider.

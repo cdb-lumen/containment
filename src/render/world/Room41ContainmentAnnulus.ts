@@ -2,6 +2,11 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
+  'annulus-pressure-monitors',
+  'annulus-valve-locker',
+  'ribbed-pressure-jacket',
+  'annulus-regulator',
+
   'containment-annulus-housing-0',
   'containment-annulus-housing-1',
   'segmented-containment-collar',

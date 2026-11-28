@@ -20,4 +20,28 @@ for x in (448, 490, 507, 545):
 for x in (453, 550):
     kit.box(x, 332, 96, 13, 7, 2, 'line')
 kit.asset("gimballed-waveguide")
+# An array on the eastern chancel screen spans the visible uplink.
+kit.box(816,348,35,111,23,70,'base')
+for x in (785,814,843):
+    kit.box(x,348,72,17,22,18,'shell')
+kit.rod((766,348,83),(866,348,83),10,'rim',16)
+kit.rod((815,348,84),(815,348,117),9,'shell',14)
+kit.rod((815,348,111),(815,348,117),11,'rim',20,inner=7)
+kit.box(815,348,121,14,14,13,'line')
+kit.asset('array-feed-mast')
+# Terminal, headset and logbook all sit on the existing two-piece blocker.
+kit.box(872,470,12,67,31,24,'base')
+kit.box(872,470,28,68,31,8,'rim')
+kit.box(885,461,40,35,11,18,'shell')
+kit.box(885,458,48,29,5,2,'line')
+kit.box(851,477,34,15,11,3,'paper')
+kit.rod((862,470,35),(862,470,37),6,'inset',12,inner=4)
+kit.box(849,490,12,25,15,25,'shell')
+kit.asset('operator-log-station')
+# The transmitter drawers occupy the first screen wall and follow its outline.
+for x in (442,472,503,534,562):
+    kit.box(x,332,39,24,23,78,'shell')
+    kit.box(x,332,78,21,20,4,'rim')
+    kit.box(x,339,80,13,5,2,'line')
+kit.asset('transmitter-drawers')
 kit.save()

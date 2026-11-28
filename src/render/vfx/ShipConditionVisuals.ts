@@ -141,7 +141,7 @@ export class ShipConditionVisuals {
     const exit=i===state.closedBreaches.length;
     const open=exit&&((game.status!=='playing'&&game.status!=='paused')||(!state.countdown&&!state.sealedHold));
     if(open&&this.unlockedAt<0){this.unlockedAt=t;lights?.flash({x,z,color:0xffdfa6,duration:.45,distance:4,intensity:5});}
-    this.shutter(x,z,(zone.angle??0)+Math.PI/2,r,open?(game.status==='playing'||game.status==='paused'?Math.min(1,(t-this.unlockedAt)*3):1):0,Math.ceil(state.countdown/1000),low);
+    this.shutter(x,z,(zone.angle??0)+Math.PI/2,r,open?(game.status==='playing'||game.status==='paused'?Math.min(1,(t-this.unlockedAt)*3):1):0,Math.ceil(state.countdown/1000),low,game.node.templateId==='service-shaft-landing'&&!exit);
    }
   }
   if(id==='coolant'){
@@ -175,9 +175,15 @@ export class ShipConditionVisuals {
    this.fittings.part(x+.35*p,.25+p*.72,z+.11*Math.sin(t+j),.35+.25*p,.52*(1-p),.1,0x9dafb2,p+j,0,true,true);
   }
  }
- private shutter(x:number,z:number,a:number,r:number,open:number,seconds:number,low:boolean){
+ private shutter(x:number,z:number,a:number,r:number,open:number,seconds:number,low:boolean,recessed=false){
   const part=(s:number,y:number,d:number,w:number,h:number,l:number,color:number,roll=0,lit=false)=>
    this.fittings.part(x+s*Math.cos(a)+d*Math.sin(a),y,z-s*Math.sin(a)+d*Math.cos(a),w,h,l,color,a,roll,lit);
+  if(recessed){
+   // Recess the ingress shutter into the deck. The timed blocker remains native.
+   part(0,.015,0,r*2,.012,.42,INK);
+   for(const side of [-1,1])part(side*r*.48,.018,0,r*.88,.008,.25,BRASS);
+   return;
+  }
   const release=Math.min(1,open*3);
   const leafOpen=Math.max(0,(open-1/3)*1.5);
   // A telescoping bolt retracts into the left keeper before the panels separate.

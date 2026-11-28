@@ -2,6 +2,10 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
+  'scanner-bed',
+  'diagnostic-trolley',
+  'observation-partition',
+
   'chart-recorder',
   'diagnostic-gallery-housing-1',
   'diagnostic-gallery-housing-2',

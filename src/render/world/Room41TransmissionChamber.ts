@@ -2,6 +2,10 @@ import {Matrix4} from 'three';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
 const assets = [
+  'array-feed-mast',
+  'operator-log-station',
+  'transmitter-drawers',
+
   'gimballed-waveguide',
   'transmission-chamber-housing-0',
   'transmission-chamber-housing-1',

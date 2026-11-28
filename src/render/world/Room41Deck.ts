@@ -4,6 +4,7 @@ import {clipFightingDeck} from './FightingDeck';
 import {paintIncidentDeck} from './Inc13DeckPaint';
 import {room41DoorStations} from './Room41Doors';
 import {room41Marks, room41Traffic} from './Room41Kit';
+import {paintRoom41WorkZoneIllumination, paintRoom41WorkZones} from './Room41WorkZones';
 import {paintRoom41RelayTrench} from './Room41RelayRacks';
 
 export function addRoom41Deck(root: Group, room: RoomTemplate): void {
@@ -37,6 +38,7 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
       for (let step = 46; step < length; step += 93) c.fillRect(step, 6, 2, span - 12);
       c.restore();
     }
+    paintRoom41WorkZones(c, room);
     for (let side = 0; side < 2; side++) {
       const x = stations[side * 2], y = stations[side * 2 + 1];
       c.save();
@@ -80,6 +82,7 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
     }
   }, .0215, c => {
     clipFightingDeck(c, room);
+    paintRoom41WorkZoneIllumination(c, room);
     for (let side = 0; side < 2; side++) {
       const x = stations[side * 2], y = stations[side * 2 + 1];
       c.fillStyle = '#575442';
