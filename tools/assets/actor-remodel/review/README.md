@@ -57,3 +57,18 @@ The complete prior Lacuna configuration at 7840cd14 cleared all 20 rooms unassis
 The type-check and Vite production build passed. Eight 1920×1080 crowd frames cover High and Low in Armory and Infested Workshop. Both presets show the marine exchanging fire with regular and elite enemies. Broad shoulder plates and brood chambers still read at 480×270. The small Crawler's mandibles and the Spitter's muzzle are easier to see in native pixels. There were zero browser errors or capture failures. [Crowd at 480×270 per frame](roster-combat.webp)
 
 Five native encounters ran in Relay Racks with the normal game camera and a stationary invulnerable marine. They recorded windup and strike for the Stalker, the Warden charging into the wall and recovering, and the Matron casting, opening pods and hatching crawlers. The Spitter and Carrier remained at range in this placement. The Warden's lowest vertex at calm, load, charge, stun and recovery was 0, 0, −0.006, 0 and −0.009 m. All five encounters reported zero post-ready compilations, console errors, request failures and page errors. A foreground rail partly occludes the calm small actors here. This placement and the affected frames were shared with the environment lead. [Native-pixel crops](roster-pixel-crops.webp)
+
+The Armory benchmark used a Breacher and 25 native enemies on Apple M1 Pro / ANGLE Metal. Each preset ran one 15-second observation with at least 10 simulation seconds. Both completed with zero combat program compilations, WebGL errors or context losses.
+
+| Preset | Peak draws, control → final | Peak triangles, control → final | Final p95 frame interval |
+| --- | --- | --- | --- |
+| High | 231 → 231 | 430,863 → 376,595 | 124.2 ms |
+| Low | 227 → 216 | 423,248 → 343,876 | 91.7 ms |
+
+The control was fork/main at 99cdf17b. It and the final build ran under different shared-host loads. Both missed the frame-time targets. Draw and triangle counts describe these sampled scenes; the timing observations do not establish a hardware frame-rate improvement.
+
+The final unassisted Arc campaign at seed 1729 cleared all 20 rooms in 3,408.8 wall seconds with zero runtime errors. The native bot issued keyboard and mouse input and sampled the fast-rendering fixed-step mode. Its process exited 1 for a loading diagnostic in Manual Control Chamber. The full transition took 7.125 s. Room reflection preparation took 4.703 s, actor preparation 2.6 ms, and shader wait 0.954 s. The gameplay lead received the phase trace. [Normal campaign frames, including the Warden impact and final clear](roster-final-campaign.webp)
+
+A second unassisted run used Breacher over the first three rooms of seed 1729. All three cleared with zero runtime errors. Its runner also exited 1 for a 7.355 s initial Awakening Bay load. The preparation record shows 3.780 s for reflection and 4.4 ms for actors.
+
+Six additional desktop PNGs show the Brute and Warden together on High and Low and the Spitter's warning, discharge and recovery in Awakening Bay. This exposed a stale 28-unit placement radius in the old Brute footprint scene. The capture now reads the current regular and guardian definitions and places their centres at their two radii plus a 2-unit gap. The game supplied 42.9 units for the ordinary Brute and 64 for the Warden. All six captures passed with zero browser errors or failures. The subsequent production rebuild produced the same 37 JavaScript and CSS files, byte for byte, as 301b4a3c. [Guardian tier and ranged attack frames](warden-spitter-combat.webp)
