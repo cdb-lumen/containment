@@ -68,7 +68,7 @@ export class AuthoredMotionPlayer {
     private immediate = false;
     private readonly localMatrixBones: T.Bone[] = [];
     readonly available: boolean;
-    constructor(private readonly mixer: T.AnimationMixer, clips: readonly T.AnimationClip[], root?: T.Object3D, localMatrixRoot?: T.Object3D) {
+    constructor(private readonly mixer: T.AnimationMixer, clips: readonly T.AnimationClip[], root?: T.Object3D, localMatrixRoot?: T.Object3D, embeddedClips = false) {
         localMatrixRoot?.traverse(node => {
             if (node instanceof T.Bone) this.localMatrixBones.push(node);
         });
@@ -76,7 +76,7 @@ export class AuthoredMotionPlayer {
         root?.getObjectByName('ribs')?.traverse(node => upperNames.add(node.name));
         const ready = clips.find(clip => clip.name === 'm10-ready-shotgun');
         for (const clip of clips)
-            if (clip.name.startsWith('m10-')) {
+            if (embeddedClips || clip.name.startsWith('m10-')) {
                 const action = mixer.clipAction(clip);
                 action.setLoop(T.LoopOnce, 1);
                 action.clampWhenFinished = true;

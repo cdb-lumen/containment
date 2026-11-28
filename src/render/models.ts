@@ -52,7 +52,7 @@ export type ActorModel={strikeLight?:(point:T.Vector3|undefined,strength:number)
  recoveryStagger?:()=>void;
  setWaitingState?:(waiting:boolean,feintProgress?:number,ordinary?:boolean,paceSide?:number,planted?:boolean)=>void;
  setDeathAge?:(seconds:number)=>void;
- readonly groundedDeath?:boolean;
+ readonly groundedDeath?:boolean|'authored';
  setPodCountdown?:(remainingMs:number,stage?:import('../game/enemies/EnemySystem').PodStage)=>void;
  setPlateOpen?:(open:number)=>void;
  setBossState?:(stunMs:number,broodMs:number,chargeMs:number,specialCooldownMs?:number,marineBearing?:number)=>void;
@@ -90,7 +90,7 @@ const standBounds: Partial<Record<AssetName,{size:T.Vector3;center:T.Vector3;min
 };
 const rigMetrics=new Map<string,{size:T.Vector3;center:T.Vector3;minY:number}>();
 /** Opt-in capture aid. Ordinary actors allocate no debug mesh/material or draw. */
-function colliderDebug(root:T.Group,defaultRadius:number){
+export function colliderDebug(root:T.Group,defaultRadius:number){
  let disc:T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>|undefined;
  return(visible:boolean,radius=defaultRadius)=>{
   if(!disc&&visible){
@@ -451,7 +451,7 @@ export {nest,updateNest} from './NestPresentation';
 export {pickupModel} from './PickupModels';
 
 /** Retain GPU skinning and freeze the existing pose; no per-death vertex cloning or normal rebuild. */
-export function freezeCorpse(model:ActorModel){model.freeze?.();model.root.updateMatrixWorld(true);model.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&!m.userData.k11Original)m.emissiveIntensity=0;}if(o instanceof T.Bone)o.matrixAutoUpdate=false;});}
+export function freezeCorpse(model:ActorModel){model.freeze?.();model.root.updateMatrixWorld(true);model.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial&&!m.userData.k11Original&&!m.userData.authoredActorFinish)m.emissiveIntensity=0;}if(o instanceof T.Bone)o.matrixAutoUpdate=false;});}
 
 /** Bake the deformed skin, so thrown bodies keep the exact impact pose. */
 export function collapseCorpse(model:ActorModel){
