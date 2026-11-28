@@ -37,3 +37,5 @@ export const actorArenaKey={value:new Vector4(0,0,0,0)};
 // Shared with the static Low receiver and published only by the live scene.
 export const arenaReceiver={value:new Vector4()};
 export const arenaReceiverColor={value:new Color()};
+
+export const arenaDeckResponse={value:new Vector4(1,1,0,0)};

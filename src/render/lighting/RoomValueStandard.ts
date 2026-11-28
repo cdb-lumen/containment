@@ -150,7 +150,7 @@ export const ROOM_VALUE_PROFILES: Readonly<Record<string, RoomValueProfile>> = O
     fixtures:.20,practicals:.50,ambient:.48,marineGlow:1,exit:.95,
   }),
   'manual-control-chamber': profile({
-    landmark:{at:[475,585],color:0xffebd3,radius:6.2,body:.81,spill:.046,height:2.24,keyGain:1.12},
+    landmark:{at:[475,585],color:0xffebd3,radius:3.1,body:.24,spill:.007,height:2.24,keyGain:1.12},
     // Authorization desk, southern cost/status desk and hardwired cabinet.
     fixturesAt:[[640,380],[640,920],[860,280]],
     floor:{lit:.46,unlit:.23,edge:.11},perimeter:{inner:3.8,outer:9.5,value:.36,lane:.8},
