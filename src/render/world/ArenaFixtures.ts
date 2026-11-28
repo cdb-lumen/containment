@@ -1,7 +1,7 @@
-import {CylinderGeometry,DoubleSide,MeshBasicMaterial,type Group} from 'three';
+import {Color,SphereGeometry,CylinderGeometry,DoubleSide,MeshBasicMaterial,type Group} from 'three';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from './Inc13StoryIncidents';
-import {fixtureMount} from '../lighting/ArenaKey';
+import {arenaKeySource,fixtureMount} from '../lighting/ArenaKey';
 import {arenaAperture} from '../lighting/ArenaAperture';
 
 type Mount='surgery'|'berth'|'pendant'|'skylight'|'channel'|'searchlight'|'gantry'|'jib'|'rack'|'coil'|'scope'|'signal'|'pipe'|'hoist'|'welder'|'vent'|'shield'|'iris'|'desk'|'port';
@@ -175,6 +175,14 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
    const gain=.62+.49*Math.max(0,n.getY(i))+.20*Math.max(0,-n.getX(i))+.08*Math.max(0,n.getZ(i));
    c.setXYZ(i,c.getX(i)*gain,c.getY(i)*gain,c.getZ(i)*gain);
   }
+ }
+ const source=arenaKeySource(room.id);
+ if(source){
+  const color=new Color(source.color).lerp(new Color(0xfff4dd),.45);
+  const strip=['vent','skylight','channel','rack','gantry','desk','shield'].includes(mount);
+  const optic=new SphereGeometry(1,12,6).scale(strip?12:6,2.6,strip?4:6);
+  optic.translate(source.x*32-sourceX,source.y*32+2,source.z*32-z);
+  p.add(optic,color.getHex());
  }
  p.finish(root,'arena-'+mount,sourceX,z,new MeshBasicMaterial({vertexColors:true,side:DoubleSide}),mount==='channel');
 }

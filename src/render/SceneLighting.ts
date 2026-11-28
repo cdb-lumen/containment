@@ -1,4 +1,4 @@
-import {actorArenaKey,arenaKeySource} from './lighting/ArenaKey';
+import {actorArenaKey,arenaKeySource,arenaReceiver,arenaReceiverColor} from './lighting/ArenaKey';
 import {laneWorklight} from './lighting/LaneWorklight';
 import {SHIP_ARCHITECTURE_LAYOUTS} from '../game/roguelike/shipArchitectureLayouts';
 import {ENVIRONMENT_COMPOSITION} from './lighting/EnvironmentComposition';
@@ -65,10 +65,10 @@ export class SceneLighting {
   this.templateArchitecture=Object.hasOwn(SHIP_ARCHITECTURE_LAYOUTS,templateId??'');
   this.width=width;this.height=height;this.bossArena=templateId==='reactor-vault';this.manualConsole=templateId==='manual-control-chamber';this.overloadFloor=templateId==='overload-floor';this.composition=roomComposition(templateId);this.valueProfile=roomValueProfile(templateId);this.menuPresentation=false;
   const source=arenaKeySource(templateId??'');
-  this.keyPower=source?18*source.y*source.y:0;
+  this.keyPower=source?26*source.y*source.y:0;
   if(source){
    this.arenaKey.position.set(source.x,source.y,source.z);
-   this.arenaKey.color.setHex(source.color).lerp(new T.Color(0xfff4dd),.50);
+   this.arenaKey.color.setHex(source.color).lerp(new T.Color(0xfff4dd),.28);
   }
   const service=laneWorklight(templateId??'');
   this.laneLight=service?{x:service.x/32,y:service.y,z:service.z/32,color:service.color,priority:-10,duration:1,distance:9.2,intensity:0}:undefined;
@@ -134,7 +134,12 @@ export class SceneLighting {
   const light=this.arenaKey;
   light.visible=this.tier==='high';
   light.intensity=light.visible&&!this.menuPresentation&&!this.blackout?this.keyPower:0;
-  if(this.publishActorKey)actorArenaKey.value.set(light.position.x,light.position.y,light.position.z,light.intensity);
+  if(this.publishActorKey){
+   const active=!this.menuPresentation&&!this.blackout&&this.keyPower>0;
+   actorArenaKey.value.set(light.position.x,light.position.y,light.position.z,active?this.keyPower:0);
+   arenaReceiver.value.set(light.position.x,light.position.y,light.position.z,active?(this.tier==='low'?1:-1):0);
+   arenaReceiverColor.value.copy(light.color);
+  }
  }
  private setFixtureShape(light:T.PointLight,fixture:Fixture,index:number){
   const angle=fixture.poolAngle??Math.atan2(this.width/2-fixture.x,this.height/2-fixture.z);

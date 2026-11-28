@@ -1,4 +1,4 @@
-import {Vector4} from 'three';
+import {Color,Vector4} from 'three';
 import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
 import {arenaAperture} from './ArenaAperture';
 import {roomValueProfile} from './RoomValueStandard';
@@ -33,3 +33,7 @@ export function arenaKeySource(id:string){
 // The live scene publishes its source for the actors' authored cel finishes.
 // Ahead-room shader preparation has a separate SceneLighting instance.
 export const actorArenaKey={value:new Vector4(0,0,0,0)};
+
+// Shared with the static Low receiver and published only by the live scene.
+export const arenaReceiver={value:new Vector4()};
+export const arenaReceiverColor={value:new Color()};
