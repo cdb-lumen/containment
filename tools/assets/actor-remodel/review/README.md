@@ -1,0 +1,15 @@
+# Matron and marine selection
+
+Each row shows the original submission before integration refinements. Astra is on top, Opus below. Both rows use the same Blender camera, studio lights, idle footprint or standing-height fit, action phases, and rear view. Marine sheets use the same retained M10 actions on both skeletons. These sheets expose the skin and joint articulation. The game also attaches a separate weapon to the animated hand.
+
+| Design | Selected model and reasoning |
+| --- | --- |
+| [Brood Matron](matron-blender.webp) | **Astra, Lacuna.** At the native 1.4375 m radius the large petrol knee plates and raised purple joints keep all eight legs legible. The small cluster of amber eyes and separate ivory mandibles give the front a clear focal point, while the amethyst membrane reads between the ribs from the rear. These proportions closely follow the owner's still. Opus gives the cast a stronger lift and articulates its vent hooks well, but its thin dark legs recede against the deck. The selected model received a longer planted stride after review. |
+| [Breacher](breacher-blender.webp) | **Opus marine.** The gold shoulder, paired horizontal accumulators and forearm guard make the facing and rig readable together. The Astra rear silhouette merges its accumulator and shoulder rails. |
+| [Cryo](cryo-blender.webp) | **Opus marine.** The paired upright dewars extend to shoulder height and flank the helmet in stride. Astra's lower blue cylinders remain clear from the rear but disappear more readily behind the helmet from above. |
+| [Pyro](pyro-blender.webp) | **Opus marine.** The separate exhaust stacks rise above the transverse fuel drum and stay visible in three-quarter views. Astra's two lower bottles give a strong rear accent but shorten the profile from the side. |
+| [Arc](arc-blender.webp) | **Opus marine.** Three violet insulator rings make the mast legible through aim and recoil. Astra's open induction yoke has a distinctive rear profile, but overlaps the helmet and shoulder from the front. |
+
+The selected marine shares one ceramic breastplate, a projecting brow, segmented pressure suit and armoured boots across its outfits. The five original high meshes produce two visible skin draws. After selection, the existing seam-preserving index simplifier supplied matching Low/shadow geometry using the original skin weights and vertex colours. The selected body and equipped outfit range from 22,978 to 23,822 triangles at full detail and 9,927 to 10,403 with the reduced indices. Weapons remain separate.
+
+The original paired Blender authoring sources are in ../astra/ and ../opus/. The original Matron submissions were Astra 25d3aafa and Opus c95f5788. The marine submissions were Astra e987911e and Opus e605e585. The owner reference generator is ../../matron-study/build.py.
