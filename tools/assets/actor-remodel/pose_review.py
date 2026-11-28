@@ -72,7 +72,10 @@ def render():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     bpy.ops.import_scene.gltf(filepath=str(opt.model.resolve()))
-    imported = list(scene.objects)
+    # The glTF importer adds a unit icosphere as a custom bone display. That
+    # helper has no exported triangles and would put the fitted feet 1 m high.
+    imported = [obj for obj in scene.objects if
+                not all(c.hide_render or c.name == 'glTF_not_exported' for c in obj.users_collection)]
     arm = next(obj for obj in imported if obj.type == 'ARMATURE')
     for track in arm.animation_data.nla_tracks:
         track.mute = True
