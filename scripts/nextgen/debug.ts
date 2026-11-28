@@ -17,7 +17,7 @@ import {ENEMY_ATTACK_SHAPES} from '../../src/game/enemies/attackShapes';
 import {MELEE_ATTACKS} from '../../src/game/enemies/meleeAttacks';
 import {AREA_ATTACK_RADIUS} from '../../src/game/enemies/QueenBossSystem';
 import type {EnemyEvent} from '../../src/game/enemies/EnemySystem';
-import {ENEMIES} from '../../src/game/enemies/catalog';
+import {ENEMIES,enemyBodyRadius} from '../../src/game/enemies/catalog';
 import type {StandardEnemyId} from '../../src/game/enemies/types';
 import type {MutationId} from '../../src/game/roguelike/types';
 import {BOT_NAVIGATION_VERSION,botPursuitLookAhead,botWaypoint as observeBotWaypoint} from './playtest/bot-navigation';
@@ -198,6 +198,7 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
    for(let frame=0;frame<60&&!document.querySelector('#retry-rig');frame++)await new Promise(requestAnimationFrame);
   },
   spawn(type:StandardEnemyId,x:number,y:number,elite=false){const radius=ENEMIES[type]?.radius;if(!radius||!canOccupyExpedition(game.geometry,{x,y},radius)||Math.hypot(x-game.player.x,y-game.player.y)<radius+game.player.radius+12)return false;const result=game.enemies.spawn(type,x,y,elite);return result.spawned?result.enemy.id:false;},
+  enemyBodyRadius,
   canStand(x:number,y:number,radius=16){return canOccupyExpedition(game.geometry,{x,y},radius);},
   botWeaponRange:()=>WEAPONS[game.combat.snapshot.weaponId].projectileSpeed*2,
   botShotClear(x:number,y:number,from:{x:number;y:number}=game.player, weapon=game.combat.snapshot.weaponId){
