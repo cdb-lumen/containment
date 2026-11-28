@@ -21,7 +21,7 @@ export function addFightLaneDamage(root:Group,id:string){
         rack.rod([x+14,41,z-19],[x+29,37,z-8],2.7,0x718683);
       }
       rack.finish(root,'berth-train-wall-impact',0,0,new MeshBasicMaterial({vertexColors:true}));
-      break;
+      return;
     }
     case 'crew-checkpoint':
       // Twisted truss, one dropped chord and two intact triangular bays.
