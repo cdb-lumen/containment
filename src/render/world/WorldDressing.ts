@@ -291,6 +291,7 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
   const organic=!replacedGrowth&&(environment==='infested'||templateId==='breached-loading-bay'||templateId==='reactor-vault');
   const growth=environment==='infested'?1:organic?.65:.12;
   for(const [index,b] of template.breaches.entries()){
+    if (templateId === 'swarm-junction') break; // Flush torn hatch assets replace the stock grates.
     const x=b.x/UNIT,z=b.y/UNIT;
     // The complete grate (including rails) must lie on deck, not just its
     // centre. Omit grates on openings; mounted ingress owns those breaches.

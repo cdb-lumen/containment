@@ -16,16 +16,6 @@ export function addRoom40Workstation(root: Group, id: string): void {
       pieces.rod([19, 27, 17], [32, 27, 17], 1.5, 0x9caaa6);
       pieces.finish(root, 'return-expansion-vessel', 680, 625);
       break;
-    case 'swarm-junction':
-      // Distinct recessed service bank with three deep vent mouths.
-      pieces.box(0, 23, 0, 152, 46, 34, 0x3c4947);
-      for (const x of [-47, 0, 47]) {
-        pieces.box(x, 23, 17.5, 37, 30, 1, 0x242a29);
-        for (const y of [13, 19, 25, 31]) pieces.box(x, y, 18.3, 34, 1.5, 1, 0x67746c);
-      }
-      pieces.box(-46, 40, 17.6, 27, 4, 1, 0x99825f);
-      pieces.finish(root, 'north-airway-locker-bank', 265, 318).scale.y = .60;
-      break;
     case 'shielding-gate':
       // Laminated leaf parked in its receiver, with calibration tags on the rim.
       pieces.box(0, 29, 0, 119, 58, 177, 0x444b60);

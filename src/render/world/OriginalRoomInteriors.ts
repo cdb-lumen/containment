@@ -1,3 +1,4 @@
+import {addRoom40BroodDeck} from './Room40BroodDeck';
 import {addRoom40Vestibule} from './Room40Vestibule';
 import {room40Kit} from './Room40Kit';
 import {ARMORY_CENTER} from '../../game/world/armoryCarouselLayout';
@@ -106,7 +107,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         instances.push({ pack: 'structure', asset: 'door-threshold', matrix: matrix((p.x + q.x) / 64, -.025, (p.y + q.y) / 64, -Math.atan2(dz, dx), length / 4.5, 1, 1), purpose: 'Flush manufactured doorway threshold', castShadow: false });
     }
     instances.push(...room14Debris(id),...p11IncidentPlacements(id),...p11InfestedPlacements(id),...p11HabitationPlacements(id),...p11ControlPlacements(id),...p11ClinicalSecurityPlacements(id),...p11CargoPlacements(id),...p11MaintenancePlacements(id),...p11ServicePlacements(t));
-    instances.push(...room40Kit(id));
+    instances.push(...room40Kit(t));
     for(const piece of instances)alignIncidentInstance(id,piece);
     return instances;
 }
@@ -184,6 +185,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             for(const object of root.children.slice(firstIncident))object.applyMatrix4(incidentTransform(t.id));
             addRoom14Fittings(root,t.id);
             addRoom40Vestibule(root,t);
+            addRoom40BroodDeck(root,t);
             const raised=root.children.slice(firstDetail).filter(o=>o.name.startsWith('inc13-')||o.name==='room14-landmark-worklight');
             registerOriginalInteriorCutaways(root,raised.flatMap((object):InteriorCutaway[]=>{
                 const shelter=object.name==='inc13-reactor-feeder-refuge';
@@ -225,6 +227,7 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             for(const p of root.userData.placements as {pack:string;bounds:number[][]}[]) {
                 if(!p.pack.startsWith('p11-') || p.pack==='p11-service')continue;
                 const [lo,hi]=p.bounds;
+                if (p.pack.startsWith('p11-room40-') && hi[1] < .035) continue;
                 replacements.push({x:(lo[0]+hi[0])/2,z:(lo[2]+hi[2])/2,angle:0,scale:1,
                     width:hi[0]-lo[0],depth:hi[2]-lo[2],bottom:Math.max(0,lo[1]),top:p.pack.startsWith('p11-room40-')?Math.max(2.15,hi[1]):hi[1]});
             }
