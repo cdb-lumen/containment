@@ -1,5 +1,6 @@
-import {BoxGeometry, type Material, type Mesh} from 'three';
+import {BoxGeometry, Mesh, type Material, type Object3D} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
 import type {RoomTemplate} from '../../game/roguelike/types';
 
 type Box = (material: Material, x: number, y: number, z: number, width: number, height: number, depth: number, angle?: number) => void;
@@ -17,14 +18,20 @@ export const room41DoorStations: Readonly<Record<string, readonly [number, numbe
   'overload-floor': [40, 520, 1240, 520],
 };
 
-export function addRoom41Doors(room: RoomTemplate, box: Box, frame: Material, dark: Material, warning: Material, status: Material, guidance?: Mesh): void {
+export function addRoom41Doors(room: RoomTemplate, box: Box, frame: Material, dark: Material, warning: Material, status: Material, guidance?: Object3D): void {
   const pair = room41DoorStations[room.id];
   if (!pair) return;
   for (const side of [-1, 1]) {
     const offset = side === -1 ? 0 : 2;
-    const x = pair[offset] / 32;
-    const z = pair[offset + 1] / 32;
-    const width = 3.64;
+    const hull = pair[offset];
+    const depth = pair[offset + 1];
+    const blocker = shipInteriorFurnishings(room).flatMap(furnishing => furnishing.colliders).find(rectangle =>
+      depth >= rectangle.y && depth < rectangle.y + rectangle.height &&
+      (side === -1 ? Math.abs(rectangle.x - hull) < 2 : Math.abs(rectangle.x + rectangle.width - hull) < 2));
+    const inset = blocker ? blocker.width / 32 - .08 : 0;
+    const x = hull / 32 - side * inset;
+    const z = depth / 32;
+    const width = blocker ? Math.min(3.64, (blocker.height - 16) / 32) : 3.64;
     box(dark, x + side * .42, 1.02, z, .48, 2.04, width + .60);
     box(frame, x + side * .12, 2.08, z, .32, .29, width + .72);
     box(dark, x - side * .04, 1.99, z, .055, .09, width * .72);
@@ -46,7 +53,7 @@ export function addRoom41Doors(room: RoomTemplate, box: Box, frame: Material, da
     const indicatorY = 2.235;
     if (side === -1 || room.id === 'overload-floor') {
       box(side === -1 ? status : warning, x, indicatorY, z, .16, .026, .58);
-    } else if (guidance?.parent) {
+    } else if (guidance instanceof Mesh && guidance.parent) {
       const exit = guidance.parent;
       const indicator = new BoxGeometry(.16, .026, .58);
       indicator.translate(x - exit.position.x, indicatorY, z - exit.position.z);

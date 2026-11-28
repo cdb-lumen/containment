@@ -10,7 +10,7 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
   const stations = room41DoorStations[room.id];
   const mark = room41Marks[room.id];
   if (!lanes || !stations || !mark) return;
-  paintIncidentDeck(root, 'room40-deck-wear-' + room.id, [0, 0, room.width, room.height], c => {
+  paintIncidentDeck(root, 'room41-deck-wear-' + room.id, [0, 0, room.width, room.height], c => {
     clipFightingDeck(c, room);
     for (const [x, y, w, d] of lanes) {
       const horizontal = w > d;
@@ -22,14 +22,14 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
       }
       const length = horizontal ? w : d;
       const span = horizontal ? d : w;
-      c.fillStyle = 'rgba(59,65,61,.52)';
+      c.fillStyle = 'rgba(46,50,46,.74)';
       c.fillRect(0, 0, length, span);
-      for (const edge of [2, span - 6]) {
-        c.fillStyle = 'rgba(86,92,79,.84)';
-        c.fillRect(0, edge, length, 4);
+      for (const edge of [2, span - 9]) {
+        c.fillStyle = 'rgba(104,107,91,.90)';
+        c.fillRect(0, edge, length, 7);
         c.fillStyle = 'rgba(44,53,51,.90)';
         for (let step = 15; step < length - 16; step += 53) {
-          c.fillRect(step, edge, 15, 4);
+          c.fillRect(step, edge, 15, 7);
         }
       }
       c.fillStyle = 'rgba(31,42,44,.69)';
@@ -41,12 +41,12 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
       c.save();
       c.translate(x, y);
       c.scale(side === 0 ? 1 : -1, 1);
-      c.fillStyle = 'rgba(105,96,74,.88)';
-      c.fillRect(4, -64, 91, 128);
+      c.fillStyle = 'rgba(131,113,78,.94)';
+      c.fillRect(16, -70, 104, 140);
       c.fillStyle = 'rgba(49,54,50,.88)';
-      c.fillRect(7, -54, 80, 108);
+      c.fillRect(19, -56, 88, 112);
       for (let slat = -46; slat <= 46; slat += 13) {
-        c.fillRect(89, slat, 5, 7);
+        c.fillRect(112, slat, 6, 7);
         c.fillRect(13, slat, 5, 7);
       }
       c.restore();
@@ -66,8 +66,8 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
     for (const screw of [-44, 44]) c.fillRect(screw, 8, 3, 3);
     c.restore();
 
-    c.strokeStyle = 'rgba(91,105,106,.65)';
-    c.lineWidth = 9;
+    c.strokeStyle = 'rgba(93,106,104,.78)';
+    c.lineWidth = 12;
     for (const rectangle of room.obstacles) c.strokeRect(rectangle.x, rectangle.y, rectangle.width, rectangle.height);
     for (const ring of room.voids ?? []) {
       c.beginPath();
@@ -75,6 +75,13 @@ export function addRoom41Deck(root: Group, room: RoomTemplate): void {
       for (const p of ring.slice(1)) c.lineTo(p.x, p.y);
       c.closePath();
       c.stroke();
+    }
+  }, .0215, c => {
+    clipFightingDeck(c, room);
+    for (let side = 0; side < 2; side++) {
+      const x = stations[side * 2], y = stations[side * 2 + 1];
+      c.fillStyle = '#575442';
+      c.fillRect(x + (side === 0 ? 113 : -119), y - 59, 6, 118);
     }
   });
 }
