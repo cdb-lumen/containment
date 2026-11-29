@@ -102,6 +102,23 @@ float graphicSoftValue(float value) {
 
 // Change angular diffuse response, not source light energy or shadow visibility.
 const directResponse = ShaderChunk.lights_physical_pars_fragment.replace(
+  'vec3 irradiance = dotNL * directLight.color;',
+  `#ifndef USE_CLEARCOAT
+    if (dotNL <= 0.0) return;
+   #endif
+   vec3 irradiance = dotNL * directLight.color;`,
+).replace(
+  'reflectedLight.directSpecular += irradiance * BRDF_GGX_Multiscatter( directLight.direction, geometryViewDir, geometryNormal, material );',
+  `// Rough non-metallic room surfaces have a broad, low-energy lobe.
+   // The matte approximation preserves tight actor, metal and clearcoat lobes.
+   #if !defined(USE_CLEARCOAT) && !defined(USE_IRIDESCENCE) && !defined(USE_ANISOTROPY)
+   if (graphicSurfaceKind.x < .5 && material.roughness > .85 &&
+       max3(material.specularColor) < .07) {
+     reflectedLight.directSpecular += irradiance * material.specularColor * (.20 / PI);
+   } else
+   #endif
+   reflectedLight.directSpecular += irradiance * BRDF_GGX_Multiscatter( directLight.direction, geometryViewDir, geometryNormal, material );`,
+).replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution );',
   `vec3 graphicIrradiance = mix(irradiance, graphicDiffuseRamp(dotNL) * directLight.color * graphicDiffuseTint(dotNL),
     graphicEnabled * graphicResponse.x);
@@ -116,11 +133,6 @@ const minorPointResponse = /* glsl */ `
   if (graphicEnabled > .5) {
    float graphicMinorDot = saturate(dot(geometryNormal, directLight.direction));
    float graphicMinorDiffuse = mix(graphicMinorDot, graphicDiffuseRamp(graphicMinorDot), graphicResponse.x);
-   #if UNROLLED_LOOP_INDEX == 4
-    // The fixture's spill crosses broad deck and prop tops. Preserve the
-    // continuous cosine falloff there; actor paints own their cel response.
-    graphicMinorDiffuse=mix(graphicMinorDiffuse,graphicMinorDot,surfacePaint.x);
-   #endif
    reflectedLight.directDiffuse += graphicMinorDiffuse * directLight.color * graphicDiffuseTint(graphicMinorDot) * BRDF_Lambert(material.diffuseContribution);
   } else {
    RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );

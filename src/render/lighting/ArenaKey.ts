@@ -34,7 +34,8 @@ export function arenaKeySource(id:string){
 // Ahead-room shader preparation has a separate SceneLighting instance.
 export const actorArenaKey={value:new Vector4(0,0,0,0)};
 
-// Shared with the static Low receiver and published only by the live scene.
+// Shared fixture origin. W is 0 when off, 1 for the Low receiver and
+// negative source power for the High receiver.
 export const arenaReceiver={value:new Vector4()};
 export const arenaReceiverColor={value:new Color()};
 

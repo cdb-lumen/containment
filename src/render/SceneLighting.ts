@@ -29,7 +29,7 @@ export class SceneLighting {
  readonly rim=new T.DirectionalLight();
  readonly practicalShapes=Array.from({length:4},()=>new T.Vector4(1,0,1,3));
  readonly fixtures=Array.from({length:4},()=>new T.PointLight(0x9edcec,0,5.8,2));
- private readonly arenaKey=new T.PointLight(0xffffff,0,10,2);
+ private readonly arenaKey={position:new T.Vector3(),color:new T.Color()};
  private keyPower=0;
  readonly blast=new T.PointLight(0xffc18a,0,7,2);
  readonly pool=new LightPool('high',4);
@@ -49,7 +49,7 @@ export class SceneLighting {
   Object.assign(shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.5,far:70});
   shadow.normalBias=.015;shadow.bias=-.0002;shadow.radius=3.5;shadow.intensity=.38;
   this.root.name='scene-lighting';
-  this.root.add(this.ambient,this.directionalKey,this.directionalKey.target,this.coreKey,this.coreKey.target,this.fill,this.fill.target,this.rim,this.rim.target,...this.fixtures,this.arenaKey,this.blast,this.pool.root,this.lamp.root);
+  this.root.add(this.ambient,this.directionalKey,this.directionalKey.target,this.coreKey,this.coreKey.target,this.fill,this.fill.target,this.rim,this.rim.target,...this.fixtures,this.blast,this.pool.root,this.lamp.root);
   this.applyMood(0,0);
  }
  /** Settings changes may alter shader topology; updates and combat effects never do. */
@@ -139,12 +139,10 @@ export class SceneLighting {
  }
  private updateArenaKey(){
   const light=this.arenaKey;
-  light.visible=this.tier==='high';
-  light.intensity=light.visible&&!this.menuPresentation&&!this.blackout?this.keyPower:0;
   if(this.publishActorKey){
    const active=!this.menuPresentation&&!this.blackout&&this.keyPower>0;
    actorArenaKey.value.set(light.position.x,light.position.y,light.position.z,active?this.keyPower:0);
-   arenaReceiver.value.set(light.position.x,light.position.y,light.position.z,active?(this.tier==='low'?1:-1):0);
+   arenaReceiver.value.set(light.position.x,light.position.y,light.position.z,active?(this.tier==='low'?1:-this.keyPower):0);
    arenaReceiverColor.value.copy(light.color);
   }
  }
