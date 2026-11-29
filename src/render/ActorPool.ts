@@ -1,3 +1,4 @@
+import {matronModel} from './MatronModel';
 import {broodPodModel} from './BroodPodModel';
 import {setActorLOD} from './ActorLOD';
 import {alien,disposeModel,type ActorModel} from './models';
@@ -5,8 +6,10 @@ import {alien,disposeModel,type ActorModel} from './models';
 export class ActorPool {
  private free=new Map<string,ActorModel[]>();
  private keys=new WeakMap<ActorModel,string>();
- take(kind:string,elite=false){
-  const key=`${kind}:${elite}`,list=this.free.get(key);const model=list?.pop()??(kind==='brood-pod'?broodPodModel():alien(kind,elite));
+ take(kind:string,elite=false,champion?:string){
+  const matron=kind==='carrier' && champion==='matron';
+  const key=matron?'matron':`${kind}:${elite}`;
+  const model=this.free.get(key)?.pop()??(matron?matronModel():kind==='brood-pod'?broodPodModel():alien(kind,elite));
   model.root.visible=true;this.keys.set(model,key);return model;
  }
  release(model:ActorModel){

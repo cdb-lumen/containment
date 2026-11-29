@@ -25,7 +25,7 @@ export function registerK11Scenarios(scenarios) {
           const want=crowd?20:forcedRank!=='mixed'?1:(family==='brute'||family==='carrier'?3:2);
           let captureHeight=0;
           if(crowd&&forcedRank!=='mixed'&&(family==='brute'||family==='carrier')){
-            const study=r.actorPool.take(family,forcedRank!=='base');study.reset?.();
+            const study=r.actorPool.take(family,forcedRank!=='base',forcedRank==='boss'&&family==='carrier'?'matron':undefined);study.reset?.();
             study.setThreat?.(0,null,forcedRank==='boss'?(family==='brute'?'warden':'matron'):undefined,1);
             for(let tick=0;tick<90;tick++)study.animate(tick/60,0,0);study.root.updateMatrixWorld(true);
             const vertex=study.root.position.clone();

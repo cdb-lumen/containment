@@ -4,10 +4,14 @@ import {geometry} from './meshParts';
 /** Project the animated leading lip onto the deck. The floor pool has no ink ID. */
 export function wardenMawSpill(root: T.Object3D, mesh: T.SkinnedMesh, boss: T.BufferGeometry) {
   const positions=boss.getAttribute('position'), uv=boss.getAttribute('uv');
+  const materialOwner=Array.isArray(mesh.material)?mesh.material[0]:mesh.material;
+  const authored=!!materialOwner.userData.authoredActorFinish;
+  const region=boss.getAttribute('k11EmissionRegion');
   let lip=-1;
   for(let i=0;i<positions.count;i++){
-    const cell=Math.floor(uv.getX(i)*4)+4*(3-Math.floor(uv.getY(i)*4));
-    if(cell===3 && (lip<0 || positions.getX(i)>positions.getX(lip)))lip=i;
+    const marked=authored ? region && region.getX(i)>.5 :
+      uv && Math.floor(uv.getX(i)*4)+4*(3-Math.floor(uv.getY(i)*4))===3;
+    if(marked && (lip<0 || positions.getX(i)>positions.getX(lip)))lip=i;
   }
   const disc=geometry('warden-maw-spill',()=>new T.CircleGeometry(1,32));
   const material=new T.MeshBasicMaterial({color:0xc09353,blending:T.AdditiveBlending,

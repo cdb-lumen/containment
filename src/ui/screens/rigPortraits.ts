@@ -8,10 +8,10 @@ export const RIG_FANTASIES: Readonly<Record<RigId, string>> = {
 };
 
 const equipment: Readonly<Record<RigId, string>> = {
-  breacher: 'Asymmetric amber ram shoulder and shield projector',
-  cryo: 'Ice-blue insulated collar, coolant vessels and pressure hoses',
-  pyro: 'Orange vent shield, hot stacks and ribbed gauntlets',
-  arc: 'Violet open induction frames, capacitor bows and antenna forks',
+  breacher: 'Gold impact shoulder, forearm shield and twin hydraulic cylinders',
+  cryo: 'Ice-blue shoulder fins, twin coolant vessels and a wrist hose',
+  pyro: 'Orange heat shield, transverse fuel drum and twin exhaust stacks',
+  arc: 'Violet capacitor mast, stacked insulators and a discharge cable',
 };
 const base = `${import.meta.env.BASE_URL}assets/ui/studio/`;
 
@@ -22,5 +22,5 @@ export function marinePortrait(rig: RigId, className = ''): string {
 
 /** Large selected-rig portrait; the four renders share the same three-quarter camera. */
 export function rigPortrait(rig: RigId): string {
-  return `<figure class="rig-portrait" data-portrait="${rig}">${marinePortrait(rig,'rig-portrait-image')}<figcaption><span>CROWN–KEEL / ${rig.toUpperCase()}</span><span>LINK ESTABLISHED</span></figcaption></figure>`;
+  return `<figure class="rig-portrait" data-portrait="${rig}">${marinePortrait(rig,'rig-portrait-image')}<figcaption><span>SALVAGE SUIT / ${rig.toUpperCase()}</span><span>LINK ESTABLISHED</span></figcaption></figure>`;
 }

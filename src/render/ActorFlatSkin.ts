@@ -30,6 +30,13 @@ function prepareMarinePaint(mesh: T.SkinnedMesh) {
   const paint = geometry.getAttribute('_rig_paint');
   const joints = geometry.getAttribute('skinIndex');
   if (!paint || !joints) return;
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  if (materials.some(material => material.userData.authoredActorFinish)) {
+    // The shoulder mask is painted face by face. Coolant hoses and cables
+    // attached to the same upper arm must stay separate in the beacon pass.
+    geometry.setAttribute('marinePaint', paint);
+    return;
+  }
   const rigSkin = mesh.name.startsWith('k10-rig-');
   const roles = new Float32Array(paint.count);
   for (let i = 0; i < roles.length; i++) {

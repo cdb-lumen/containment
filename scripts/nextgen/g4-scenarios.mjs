@@ -1,5 +1,13 @@
+import {L8_CAPTURE_API} from './l8-capture-data.mjs';
+
+const footprints = ['brute','carrier','spitter','stalker','crawler'].map(kind => {
+  const guardian = {brute:'warden',carrier:'matron'}[kind];
+  return {kind, base:L8_CAPTURE_API.enemyBodyRadius(kind),
+    mature:guardian ? L8_CAPTURE_API.BOSS_BODIES[guardian].radius : L8_CAPTURE_API.enemyBodyRadius(kind,true)};
+});
+
 /** G4 renderer-only evidence through the existing opt-in fixture API. */
-async function stageFootprints({queen=false,low=false,family=null}={}) {
+async function stageFootprints({queen=false,low=false,family=null,footprints=[]}={}) {
   const d=window.__containmentDebug,g=d.game;
   await d.gotoRoom(queen?'reactor-vault':family?'armory':'containment-annulus',queen?{version:2}:{rig:'breacher'});
   if(low){d.renderer.setQuality('low');await d.prepare();}
@@ -17,11 +25,11 @@ async function stageFootprints({queen=false,low=false,family=null}={}) {
   if(!candidates.length)throw Error('No legal footprint evidence center');
   Object.assign(g.player,{x:candidates[0].x,y:candidates[0].y,vx:0,vy:0});d.step(700);g.enemies.reset();d.refresh();
   const placed=[],proof=[],probe=d.renderer.player.root.position.clone();
-  for(const [kind,radius] of [['brute',28],['carrier',24],['spitter',18],['stalker',17],['crawler',14]].filter(([kind])=>!family||kind===family)){
+  for(const {kind,base,mature} of footprints.filter(entry=>!family||entry.kind===family)){
     let pair;
     for(let y=b.y+48;y<b.y+b.height-48&&!pair;y+=24)for(let x=b.x+48;x<b.x+b.width-48;x+=24){
-      const points=[{x,y},{x:x+radius*2+2,y}];
-      if(points.some(p=>Math.hypot(p.x-g.player.x,p.y-g.player.y)<radius+g.player.radius+24||!d.canStand(p.x,p.y,radius)||!d.renderer.visible(p.x,p.y)||placed.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<radius+q.radius+12)))continue;
+      const points=[{x,y,radius:base},{x:x+base+mature+2,y,radius:mature}];
+      if(points.some(p=>Math.hypot(p.x-g.player.x,p.y-g.player.y)<p.radius+g.player.radius+24||!d.canStand(p.x,p.y,p.radius)||!d.renderer.visible(p.x,p.y)||placed.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<p.radius+q.radius+12)))continue;
       if(family&&points.some(p=>{
         probe.set(p.x/32,0,p.y/32).project(d.renderer.camera);if(probe.x<-.65||probe.x>.62||probe.y<-.50)return true;
         probe.set(p.x/32,3.4,p.y/32).project(d.renderer.camera);return probe.y>.60;
@@ -33,7 +41,7 @@ async function stageFootprints({queen=false,low=false,family=null}={}) {
       const p=pair[i],id=d.spawn(kind,p.x,p.y,i===1);if(!id)throw Error('Footprint spawn rejected '+kind);
       if(i===1&&kind==='brute')g.enemies.promote(id,'warden');
       if(i===1&&kind==='carrier')g.enemies.promote(id,'matron');
-      placed.push({...p,radius});proof.push({id,kind,elite:i===1,radius,...p});
+      placed.push(p);proof.push({id,kind,elite:i===1,...p});
     }
   }
   // Render the actual rest pose without advancing enemies into one another.
@@ -63,9 +71,9 @@ async function stageDanger({ability,low=false}) {
 }
 
 export const G4_SCENARIOS=[
-  ...['brute','carrier','spitter','stalker','crawler'].flatMap(family=>[false,true].map(low=>({id:`g4-footprints-${family}${low?'-low':''}`,state:'playing',room:'armory',setup:stageFootprints,setupArgument:{family,low}}))),
-  {id:'g4-footprints',state:'playing',room:'containment-annulus',setup:stageFootprints,setupArgument:{}},
-  {id:'g4-footprints-low',state:'playing',room:'containment-annulus',setup:stageFootprints,setupArgument:{low:true}},
+  ...footprints.flatMap(({kind:family})=>[false,true].map(low=>({id:`g4-footprints-${family}${low?'-low':''}`,state:'playing',room:'armory',setup:stageFootprints,setupArgument:{family,low,footprints}}))),
+  {id:'g4-footprints',state:'playing',room:'containment-annulus',setup:stageFootprints,setupArgument:{footprints}},
+  {id:'g4-footprints-low',state:'playing',room:'containment-annulus',setup:stageFootprints,setupArgument:{low:true,footprints}},
   {id:'g4-queen-footprint',state:'playing',room:'reactor-vault',setup:stageFootprints,setupArgument:{queen:true}},
   ...['whiteout','meltdown','napalm-charge'].flatMap(ability=>[false,true].map(low=>({
     id:`g4-danger-${ability}${low?'-low':''}`,state:'playing',room:'containment-annulus',burst:true,

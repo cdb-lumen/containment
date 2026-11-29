@@ -45,7 +45,13 @@ async function stagedConsequence(kind) {
   const d=window.__containmentDebug, game=d.game;
   const room=kind==='escort'?'communal-atrium':kind==='cover'?'passenger-vault'
     :kind==='warden'?'armory':kind==='brood'||kind==='pods'?'swarm-junction':'awakening-bay';
-  await d.gotoRoom(room,{rig:'cryo'});
+  const matron=kind==='brood'||kind==='pods';
+  await d.gotoRoom(room,{rig:'cryo',runStructure:matron});
+  if(matron){
+    game.expedition={...game.expedition,run:{...game.expedition.run,guardianRoute:'brood',junctions:{3:'salvage'}}};
+    game.enterRoom();
+    await d.prepare();
+  }
   d.invulnerable(true);
   game.skipStory();
   d.setInput({x:0,y:0,fire:false,angle:null,autoAim:false});
@@ -89,7 +95,7 @@ async function stagedConsequence(kind) {
           }
           break;
         }
-      }else if(kind==='cover'||(kind==='escort'&&game.encounter.grammar!=='priority')||((kind==='brood'||kind==='pods')&&game.encounter.grammar!=='priority')){
+      }else if(kind==='cover'||(kind==='escort'&&game.encounter.grammar!=='priority')||matron){
         for(const enemy of all)game.damage(enemy.id,10000,undefined,'weapon',false);
       }
       d.stepSimulation(50);
