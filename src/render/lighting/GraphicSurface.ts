@@ -108,6 +108,17 @@ const directResponse = ShaderChunk.lights_physical_pars_fragment.replace(
    #endif
    vec3 irradiance = dotNL * directLight.color;`,
 ).replace(
+  'reflectedLight.directSpecular += irradiance * BRDF_GGX_Multiscatter( directLight.direction, geometryViewDir, geometryNormal, material );',
+  `// Rough non-metallic room surfaces have a broad, low-energy lobe.
+   // The matte approximation preserves tight actor, metal and clearcoat lobes.
+   #if !defined(USE_CLEARCOAT) && !defined(USE_IRIDESCENCE) && !defined(USE_ANISOTROPY)
+   if (graphicSurfaceKind.x < .5 && material.roughness > .85 &&
+       max3(material.specularColor) < .07) {
+     reflectedLight.directSpecular += irradiance * material.specularColor * (.20 / PI);
+   } else
+   #endif
+   reflectedLight.directSpecular += irradiance * BRDF_GGX_Multiscatter( directLight.direction, geometryViewDir, geometryNormal, material );`,
+).replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution );',
   `vec3 graphicIrradiance = mix(irradiance, graphicDiffuseRamp(dotNL) * directLight.color * graphicDiffuseTint(dotNL),
     graphicEnabled * graphicResponse.x);
