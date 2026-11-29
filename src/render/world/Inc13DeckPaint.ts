@@ -27,7 +27,7 @@ function relief(canvas: HTMLCanvasElement) {
   return {texture,mask:data,width:height.width,height:height.height};
 }
 
-/** Skip empty deck between Swarm's three long arms. Sample the same relief
+/** Skip empty tiles between painted regions. Sample the same relief
  * mask with a two-texel margin for the filtered fringe. Still one mesh/draw. */
 function membraneGeometry(w:number,d:number,reliefMap:ReturnType<typeof relief>):T.PlaneGeometry {
   const cols=16,rows=12;
@@ -60,13 +60,14 @@ export function paintIncidentDeck(root:T.Group,name:string,bounds:[number,number
   const reliefMap=relief(canvas),normalMap=reliefMap.texture;
   const wet=/fluid|frozen|resin|diagnostic|swarm/.test(name);
   // These deposits sit over the biased named-space paint and trim.
-  const layered=name==='inc13-cryo-fluid'||name==='inc13-frozen-discharge'||name==='inc13-containment-annulus-deck';
+  const roomDressing=/^room4[01]-/.test(name);
+  const layered=roomDressing||name==='inc13-cryo-fluid'||name==='inc13-frozen-discharge'||name==='inc13-containment-annulus-deck';
   // The named-space slabs already use -2. Keep flush service inlays above
   // those slabs at grazing angles while raised machine feet still occlude them.
   const bias=layered||name==='frame16-deck-wear'?-5:-1;
   // Empty texels contribute no color. Skip the lit material work outside the
   // painted deck, while keeping the filtered edges and every nonzero sample.
-  const alphaTest=name==='frame16-deck-wear'?1e-8:0;
+  const alphaTest=1e-8;
   const material=new T.MeshStandardMaterial({map,normalMap,roughness:wet?.22:.94,metalness:wet?.13:.02,
     transparent:true,alphaTest,depthWrite:false,polygonOffset:true,polygonOffsetFactor:bias,polygonOffsetUnits:bias});
   if(illumination){
@@ -86,9 +87,10 @@ export function paintIncidentDeck(root:T.Group,name:string,bounds:[number,number
   material.addEventListener('dispose',()=>normalMap.dispose());
   material.userData.actorMaterial = true;
   material.addEventListener('dispose',()=>map.dispose());
-  const geometry=(name.includes('swarm')||name==='frame16-deck-wear')?membraneGeometry(width/32,depth/32,reliefMap):new T.PlaneGeometry(width/32,depth/32);
+  const geometry=(roomDressing||name.includes('swarm')||name==='frame16-deck-wear')?membraneGeometry(width/32,depth/32,reliefMap):new T.PlaneGeometry(width/32,depth/32);
   const mesh=new T.Mesh(geometry.rotateX(-Math.PI/2),material);
-  mesh.receiveShadow=true;mesh.name=name;mesh.position.set((left+width/2)/32,height,(top+depth/2)/32);root.add(mesh);
+  mesh.receiveShadow=true;mesh.name=name;
+  if (roomDressing) mesh.renderOrder = 2;mesh.position.set((left+width/2)/32,height,(top+depth/2)/32);root.add(mesh);
 }
 
 /** Thin overlapping banks of mist drift a few units over the source. */

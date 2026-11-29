@@ -17,6 +17,18 @@ export function registerOriginalInteriorCutaways(root:T.Object3D,pieces:Interior
 
 function projectBox(minX:number,maxX:number,minY:number,maxY:number,minZ:number,maxZ:number,
   viewProjection:T.Matrix4,point:T.Vector3,out:Float64Array,offset:number):void {
+  const m=viewProjection.elements;
+  // In an orthographic view each screen coordinate is affine. The extrema
+  // of the box are its projected centre plus or minus its projected extent.
+  if(m[3]===0&&m[7]===0&&m[11]===0&&m[15]===1){
+    const x=(minX+maxX)*.5,y=(minY+maxY)*.5,z=(minZ+maxZ)*.5;
+    const hx=(maxX-minX)*.5,hy=(maxY-minY)*.5,hz=(maxZ-minZ)*.5;
+    const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13];
+    const ex=Math.abs(m[0])*hx+Math.abs(m[4])*hy+Math.abs(m[8])*hz;
+    const ey=Math.abs(m[1])*hx+Math.abs(m[5])*hy+Math.abs(m[9])*hz;
+    out[offset]=cx-ex;out[offset+1]=cy-ey;out[offset+2]=cx+ex;out[offset+3]=cy+ey;
+    return;
+  }
   out[offset]=out[offset+1]=Infinity;out[offset+2]=out[offset+3]=-Infinity;
   for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
     point.set(x?maxX:minX,y?maxY:minY,z?maxZ:minZ).applyMatrix4(viewProjection);

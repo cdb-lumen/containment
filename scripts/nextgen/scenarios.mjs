@@ -37,6 +37,52 @@ function benchmarkSetup(tier,algorithm='gtao',status=false,nativeRoom=false){
  })();`);
 }
 
+// Select the live Arc pack after the native HUD-aware camera has settled.
+function packLiveArcLane(d,candidates){
+ const g=d.game, families=['brute','crawler','spitter','stalker','crawler','carrier'];
+ const roster=Array.from({length:12},(_,i)=>{
+  const family=families[i%families.length],elite=i%5===0;
+  return {family,elite,radius:d.enemyBodyRadius(family,elite)};
+ });
+ const step=25;
+ for(const lane of candidates.slice(0,24)){
+  const {x,y,angle}=lane,fx=Math.cos(angle),fy=Math.sin(angle);
+  // Reserve a continuous retreat lane and the forward pylon aim point.
+  if(Array.from({length:12},(_,i)=>-110+i*20).some(t=>!d.canStand(x+fx*t,y+fy*t,28)))continue;
+  Object.assign(g.player,{x,y,angle,vx:0,vy:0});
+  d.setInput({x:0,y:0,fire:false,angle,autoAim:false});
+  d.step(600);
+  // Room timers can spawn native contacts while probing the camera.
+  // Start the staged pack with twelve threats, even after a rejected lane.
+  if(g.enemies.activeCount){g.enemies.reset();d.refresh();}
+
+  const points=[];
+  for(let dy=-300;dy<=300;dy+=step)for(let dx=-300;dx<=300;dx+=step){
+   const distance=Math.hypot(dx,dy),forward=dx*fx+dy*fy;
+   if(distance<85||distance>300)continue;
+   const p={x:x+dx,y:y+dy};
+   // Keep room for camera drift and enemy movement near the viewport edges.
+   const visible=d.renderer.visible(p.x,p.y);
+   const inset=visible&&[[-24,0],[24,0],[0,-24],[0,24]].every(([ox,oy])=>d.renderer.visible(p.x+ox,p.y+oy));
+   // Leave the retreat's rifle line and pylon approach clear of the nearest bodies.
+   const lateral=Math.abs(dx*fy-dy*fx);
+   const firingLane=forward>0&&lateral<45;
+   const rank=Math.abs(distance-160)+Math.max(0,-forward)+(firingLane?100:0);
+   if(d.clearShot(p.x,p.y))points.push({...p,visible,inset,rank});
+  }
+  points.sort((a,b)=>Number(b.visible)-Number(a.visible)||Number(b.inset)-Number(a.inset)||a.rank-b.rank);
+  const pack=[];
+  for(const enemy of roster){
+   const point=points.find(p=>d.canStand(p.x,p.y,enemy.radius)&&pack.every(other=>
+    Math.hypot(other.x-p.x,other.y-p.y)>=Math.max(45,other.radius+enemy.radius+4)));
+   if(!point)break;
+   pack.push({...point,...enemy});
+  }
+  if(pack.length===roster.length&&pack.filter(p=>p.visible).length>=10)return {lane,pack};
+ }
+ throw Error('No visible, legal twelve-threat Arc lane');
+}
+
 export async function stageGraphicsKiting(room, options={}){
   const d=window.__containmentDebug,g=d.game;await d.gotoRoom(room,options.live?{rig:'arc'}:{});if(options.tier){d.renderer.setQuality(options.tier);await d.prepare();}d.invulnerable(true);d.measureLuminance=true;g.enemies.reset();
   const bounds=g.geometry.bounds,candidates=[],centers=[];
@@ -50,11 +96,21 @@ export async function stageGraphicsKiting(room, options={}){
    candidates.push({x,y,angle,score});
   }
   candidates.sort((a,b)=>b.score-a.score);if(!candidates.length)throw Error('No legal kiting lane');
-  const lane=candidates[0];Object.assign(g.player,{x:lane.x,y:lane.y,angle:lane.angle});d.setInput({x:0,y:0,fire:false,angle:lane.angle,autoAim:false});d.step(600);
+  if(options.live)d.uiFixture({preferences:{radar:true,combatText:true}});
+  const live=options.live?packLiveArcLane(d,candidates):null;
+  const lane=live?.lane??candidates[0];
+  if(!live){Object.assign(g.player,{x:lane.x,y:lane.y,angle:lane.angle});d.setInput({x:0,y:0,fire:false,angle:lane.angle,autoAim:false});d.step(600);}
   const targetCount=options.count??12, spread=targetCount>12?13:7;
-  const enemies=[];for(const range of (options.live?[140,190,240,290]:targetCount>12?[170,230,290,350,410,470]:[170,230,290,350]))for(let i=0;i<spread&&enemies.length<targetCount;i++){
+  const enemies=[];
+  if(live){
+   for(const p of live.pack){
+    const id=d.spawn(p.family,p.x,p.y,p.elite);
+    if(!id)throw Error('Live Arc threat placement denied');
+    enemies.push({...p,id});
+   }
+  }else for(const range of (targetCount>12?[170,230,290,350,410,470]:[170,230,290,350]))for(let i=0;i<spread&&enemies.length<targetCount;i++){
    const angle=lane.angle+(i-(spread-1)/2)*.24,p={x:lane.x+Math.cos(angle)*range,y:lane.y+Math.sin(angle)*range};
-   if(!d.canStand(p.x,p.y,28)||!d.clearShot(p.x,p.y)||enemies.some(e=>Math.hypot(e.x-p.x,e.y-p.y )<(options.live?45:55)))continue;
+   if(!d.canStand(p.x,p.y,28)||!d.clearShot(p.x,p.y)||enemies.some(e=>Math.hypot(e.x-p.x,e.y-p.y )<55))continue;
    const family=['brute','crawler','spitter','stalker','crawler','carrier'][enemies.length%6],elite=enemies.length%5===0,id=d.spawn(family,p.x,p.y,elite);if(id)enemies.push({...p,id,family,elite});
   }
   // The twenty-contact dressing study also uses the guaranteed clear arena
@@ -70,14 +126,14 @@ export async function stageGraphicsKiting(room, options={}){
   if(options.arena)d.l8FixtureProof={scope:'Native G6 staged movement/fire; not canonical12-visible Cryo or campaign balance evidence',arena:{...options.arena},lane:{...lane},actors:enemies.map(p=>({...p})),minimumSpreadActors:10,grenadeThrown,shotsBefore,shotsAfter:g.stats.shotsFired,cameraOverride:false};
 }
 
-// Self-contained page function, sharing the exact G1 lane algorithm and real A1 actions.
+// Self-contained page function, sharing G1 lane candidates and using real A1 actions.
 function integrationKitingSetup(tier){
  return new Function('room',`return (async()=>{
   const d=window.__containmentDebug,g=d.game;
+  const packLiveArcLane=${packLiveArcLane.toString()};
   await (${stageGraphicsKiting.toString()})(room,{tier:${JSON.stringify(tier)},live:true});
   const gl=d.renderer.renderer.getContext(),createProgram=gl.createProgram,oldPrograms=new Set(d.renderer.renderer.info.programs);let compiled=0;gl.createProgram=function(){compiled++;return createProgram.call(gl);};
   try{
-  d.uiFixture({preferences:{radar:true,combatText:true}});
   const angle=g.player.angle;g.setAimPoint({x:g.player.x+Math.cos(angle)*120,y:g.player.y+Math.sin(angle)*120});
   if(!g.useAbility('power'))throw Error('Kiting pylon placement denied');d.step(g.abilities.snapshot.slots.power.castRemainingMs+30);
   d.fillOverdrive();if(!g.useAbility('overdrive'))throw Error('Kiting Overclock denied');d.step(30);
@@ -863,6 +919,11 @@ export async function stageKiting(attempt=0){
   }
   g.setAimPoint(null);g.player.angle=previous;return available;
  };
+ // Match the exact family and elite body used at each pack index.
+ const familyAt=index=>index%5===0?'spitter':'brute';
+ const eliteAt=index=>index%3===0;
+ const radii=Array.from({length:26},(_,index)=>d.enemyBodyRadius(familyAt(index),eliteAt(index)));
+ const fitsBody=(p,index)=>d.canStand(p.x,p.y,radii[index]);
  const choosePacking=()=>{
   let choice=[],angleChoice=null,choiceScore=-Infinity;const spacing=65.01,row=spacing*Math.sqrt(3)/2,layouts=[];
   // All points within each hex phase already satisfy the original65-unit
@@ -887,7 +948,13 @@ export async function stageKiting(attempt=0){
    const angle=shotAngle??heading+Math.PI+i*Math.PI/24,fx=Math.cos(angle),fy=Math.sin(angle);
    if(![60,120,180,240].every(radius=>d.canStand(origin.x+fx*radius,origin.y+fy*radius,16))||!d.clearShot(origin.x+fx*260,origin.y+fy*260))continue;
    for(const points of layouts){
-    const packed=points.filter(p=>{const dx=p.x-origin.x,dy=p.y-origin.y,along=dx*fx+dy*fy;return !(along>0&&along<320&&Math.abs(dx*fy-dy*fx)<75);}).slice(0,26);
+    const packed=[];
+    for(const p of points){
+     const dx=p.x-origin.x,dy=p.y-origin.y,along=dx*fx+dy*fy;
+     if(along>0&&along<320&&Math.abs(dx*fy-dy*fx)<75)continue;
+     if(fitsBody(p,packed.length))packed.push(p);
+     if(packed.length===radii.length)break;
+    }
     const score=packed.length*10000+packed.reduce((sum,p)=>sum+p.interior,0);
     if(score>choiceScore&&glacierFits(angle)){choice=packed;angleChoice=angle;choiceScore=score;}
    }
@@ -902,7 +969,7 @@ export async function stageKiting(attempt=0){
    const fx=Math.cos(shotAngle),fy=Math.sin(shotAngle);
    for(let y=bounds.y+28;y<bounds.y+bounds.height-28&&best.length<26;y+=35)for(let x=bounds.x+28;x<bounds.x+bounds.width-28&&best.length<26;x+=35){
     const dx=x-origin.x,dy=y-origin.y,distance=Math.hypot(dx,dy),along=dx*fx+dy*fy,across=Math.abs(dx*fy-dy*fx);
-    if(distance<packingExclusion||distance>650||along>0&&along<320&&across<75||d.renderer.visible(x,y)||!d.canStand(x,y,28)||!d.clearShot(x,y)||best.some(p=>Math.hypot(p.x-x,p.y-y)<65.01))continue;
+    if(distance<packingExclusion||distance>650||along>0&&along<320&&across<75||d.renderer.visible(x,y)||!d.canStand(x,y,28)||!fitsBody({x,y},best.length)||!d.clearShot(x,y)||best.some(p=>Math.hypot(p.x-x,p.y-y)<65.01))continue;
     best.push({x,y});
    }
   }
@@ -912,7 +979,7 @@ export async function stageKiting(attempt=0){
   // against actual contacts below; no provisional pack is a saved fixture.
   if(!best.length||shotAngle===null)return [];
   g.enemies.reset();const placed=[];
-  for(const p of best){const id=d.spawn(placed.length%5===0?'spitter':'brute',p.x,p.y,placed.length%3===0);if(id){
+  for(const p of best){const id=d.spawn(familyAt(placed.length),p.x,p.y,eliteAt(placed.length));if(id){
    const actor=g.enemies.getSnapshot(id);
    if(!actor||!d.canStand(p.x,p.y,actor.radius)||!d.clearShot(p.x,p.y)||Math.hypot(p.x-origin.x,p.y-origin.y)<actor.radius+g.player.radius+12)throw Error('Kiting native spawn clearance failed');
    placed.push({...p,id,radius:actor.radius});

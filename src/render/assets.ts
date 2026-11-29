@@ -9,7 +9,7 @@ import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {prepareFlatActorSkin} from './ActorFlatSkin';
 import {authorActorRegions} from './ActorRegions';
-export const ASSET_NAMES=['marine','dretch','basilisk','marauder','dragoon','tyrant','pistol','rifle','shotgun','plasma','rocket','brood-pod'] as const;
+export const ASSET_NAMES=['marine','dretch','basilisk','marauder','dragoon','tyrant','pistol','rifle','shotgun','plasma','rocket','brood-pod','matron','brute'] as const;
 export type AssetName=typeof ASSET_NAMES[number];
 const templates=new Map<AssetName,GLTF>();
 const pending=new Map<AssetName,Promise<GLTF>>();
@@ -19,13 +19,13 @@ function loadAsset(name:AssetName,loader:GLTFLoader){
  const inFlight=pending.get(name);if(inFlight)return inFlight;
  // Share the entire decode, not just its HTTP transfer: each parser owns its
  // embedded images. A failed request must remain retryable on the next boot.
- const url=name==='brood-pod'?`${import.meta.env.BASE_URL}assets/brood-growth/brood-pod${assetDirectory.endsWith('plain/')?'':'-ktx'}.glb`:`${import.meta.env.BASE_URL}${assetDirectory}${name}.glb`;
+ const url=name==='matron' ? `${import.meta.env.BASE_URL}assets/models/matron.glb` : name==='brood-pod'?`${import.meta.env.BASE_URL}assets/brood-growth/brood-pod${assetDirectory.endsWith('plain/')?'':'-ktx'}.glb`:`${import.meta.env.BASE_URL}${assetDirectory}${name}.glb`;
  const work=loader.loadAsync(url).then(async asset=>{asset.animations.push(...await loadAuthoredMotion(name,loader));registerAsset(name,asset);return asset;}).finally(()=>pending.delete(name));
  pending.set(name,work);return work;
 }
 export function registerAsset(name:AssetName,asset:GLTF){
  const finishLOD=extractActorLODs(asset.scene);
- if(['marine','tyrant','marauder','basilisk','dretch','dragoon'].includes(name)){authorActorRegions(asset.scene,name==='marine');prepareFlatActorSkin(asset.scene,name,asset.animations);}
+ if(['marine','tyrant','brute','marauder','basilisk','dretch','dragoon'].includes(name)){authorActorRegions(asset.scene,name==='marine');prepareFlatActorSkin(asset.scene,name,asset.animations);}
  asset.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.userData.sharedAsset=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m instanceof T.MeshStandardMaterial){for(const map of [m.map,m.normalMap])if(map)map.anisotropy=4;}}});
  finishLOD();
  templates.set(name,asset);

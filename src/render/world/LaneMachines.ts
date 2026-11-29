@@ -2,7 +2,7 @@ import {addFightLaneDamage} from './FightLaneDamage';
 import {brokenLaneEnd} from './BrokenLaneEnds';
 import {addIncidentLane} from './IncidentLaneMachines';
 import {incidentLanes} from '../lighting/IncidentLaneLayouts';
-import {CylinderGeometry,type Group} from 'three';
+import type {Group} from 'three';
 import {IncidentPieces} from './Inc13StoryIncidents';
 
 import {laneTerminal} from '../lighting/LaneWorklight';
@@ -11,6 +11,8 @@ type Pin=[number,number];
 
 export function addLaneMachine(root:Group,id:string){
   addFightLaneDamage(root,id);
+  if (id === 'coolant-plant' || id === 'shielding-gate' || id === 'armory' || id === 'relay-racks' ||
+    id === 'passenger-vault' || id === 'residential-gallery' || id === 'breached-loading-bay') return; // Their dedicated kits own the machinery.
   const incident=incidentLanes[id];
   if(incident){addIncidentLane(root,id,incident);return;}
   const end=laneTerminal(id);if(!end)return;
@@ -20,16 +22,6 @@ export function addLaneMachine(root:Group,id:string){
     for(let i=1;i<path.length;i++)p.rod([path[i-1][0],height,path[i-1][1]],[path[i][0],height,path[i][1]],radius,color);
   }
   switch(id){
-    case 'relay-racks':
-      // An open cable trench exposes alternating removable combs along the aisle.
-      p.box(94,2,-49,158,4,47,rubber);
-      for(const side of [-1,1])p.box(94,5,-49+side*23,166,6,4,edge);
-      for(let x=24;x<168;x+=17)p.box(x,7,-49,7,4,42,metal);
-      p.box(9,4,-75,39,6,43,metal,.34);
-      for(const z of [-7,0,7])run([[216,-56+z],[132,-56+z],[86,-12+z],[5,-12+z]],4,2.8,rubber);
-      p.box(0,5,0,57,9,35,metal);p.box(0,10,-1,48,2,28,0x35474d);
-      for(const x of [-16,-5,6,17])p.box(x,16,-1,7,15,22,0x988d6c,.26);
-      p.box(0,12,18,29,5,4,edge);break;
     case 'service-shaft-landing':
       // A taut standing part meets the sheave, then doubles back to the sling.
       for(let i=0;i<16;i++){
@@ -52,35 +44,6 @@ export function addLaneMachine(root:Group,id:string){
         p.box(x,10,z,63,7,11,0xbd9866,a);
       p.box(-60,17,39,34,14,24,0x748c80,-.29);
       break;
-    case 'armory':{
-      function cartridge(x:number,y:number,z:number,yaw:number){
-        // The flared case head and tapered copper nose survive the incident crop.
-        for(const [start,length,base,tip,color] of [
-          [-21,3,5.8,5.8,0xe0b45b],[-18,23,5,4.8,0xc9953f],
-          [5,4,4.8,3.6,0xdcb767],[9,12,3.6,.4,0xb26a4e]
-        ]){
-          const geometry=new CylinderGeometry(tip,base,length,8);
-          geometry.rotateZ(-Math.PI/2);geometry.translate(start+length/2,0,0);
-          geometry.rotateY(yaw);geometry.translate(x,y,z);p.add(geometry,color);
-        }
-      }
-      const belt:Pin[]=[[-57,-175],[-57,-99],[-37,-59],[5,4]];
-      for(let i=1;i<belt.length;i++){
-        const [x,z]=belt[i-1],[ex,ez]=belt[i];
-        const dx=ex-x,dz=ez-z,length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
-        p.box((x+ex)/2,.38,(z+ez)/2,39,.55,length+2,rubber,yaw);
-        for(let step=7;step<length;step+=15){
-          const cx=x+dx*step/length,cz=z+dz*step/length;
-          cartridge(cx,6,cz,yaw+.28*Math.sin(step*.11));
-          p.box(cx,11,cz,8,4,12,rubber,yaw);
-        }
-      }
-      p.box(7,4,11,54,7,43,metal,-.54);
-      for(const x of [-13,29])p.box(x,11,14,7,14,45,edge,-.54);
-      for(const [x,z,yaw] of [[5,15,.84],[15,22,-.62],[-14,43,.28],[-33,35,1.23],[12,55,-.12]])
-        cartridge(x,z<30?16:6,z,yaw);
-      break;
-    }
     case 'transmission-chamber':
       // Flat reel beside the severed line; the broken end curls back on the flanges.
       p.rod([99,1,43],[99,3,43],22,rubber);p.rod([99,3,43],[99,6,43],18,0x81755d);
@@ -119,35 +82,6 @@ export function addLaneMachine(root:Group,id:string){
       for(let k=0;k<9;k++)p.box(-13+k*12,8,-k*2.4,4,3,33,metal,.20);
       p.box(0,12,0,43,7,29,edge,-.2);p.box(0,16,0,35,2,22,0x799ba4,-.2);
       p.box(4,20,-1,19,8,13,0xd5b37e,-.38);break;
-    case 'shielding-gate':
-      // Detached tongue and pin rest beneath the inspection lamp.
-      p.face([[70,2,-54],[103,4,-76],[117,5,-66],[94,4,-45]],metal);
-      p.rod([79,3,-54],[102,3,-70],3,edge);
-      p.box(92,4,-64,18,4,10,rubber,.18);
-      p.face([[-133,4,-37],[-133,42,-37],[-100,42,-37],[-84,22,-37],[-84,4,-37]],metal);
-      p.rod([-133,42,-37],[-100,42,-37],4,edge);
-      p.box(-122,36,-36,14,63,14,metal);
-      for(const y of [47,58])p.box(-122,y,-36,15,5,15,0xc3a461);
-      for(const side of [-1,1]){
-        p.box(-59,5,side*36,140,9,16,metal);
-        for(let i=0;i<6;i++){
-          const x=-122+i*23+(side+1)*5;
-          p.face([[x,10,side*29],[x+19,10,side*29],[x+14,9,side*4],[x+4,9,side*4]],0xb0b0ad);
-          p.face([[x+4,9,side*4],[x+14,9,side*4],[x+14,2,side*4],[x+4,2,side*4]],rubber);
-        }
-      }
-      for(let i=0;i<17;i++){
-        const x=-104+i*9,z=10*Math.sin(i*.32);
-        p.box(x,3,z,14,5,9,i%2?metal:0x555c60,.17*Math.cos(i*.32));
-        if(i%2===0)p.box(x,6,z,7,1,4,rubber);
-      }
-      p.rod([0,1,0],[0,8,0],17,metal);
-      for(let k=0;k<6;k++)p.box(0,6,0,38,5,6,edge,k*Math.PI/6);
-      p.rod([0,8,0],[0,12,0],8,rubber);
-      for(const z of [-16,16])p.box(29,6,z,76,10,6,edge,.15);
-      p.box(29,14,0,69,13,34,0x78839b,.15);
-      for(const x of [8,30,52])p.box(x,22,-(x-30)*.15,7,4,35,metal,.15);
-      break;
     case 'manual-control-chamber':
       for(const z of [-7,0,7])run([[-182,-4+z],[-145,24+z],[-64,26+z],[-29,10+z],[0,z]],4,3,z===0?0x928170:rubber);
       p.box(0,7,0,58,14,42,metal);
@@ -156,22 +90,9 @@ export function addLaneMachine(root:Group,id:string){
       for(const x of [-19,-8,7])p.rod([x,17,-12],[x+8,19,14],2.3,0xd69a69);
       for(let i=0;i<5;i++)p.box(-14+i*7,14,0,4,4,15,0x84ad9c);
       break;
-    case 'coolant-plant':
-      // The split return header fans rivulets and ice plates sideways.
-      for(const [dx,dz] of [[-78,39],[-56,67],[-23,78],[18,66]]){
-        p.face([[-12,2,-15],[dx*.5-8,2,dz*.4],[dx,1,dz],[dx*.53+7,2,dz*.55],[5,3,-7]],0x628084);
-      }
-      for(const x of [-10,10])run([[-32+x,-144],[-32+x,-88],[x,-49],[x,0],[x+10,44]],2,2.6,metal);
-      for(let i=0;i<10;i++){
-        const x=-7+5*Math.sin(i*2),z=-48+i*9;
-        p.face([[x-5,2,z],[x+5,3,z-8],[x+9,2,z+4],[x+1,2,z+8]],i%2?0x899fa1:0x70898c);
-      }
-      p.rod([-26,11,4],[26,11,4],11,0x6e939a);
-      for(const x of [-23,-14,-5,4,13,22])p.rod([x,11,4],[x+3,11,4],13,0x82999a);
-      for(const z of [-89,-78])p.box(-33,8,z,28,5,5,0xc7aa77);
-      p.rod([-20,22,8],[21,22,8],2.8,0x8b9d9b);
+
   }
   brokenLaneEnd(p,id,0);
-  const articulated=['transmission-chamber','crew-checkpoint','shielding-gate','service-shaft-landing'].includes(id);
+  const articulated=['transmission-chamber','crew-checkpoint','service-shaft-landing'].includes(id);
   p.finish(root,'lane-machine-'+id,end[0],end[1],undefined,articulated);
 }

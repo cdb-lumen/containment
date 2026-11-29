@@ -1,6 +1,23 @@
+import {patchAuthoredActorFinish} from './AuthoredActorFinish';
 import * as T from 'three';
 import {patchActorRegions} from '../ActorRegions';
+import {actorArenaKey} from '../lighting/ArenaKey';
 import {optimizeLocalLights} from '../lighting/LocalLightShading';
+
+// Re-light the authored ink and flat paint from the same finite source as
+// the deck. Multiplication preserves black seams and the creature value cap.
+const arenaCelResponse = /* glsl */ `
+uniform vec4 actorArenaKey;
+float arenaCelGain(vec3 viewNormal, vec3 viewPosition){
+  if(actorArenaKey.w<=0.)return 1.;
+  vec3 delta=(viewMatrix*vec4(actorArenaKey.xyz,1.)).xyz+viewPosition;
+  float r2=max(.001,dot(delta,delta));
+  float reach=1.-smoothstep(36.,100.,r2);
+  float weight=reach*min(1.,actorArenaKey.w/(2.+r2));
+  float facing=dot(viewNormal,delta*inversesqrt(r2));
+  return mix(1.,mix(.72,1.,smoothstep(.12,.40,facing)),weight);
+}
+`;
 
 // Rest-space waves form shallow pores, parallel limb flutes and small sac dimples.
 const creatureHide = `
@@ -57,11 +74,20 @@ export function actorSurface(materials: readonly T.MeshStandardMaterial[], frien
   const zoneLevel = { value: new T.Vector4(.040, .056, .15, .165) }, wetPick = { value: 0 };
   for (const material of materials) {
     material.userData.containmentMarineSurface=friendly;
+    if (material.userData.authoredActorFinish) {
+      patchAuthoredActorFinish(material, {
+        actorStageLight: stageLight, actorFlash: flash, actorFlashIntensity: flashIntensity,
+        actorReveal: reveal, actorDissolve: dissolve, actorCamouflage: camouflage,
+        actorStrikeLight: strikeLight, actorContact: contact, broodRelease: broodPrime, actorColdState: coldState,
+      });
+      optimizeLocalLights(material);
+      continue;
+    }
     const previous = material.onBeforeCompile;
     const previousKey = material.customProgramCacheKey();
     material.onBeforeCompile = (shader, renderer) => {
       previous.call(material, shader, renderer);
-      Object.assign(shader.uniforms, { actorShedShoulder:shedShoulder,actorStageLight:stageLight,actorPlateTorso:plateTorso,actorPlateOpening:plateOpening,actorPlateBounds:plateBounds,actorFlash: flash, actorDissolve: dissolve, actorFlashIntensity: flashIntensity, actorRimColor: rimColor, actorRimStrength: rimStrength, actorCamouflage: camouflage, actorDeathStyle: deathStyle, actorHierarchy: hierarchy, actorReveal: reveal, actorRigColor: rigColor });
+      Object.assign(shader.uniforms, { actorArenaKey,actorShedShoulder:shedShoulder,actorStageLight:stageLight,actorPlateTorso:plateTorso,actorPlateOpening:plateOpening,actorPlateBounds:plateBounds,actorFlash: flash, actorDissolve: dissolve, actorFlashIntensity: flashIntensity, actorRimColor: rimColor, actorRimStrength: rimStrength, actorCamouflage: camouflage, actorDeathStyle: deathStyle, actorHierarchy: hierarchy, actorReveal: reveal, actorRigColor: rigColor });
       if (!friendly) Object.assign(shader.uniforms, {actorStrikeLight:strikeLight,actorBroodPrime:broodPrime,actorColdState:coldState,actorContact:contact,actorHideFrequency:{value:hideFrequency},actorBroodForm:form,actorWarden:warden,actorWallRecoil:wallRecoil,actorMatron:matron,heavyGrip:grip,bossPalm,actorCastShade:castShade, actorLanternColor: lanternColor, actorAttackLoad: attackLoad, actorBodyHue: bodyHue, actorEliteBody: eliteBody, actorZoneLevel: zoneLevel, actorWet: wetPick});
       shader.vertexShader = (friendly ? 'attribute float marinePaint; varying float vRigPaint;\n' : '') + 'uniform float actorPlateOpening;uniform vec4 actorPlateBounds;varying vec3 actorPosition;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nactorPosition=position;' + (friendly ? 'vRigPaint=marinePaint;' : '')).replace('#include <skinning_vertex>', `#include <skinning_vertex>
 float plateTop=smoothstep(.48,.72,(position.y-actorPlateBounds.x)/actorPlateBounds.y);
@@ -109,7 +135,7 @@ if(actorWarden<.5){
       }
       // HEAVY42 supplies the zone and boundary-distance varyings on its authored meshes.
       const heavyStatus=shader.vertexShader.includes('varying float vHeavyZone;')?'#define AUTHORED_HEAVY_STATUS 1\n':'';
-      shader.fragmentShader = heavyStatus+`${friendly ? 'varying float vRigPaint;' : 'uniform vec4 actorStrikeLight;uniform float actorBroodPrime;uniform float actorColdState;uniform vec4 actorContact;uniform vec4 actorBroodForm;uniform float actorWarden;uniform float actorWallRecoil;uniform float actorMatron;uniform float actorCastShade;uniform vec3 actorLanternColor;uniform float actorAttackLoad;uniform vec3 actorBodyHue;uniform float actorEliteBody;uniform vec4 actorZoneLevel;uniform float actorWet;'}uniform vec3 actorHierarchy;uniform float actorReveal;uniform vec3 actorRigColor;uniform float actorStageLight;uniform float actorShedShoulder;uniform vec2 actorPlateTorso;uniform float actorPlateOpening;uniform vec4 actorPlateBounds;uniform float actorFlash;uniform float actorDissolve;uniform float actorFlashIntensity;uniform vec3 actorRimColor;uniform float actorRimStrength;uniform float actorCamouflage;uniform float actorDeathStyle;varying vec3 actorPosition;\n` + creatureHide + shader.fragmentShader
+      shader.fragmentShader = arenaCelResponse+heavyStatus+`${friendly ? 'varying float vRigPaint;' : 'uniform vec4 actorStrikeLight;uniform float actorBroodPrime;uniform float actorColdState;uniform vec4 actorContact;uniform vec4 actorBroodForm;uniform float actorWarden;uniform float actorWallRecoil;uniform float actorMatron;uniform float actorCastShade;uniform vec3 actorLanternColor;uniform float actorAttackLoad;uniform vec3 actorBodyHue;uniform float actorEliteBody;uniform vec4 actorZoneLevel;uniform float actorWet;'}uniform vec3 actorHierarchy;uniform float actorReveal;uniform vec3 actorRigColor;uniform float actorStageLight;uniform float actorShedShoulder;uniform vec2 actorPlateTorso;uniform float actorPlateOpening;uniform vec4 actorPlateBounds;uniform float actorFlash;uniform float actorDissolve;uniform float actorFlashIntensity;uniform vec3 actorRimColor;uniform float actorRimStrength;uniform float actorCamouflage;uniform float actorDeathStyle;varying vec3 actorPosition;\n` + creatureHide + shader.fragmentShader
         .replace('#include <map_fragment>', `#include <map_fragment>
 ${friendly?'':'float creatureBone=0.0;'}
 ${!friendly && material.userData.k11Original ? `
@@ -389,6 +415,8 @@ if(carrierSkin && actorMatron>.5 && broodFinish){
  outgoingLight=matronPaint*actorStageLight*actorCamouflage+vec3(.085,.11,.15)*keyRim*(matronSac?.4:1.);
 }
 #endif
+// Light the resting paint before adding hit, charge and status accents.
+outgoingLight*=arenaCelGain(normalize(normal),vViewPosition);
 // Break the light along the actual posed silhouette. Keep identity paint and
 // the loaded head/striking limbs free of elemental emission.
 bool contactSkin=lanternPeak<.015 && vActorRegion<6.5;
@@ -460,6 +488,8 @@ if(actorStrikeLight.w>0.){
  outgoingLight=mix(outgoingLight,strikePaint,actorStrikeLight.w*tipMask);
 }
 #endif`}
+${friendly?`float signature=max(visorBand,max(browLight*helmet,domePaint));
+outgoingLight*=mix(arenaCelGain(normalize(normal),vViewPosition),1.,signature);`:''}
 #include <opaque_fragment>`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float actorRim=pow(1.0-clamp(dot(normalize(normal),normalize(vViewPosition)),0.0,1.0),${friendly?'4.2':'3.0'});
@@ -499,7 +529,7 @@ vec3 deathColor=actorDeathStyle>3.5?vec3(.22,.12,.39):actorDeathStyle>.5&&actorD
 float deathContact=actorDeathStyle>.5?deathFracture*.16*actorRim*(1.0-actorDissolve):0.0;
 totalEmissiveRadiance+=${friendly?'actorRimColor':'mix(actorRimColor,vec3(.55,.78,1.0),.85)'}*${friendly?'actorRim':'keyRim'}*(actorRimStrength+actorReveal*.28${friendly?'':'+.12+.06*limb'})${friendly?'':'*(1.0-.6*creatureBone)'}*actorStageLight*mix(.35,1.0,actorCamouflage)+mix(vec3(1.8,.48,.08),deathColor*5.0,step(.5,actorDeathStyle))*ashEdge*actorFlashIntensity${friendly?'':'*.35'}+deathColor*deathContact;${friendly?'':'\ntotalEmissiveRadiance+=vec3(.16,.19,.23)*smoothstep(.67,.93,actorRim)*actorHit;'}`);
     };
-    material.customProgramCacheKey = () => `${previousKey}:${friendly ? 'actor-surface-marine28:marine' : 'actor-surface-heavy47:alien'}`;
+    material.customProgramCacheKey = () => `${previousKey}:${friendly ? 'actor-surface-marine28-arena:marine' : 'actor-surface-heavy47-arena:alien'}`;
     material.needsUpdate = true;
     optimizeLocalLights(material);
     patchActorRegions(material,friendly);

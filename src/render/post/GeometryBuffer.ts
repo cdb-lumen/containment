@@ -113,6 +113,10 @@ vec2 containmentOctNormal(vec3 n) {
  vec3 containmentNormal = normalize(vNormal);
 #endif
 float geometryRegion=floor(vActorRegion+.5)*step(2.5,containmentIdentity.y);
+// Region 28 preserves authored colour through the creature highlight grade.
+#ifdef AUTHORED_ACTOR_FINISH
+ geometryRegion=28.;
+#endif
 #if defined(HAS_CREATURE_LANTERN) && defined(USE_EMISSIVEMAP)
  // Reserved region for the emitting texels of the authored organ mask.
  if(lanternPeak>.04)geometryRegion=30.;

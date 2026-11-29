@@ -46,7 +46,7 @@ export interface AbilityHost {
   traverse: (from: AbilityPoint, to: AbilityPoint, radius: number) => boolean;
   dashDistanceScale?: (point:AbilityPoint)=>number;
   chainThrough?: (from:AbilityPoint,to:AbilityPoint)=>boolean;
-  movePlayer: (dx: number, dy: number) => void;
+  movePlayer: (dx: number, dy: number) => boolean;
   damage: (target: MutationTarget, amount: number) => boolean;
   statuses: (id: number) => { chilled: boolean; frozen: boolean; burning?: boolean; shocked?: boolean };
   consumeBurn: (id: number) => void;
@@ -427,7 +427,7 @@ export class AbilitySystem {
   private stepDash(ms: number): void {
     if (!this.dash || !this.rig) return;
     const dash = this.dash, before = { ...this.host.player() }, step = Math.min(ms, dash.remaining);
-    this.host.movePlayer(dash.x * step / DASH_DURATION_MS, dash.y * step / DASH_DURATION_MS);
+    const blocked = this.host.movePlayer(dash.x * step / DASH_DURATION_MS, dash.y * step / DASH_DURATION_MS);
     const p = this.host.player(), id = this.definition('dash').id;
     if (id === 'ram') for (const t of this.host.targets().slice(0, ABILITY_LIMITS.targets)) {
       if (dash.hit.has(t.id) || segmentDistance(t, before, p) > 22 || !this.host.visible(p, t)) continue;
@@ -440,7 +440,6 @@ export class AbilitySystem {
       if (crush) this.event(id, 'burst', t, { radius: 32, targetIds: [t.id] });
     }
     dash.remaining = countdown(dash.remaining, step);
-    const blocked = Math.hypot(p.x - before.x, p.y - before.y) < Math.hypot(dash.x, dash.y) * step / DASH_DURATION_MS - .01;
     if (dash.remaining <= 0 || blocked) {
       this.dash = null;
       if (id === 'frost-trail' || id === 'afterburn') this.addZone(id, dash.start, 0, 2500, 0, false, p, 44);

@@ -56,6 +56,9 @@ function authorPlateEdges(geometry: T.BufferGeometry) {
 export function authorActorRegions(root: T.Object3D, human: boolean): void {
   root.traverse(object => {
     if (!(object instanceof T.Mesh) || object.geometry.hasAttribute('actorRegion')) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    // The authored finish owns its topology and its geometry-buffer region.
+    if (materials.some(material => material.userData.authoredActorFinish)) return;
     const source = object.geometry;
     const geometry = source.index ? source.toNonIndexed() : source.clone();
     const count = geometry.getAttribute('position').count, regions = new Float32Array(count);

@@ -1,3 +1,8 @@
+import {captureDoorPracticalMounts} from '../lighting/DoorPracticalMounts';
+import {addRoom41Doors} from './Room41Doors';
+import {addRoom40Workstation} from './Room40Workstations';
+import {addRoom40Cover} from './Room40Cover';
+import {addRoom40Doors, ROOM40_IDS} from './Room40Doors';
 import type {RoomCutawayTargets} from './RoomCutawayTargets';
 import * as T from 'three';
 import type {CombatViewport} from '../camera/HudCombatFraming';
@@ -288,6 +293,7 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
   const organic=!replacedGrowth&&(environment==='infested'||templateId==='breached-loading-bay'||templateId==='reactor-vault');
   const growth=environment==='infested'?1:organic?.65:.12;
   for(const [index,b] of template.breaches.entries()){
+    if (templateId === 'swarm-junction') break; // Flush torn hatch assets replace the stock grates.
     const x=b.x/UNIT,z=b.y/UNIT;
     // The complete grate (including rails) must lie on deck, not just its
     // centre. Omit grates on openings; mounted ingress owns those breaches.
@@ -313,6 +319,23 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     }
     root.userData.breachCount=index+1;
   }
+  if (ROOM40_IDS.has(templateId)) {
+    const arrival = make('arrival-status', 0x347457, .1, .5, 0x438b62, .5);
+    const frameColor = templateId === 'manual-control-chamber' ? 0x756b57
+      : templateId === 'shielding-gate' ? 0x636881 : 0x5d7371;
+    const jamb = make('door-enamel', frameColor, .22, .68, frameColor, .44);
+    const warning = make('door-hazard-stripe', 0x796445, .12, .79, 0x9a7841, .26);
+    materials.push(arrival, jamb, warning);
+    const guidance = world.getObjectByName('exit-guidance');
+    const doorBox = captureDoorPracticalMounts(world, template.width / (2 * UNIT), box, jamb);
+    addRoom40Doors(template, doorBox, jamb, dark, warning, arrival, guidance instanceof T.Mesh ? guidance : undefined);
+    addRoom40Cover(template, box, steel, dark);
+    addRoom40Workstation(root, templateId);
+  } else {
+    const doorBox = captureDoorPracticalMounts(world, template.width / (2 * UNIT), box, steel);
+    addRoom41Doors(template, doorBox, steel, dark, paint, signal, world.getObjectByName('exit-guidance'));
+  }
+
   const ingressBuckets=new Set(buckets.keys());
   root.userData.mountedIngress=addMountedIngress(templateId,template,{box,vertexCount:m=>(buckets.get(m)??[]).reduce((n,g)=>n+g.attributes.position.count,0)},{steel,dark,signal});
   root.userData.ingressNewFinishes=[...buckets.keys()].filter(m=>!ingressBuckets.has(m)).map(m=>m.name);

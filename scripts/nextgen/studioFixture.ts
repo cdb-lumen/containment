@@ -18,8 +18,8 @@ import {retireRoomModels} from '../../src/render/RoomModelCache';
 type Mark = {x?:number; z?:number; aim?:number; y?:number; scale?:number; shadow?:number};
 type Subject = Mark & (
   {kind:'marine'; rig:RigId; weapon:WeaponId; pose?:string; frame?:number; reload?:number; ghost?:boolean}
-  | {kind:'enemy'; family:StandardEnemyId|'queen'; champion?:'warden'|'matron'; pose?:'attack'|'hit'|'frozen'; frame?:number}
-  | {kind:'pod'; swollen?:boolean}
+  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'idle'|'walk'|'attack'|'melee'|'windup'|'spit'|'ram-load'|'charge'|'stun'|'hit'|'frozen'; frame?:number; settleFrames?:number}
+  | {kind:'pod'; swollen?:boolean; hatchRemainingMs?:number}
   | {kind:'ordnance'; weapon:'plasma'|'rocket'|'acid'; from:[number,number,number]}
   | {kind:'supply'; id:string}
   | {kind:'pickup'; id:'health'|'armor'|'ammo'|'grenade'|'credits'}
@@ -126,9 +126,11 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           actor.setRig?.(subject.rig); actor.equip?.(subject.weapon);
           if(shot.framePortrait)actor.setAimPitch?.(-.30);
           actor.setMotionSeed?.(1729); actor.setMotionOptions?.(1,true);
+          const walking=subject.pose==='walk', firing=subject.pose==='fire';
+          const aim=subject.aim??.9;
           for(let tick=0;tick<30;tick++){
-            actor.setAction?.(subject.pose??'',subject.frame??.55);
-            actor.animate(tick/60,0,subject.aim??.9,0,subject.reload??0);
+            actor.setAction?.(walking||firing?'':subject.pose??'',subject.frame??.55);
+            actor.animate(tick/60,walking?1:0,aim,firing&&tick===26?1:0,subject.reload??0);
           }
           if(shot.framePortrait)actor.posePortrait?.();
           actor.syncWeaponPose?.();
@@ -154,18 +156,29 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           break;
         }
         case 'enemy': {
-          const pool=owner['actorPool'],actor=pool.take(subject.family,false);
+          const pool=owner['actorPool'],actor=pool.take(subject.family,subject.elite??false,subject.champion);
           actor.reset?.(); actor.setMotionSeed?.(1729); actor.setThreat?.(0,null,subject.champion,1);
-          if(subject.pose==='attack'){
+          const lead=subject.settleFrames??0;
+          for(let tick=0;tick<lead;tick++)actor.animate(tick/60,0,subject.aim??-2);
+          if(subject.pose==='attack'||subject.pose==='melee'||subject.pose==='windup'){
             const shape=subject.family==='queen'?undefined:MELEE_ATTACKS[subject.family]?.shape;
-            actor.setAttackState?.('strike',subject.frame??.45,subject.aim??-2,shape);
-            actor.attack?.();
-            if(subject.champion==='warden')actor.setBossState?.(0,0,250);
-            if(subject.champion==='matron')actor.setBossState?.(0,320,0);
+            actor.setAttackState?.(subject.pose==='windup'?'windup':'strike',subject.frame??.45,subject.aim??-2,shape);
+            if(subject.pose!=='windup'){
+              actor.attack?.();
+              if(subject.pose==='attack'&&subject.champion==='warden')actor.setBossState?.(0,0,250);
+              if(subject.pose==='attack'&&subject.champion==='matron')actor.setBossState?.(0,320,0);
+            }
           }
+          if(subject.pose==='spit'||subject.pose==='ram-load'){
+            const spit=subject.pose==='spit', attack=spit?'spit':'charge', duration=spit?500:850;
+            actor.setThreat?.(duration,attack,subject.champion,1);
+            actor.setThreat?.(duration*(1-(subject.frame??.72)),attack,subject.champion,1);
+          }
+          if(subject.pose==='charge')actor.setBossState?.(0,0,250);
+          if(subject.pose==='stun')actor.setBossState?.(650,0,0);
           if(subject.pose==='hit')actor.hit?.(.85,subject.aim??-2,true);
           if(subject.pose==='frozen')actor.setAffliction?.({chilled:true,frozen:true,burning:false,poisoned:false,shocked:false});
-          for(let tick=0;tick<18;tick++)actor.animate(tick/60,0,subject.aim??-2);
+          for(let tick=0;tick<18;tick++)actor.animate((lead+tick)/60,subject.pose==='walk'?1:0,subject.aim??-2);
           if(shot.breachLight)actor.setStageLight?.(.58);
           root=actor.root; disposable.push(()=>{actor.root.removeFromParent();pool.release(actor);});
           // The title banks a cutout in the aperture. Its deck reflection belongs to the floor.
@@ -178,7 +191,9 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         }
         case 'pod': {
           const pool=owner['actorPool'], actor=pool.take('brood-pod',false);
-          actor.setPodCountdown?.(160,subject.swollen?'swelling':'sealed');
+          const remaining=T.MathUtils.clamp(subject.hatchRemainingMs??(subject.swollen?1100:2400),0,2400);
+          const fraction=remaining/2400;
+          actor.setPodCountdown?.(remaining,remaining<=500?'opening':fraction<=.65?'swelling':'sealed',fraction);
           root=actor.root;
           disposable.push(()=>{root.removeFromParent();pool.release(actor);});
           break;
@@ -512,8 +527,8 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
     }
     if(shot.transparent){
       const foreground=ctx.getImageData(0,0,shot.width,shot.height);
-      if(shot.breachLight){
-        // Two mattes preserve the ink and the nearly black shell interiors.
+      if(shot.breachLight||shot.framePortrait){
+        // Two mattes preserve dark hardware, ink and shell interiors.
         scene.background=new T.Color(0xffffff);
         post.render(0);ctx.drawImage(renderer.domElement,0,0);
         const white=ctx.getImageData(0,0,shot.width,shot.height).data;

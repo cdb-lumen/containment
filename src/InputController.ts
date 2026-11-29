@@ -28,7 +28,15 @@ function uiOwnsKeys(target: HTMLElement|null): boolean {
 export class InputController {
  private keys=new Set<string>();private mouse={x:0,y:0,active:false};private shooting=false;
  constructor(private game:DepthGame,private view:DepthRenderer,private onPause:(toggle?:boolean)=>void,private gameplayReady:()=>boolean=()=>true){
-  const canvas=view.canvas;canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')this.mouse={x:e.clientX,y:e.clientY,active:true};});canvas.addEventListener('pointerdown',e=>{if(!this.gameplayReady()||e.pointerType!=='mouse'||e.button!==0||game.status!=='playing')return;canvas.focus?.({preventScroll:true});this.shooting=true;this.mouse={x:e.clientX,y:e.clientY,active:true};canvas.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>canvas.addEventListener(t,()=>{this.shooting=false;}));
+  const canvas=view.canvas;
+  canvas.addEventListener('pointermove',e=>{
+   if(e.pointerType!=='mouse')return;
+   this.mouse={x:e.clientX,y:e.clientY,active:true};
+   // Captured drags may leave the window; only a released button ends fire.
+   if(!(e.buttons&1))this.shooting=false;
+  });
+  canvas.addEventListener('pointerdown',e=>{if(!this.gameplayReady()||e.pointerType!=='mouse'||e.button!==0||game.status!=='playing')return;canvas.focus?.({preventScroll:true});this.shooting=true;this.mouse={x:e.clientX,y:e.clientY,active:true};canvas.setPointerCapture(e.pointerId);});['pointerup','pointercancel','lostpointercapture'].forEach(t=>canvas.addEventListener(t,()=>{this.shooting=false;}));
+  window.addEventListener('mouseup',e=>{if(e.button===0)this.shooting=false;},true);
   document.addEventListener('keydown',e=>{
    if(e.defaultPrevented)return;
    if(shortcutModifier(e)){this.keys.clear();return;}
@@ -38,8 +46,9 @@ export class InputController {
    if(game.status==='playing'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))e.preventDefault();
    if(code==='Escape'){if(!e.repeat){if(game.status==='playing'||game.status==='paused')e.preventDefault();this.onPause(true);}return;}
    if(!this.gameplayReady()||game.status!=='playing')return;
-   if(e.repeat||this.keys.has(code))return;
+   if(this.keys.has(code))return;
    this.keys.add(code);
+   if(e.repeat)return;
    const slot=({ShiftLeft:'dash',ShiftRight:'dash',KeyQ:'tactical',KeyF:'power',KeyV:'overdrive'} as const)[code as 'ShiftLeft'|'ShiftRight'|'KeyQ'|'KeyF'|'KeyV'];
    if(slot){const intent=this.read();if(intent.angle!==null)game.player.angle=intent.angle;game.setAimPoint(intent.aimPoint??null);game.abilities.setIntent(intent.x,intent.y,intent.aimPoint??null);game.useAbility(slot);}
    if(code==='KeyR')game.reload();
@@ -52,7 +61,7 @@ export class InputController {
    const code=gameplayCode(e);if(code)this.keys.delete(code);
    if(shortcutModifier(e))this.keys.clear();
   });
-  window.addEventListener('blur',()=>{this.reset();this.onPause();});document.addEventListener('visibilitychange',()=>{if(document.hidden){this.reset();this.onPause();}});window.addEventListener('resize',()=>this.reset());document.addEventListener('contextmenu',e=>e.preventDefault());
+  window.addEventListener('blur',()=>{this.reset();this.onPause();});document.addEventListener('visibilitychange',()=>{if(document.hidden){this.reset();this.onPause();}});document.addEventListener('contextmenu',e=>e.preventDefault());
  }
  reset(){this.keys.clear();this.shooting=false;this.mouse.active=false;this.game.setAimPoint(null);}
  read():GameInput{if(!this.gameplayReady()){this.reset();return{x:0,y:0,fire:false,angle:null,autoAim:false};}const k=this.keys;let x=(k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0),y=(k.has('KeyS')||k.has('ArrowDown')?1:0)-(k.has('KeyW')||k.has('ArrowUp')?1:0);y/=.81;let angle:number|null=null;let aimPoint:{x:number;y:number}|null=null;if(this.mouse.active){const point=this.view.pointer(this.mouse.x,this.mouse.y,this.game.targets().filter(t=>hasClearExpeditionShot(this.game.geometry,this.game.player,t)).map(t=>{const e=t.id>0?this.game.enemies.getSnapshot(t.id):undefined;return {...t,radius:e?enemyShotRadius(e.type,e.elite):t.radius};}));if(point){aimPoint=point;if(!k.has('Space'))angle=Math.atan2(point.y-this.game.player.y,point.x-this.game.player.x);}}// Resolve screen-dependent aim assist at the input boundary. The game receives

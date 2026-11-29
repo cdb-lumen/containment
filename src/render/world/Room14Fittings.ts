@@ -36,9 +36,16 @@ const inserts:Record<string,Insert>={
   'overload-floor':['rails',3.15,1.53,-.4,3],
 };
 
+// These rooms already layer a relief atlas over the arena insert. Baking the
+// insert into that surface keeps the ink pass from outlining partly buried edges.
+const atlasInsertRooms = new Set([
+  'relay-racks', 'transmission-chamber', 'diagnostic-gallery', 'safety-interlock-station',
+  'service-shaft-landing', 'infested-workshop', 'containment-annulus', 'overload-floor',
+]);
+
 /** Floor inserts fit within the known clear arena disc. The bed, lip and
  * removable covers have separate heights; only the top 20 mm are visible. */
-export function addRoom14Fittings(root:T.Group,id:string):void {
+export function addRoom14Fittings(root:T.Group,id:string,world:T.Group):void {
   const plan=SHIP_ARCHITECTURE_PLANS[id as keyof typeof SHIP_ARCHITECTURE_PLANS],insert=inserts[id];
   if(!plan||!insert)return;
   addFrame16Incidents(root,id);
@@ -46,8 +53,9 @@ export function addRoom14Fittings(root:T.Group,id:string):void {
   addLaneMachine(root,id);
   addMachineEmitters(root,id);
   const room = ROOM_TEMPLATES[id as keyof typeof ROOM_TEMPLATES];
-  addFrame16Deck(root,room,plan.arena);
-  addIncidentLightFootprints(root,room);
+  const atlasInsert = atlasInsertRooms.has(id);
+  addFrame16Deck(root, room, plan.arena, atlasInsert ? c => paintArenaInsert(c, plan.arena, insert) : undefined);
+  addIncidentLightFootprints(root,room,world);
   // A recessed diffuser follows the top of each original hull module.
   // Keep the line outboard of the deck, with a short break at each joint.
   const rim: number[] = [];
@@ -102,13 +110,13 @@ export function addRoom14Fittings(root:T.Group,id:string):void {
     mesh.name = 'hull-cap-diffusers';
     root.add(mesh);
   }
-  addArenaInsert(root,plan.arena,insert);
-  if(id==='passenger-vault'||id==='freight-hold'){
-    // The luggage and cargo spilled onto their transport bases. The broad
+  if (!atlasInsert) addArenaInsert(root,plan.arena,insert);
+  if(id==='freight-hold'){
+    // The cargo spilled onto its transport base. The broad
     // blocking footprint is visible even between individual loose pieces.
-    const cover=INCIDENT_OBSTACLES[id][id==='passenger-vault'?1:0];
+    const cover=INCIDENT_OBSTACLES[id][0];
     const base=new T.Mesh(new T.BoxGeometry((cover.width-1.4)/32,.24,(cover.height-1.4)/32),
-      new T.MeshStandardMaterial({color:id==='passenger-vault'?0x687b83:0x253c4e,roughness:.82,metalness:.18}));
+      new T.MeshStandardMaterial({color:0x253c4e,roughness:.82,metalness:.18}));
     base.name='room14-displaced-transport-base';
     base.position.set((cover.x+cover.width*.5)/32,.12,(cover.y+cover.height*.5)/32);
     base.receiveShadow=true;
@@ -154,15 +162,10 @@ function addWorklightHousing(root:T.Group,source:NonNullable<ReturnType<typeof l
   fixture.add(casing,diffuser);root.add(fixture);
 }
 
-function addArenaInsert(root:T.Group,arena:{x:number;y:number},insert:Insert):void {
-  const [kind,length,width,yaw,bays]=insert,parts:T.BufferGeometry[]=[];
-  const plate=(x:number,z:number,w:number,d:number,bottom:number,top:number,tone:number)=>{
-    const g=new T.BoxGeometry(w,top-bottom,d);
-    g.translate(x,(top+bottom)/2,z);
-    const c=new T.Color(tone),rgb=new Float32Array(g.attributes.position.count*3);
-    for(let i=0;i<rgb.length;i+=3)c.toArray(rgb,i);
-    g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);
-  };
+type ArenaPlate = (x:number,z:number,w:number,d:number,bottom:number,top:number,tone:number) => void;
+
+function layOutArenaInsert(insert: Insert, plate: ArenaPlate): void {
+  const [kind,length,width,,bays]=insert;
   const pitch=length/bays;
   if(kind!=='rails')plate(0,0,length,width,.001,.009,0x252b2e);
   for(const side of [-1,1])plate(0,side*width*.48,length,.048,.009,.021,0x666967);
@@ -181,6 +184,31 @@ function addArenaInsert(root:T.Group,arena:{x:number;y:number},insert:Insert):vo
       plate(x,kind==='hatch'?width*.26:0,.15,.045,.019,.021,0x303637);
     }
   }
+}
+
+function paintArenaInsert(c: CanvasRenderingContext2D, arena: {x:number;y:number}, insert: Insert): void {
+  c.save();
+  c.translate(arena.x, arena.y + 1.1 * 32);
+  c.rotate(-insert[3]);
+  c.scale(32, 32);
+  c.globalAlpha *= .73;
+  layOutArenaInsert(insert, (x,z,w,d,_bottom,_top,tone) => {
+    c.fillStyle = '#' + tone.toString(16).padStart(6,'0');
+    c.fillRect(x - w / 2, z - d / 2, w, d);
+  });
+  c.restore();
+}
+
+function addArenaInsert(root:T.Group,arena:{x:number;y:number},insert:Insert):void {
+  const parts:T.BufferGeometry[]=[];
+  const plate=(x:number,z:number,w:number,d:number,bottom:number,top:number,tone:number)=>{
+    const g=new T.BoxGeometry(w,top-bottom,d);
+    g.translate(x,(top+bottom)/2,z);
+    const c=new T.Color(tone),rgb=new Float32Array(g.attributes.position.count*3);
+    for(let i=0;i<rgb.length;i+=3)c.toArray(rgb,i);
+    g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);
+  };
+  layOutArenaInsert(insert, plate);
   const geometry=mergeGeometries(parts)!;parts.forEach(g=>g.dispose());
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,metalness:.26});
   // The recessed machined faces sit between the named-space paint and wet decals.
@@ -189,7 +217,7 @@ function addArenaInsert(root:T.Group,arena:{x:number;y:number},insert:Insert):vo
   material.polygonOffsetUnits=-3;
   material.userData.actorMaterial=true;
   const mesh=new T.Mesh(geometry,material);
-  mesh.name='room14-'+kind;mesh.position.set(arena.x/32,.0002,arena.y/32+1.1);
-  mesh.rotation.y=yaw;mesh.receiveShadow=true;root.add(mesh);
+  mesh.name='room14-'+insert[0];mesh.position.set(arena.x/32,.0002,arena.y/32+1.1);
+  mesh.rotation.y=insert[3];mesh.receiveShadow=true;root.add(mesh);
 
 }

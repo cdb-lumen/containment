@@ -4,54 +4,6 @@ import { IncidentPieces } from './Inc13StoryIncidents';
 export function addFrame16Incidents(root: Group, id: string) {
   const pieces = new IncidentPieces(), steel = 0x76858a, edge = 0xa3a99d;
   switch (id) {
-    case 'breached-loading-bay':
-      for (const x of [-10, 10]) {
-        pieces.rod([x, 25, -35], [x, 8, 5], 3, steel);
-        pieces.rod([x, 8, 5], [x - 2, 3, 16], 3, edge);
-      }
-      pieces.face([[-11, 26, -35], [-7, 26, -35], [-9, 9, 4], [-13, 9, 4]], 0xa3aba7);
-      pieces.box(0, 8, 4, 24, 4, 5, steel);
-      pieces.face([[-12,30,-67],[15,27,-61],[11,6,9],[-8,9,9]],0x697e8c);
-      pieces.face([[-8,9,9],[11,6,9],[13,.4,17],[-11,.4,17]],0xb2bdba);
-      // Beyond the rib the torn sheet is mashed into the deck, below the walkable relief limit.
-      pieces.face([[-11,.69,17],[13,.69,17],[48,.69,146],[32,.69,134],[19,.69,156],[-1,.69,93]],0xacb9b7);
-      for(const [x,z] of [[4,63],[11,86],[22,117]]) {
-        pieces.face([[x,.697,z],[x+4,.697,z+1],[x+6,.697,z+5],[x+2,.697,z+4]],0x38474b);
-      }
-      // Creased plating fans out from the rib onto the turning apron.
-      pieces.face([[-10,.67,17],[7,.67,18],[6,.67,101],[-17,.67,127],[-12,.67,86],[-23,.67,99]],0x737e83);
-      pieces.face([[12,.68,22],[29,.68,35],[61,.68,105],[54,.68,99],[59,.68,125],[39,.68,100]],0x919e9d);
-      pieces.face([[34,.68,135],[49,.68,148],[66,.68,179],[55,.68,174],[49,.68,182]],0x66787b);
-      pieces.finish(root, 'folded-rib', 563, 488);
-      break;
-    case 'shielding-gate':
-      // Hinge barrel sits on the sill. The torn skin folds toward the approach.
-      pieces.rod([1,23,-38],[28,23,-38],4,edge);
-      pieces.face([[1,23,-38],[28,23,-38],[28,11,-25],[2,16,-25]],0x8d9897);
-      pieces.face([[2,16,-25],[28,11,-25],[28,4,-5],[3,10,-7]],0x889594);
-      pieces.face([[-33, 2, 15], [-29, 15, -13], [8, 14, -16], [30, 3, -7], [34, 2, 14]], 0x576475);
-      pieces.face([[-29, 15, -13], [-28, 10, -17], [9, 10, -20], [8, 14, -16]], 0xa4b4b2);
-      pieces.rod([-29, 13, -11], [8, 12, -14], 2.2, edge);
-      pieces.rod([8, 12, -14], [31, 4, -6], 2.2, edge);
-      for (const x of [-23, 0, 23])
-        pieces.box(x, 10, 7, 5, 3, 12, steel);
-      // A full door half twists down the approach with its heel still on the carriage.
-      pieces.face([[-27,12,9],[27,11,1],[33,20,92],[-23,6,104]],0x84949d);
-      pieces.face([[-23,6,104],[33,20,92],[32,7,141],[-16,2,139]],0xadb8b4);
-      for(const x of [-17,18])pieces.rod([x,13,13],[x,14,96],2.1,steel);
-      pieces.box(4,13,77,42,3,6,0xb7b9ac);
-      pieces.face([[16,.68,18],[32,.68,14],[102,.68,111],[95,.68,110],[96,.68,120],[82,.68,111]],0x707b83);
-      pieces.rod([-21,11,94],[28,22,91],3.2,0x48535d);
-      pieces.box(-16,13,105,9,6,13,0xc0beab);
-      // The lower knuckle has pulled out with its bolted backing plate.
-      pieces.box(-1,13,83,62,6,21,0x44505a,.07);
-      for(const x of [-22,0,22]){
-        pieces.rod([x-8,20,88],[x+8,20,88],5,edge);
-        pieces.face([[x-6,19,85],[x+5,19,85],[x+5,13,48],[x-7,12,43]],0x647482);
-      }
-      pieces.rod([-33,20,88],[32,20,88],2.8,0x404952);
-      pieces.finish(root, 'ejected-leaf', 407, 364).scale.x = .82;
-      break;
     case 'overload-floor':
       // Armour the core-facing side of the native blocked perimeter. The bank route
       // bends behind these faces as it leaves the exposed eastern approach.
@@ -113,17 +65,6 @@ export function addFrame16Incidents(root: Group, id: string) {
       for(const x of [-14,14])pieces.box(x,13,9,3,20,2,0xc2b28d);
       pieces.finish(root,'relay-shoulder',176,414);
       break;
-    case 'residential-gallery':
-      for (const x of [-18, -3, 15]) {
-        pieces.box(x, 1.5, 0, 11, 3, 18, 0x312d2a);
-        pieces.box(x, 5, 0, 10, 5, 16, 0x625043);
-        pieces.box(x, 11, -4, 9, 12, 8, 0x82705a);
-        pieces.box(x, 17.3, -4, 6, 1, 5, 0x272e31);
-        pieces.rod([x - 3, 11, .4], [x + 3, 9, 2], .65, 0xb39a77);
-        pieces.rod([x + 3, 11, .4], [x - 3, 9, 2], .65, 0xb39a77);
-      }
-      pieces.finish(root, 'cabin-boots', 337, 315);
-      break;
     case 'diagnostic-gallery':
       pieces.box(0, 8, 0, 28, 3, 17, steel);
       pieces.box(-5, 10, 0, 15, 1.2, 13, 0xbdb9a9);
@@ -148,41 +89,6 @@ export function addFrame16Incidents(root: Group, id: string) {
         for (const line of [-1.5, 1.5]) pieces.box(2, 35.4, z + line, 5, .6, .9, 0x827967);
       }
       pieces.finish(root, 'memorial-tags', 548, 493);
-      break;
-    case 'freight-hold':
-      pieces.face([[-45, 7, 18], [-34, 24, 8], [-23, 7, 22]], 0x8a7254);
-      pieces.rod([-40, 9, 18], [-28, 26, 8], 1.4, 0xd1b681);
-      for (const [x, z] of [[-42, 27], [-29, 25], [-17, 19]])
-        pieces.box(x, 6, z, 10, 9, 8, 0x839392, .3);
-      for(const z of [18,26])pieces.box(-30,4,z,46,6,5,0xc09a6f,-.13);
-      pieces.rod([-42,12,16],[-20,6,24],1.5,0xd3b99a);
-      // The strap descends across the exposed lid and tears at the deck eye.
-      pieces.face([[49.7,120.3,10.7],[47.9,120.3,17.9],[-6.4,138.2,4.6],[-4.7,138.2,-2.6]],0xaa9d84);
-      pieces.face([[-4.7,138.2,-2.6],[-6.4,138.2,4.6],[-19.1,98.8,1.5],[-17.4,98.8,-5.7]],0x837a68);
-      pieces.face([[-17.4,98.8,-5.7],[-19.1,98.8,1.5],[-37,12,24],[-43,14,22]],0xa79b83);
-      pieces.face([[-43,14,22],[-37,12,24],[22,0.68,31],[16,0.68,32]],0x8d8370);
-      // Corner protector and broad chafe sleeve follow the tipped lid plane.
-      pieces.face([[-5,139,-3],[-7,139,5],[4,135,8],[8,134,6],[7,135,1]],0xb3bbb4);
-      pieces.face([[11,133,1],[8,133,10],[26,127,15],[29,127,5]],0x4e5045);
-      pieces.face([[42,124,8],[50,121,10],[48,121,18],[39,124,17]],0xb7aa85);
-      // Frayed strands peel off before the loose strap reaches the numbered shoe.
-      pieces.face([[16,.69,32],[22,.69,31],[48,.69,51],[44,.69,54]],0x9c8d73);
-      pieces.face([[44,.69,54],[48,.69,51],[78,.69,82],[74,.69,84]],0xab9e81);
-      pieces.face([[46,.68,53],[49,.68,52],[56,.68,62],[68,.68,69],[56,.68,65]],0xb9ac93);
-      pieces.face([[-4.7,138.3,-2.6],[-6.4,138.3,4.6],[-17,120,3],[-19,117,-7]],0x899591);
-      for(const z of [14,23]){
-        pieces.rod([-53,8,z],[-38,26,z-3],3.6,0xb29a76);
-        pieces.rod([-38,26,z-3],[-17,7,z-5],2.8,0x7b776d);
-      }
-      // The inspection face is split open. Three filter cartridges and their
-      // folded packing comb remain tethered to the crate beneath the chafe sleeve.
-      pieces.face([[-5,139,3],[48,122,16],[41,120,34],[-12,137,21]],0x364744);
-      for(let i=0;i<3;i++){
-        const x=i*15-5,h=138-i*4.9,z=10+i*3.9;
-        pieces.rod([x,h+1,z],[x-4,h+1,z+14],4.7,0x879b88);
-        pieces.rod([x-3,h+1,z+11],[x-4,h+1,z+14],5.1,0xbbae8a);
-      }
-      pieces.finish(root, 'torn-pallet', 474, 447);
       break;
   }
 }

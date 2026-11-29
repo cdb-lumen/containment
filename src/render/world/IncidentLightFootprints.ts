@@ -1,3 +1,4 @@
+import {addBakedRoomPracticals} from '../lighting/BakedRoomPracticals';
 import {paintTransmissionBus} from './TransmissionBus';
 import {AdditiveBlending,CanvasTexture,Mesh,MeshBasicMaterial,NormalBlending,PlaneGeometry,SRGBColorSpace,type Group} from 'three';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
@@ -7,41 +8,22 @@ import {clipFightingDeck} from './FightingDeck';
 import {laneTerminal} from '../lighting/LaneWorklight';
 import {reactorReturn} from './FightLaneDamage';
 
-import {arenaAperture} from '../lighting/ArenaAperture';
 import {addArenaFixture} from './ArenaFixtures';
 
-export function paintArenaReceiver(c:CanvasRenderingContext2D,arena:Point,id:string,inner:number,tint:number){
-  c.save();c.translate(arena.x,arena.y);
-  const radius=inner*32;c.scale(radius,radius);
-  const [w,d,taper,openings]=arenaAperture(id);
-  c.scale(w,d);
-  const aperture=new Path2D();
-  for(let i=0;i<openings;i++){
-    const near=-1+2*i/openings+(i?.04:0), far=-1+2*(i+1)/openings-(i+1<openings?.04:0);
-    aperture.moveTo(-1-near*taper,near);aperture.lineTo(1+near*taper,near);
-    aperture.lineTo(1+far*taper,far);aperture.lineTo(-1-far*taper,far);aperture.closePath();
-  }
-  c.clip(aperture);
-  const cast=c.createLinearGradient(-1,-.8,1,.8);
-  const color='#'+tint.toString(16).padStart(6,'0');
-  cast.addColorStop(0,color+'28');cast.addColorStop(1,color+'0e');
-  c.fillStyle=cast;c.fillRect(-2,-1,4,2);c.restore();
-}
-
-export function addIncidentLightFootprints(root:Group,room:RoomTemplate){
+export function addIncidentLightFootprints(root:Group,room:RoomTemplate,world:Group){
   const profile=roomValueProfile(room.id);
-  // Interlock bakes this receiver into its relief sheet's emissive channel.
   if(!profile?.landmark)return;
   const plan=SHIP_ARCHITECTURE_PLANS[room.id as keyof typeof SHIP_ARCHITECTURE_PLANS];
   const arena=plan?.arena??{x:room.width/2,y:room.height/2};
   addArenaFixture(root,room,arena,profile.perimeter.inner*32);
-  if(room.id==='safety-interlock-station')return;
+  addBakedRoomPracticals(root,room,world);
+  // Only these rooms have physical markings in the old receiver draw.
+  if(!['transmission-chamber','coolant-plant','overload-floor'].includes(room.id))return;
   const canvas=document.createElement('canvas');
   canvas.width=768;canvas.height=Math.round(canvas.width*room.height/room.width);
   const c=canvas.getContext('2d')!;
   c.scale(canvas.width/room.width,canvas.height/room.height);
   clipFightingDeck(c,room);
-  paintArenaReceiver(c,arena,room.id,profile.perimeter.inner,profile.landmark.color);
   if(room.id==='transmission-chamber')paintTransmissionBus(c,arena,room.width,true);
   const coolant=room.id==='coolant-plant';
   if(coolant){

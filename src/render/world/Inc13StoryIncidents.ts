@@ -90,33 +90,7 @@ const incidents:Record<string,Incident>={
     paint(c){
       for(const x of [-12,12])stroke(c,'M'+x+' 14l-4 12','rgba(48,53,54,.5)',2);
     },
-    pieces(p){
-      // The open suitcase has fallen lid-first; its striped sleeve is caught
-      // on the lip. The seated rabbit's long ears survive reduction to 480px.
-      p.box(-32,6,49,43,10,31,0x9a6a44,-.18);
-      p.box(-33,11,49,36,1,24,0x4b5049,-.18);
-      p.box(-36,17,32,42,26,4,0xa68b6b,-.18,-.08);
-      p.face([[-49,12,39],[-27,14,43],[-21,12,58],[-34,14,63],[-49,12,59]],0x92afab);
-      p.face([[-49,12,59],[-34,14,63],[-31,2,75],[-52,2,72]],0x678c90);
-      p.face([[-50,6,66],[-32,7,69],[-32,5,71],[-50,4,68]],0xdfcaa7);
-      const plush=(x:number,h:number,z:number,w:number,y:number,d:number,color:number,tilt=0)=>{
-        const g=new T.SphereGeometry(1,10,7);g.scale(w,y,d);g.rotateZ(tilt);p.add(g.translate(x,h,z),color);
-      };
-      plush(9,10,65,9,11,7,0xd8ae80);plush(9,22,65,9,8,7,0xd0aa76);
-      plush(5,33,65,3.4,9,3,0xead4ad,.22);plush(14,32,65,3.5,8,3,0xdbc399,-.32);
-      plush(9,20,71,5,4,3,0xe3cea1);plush(9,23,73,2,1.5,1.3,0x423a39);
-      for(const x of [3,16])plush(x,4,71,5,4,6,0xba9574);
-      // Drawer runners, an adult shoe, a child's shoe and a keepsake frame.
-      for(const x of [-24,24])p.rod([x,9,-24],[x,8,23],1.3,0x78898b);
-      p.face([[-21,9,-4],[12,9,-4],[17,9,9],[-19,9,11]],0x9eaaa0);
-      p.face([[-19,9,11],[17,9,9],[16,2,22],[-23,2,27]],0x76867b);
-      for(const [x,z,s] of [[-58,37,1],[-67,42,.62]]){
-        p.box(x,2*s,z,8*s,4*s,14*s,0x555647,-.4);
-        p.box(x+.7,4*s,z-2*s,6*s,3*s,7*s,0x73736a,-.4);
-      }
-      p.box(17,3,26,12,2,15,0x9a8c75,.18);
-      p.box(17,4.2,26,9,.5,12,0x566f74,.18);
-    },
+    pieces(){},
   },
   'communal-atrium':{
     source:[565,425],bounds:[-206,-52,330,178],
@@ -203,17 +177,7 @@ const incidents:Record<string,Incident>={
       }
       for(const x of [-14,2,17])stroke(c,'M'+x+' 9l-17 14','rgba(81,87,88,.55)',2);
     },
-    pieces(p){
-      // Paired faces fold over real transverse ribs; the jagged inner edges
-      // point into the tear while their roots stay under intact deck seams.
-      for(let i=0;i<5;i++){
-        const x=-32+i*20,z=27-i*11,h=17+21*Math.sin((i+1)*.56);
-        p.face([[x-19,1,z+14],[x+1,1,z+18],[x+16,h*.66,z-3],[x+3,h,z-11],[x-9,h*.62,z-2]],0x677980);
-        p.face([[x+3,h,z-11],[x+16,h*.66,z-3],[x+24,h+6,z-15],[x+11,h+10,z-23]],0x89989a);
-        p.rod([x-21,2,z+12],[x+8,h*.58,z-15],2.9,0x46585e);
-        p.rod([x+8,h*.58,z-15],[x+26,h*.36,z-28],2.9,0x46585e);
-      }
-    },
+    pieces(){},
   },
   'relay-racks':{
     source:[584,421],bounds:[-276,-91,318,225],
@@ -381,23 +345,7 @@ const incidents:Record<string,Incident>={
         c.restore();
       }
     },
-    pieces(p){
-      // One leaf tore free and lies across its own carriage marks. An open
-      // inspection slot separates the folded face from the sheared rail.
-      const slab:Point3[]=[[-92,2,71],[-66,2,66],[-39,10,37],[-45,15,27],[-70,12,40],[-98,3,65]];
-      p.face(slab,0x747e87);
-      p.face([slab[0],slab[1],[-65,1,69],[-91,1,74]],0x3f4750);
-      p.face([[-93,4,64],[-71,13,40],[-46,16,28],[-51,16,34],[-68,11,44]],0x9aa5aa);
-      p.rod([-81,5,62],[-57,13,39],2,0x424c56);
-      p.rod([-78,6,63],[-54,13,42],1.1,0x929998);
-      for(const [x,z] of [[-98,78],[-86,82],[-68,74]])p.box(x,1.5,z,6,2,4,0x606e75,.41);
-      // Lapped plates spread from the shield hinge like a partially closed iris.
-      for(const s of [-1,1])for(let i=0;i<4;i++){
-        const x=s*(10+i*15),h=45-i*5,z=i*4;
-        p.face([[x,3,z],[x+s*19,2,z+4],[x+s*23,h*.67,z+4],[x+s*7,h,z]],i%2?0x697984:0x849499);
-        p.rod([x+s*6,4,z+1],[x+s*10,h-2,z+2],1.8,0x46555f);
-      }
-    },
+    pieces(){},
   },
   'containment-annulus':{
     source:[552,510],bounds:[-256,-165,303,327],
@@ -476,10 +424,10 @@ export function addStoryIncident(root:T.Group,room:RoomTemplate):void {
     c.clip(deck,'evenodd');
     c.translate(x,z);c.lineJoin='round';c.lineCap='round';incident.paint(c);
   },id==='containment-annulus'||id==='crew-checkpoint'?.022:.021);
+  if(id==='shielding-gate'||id==='communal-atrium'||id==='armory'||id==='freight-hold'||id==='breached-loading-bay'||id==='passenger-vault') return; // Dedicated kits own the raised incident.
   if(id==='swarm-junction') addLivingPlenum(root,x,z);
   if(id==='overload-floor')addOverloadVents(root,x,z);
-  const pieces=new IncidentPieces();incident.pieces(pieces);const hero=pieces.finish(root,id,x,z,undefined,id==='service-shaft-landing');
-  if(id==='communal-atrium')hero.scale.y=.22; // plate shards lie flat beyond the bench
+  const pieces=new IncidentPieces();incident.pieces(pieces);pieces.finish(root,id,x,z,undefined,id==='service-shaft-landing');
 }
 
 /** Short plasma vents stay within the torn perimeter plates. Share one

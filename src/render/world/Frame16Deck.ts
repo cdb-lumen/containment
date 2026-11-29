@@ -1,5 +1,3 @@
-import {paintArenaReceiver} from './IncidentLightFootprints';
-import {roomValueProfile} from '../lighting/RoomValueStandard';
 import {paintIncidentClusters} from './IncidentDeckClusters';
 import {paintFightLaneDamage} from './FightLaneDamage';
 import {paintWorkingLane} from './WorkingLane';
@@ -121,6 +119,7 @@ function paintCentreMarks(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Poi
   c.fillStyle=kind==='chevron'?'#84785b':'rgba(26,31,30,.79)';
   c.fill(new Path2D(paths[kind]));
   c.translate(-x*1.65,-y*1.65);c.rotate(-.19);
+  if (room.id === 'infested-workshop') c.scale(.48, .48);
   c.fillStyle='#555e5f';c.fill(new Path2D('M-51 -19L39 -19 54 -8 47 18 -49 18Z'));
   c.fillStyle='#273134';c.fillRect(-47,9,92,3);c.fillRect(27,-17,3,25);
   c.font='bold 14px monospace';c.fillStyle='#a9aa98';c.fillText(label,-41,3);
@@ -128,16 +127,12 @@ function paintCentreMarks(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Poi
 }
 
 /** Bake contact shadows, service joints and traffic wear into one lit relief sheet. */
-export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point): void {
+export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point,
+  paintInsert?: (c: CanvasRenderingContext2D) => void,
+): void {
   const fixtures=[laneWorklight(room.id),landmarkHousing(room.id)];
   function paintDeckResponse(c:CanvasRenderingContext2D){
     c.save();c.globalAlpha=.47;paintFightingDeck(c,room,arena);c.restore();
-    if(room.id==='safety-interlock-station'){
-      const profile=roomValueProfile(room.id)!;
-      c.save();clipFightingDeck(c,room);
-      paintArenaReceiver(c,arena,room.id,profile.perimeter.inner,profile.landmark!.color);
-      c.restore();
-    }
   }
   paintIncidentDeck(root, 'frame16-deck-wear', [0, 0, room.width, room.height], c => {
     c.save();
@@ -145,6 +140,7 @@ export function addFrame16Deck(root: Group, room: RoomTemplate, arena: Point): v
     c.save();clipFightingDeck(c,room);paintWorkingLane(c,room,arena);c.restore();
     contactShadows(c, room);
     paintServiceDeck(c, room, arena);
+    paintInsert?.(c);
     paintLaneContacts(c,room,root);
     const terminal=laneTerminal(room.id);
     if(terminal){

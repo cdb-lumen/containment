@@ -1,3 +1,4 @@
+import type {RoomTemplate} from '../../game/roguelike/types';
 import {ROOM_TEMPLATES} from '../../game/roguelike/roomTemplates';
 import type {TemplateId} from '../../game/roguelike/types';
 import {placeLooseGeometry,incidentTransform} from './Room14Mounts';
@@ -9,7 +10,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Static incident evidence, all built before preparation. Geometry has no
  * collision ownership and each room owns its one vertex-colour finish. */
-export function addDress13ServiceDetails(root: T.Group, id: string): void {
+export function addDress13ServiceDetails(root: T.Group, room: RoomTemplate): void {
+  const id = room.id;
   const parts: T.BufferGeometry[] = [];
   const steel = 0x657174, rubber = 0x202b30, stain = 0x343739;
   const put = (g: T.BufferGeometry, color: number) => {
@@ -56,12 +58,6 @@ export function addDress13ServiceDetails(root: T.Group, id: string): void {
     scuff(345, 522, 3.2, -.58); scuff(382, 485, 3.0, -.58); scuff(415, 434, 2.8, -.58);
     box(399, .024, 451, .075, .002, 2.5, stain, -.58);
     box(412, .025, 443, .06, .002, 2.2, stain, -.58);
-    // Suppression foam follows the torn shoulder instead of spilling into the
-    // lower turning floor. Low irregular scallops read differently from ice.
-    for (let i = 0; i < 14; i++) {
-      const g = new T.SphereGeometry(.18 + i % 3 * .04, 7, 4); g.scale(1, .13, .7); g.translate((470 + i * 5) / 32, .026, (400 + i * 4 + Math.sin(i * 1.7) * 4) / 32); put(g, 0xa3aaa0);
-    }
-    shards(590, 438, steel);
   } else if (id === 'relay-racks') {
     tool(545, 422, .3); tool(548, 462, 1.7);
     for (let i = 0; i < 5; i++) {
@@ -111,7 +107,7 @@ export function addDress13ServiceDetails(root: T.Group, id: string): void {
   } else if (id === 'infested-workshop') {
     addWorkshopResin(root);
   } else if (id === 'coolant-plant') {
-    addFrozenSpill(root);
+    addFrozenSpill(root, room);
   } else if (id === 'service-shaft-landing') {
     line([337, .9, 421], [376, -.65, 452], .055, steel);
     line([337, .8, 480], [391, -.6, 486], .05, rubber);

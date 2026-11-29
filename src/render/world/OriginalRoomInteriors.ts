@@ -1,3 +1,11 @@
+import {addRoom41DeckA, room41KeepInstanceA, room41KitA} from './Room41DressA';
+import {ROOM40_IDS} from './Room40Doors';
+import {addRoom40ShieldGuide} from './Room40ShieldGuide';
+import {addRoom40BroodDeck} from './Room40BroodDeck';
+import {addRoom40Vestibule} from './Room40Vestibule';
+import {room40Kit} from './Room40Kit';
+import {addRoom41Kit, room41ReplacesFurnishing} from './Room41Kit';
+import {addRoom41Deck} from './Room41Deck';
 import {ARMORY_CENTER} from '../../game/world/armoryCarouselLayout';
 import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
 import {alignIncidentInstance,incidentTransform} from './Room14Mounts';
@@ -33,6 +41,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
     const instances: OriginalKitInstance[] = [], id = t.id, plan = SHIP_ARCHITECTURE_PLANS[id as keyof typeof SHIP_ARCHITECTURE_PLANS];
     const matrix = (x: number, y: number, z: number, angle: number, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), angle), new T.Vector3(sx, sy, sz));
     for (const furnishing of shipInteriorFurnishings(t)) {
+        if (room41ReplacesFurnishing(t, furnishing.x, furnishing.z)) continue;
         // The north common-nook solid owns bespoke furniture. Its split low
         // mesh starts above deck height, so generic 3D hero bounds cannot
         // reliably remove the legacy cabinet mounted on this collider.
@@ -50,7 +59,14 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         if (furnishing.source === 'solid' && ((id === 'diagnostic-gallery' && furnishing.x === 790 && furnishing.z === 340)
             || (id === 'safety-interlock-station' && furnishing.x === 650 && furnishing.z === 365)
             || (id === 'manual-control-chamber' && furnishing.x === 640 && furnishing.z === 380))) continue;
-        instances.push({ pack: furnishing.pack, asset: furnishing.asset, matrix: matrix(furnishing.x / 32, 0, furnishing.z / 32, furnishing.angle, ...furnishing.scale), purpose: furnishing.space + ' / ' + furnishing.asset,cutaway:furnishing.source==='portal' });
+        // The low plenum preserves the full blocker footprint and leaves the
+        // Matron's crown and legs in view just south of the brood banks.
+        if (furnishing.asset === 'swarm-plenum-tall') continue;
+        if (ROOM40_IDS.has(id) && furnishing.colliders.some(rect =>
+            rect.y <= t.spawn.y && rect.y + rect.height >= t.spawn.y
+            && (rect.x < 2 || rect.x + rect.width > t.width - 2))) continue;
+        const asset = furnishing.asset;
+        instances.push({ pack: furnishing.pack, asset, matrix: matrix(furnishing.x / 32, 0, furnishing.z / 32, furnishing.angle, ...furnishing.scale), purpose: furnishing.space + ' / ' + asset,cutaway:furnishing.source==='portal' });
     }
     if(id==='relay-racks') {
         // Exactly inside the existing 100 × 400-unit central solid.
@@ -83,6 +99,8 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         if (Math.min(w, d) > 1.55 || p.length !== 4)
             continue;
         const x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
+        // The loading-bay arbor press occupies this short partition cheek.
+        if (id === 'infested-workshop' && x * 32 === 260 && z * 32 === 330) continue;
         addWall(x, z, Math.max(w, d), Math.min(w, d), w >= d ? 0 : Math.PI / 2, z > (plan?.arena.y ?? t.height / 2) / 32, 'Partition ' + index + ' / capped panel wall');
     }
     const solids = [hull, ...t.voids ?? [], ...t.obstacles.map(r => [{ x: r.x, y: r.y }, { x: r.x + r.width, y: r.y }, { x: r.x + r.width, y: r.y + r.height }, { x: r.x, y: r.y + r.height }])];
@@ -100,8 +118,10 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         instances.push({ pack: 'structure', asset: 'door-threshold', matrix: matrix((p.x + q.x) / 64, -.025, (p.y + q.y) / 64, -Math.atan2(dz, dx), length / 4.5, 1, 1), purpose: 'Flush manufactured doorway threshold', castShadow: false });
     }
     instances.push(...room14Debris(id),...p11IncidentPlacements(id),...p11InfestedPlacements(id),...p11HabitationPlacements(id),...p11ControlPlacements(id),...p11ClinicalSecurityPlacements(id),...p11CargoPlacements(id),...p11MaintenancePlacements(id),...p11ServicePlacements(t));
+    instances.push(...room40Kit(t), ...room41KitA(id));
+    addRoom41Kit(t, instances);
     for(const piece of instances)alignIncidentInstance(id,piece);
-    return instances;
+    return instances.filter(piece => room41KeepInstanceA(id, piece));
 }
 /** Prepare only compressed or raw GLB bytes. Geometry work stays in the hold. */
 export function prefetchOriginalRoomInteriors(t:RoomTemplate, renderer:T.WebGLRenderer):()=>Promise<void> {
@@ -170,19 +190,28 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             record?.('kitMerge',performance.now()-mergeStarted);
             const dressingStarted=performance.now();
             const firstDetail=root.children.length;
-            addDress13ServiceDetails(root, t.id);
+            addDress13ServiceDetails(root, t);
             addDress13EarlyDetails(root, t.id);
             const firstIncident=root.children.length;
             addStoryIncident(root,t);
             for(const object of root.children.slice(firstIncident))object.applyMatrix4(incidentTransform(t.id));
-            addRoom14Fittings(root,t.id);
+            addRoom14Fittings(root,t.id,world);
+            addRoom40Vestibule(root,t);
+            addRoom41Deck(root,t);
+            addRoom40BroodDeck(root,t);
+            addRoom40ShieldGuide(root,t);
+            addRoom41DeckA(root,t);
             const raised=root.children.slice(firstDetail).filter(o=>o.name.startsWith('inc13-')||o.name==='room14-landmark-worklight');
             registerOriginalInteriorCutaways(root,raised.flatMap((object):InteriorCutaway[]=>{
                 const shelter=object.name==='inc13-reactor-feeder-refuge';
                 if(object instanceof T.Mesh&&object.geometry.userData.cutawayRanges){
                     object.updateWorldMatrix(true,false);
                     const ranges=object.geometry.userData.cutawayRanges as {bounds:T.Box3;start:number;end:number}[];
-                    return ranges.map(({bounds,start,end})=>({bounds:bounds.clone().applyMatrix4(object.matrixWorld),
+                    // Flush guide strips are below the feet and do not need
+                    // actor overlap queries every frame.
+                    const raisedRanges=object.name==='inc13-baked-room-practicals'
+                        ? ranges.filter(({bounds})=>bounds.max.y>.03) : ranges;
+                    return raisedRanges.map(({bounds,start,end})=>({bounds:bounds.clone().applyMatrix4(object.matrixWorld),
                         floorCover:shelter||t.id==='swarm-junction',actorsOnly:shelter,parts:[],indices:{attribute:object.geometry.index!,start,end},hidden:false}));
                 }
                 // A fitted accessory must disappear with the imported machine under it.
@@ -217,8 +246,9 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             for(const p of root.userData.placements as {pack:string;bounds:number[][]}[]) {
                 if(!p.pack.startsWith('p11-') || p.pack==='p11-service')continue;
                 const [lo,hi]=p.bounds;
+                if (p.pack.startsWith('p11-room40-') && hi[1] < .035) continue;
                 replacements.push({x:(lo[0]+hi[0])/2,z:(lo[2]+hi[2])/2,angle:0,scale:1,
-                    width:hi[0]-lo[0],depth:hi[2]-lo[2],bottom:Math.max(0,lo[1]),top:hi[1]});
+                    width:hi[0]-lo[0],depth:hi[2]-lo[2],bottom:Math.max(0,lo[1]),top:/^p11-room4[01]-/.test(p.pack)?Math.max(2.15,hi[1]):hi[1]});
             }
             // P11 owns the full native north bank, including edge headers that
             // sit just beyond the imported hero's mesh bounds.
@@ -316,7 +346,9 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             retire();
         }
     };
-    const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Original ship kit preparation timed out')), 3000); });
+    // Transcoding and static batching can take several seconds on a busy host.
+    // Only abandon the kit after a sustained stall or an explicit asset error.
+    const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Error('Original ship kit preparation timed out after 30 s')), 30_000); });
     const cancelled = new Promise<void>(resolve => controller.signal.addEventListener('abort', () => resolve(), { once: true }));
     owner.ready = Promise.race([work(), deadline, cancelled]).catch(error => {
         if (!active)

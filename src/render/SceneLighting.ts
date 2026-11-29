@@ -1,3 +1,5 @@
+import {publishBakedRoomPracticals} from './lighting/BakedRoomPracticals';
+import {actorArenaKey,arenaKeySource,arenaReceiver,arenaReceiverColor,arenaDeckResponse} from './lighting/ArenaKey';
 import {laneWorklight} from './lighting/LaneWorklight';
 import {SHIP_ARCHITECTURE_LAYOUTS} from '../game/roguelike/shipArchitectureLayouts';
 import {ENVIRONMENT_COMPOSITION} from './lighting/EnvironmentComposition';
@@ -21,11 +23,14 @@ export class SceneLighting {
  readonly ambient=new T.HemisphereLight();
  private readonly directionalKey=new T.DirectionalLight();
  readonly coreKey=new T.SpotLight(0xffdfad,352,60,Math.PI*.4,.65,2);
- get key():T.DirectionalLight|T.SpotLight{return this.mood.environment==='reactor'?this.coreKey:this.directionalKey;}
+ private get usesCoreSpot():boolean{return this.mood.environment==='reactor'&&(this.bossArena||this.keyPower===0);}
+ get key():T.DirectionalLight|T.SpotLight{return this.usesCoreSpot?this.coreKey:this.directionalKey;}
  readonly fill=new T.DirectionalLight();
  readonly rim=new T.DirectionalLight();
  readonly practicalShapes=Array.from({length:4},()=>new T.Vector4(1,0,1,3));
  readonly fixtures=Array.from({length:4},()=>new T.PointLight(0x9edcec,0,5.8,2));
+ private readonly arenaKey={position:new T.Vector3(),color:new T.Color()};
+ private keyPower=0;
  readonly blast=new T.PointLight(0xffc18a,0,7,2);
  readonly pool=new LightPool('high',4);
  readonly lamp=new MarineLamp();
@@ -37,7 +42,7 @@ export class SceneLighting {
  private laneLight:{x:number;y:number;z:number;color:number;priority:number;duration:number;distance:number;intensity:number}|undefined;
  private blackout=false;
  private blastLife=0;private time=0;private tier:GraphicsTier='high';private fixtureCount=0;private dynamicLights=true;private flashIntensity=1;private disposed=false;private shadowQuality:ShadowQuality='high';
- constructor(){
+ constructor(private readonly publishActorKey=false){
   this.directionalKey.castShadow=true;this.coreKey.visible=false;this.coreKey.castShadow=true;
   this.coreKey.shadow.mapSize.set(1024,1024);this.coreKey.shadow.camera.near=.3;this.coreKey.shadow.camera.far=75;this.coreKey.shadow.normalBias=.025;this.coreKey.shadow.bias=-.0002;this.coreKey.shadow.radius=3.5;this.coreKey.shadow.intensity=.38;
   const shadow=this.directionalKey.shadow;shadow.mapSize.set(1024,1024);
@@ -52,14 +57,30 @@ export class SceneLighting {
   this.tier=tier;this.shadowQuality=shadows;this.dynamicLights=dynamicLights;this.flashIntensity=Math.max(0,Math.min(1,flashIntensity));
   this.pool.setIntensityScale(this.flashIntensity);
   this.key.castShadow=tier==='high'&&shadows!=='off';const size=shadows==='low'?512:1024;if(this.key.shadow.mapSize.x!==size){this.key.shadow.map?.dispose();this.key.shadow.map=null;this.key.shadow.mapSize.set(size,size);this.key.shadow.needsUpdate=true;}this.pool.setQuality(tier,tier==='high'&&dynamicLights,halfPool);
+  this.updateArenaKey();
   this.blast.visible=dynamicLights;this.lamp.setQuality(tier==='high',atmosphere);
   if(!dynamicLights){this.blastLife=0;this.blast.intensity=0;}
   for(let i=0;i<this.fixtures.length;i++){this.fixtures[i].visible=tier==='high'||i<2;if(!this.fixtures[i].visible){this.fixtures[i].intensity=0;this.practicalShapes[i].z=0;}}this.playerX=NaN;
  }
  loadRoom(world:T.Group,width:number,height:number,environment?:ShipEnvironment,templateId?:string){
+  if(this.publishActorKey){
+   publishBakedRoomPracticals(world);
+   arenaDeckResponse.value.set(
+     templateId==='coolant-plant'?.53:1,
+     templateId==='manual-control-chamber'?.52:1,
+     templateId==='coolant-plant'?.25:0,
+     0,
+   );
+  }
   this.interiorPresentation=!!world.getObjectByName('e9-room-interiors');
   this.templateArchitecture=Object.hasOwn(SHIP_ARCHITECTURE_LAYOUTS,templateId??'');
   this.width=width;this.height=height;this.bossArena=templateId==='reactor-vault';this.manualConsole=templateId==='manual-control-chamber';this.overloadFloor=templateId==='overload-floor';this.composition=roomComposition(templateId);this.valueProfile=roomValueProfile(templateId);this.menuPresentation=false;
+  const source=arenaKeySource(templateId??'');
+  this.keyPower=source?26*source.y*source.y:0;
+  if(source){
+   this.arenaKey.position.set(source.x,source.y,source.z);
+   this.arenaKey.color.setHex(source.color).lerp(new T.Color(0xfff4dd),.28);
+  }
   const service=laneWorklight(templateId??'');
   this.laneLight=service?{x:service.x/32,y:service.y,z:service.z/32,color:service.color,priority:-10,duration:1,distance:9.2,intensity:0}:undefined;
   this.blastLife=0;this.blast.intensity=0;this.pool.reset();this.time=0;
@@ -67,11 +88,7 @@ export class SceneLighting {
   this.staging=templateId==='reactor-vault'?{coreX:width/2,coreY:2.6,coreZ:height/2,coreColor:0xffdfab,coreRadius:4.9}:null;
   world.updateWorldMatrix(true,true);
   if(templateId==='overload-floor')this.staging=this.authoredCore(world,width,height);
-  if(templateId==='manual-control-chamber'){
-   const consoleFixture=world.getObjectByName('g2-world-dressing')?.userData.lightFixtures?.[0] as Fixture|undefined;
-   if(consoleFixture)this.staging={coreX:consoleFixture.x,coreY:consoleFixture.y+1.6,coreZ:consoleFixture.z,coreColor:0xffdfad,coreRadius:3};
-  }
-  this.blackout=false;this.applyMood(width,height);
+  this.blackout=false;this.updateArenaKey();this.applyMood(width,height);
   world.updateWorldMatrix(true,true);const candidates:Fixture[]=[],position=new T.Vector3();
   world.traverse(object=>{
    const authored=object.userData.lightFixtures as Fixture[]|undefined;
@@ -119,6 +136,15 @@ export class SceneLighting {
     light.distance=fixture.distance??(core?10:this.mood.environment==='reactor'?7.5:this.mood.practical.distance);
    }
   });
+ }
+ private updateArenaKey(){
+  const light=this.arenaKey;
+  if(this.publishActorKey){
+   const active=!this.menuPresentation&&!this.blackout&&this.keyPower>0;
+   actorArenaKey.value.set(light.position.x,light.position.y,light.position.z,active?this.keyPower:0);
+   arenaReceiver.value.set(light.position.x,light.position.y,light.position.z,active?(this.tier==='low'?1:-this.keyPower):0);
+   arenaReceiverColor.value.copy(light.color);
+  }
  }
  private setFixtureShape(light:T.PointLight,fixture:Fixture,index:number){
   const angle=fixture.poolAngle??Math.atan2(this.width/2-fixture.x,this.height/2-fixture.z);
@@ -192,7 +218,7 @@ export class SceneLighting {
  }
  setBlackout(active:boolean){
   if(this.blackout===active)return;
-  this.blackout=active;this.playerX=this.playerZ=NaN;
+  this.blackout=active;this.updateArenaKey();this.playerX=this.playerZ=NaN;
   this.applyMood(this.width,this.height);
   this.lamp.setBlackout(active);
   if(active){
@@ -201,7 +227,7 @@ export class SceneLighting {
  }
  /** Reuses the prepared fixed lights; menu transitions create no shader topology. */
  setMenu(enabled:boolean){
-  if(this.menuPresentation===enabled)return;this.menuPresentation=enabled;
+  if(this.menuPresentation===enabled)return;this.menuPresentation=enabled;this.updateArenaKey();
   if(!enabled){this.applyMood(this.width,this.height);this.playerX=this.playerZ=NaN;return;}
   this.suppressCombatFeedback();
   this.ambient.intensity=.078;this.ambient.color.setHex(0x8098b0);
@@ -240,16 +266,23 @@ export class SceneLighting {
   return{coreX:(bounds.min.x+bounds.max.x)/2,coreY:3.2,coreZ:(bounds.min.z+bounds.max.z)/2,coreColor:0xffdfad,coreRadius:Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)/2};
  }
  private applyMood(width:number,height:number){
-  const mood=this.mood;const reactor=mood.environment==='reactor';this.key.castShadow=this.tier==='high'&&this.shadowQuality!=='off';this.directionalKey.visible=!reactor;this.coreKey.visible=reactor;this.lamp.setRoom(this.templateArchitecture?0:mood.environment==='cargo'?40:this.manualConsole?36:this.overloadFloor?48:24);this.ambient.color.setHex(mood.ambient.sky);this.ambient.groundColor.setHex(mood.ambient.ground);this.ambient.intensity=mood.ambient.intensity;
+  const mood=this.mood;const reactor=mood.environment==='reactor';this.key.castShadow=this.tier==='high'&&this.shadowQuality!=='off';this.directionalKey.visible=!this.usesCoreSpot;this.coreKey.visible=this.usesCoreSpot;this.lamp.setRoom(this.templateArchitecture?0:mood.environment==='cargo'?40:this.manualConsole?36:this.overloadFloor?48:24);this.ambient.color.setHex(mood.ambient.sky);this.ambient.groundColor.setHex(mood.ambient.ground);this.ambient.intensity=mood.ambient.intensity;
   this.lamp.light.intensity=mood.environment==='infested'?8:12;
   for(const [light,data] of [[this.key,mood.key],[this.fill,mood.fill],[this.rim,mood.rim]] as const){light.color.setHex(data.color);light.intensity=data.intensity*(data.irradianceScale??1);light.target.position.set(width/2,0,height/2);light.position.set(width/2+data.offset[0],data.offset[1],height/2+data.offset[2]);}
-  if(this.valueProfile){this.ambient.intensity*=this.valueProfile.ambient;this.fill.intensity*=this.valueProfile.ambient;}
+  if(this.valueProfile){this.ambient.intensity*=this.valueProfile.ambient;this.fill.intensity*=this.valueProfile.ambient;if(this.manualConsole)this.fill.intensity*=.45;}
   if(!reactor){const offset=this.composition===roomComposition()?mood.key.offset:this.composition.keyOffset;this.key.position.set(width/2+offset[0],offset[1],height/2+offset[2]);this.key.intensity*=this.composition.keyGain;this.fill.intensity*=this.composition.fillGain;if(this.interiorPresentation)this.key.position.set(width/2-4,25,height/2-3);}
   if(reactor){
    this.coreKey.angle=this.bossArena?.58:this.manualConsole?Math.PI*.28:Math.PI*.4;this.coreKey.penumbra=.72;const shadowSize=this.shadowQuality==='low'?512:1024;this.coreKey.shadow.mapSize.set(shadowSize,shadowSize);
    const core=this.staging;this.coreKey.position.set(core?.coreX??width/2,core?.coreY??3.2,core?.coreZ??height/2);
    this.coreKey.target.position.set(width*.12,0,core?.coreZ??height/2);this.coreKey.intensity=mood.key.intensity*980*this.composition.keyGain;this.coreKey.distance=Math.max(30,Math.hypot(width,height)*1.1);this.fill.intensity*=this.composition.fillGain;
    if(this.manualConsole&&this.staging){this.coreKey.target.position.set(width*.28,0,this.staging.coreZ);}
+   if(this.keyPower>0){
+    // The story reactor rooms use their mounted arena lens. The legacy core
+    // spotlight was throwing a second broad pool with no matching optic.
+    // Keep the ship shader topology. This directional key contributes no
+    // radiance here because the mounted lens supplies the actual room light.
+    if(!this.usesCoreSpot)this.directionalKey.intensity=0;
+   }
    if(this.bossArena){this.coreKey.position.set(width/2,9,height/2+7);this.coreKey.target.position.set(width/2,1.2,height/2);this.coreKey.intensity=720;this.coreKey.color.setHex(0xffe6c6);this.fill.intensity=5.5;this.rim.color.setHex(0x9ecfe6);this.rim.intensity=.65;this.ambient.intensity=.18;}
   }
  }

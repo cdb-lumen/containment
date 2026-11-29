@@ -2,7 +2,6 @@ import {ROOM_TEMPLATES} from '../../game/roguelike/roomTemplates';
 import type {TemplateId} from '../../game/roguelike/types';
 import {incidentTransform,placeLooseGeometry} from './Room14Mounts';
 import {addRecoverySpill} from './Inc13RecoverySpill';
-import {dress13ResidentialPlacements, addDress13ResidentialDetails} from './Dress13Residential';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {OriginalKitInstance, OriginalKitPack} from './OriginalShipKitAssets';
@@ -15,14 +14,6 @@ export function dress13EarlyIncidents(id: string): OriginalKitInstance[] {
       matrix: new T.Matrix4().compose(new T.Vector3(x / 32,y,z / 32),
         new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),angle),new T.Vector3(...scale))});
   };
-  if (id === 'residential-gallery') return dress13ResidentialPlacements();
-  if (id === 'passenger-vault') {
-    // One empty drawer has been pulled into the aisle shoulder. Its open case,
-    // separate lid, folded clothes and personal objects remain in one trail.
-    put('service-transit-case',301,571,-.4,[.66,.32,.56]);
-    put('service-access-hatch',292,566,-.4,[.54,.35,.47],.10);
-    pieces[pieces.length-1].matrix.multiply(new T.Matrix4().makeRotationX(-1.25));
-  }
   if (id === 'communal-atrium') {
     // Overturned table tops and a fallen bench form a failed line along the
     // garden's visible south face; the western fight court remains empty.
@@ -79,8 +70,7 @@ export function dress13EarlyIncidents(id: string): OriginalKitInstance[] {
 
 /** Flush marks and tiny debris use the room owner's disposal/warmup lifecycle. */
 export function addDress13EarlyDetails(root: T.Group, id: string): void {
-  if (id === 'residential-gallery') {addDress13ResidentialDetails(root);return;}
-  if (!['residential-gallery','awakening-bay','passenger-vault','communal-atrium','crew-checkpoint','armory'].includes(id)) return;
+  if (!['awakening-bay','communal-atrium','crew-checkpoint','armory'].includes(id)) return;
   const group = new T.Group(); group.name = 'dress13-early-aftermath';
   const material = (name: string, color: number, metalness = 0) => {
     const m = new T.MeshStandardMaterial({color,roughness:.95,metalness,side:T.DoubleSide});
@@ -104,13 +94,6 @@ export function addDress13EarlyDetails(root: T.Group, id: string): void {
       const g=new T.CylinderGeometry(.021,.021,.10,6);g.rotateZ(Math.PI/2);
       mesh(g,brass,558+(i%3)*8,.035,352+Math.floor(i/3)*8,i*.8);
     }
-  }
-  if(id==='passenger-vault') {
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
-    const ctx=canvas.getContext('2d')!;ctx.fillStyle='#26363c';ctx.fillRect(0,0,512,128);ctx.fillStyle='#b3b9ac';ctx.font='bold 38px monospace';ctx.fillText('K. VOSS / BERTH 04',18,54);ctx.font='24px monospace';ctx.fillText('PERSONAL EFFECTS - RELEASED',18,101);
-    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-    const label=new T.MeshStandardMaterial({map:texture,roughness:1,metalness:0,side:T.DoubleSide});label.name='dress13-passenger-nameplate';label.userData.actorMaterial=true;label.addEventListener('dispose',()=>texture.dispose());
-    mesh(new T.PlaneGeometry(1.1,.275),label,398,.75,625).rotation.x=-.55;
   }
   if(id==='crew-checkpoint') {
     const rim=material('checkpoint-foot-return',0x79898c,.58);
