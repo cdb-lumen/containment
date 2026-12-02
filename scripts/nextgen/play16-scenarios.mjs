@@ -63,8 +63,12 @@ async function stagedConsequence(kind) {
       if(relevant){
         if(kind==='escort'&&all.length>1){
           game.damage(relevant.id,10000,undefined,'weapon',false);
-          for(let frame=0;frame<9;frame++)d.stepSimulation(50);
-          const runner=game.enemies.snapshot.enemies.find(enemy=>game.getEscortRetreat(enemy.id));
+          // A protected arrival finishes its committed swing before it can withdraw.
+          let runner;
+          for(let frame=0;frame<60&&!runner;frame++){
+            d.stepSimulation(50);
+            runner=game.enemies.snapshot.enemies.find(enemy=>game.getEscortRetreat(enemy.id)?.flinching===false);
+          }
           if(runner){
             const point=[100,130,160].flatMap(distance=>[0,Math.PI,Math.PI/2,-Math.PI/2].map(angle=>({
               x:runner.x+Math.cos(angle)*distance,y:runner.y+Math.sin(angle)*distance,

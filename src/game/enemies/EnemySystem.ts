@@ -362,6 +362,11 @@ export class EnemySystem {
     return enemy ? this.#snapshotEnemy(enemy) : null;
   }
 
+  canMoveTo(id:number,x:number,y:number):boolean {
+    const enemy=this.#enemies.get(id);
+    return !!enemy&&!enemy.arrivalSwing&&this.#movementAllowed(enemy,x,y);
+  }
+
   /** Swept movement for mutation impulses, using the same collision policy as AI. */
   moveBy(id:number,dx:number,dy:number,cancelAttack=true):{blocked:boolean} {
     this.#cachedSnapshot=null;

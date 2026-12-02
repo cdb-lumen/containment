@@ -99,7 +99,7 @@ export class PincerPresentation {
       }
       return {angle,stride:.12};
     }
-    const retreat = game.getEscortRetreat(enemy.id);
+    const retreat = game.getEnemyRetreat(enemy.id);
     if (!retreat) return {angle, stride};
     const direction = Math.atan2(retreat.y - enemy.y, retreat.x - enemy.x);
     const key = `${game.roomRevision}:${enemy.id}`;
@@ -111,6 +111,7 @@ export class PincerPresentation {
       velocity.x = Math.cos(direction) * enemy.baseSpeed * 2.4;
       velocity.y = Math.sin(direction) * enemy.baseSpeed * 2.4;
     }
+    if (!retreat.escort) return {angle: direction, stride: 1};
     let marker = this.retreats.find(mesh => !mesh.visible);
     if (!marker) {
       marker = new T.Mesh(this.body, this.signal);

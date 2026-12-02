@@ -28,7 +28,7 @@ import {wallContact} from './game/world/wallContact';
 import type {BoonEffect} from './game/roguelike/ElementalRuntime';
 import {familyBonuses} from './game/roguelike/builds';
 import {CombatSystem,ProjectileHitTracker,calculateSplashDamage,type ProjectileRequest} from './game/combat/CombatSystem';
-import {EnemySystem,type EnemyEvent,type EnemyCommitment,type EnemySpawnOptions} from './game/enemies/EnemySystem';
+import {EnemySystem,type EnemyEvent,type EnemyCommitment,type EnemySnapshot,type EnemySpawnOptions} from './game/enemies/EnemySystem';
 import {QueenBossSystem,type QueenBossEvent} from './game/enemies/QueenBossSystem';
 import {ENEMIES,enemyBodyRadius} from './game/enemies/catalog';
 import type {StandardEnemyId} from './game/enemies/types';
@@ -58,6 +58,7 @@ const IDLE:GameInput={x:0,y:0,fire:false,angle:null,autoAim:false};
 const SPITTER_PROJECTILE_RADIUS=ENEMY_ATTACK_SHAPES.spitterProjectileRadius;
 const EARLY_SPIT_IMPACT_RADIUS=128;
 const RELAY_RACKS_SHUTTER_SPITTER={x:670,y:142};
+const BREACH_EXIT_RADIUS=36;
 
 export class DepthGame {
  private presentation=new PresentationBudget(e=>this.emit(e));
@@ -189,7 +190,7 @@ export class DepthGame {
  private weaponLesson:{weapon:'plasma'|'rocket';target:number;until:number}|undefined;
  private coverLesson:CoverLesson|undefined;
  private readonly stagedCover=new Set<CoverLesson['cover']>();
- private departures=new Map<number,{ms:number;escort:boolean;guardian?:true;breach:{x:number;y:number}}>();
+ private departures=new Map<number,{flinchMs:number;escort:boolean;guardian?:true;breach:{x:number;y:number}}>();
  private cleanupElapsed=0;
  private breakAnnounced=false;
  private broodPodsDestroyed=0;
@@ -1324,7 +1325,8 @@ export class DepthGame {
   const grille=this.recoveryGrilleState;
   ({x,y}={x:grille.x+Math.cos(grille.angle)*24,y:grille.y+Math.sin(grille.angle)*24});
  }
- this.pending.push({type:guardian?(guardian==='matron'?'carrier':'brute'):e.enemyId,x,y,elite:e.elite,delay:650+consoleApproachMs+(e.hatchDelayMs??0),consoleHold:e.thresholdEscort?undefined:e.grilleEscort&&!this.recoveryGrilleState?e.consoleHold:e.grilleEscort?undefined:e.consoleHold,grilleEscort:e.grilleEscort,delayedHatch:e.hatchDelayMs?chosen.id:undefined,clutchHoldUntil:e.afterMarkedClutch?this.elapsed+4:undefined,guardian,crossingEnd,interceptionEscort:e.interceptionEscort,shutterSpitter:e.shutterSpitter,approachLeadMs:e.approachLeadMs,chilledArrival:e.augmentPosition==='approach'&&this.transmissionAugment==='shard-harvest'?true:undefined,options:{closeIngress:e.interceptionEscort||firstHeavy||!!e.grilleLead||e.consoleLead||e.lesson==='brute'&&this.node.templateId==='passenger-vault',lessonDamageScale:e.lesson==='brute'&&this.node.templateId==='passenger-vault'?.3:this.node.depth>=1&&this.node.depth<=3&&(e.lesson||firstHeavy)?.65:undefined,baitAim:e.consoleLead?this.consoleExchange?.bait:undefined,recoveryFloorMs:e.grilleLead?(this.usesManualGrilleLane?3200:1900):undefined,openingVolley,healthScale:e.healthScale,role:e.role,priority:e.priority,controlResistant:e.controlResistant,beat:e.beat,lesson:e.lesson}});this.presentation.push({type:'enemy-warning',x,y,radius:38,durationMs:650+consoleApproachMs+(e.hatchDelayMs??0),encounterCue:e.hatchDelayMs||e.relievedFlank||e.fixedIngress||e.cargoLoader?'flank':e.grammar==='interception'&&e.role==='flanker'?'flank':e.grammar==='crossfire'&&e.role==='ranged'?'crossfire':undefined,cueX:e.interceptionEscort||firstHeavy||e.cargoLoader||e.rehearsalFlank||e.openingExchange||galleryOpening||shaftLanding?x:chosen.x,cueY:e.interceptionEscort||firstHeavy||e.cargoLoader||e.rehearsalFlank||e.openingExchange||galleryOpening||shaftLanding?y:chosen.y});}else if(e.type==='boss-start')this.boss.start(this.geometry.bossSpawn.x,this.geometry.bossSpawn.y);else if(e.type==='room-clear'){if(this.node.kind==='boss')this.clearRequested=true;else if(!this.startAwakeningDrill())this.clearRoom();}}}
+ this.pending.push({type:guardian?(guardian==='matron'?'carrier':'brute'):e.enemyId,x,y,elite:e.elite,delay:650+consoleApproachMs+(e.hatchDelayMs??0),consoleHold:e.thresholdEscort?undefined:e.grilleEscort&&!this.recoveryGrilleState?e.consoleHold:e.grilleEscort?undefined:e.consoleHold,grilleEscort:e.grilleEscort,delayedHatch:e.hatchDelayMs?chosen.id:undefined,clutchHoldUntil:e.afterMarkedClutch?this.elapsed+4:undefined,guardian,crossingEnd,interceptionEscort:e.interceptionEscort,shutterSpitter:e.shutterSpitter,approachLeadMs:e.approachLeadMs,chilledArrival:e.augmentPosition==='approach'&&this.transmissionAugment==='shard-harvest'?true:undefined,options:{closeIngress:e.interceptionEscort||firstHeavy||!!e.grilleLead||e.consoleLead||e.lesson==='brute'&&this.node.templateId==='passenger-vault',lessonDamageScale:e.lesson==='brute'&&this.node.templateId==='passenger-vault'?.3:this.node.depth>=1&&this.node.depth<=3&&(e.lesson||firstHeavy)?.65:undefined,baitAim:e.consoleLead?this.consoleExchange?.bait:undefined,recoveryFloorMs:e.grilleLead?(this.usesManualGrilleLane?3200:1900):undefined,openingVolley,healthScale:e.healthScale,role:e.role,priority:e.priority,controlResistant:e.controlResistant,beat:e.beat,lesson:e.lesson}});this.presentation.push({type:'enemy-warning',x,y,radius:38,durationMs:650+consoleApproachMs+(e.hatchDelayMs??0),encounterCue:e.hatchDelayMs||e.relievedFlank||e.fixedIngress||e.cargoLoader?'flank':e.grammar==='interception'&&e.role==='flanker'?'flank':e.grammar==='crossfire'&&e.role==='ranged'?'crossfire':undefined,cueX:e.interceptionEscort||firstHeavy||e.cargoLoader||e.rehearsalFlank||e.openingExchange||galleryOpening||shaftLanding?x:chosen.x,cueY:e.interceptionEscort||firstHeavy||e.cargoLoader||e.rehearsalFlank||e.openingExchange||galleryOpening||shaftLanding?y:chosen.y});}else if(e.type==='boss-start')this.boss.start(this.geometry.bossSpawn.x,this.geometry.bossSpawn.y);else if(e.type==='room-clear'){if(this.node.kind==='boss'||this.enemies.activeCount>0)this.clearRequested=true;
+ else if(!this.startAwakeningDrill())this.clearRoom();}}}
  private dodgeDrill: {id:number; entered:boolean; evaded:boolean; confirmation:number; caught?:number} | null = null;
  get awakeningDrill(){return this.dodgeDrill ? Object.freeze({...this.dodgeDrill}) : null;}
  skipAwakeningDrill(){if(this.status!=='playing')return;if(this.rigDrill&&!this.rigDrill.won)this.finishRigDrill();else if(this.dodgeDrill&&!this.dodgeDrill.confirmation)this.clearRoom();}
@@ -1448,7 +1450,7 @@ export class DepthGame {
    if(!result.spawned)continue;
    ids.push(result.enemy.id);
    this.enemies.stagger(result.enemy.id,250);
-   this.departures.set(result.enemy.id,{ms:1900,breach,escort:true,guardian:true});
+   this.departures.set(result.enemy.id,{flinchMs:150,breach,escort:true,guardian:true});
   }
   if(!ids.length)return;
   this.guardianReserve={guardian:id,breach,ids,committedAt:this.elapsed};
@@ -1461,19 +1463,12 @@ export class DepthGame {
   reserve.heldAt=this.elapsed;
   this.presentation.push({type:'guardian-reserve-held',x:reserve.breach.x,y:reserve.breach.y,durationMs:1600});
  }
- private releaseGuardianPreview(){
-  for(const id of this.guardianReserve?.ids??[]){
-   this.enemies.remove(id);
-   this.departures.delete(id);
-  }
-  this.guardianReserve=undefined;
- }
  private guardianGround(id:number,beat:number|undefined){
   const reserve=this.guardianReserve;
   const earned=reserve?.guardian===id&&reserve.heldAt!==undefined;
   const queued=this.director.reportFeaturedGuardianDefeated(beat,earned);
   if(!earned||!queued?.length){
-   if(reserve?.guardian===id)this.releaseGuardianPreview();
+   if(reserve?.guardian===id)this.guardianReserve=undefined;
    return;
   }
   this.guardianReserve=undefined;
@@ -1764,9 +1759,27 @@ export class DepthGame {
   if(reserve?.ids.includes(id))return {to:reserve.breach,
    speed:reserve.heldAt===undefined&&this.elapsed-reserve.committedAt<.65?65:0};
  }
- getEscortRetreat(id:number){
+ getEnemyRetreat(id:number){
   const retreat=this.departures.get(id);
-  return retreat?.escort?{x:retreat.breach.x,y:retreat.breach.y,flinching:retreat.ms>1750}:undefined;
+  return retreat&&{x:retreat.breach.x,y:retreat.breach.y,escort:retreat.escort,flinching:retreat.flinchMs>0};
+ }
+ getEscortRetreat(id:number){
+  const retreat=this.getEnemyRetreat(id);
+  return retreat?.escort?retreat:undefined;
+ }
+ private withdrawalBreach(enemy:EnemySnapshot){
+  let nearest:typeof this.geometry.breaches[number]|undefined;
+  let best=Infinity;
+  for(const breach of this.openBreaches){
+   const dx=breach.x-enemy.x,dy=breach.y-enemy.y,distance=Math.hypot(dx,dy);
+   if(distance>=best)continue;
+   // A hatch can sit against a wall. Sweep to just inside its entrance.
+   const travel=Math.max(0,1-(BREACH_EXIT_RADIUS-1)/(distance||1));
+   if(!this.enemies.canMoveTo(enemy.id,enemy.x+dx*travel,enemy.y+dy*travel))continue;
+   nearest=breach;
+   best=distance;
+  }
+  return nearest;
  }
 
  private updateCleanup(ms:number){
@@ -1798,10 +1811,10 @@ export class DepthGame {
    if(!mode&&!departure)continue;
    if(!departure){
     if(mode==='rush'&&live.length>1&&this.cleanupElapsed<300){this.enemies.beginRush(enemy.id);continue;}
-    const breaches=this.openBreaches.length?this.openBreaches:this.geometry.breaches;
-    const breach=breaches.reduce((best,point)=>
-     Math.hypot(point.x-enemy.x,point.y-enemy.y)<Math.hypot(best.x-enemy.x,best.y-enemy.y)?point:best);
-    departure={ms:escort?2000:550,breach,escort};this.departures.set(enemy.id,departure);
+    if(enemy.pod)continue;
+    const breach=this.withdrawalBreach(enemy);
+    if(!breach)continue;
+    departure={flinchMs:escort?250:0,breach,escort};this.departures.set(enemy.id,departure);
     if(escort)this.enemies.releaseChildReservation(enemy.id);
    }
    this.enemies.stagger(enemy.id,250);
@@ -1815,12 +1828,13 @@ export class DepthGame {
     }
     continue;
    }
-   departure.ms-=ms;
-   if(departure.escort&&departure.ms>1750)continue;
+   departure.flinchMs=Math.max(0,departure.flinchMs-ms);
+   if(departure.flinchMs>0)continue;
    const dx=departure.breach.x-enemy.x,dy=departure.breach.y-enemy.y,distance=Math.hypot(dx,dy);
-   if(departure.ms>0&&distance>(departure.guardian?8:36)){
-    const step=Math.min(1,enemy.baseSpeed*2.4*ms/1000/distance);
-    this.enemies.moveBy(enemy.id,dx*step,dy*step);
+   const exitRadius=departure.guardian?8:BREACH_EXIT_RADIUS;
+   if(distance>exitRadius){
+    const step=Math.min(distance-exitRadius+1,enemy.baseSpeed*2.4*ms/1000)/distance;
+    if(this.enemies.moveBy(enemy.id,dx*step,dy*step).blocked)this.departures.delete(enemy.id);
    }else if(this.enemies.remove(enemy.id)){
     this.departures.delete(enemy.id);
     if(departure.escort)continue;
@@ -1989,6 +2003,14 @@ export class DepthGame {
   const shaftCrawlerSlots=this.node.templateId==='service-shaft-landing'?Math.max(0,3
    -this.enemies.snapshot.enemies.filter(enemy=>enemy.type==='crawler').length
    -this.pending.filter(request=>request.type==='crawler').length):Infinity;
-  if(!this.rigDrill&&this.elapsed>=this.guardianGroundUntil)this.encounterEvents(this.director.update(ms,this.enemies.activeCount-[...this.departures.values()].filter(departure=>departure.escort).length+this.enemies.reservedCount+this.pending.reduce((n,p)=>n+(p.type==='carrier'?4:1),0),(this.siege?.remainingMs??0)<=0,this.player,this.relayHeavyRecovered,shaftCrawlerSlots));if(this.clearRequested&&(!this.escortExitOpen||Math.hypot(this.player.x-this.geometry.exitPoint.x,this.player.y-this.geometry.exitPoint.y)<=64)){this.clearRequested=false;this.clearRoom();}this.syncOverclock();
+  if(!this.rigDrill&&this.elapsed>=this.guardianGroundUntil)this.encounterEvents(this.director.update(ms,this.enemies.activeCount-[...this.departures.values()].filter(departure=>departure.escort).length+this.enemies.reservedCount+this.pending.reduce((n,p)=>n+(p.type==='carrier'?4:1),0),(this.siege?.remainingMs??0)<=0,this.player,this.relayHeavyRecovered,shaftCrawlerSlots));
+  if(this.clearRequested){
+   const usedExit=this.escortExitOpen&&Math.hypot(this.player.x-this.geometry.exitPoint.x,this.player.y-this.geometry.exitPoint.y)<=64;
+   if(usedExit||this.enemies.activeCount===0||this.node.kind==='boss'&&!this.escortExitOpen){
+    this.clearRequested=false;
+    this.clearRoom();
+   }
+  }
+  this.syncOverclock();
  }
 }
