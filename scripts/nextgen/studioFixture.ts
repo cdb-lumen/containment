@@ -158,7 +158,7 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         case 'enemy': {
           const pool=owner['actorPool'],actor=pool.take(subject.family,subject.elite??false,subject.champion);
           actor.reset?.(); actor.setMotionSeed?.(1729); actor.setThreat?.(0,null,subject.champion,1);
-          const lead=subject.settleFrames??0;
+          const lead=subject.settleFrames??90;
           for(let tick=0;tick<lead;tick++)actor.animate(tick/60,0,subject.aim??-2);
           if(subject.pose==='attack'||subject.pose==='melee'||subject.pose==='windup'){
             const shape=subject.family==='queen'?undefined:MELEE_ATTACKS[subject.family]?.shape;
@@ -281,11 +281,18 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           }
           disposable.push(()=>disposeModel(root));
           break;
-        case 'weapon':
-          root=weaponModel(subject.id).root;
-          root.rotation.y=Math.PI/2;
+        case 'weapon': {
+          const gun=weaponModel(subject.id).root;
+          gun.rotation.y=Math.PI/2;
+          gun.updateMatrixWorld(true);
+          const bounds=new T.Box3().setFromObject(gun);
+          const center=bounds.getCenter(new T.Vector3());
+          gun.position.set(-center.x,.05-bounds.min.y,-center.z);
+          root=new T.Group();
+          root.add(gun);
           disposable.push(()=>disposeModel(root));
           break;
+        }
         case 'light':
           root=new T.PointLight(subject.color,subject.intensity,subject.distance);
           break;
