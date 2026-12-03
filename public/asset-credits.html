@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Containment / Depth — asset credits</title><style>body{max-width:800px;margin:48px auto;padding:0 24px;background:#0b141e;color:#dfe9ed;font:15px/1.7 system-ui}a{color:#91d6e0}h1{font-size:28px}h2{font-size:20px;margin-top:36px}td,th{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid #26353d}table{border-collapse:collapse;width:100%;font-size:13px}</style><h1>Assets & animation</h1><p><a href="./">Return to Containment</a> · <a href="audio-credits.html">Sound credits</a></p><p>Authored assets from <a href="https://unvanquished.net/">Unvanquished</a>, adapted for Containment / Depth. Source artists retain their rights. No endorsement is implied.</p><table><tr><th>In this game</th><th>Original asset & contributors</th><th>Source license</th></tr>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Containment / Depth — asset credits</title><style>body{max-width:800px;margin:48px auto;padding:0 24px;background:#0b141e;color:#dfe9ed;font:15px/1.7 system-ui}a{color:#91d6e0}h1{font-size:28px}h2{font-size:20px;margin-top:36px}td,th{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid #26353d}table{border-collapse:collapse;width:100%;font-size:13px}pre{white-space:pre-wrap;font-size:12px;line-height:1.45;background:#0f1c27;padding:12px 14px;overflow-wrap:anywhere}summary{cursor:pointer;color:#91d6e0}details{margin:8px 0}</style><h1>Assets & animation</h1><p><a href="./">Return to Containment</a> · <a href="audio-credits.html">Sound credits</a></p><p>Skeleton, attachment-socket and animation data from <a href="https://unvanquished.net/">Unvanquished</a> character assets, adapted for Containment / Depth. No Unvanquished mesh or texture ships. Source artists retain their rights. No endorsement is implied.</p><table><tr><th>In this game</th><th>Original asset & contributors</th><th>Source license</th></tr>
 <tr><td>Marine skeleton and retained animation clips</td><td>Human male armature and animation only; original source body/armour meshes and textures have been replaced — Angel “Angelo” Bedolla; Jan “Stannum” van der Weg; Viech; Unvanquished animation contributors.</td><td><a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></td></tr>
 <tr><td>Crawler skeleton and retained animation clips</td><td>Dretch — Greg “Gregstein / Gregorein” Bak; Daniel “DandoomBuggy” McCarthy; gavlig.</td><td>CC BY-SA 3.0</td></tr>
 <tr><td>Stalker skeleton and retained animation clips</td><td>Mantis / Basilisk — Sewer Hrehorowicz; Sergio “Cupside” Anes Alcolea; Stannum; gavlig.</td><td>CC BY-SA 3.0</td></tr>
@@ -8,10 +8,355 @@
 
 
 </table>
-<h2>Original Containment marine and arsenal</h2><p>The salvage pressure-suit marine, its Breacher, Cryo, Pyro and Arc equipment, the four rig-selection portraits and Crown-keel title artwork, pistol, rifle, shotgun, plasma and rocket geometry and baked textures are original Containment contributors’ work under the repository MIT license. Rebuild sources: <code>tools/assets/actor-remodel/opus/marine.py</code> (playable marine), <code>scripts/nextgen/studio-plan.mjs</code> (rig-selection portraits), <code>tools/assets/k12-hero/</code> (Crown-keel title artwork) and <code>tools/assets/k10-marine/</code> (arsenal). The marine armature, attachment sockets and seventeen retained animation clips remain adapted Unvanquished data under the Creative Commons terms above; the MIT scope does not cover those retained data. No outgoing Unvanquished weapon geometry or weapon textures remain in the five shipping weapon files.</p><h2>Sources</h2><p><a href="https://github.com/UnvanquishedAssets/res-players_src.dpkdir/tree/bbf9e8f276b3cf3f4b3fab217f2c947d2dd25515/models/players">Character source files</a> · <a href="https://wiki.unvanquished.net/wiki/Credits/Media">Original media credits</a> · <a href="https://github.com/Unvanquished/Unvanquished/blob/master/COPYING.txt">Project license</a></p>
-<h2>Adaptation</h2><p>Changes include conversion from IQE/MD3 to glTF, texture resizing and compression, animation sampling and trimming, repaired winding, tangent space and unweighted vertices, weapon sockets, game scale and material tinting. The retained creature and marine skeletons, attachment sockets, inverse bind data and legacy animation clips (including source-derived motion clips) in <code>assets/models/</code> are distributed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, with the source attributions above preserved.</p><h2>Ability effect textures</h2><p>Unity Labs Paris / Thomas Iche: Flame02, WispySmoke02, Explosion01 — <a href="https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks">publisher CC0 release</a>. Kenney Vleugels: Particle Pack 1.1 — <a href="https://kenney.nl/assets/particle-pack">publisher CC0 release</a>. Sources, adaptations, licenses and SHA-256: <a href="assets/vfx/containment-v6/atlas.json">atlas manifest</a>, <a href="assets/vfx/containment-v6/CREDITS.md">atlas adaptation credits</a>, <a href="assets/vfx/unity-labs-v6/CREDITS.md">Unity credits</a>, <a href="assets/vfx/unity-labs-v6/LICENSE.txt">Unity CC0 legal text</a>, <a href="assets/vfx/kenney-particle-v6/CREDITS.md">Kenney credits</a> and <a href="assets/vfx/kenney-particle-v6/LICENSE.txt">Kenney CC0 author license</a>. Original generated patterns use the <a href="assets/vfx/containment-v6/LICENSE.txt">repository MIT license</a>; it does not replace the third-party CC0 dedications.</p>
+<h2>Original Containment marine and arsenal</h2><p>The salvage pressure-suit marine, its Breacher, Cryo, Pyro and Arc equipment, the four rig-selection portraits and Crown-keel title artwork, pistol, rifle, shotgun, plasma and rocket geometry and baked textures are original Containment contributors’ work under the repository MIT license. Rebuild sources: <code>tools/assets/actor-remodel/opus/marine.py</code> (playable marine), <code>scripts/nextgen/studio-plan.mjs</code> (rig-selection portraits), <code>tools/assets/k12-hero/</code> and <code>tools/assets/u10-keyart/</code> (Crown-keel title and ending artwork) and <code>tools/assets/ka12-weapons/</code> (KA12 arsenal: <code>weapons.py</code> generator and <code>pack.mjs</code> packer). The marine armature, attachment sockets and seventeen retained animation clips remain adapted Unvanquished data under the Creative Commons terms above, carried through the skeleton contract in <code>tools/assets/k10-marine/marine-contract.glb</code>; the MIT scope does not cover those retained data. No outgoing Unvanquished weapon geometry or weapon textures remain in the five shipping weapon files.</p><h2>Sources</h2><p><a href="https://github.com/UnvanquishedAssets/res-players_src.dpkdir/tree/bbf9e8f276b3cf3f4b3fab217f2c947d2dd25515/models/players">Character source files</a> · <a href="https://wiki.unvanquished.net/wiki/Credits/Media">Original media credits</a> · <a href="https://github.com/Unvanquished/Unvanquished/blob/master/COPYING.txt">Project license</a></p>
+<h2>Adaptation</h2><p>Changes include conversion from IQE/MD3 to glTF, texture resizing and compression, animation sampling and trimming, repaired winding, tangent space and unweighted vertices, weapon sockets, game scale and material tinting. The retained creature and marine skeletons, attachment sockets, inverse bind data and legacy animation clips (including source-derived motion clips) in <code>assets/models/</code> are distributed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, with the source attributions above preserved. The mesh and texture changes in that list applied to source meshes and textures that have since been replaced by original artwork and no longer ship. The retained skeletons and legacy clips are repacked with meshoptimizer compression in the files under <code>assets/models/</code> and their fallback copies under <code>assets/models/plain/</code>. The six animation-only motion banks under <code>assets/models/motion/</code> hold Containment-authored clips on those retained skeletons, resampled and stored with shared keys and normalized 16-bit rotations: <a href="assets/models/motion/CREDITS.md">motion credits</a>.</p><h2>Ability effect textures</h2><p>Unity Labs Paris / Thomas Iche: Flame02, WispySmoke02, Explosion01 — <a href="https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks">publisher CC0 release</a>. Kenney Vleugels: Particle Pack 1.1 — <a href="https://kenney.nl/assets/particle-pack">publisher CC0 release</a>. Sources, adaptations, licenses and SHA-256: <a href="assets/vfx/containment-v6/atlas.json">atlas manifest</a>, <a href="assets/vfx/containment-v6/CREDITS.md">atlas adaptation credits</a>, <a href="assets/vfx/unity-labs-v6/CREDITS.md">Unity credits</a>, <a href="assets/vfx/unity-labs-v6/LICENSE.txt">Unity CC0 legal text</a>, <a href="assets/vfx/kenney-particle-v6/CREDITS.md">Kenney credits</a> and <a href="assets/vfx/kenney-particle-v6/LICENSE.txt">Kenney CC0 author license</a>. Original generated patterns use the <a href="assets/vfx/containment-v6/LICENSE.txt">repository MIT license</a>; it does not replace the third-party CC0 dedications.</p>
 <h2>CC0 environment kits</h2><p>ART14 interface stills also depict the Kenney Space Station and Quaternius Sci-Fi Essentials kits credited below.</p><p>Artist-authored geometry by Kenney and Quaternius, adapted with palette role mapping, centered origins, texture removal and welded static meshes. Downloaded 2026-11-13. Kenney’s archive dedications are preserved; Quaternius identifies CC0 on the author page and author-uploaded release, with canonical CC0 legal text retained. Detailed selected-file and archive SHA-256 receipts are linked below.</p><ul><li><a href="https://kenney.nl/assets/space-station-kit">Space Station Kit — Kenney</a> · <a href="assets/kits/kenney-space-station/LICENSE.txt">CC0 author license</a> · <a href="assets/kits/kenney-space-station/CREDITS.md">Conversion credits</a> · <a href="assets/kits/kenney-space-station/manifest.json">File hashes</a></li><li><a href="https://kenney.nl/assets/furniture-kit">Furniture Kit — Kenney</a> · <a href="assets/kits/kenney-furniture/LICENSE.txt">CC0 author license</a> · <a href="assets/kits/kenney-furniture/CREDITS.md">Conversion credits</a> · <a href="assets/kits/kenney-furniture/manifest.json">File hashes</a></li><li><a href="https://kenney.nl/assets/nature-kit">Nature Kit — Kenney</a> · <a href="assets/kits/kenney-nature/LICENSE.txt">CC0 author license</a> · <a href="assets/kits/kenney-nature/CREDITS.md">Conversion credits</a> · <a href="assets/kits/kenney-nature/manifest.json">File hashes</a></li><li><a href="https://quaternius.com/packs/scifiessentialskit.html">Sci-Fi Essentials Kit (Standard) — Quaternius</a> · <a href="https://opengameart.org/content/sci-fi-essentials-kit">Author-uploaded CC0 release</a> · <a href="assets/kits/quaternius-scifi-essentials/LICENSE.txt">CC0 legal text</a> · <a href="assets/kits/quaternius-scifi-essentials/CREDITS.md">Conversion credits</a> · <a href="assets/kits/quaternius-scifi-essentials/manifest.json">File hashes</a></li></ul>
-<h2>Original creature and rig anatomy</h2><p>The Lacuna Brood Matron mesh, materials, armature and five animation clips are original work under the repository MIT license. The rebuild source is <code>tools/assets/actor-remodel/astra/matron.py</code>.</p><p>The five playable brood families, their elite skins, the Warden, the animated brood pod, the salvage marine with four equipped rigs and the K10 weapons are original Blender artwork under the repository MIT license. Character generators are in <code>tools/assets/actor-remodel/</code>. The legacy Reactor Vault Queen retains its K11 body and baked textures. Its overlays and the nest overlays are original code-authored artwork. No Unvanquished character or weapon meshes or textures ship. Retained skeletons, sockets, inverse binds and legacy/source-derived animation clips remain third-party data under the Creative Commons terms above; original source contributors are retained in the table for provenance. The Quaternius Alien used in an offline comparison is not shipped with this game.</p>
+<h2>Original creature and rig anatomy</h2><p>The Lacuna Brood Matron mesh, materials, armature and five animation clips are original work under the repository MIT license. The rebuild source is <code>tools/assets/actor-remodel/astra/matron.py</code>.</p><p>The five playable brood families, their elite skins, the Warden, the animated brood pod, the salvage marine with four equipped rigs and the KA12 weapons are original Blender artwork under the repository MIT license. Character generators are in <code>tools/assets/actor-remodel/</code>: <code>astra-roster/</code> (Crawler, Stalker, Carrier, Brute, Warden and brood pod), <code>opus-roster/</code> (Spitter), <code>opus/marine.py</code> (marine) and <code>astra/matron.py</code> (Matron). The brood pod’s mesh, rig, animation and finish are original, like the Matron’s. The legacy Reactor Vault Queen (<code>assets/models/tyrant.glb</code>, legacy saves only) retains its K11 body and baked textures from <code>tools/assets/k11-creatures/</code>. Its overlays and the nest overlays are original code-authored artwork. No Unvanquished character or weapon meshes or textures ship. Retained skeletons, sockets, inverse binds and legacy/source-derived animation clips remain third-party data under the Creative Commons terms above; original source contributors are retained in the table for provenance. The Quaternius Alien used in an offline comparison is not shipped with this game.</p>
 <h2>Room 40 machinery</h2><p>The four machinery kits under <code>assets/rooms40/</code> are original Containment artwork under the repository MIT license. Rebuild sources are in <code>tools/assets/rooms40/</code>.</p>
-<h2>Room 41 machinery and interiors</h2><p>The authored room kits under <code>assets/rooms41/</code> are original Containment artwork under the repository MIT license. Rebuild sources are in <code>tools/assets/rooms41/</code>.</p>
+<h2>Room 41 machinery and interiors</h2><p>The authored room kits under <code>assets/rooms41/</code> are original Containment artwork under the repository MIT license. Rebuild sources are in <code>tools/assets/rooms41/</code>.</p><p>The Room 40 and Room 41 kits contain no third-party geometry or images. Their only texture is a small palette atlas generated by the same scripts.</p>
+<h2>Environment surface materials</h2><p>The <code>metal_plate</code>, <code>metal_plate_02</code> and <code>concrete</code> PBR maps under <code>assets/environment/</code> are by <a href="https://polyhaven.com/">Poly Haven</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>, resized and recompressed. The three <code>g2_deck</code> maps beside them are original procedural artwork under the repository MIT license. <a href="assets/environment/CREDITS.md">Environment credits</a>.</p>
+<h2>Other original environment art</h2><p>The following ship interior, floor, set-piece and prop packs are original Containment artwork under the repository MIT license, with no third-party meshes or downloaded textures. Label graphics in the cryochamber and awakening atlases are rasterized with the system DejaVu fonts, as their notices record; no font file ships in them. Each pack keeps its own notice or manifest: <a href="assets/e9-ship-kit/CREDITS.md">ship interior kits</a>, <a href="assets/e10-floors/manifest.json">deck floors</a>, the set-piece packs under <code>assets/p11/</code> and <code>assets/inc13/</code> (a <code>LICENSE.txt</code> and <code>manifest.json</code> in each folder), <a href="assets/room14/manifest.json">room incidents</a>, <a href="assets/props14/manifest.json">props</a>, <a href="assets/brood-growth/manifest.json">brood growth</a>, <a href="assets/passenger-vault/CREDITS.md">Passenger Vault equipment</a>, <a href="assets/residential-gallery/manifest.json">Residential Gallery equipment</a>, <a href="assets/communal-atrium/CREDITS.md">Communal Atrium garden</a>, <a href="assets/benchmark/CREDITS.md">sealed cryochamber</a> and the recovery kit, storage and released berth under <code>assets/awakening/</code>.</p>
+<h2>Runtime libraries</h2><p>The game code bundles these libraries. Their notices are reproduced here because the library files in the built game carry no license header; the same texts are kept in <code>THIRD_PARTY/</code> in the source repository.</p><ul><li><a href="https://threejs.org/">Three.js</a> 0.185.0, with its glTF and KTX2 loaders, geometry utilities and GTAO, Poisson-denoise and FXAA shaders — MIT, © 2010-2026 three.js authors.</li><li><a href="https://github.com/zeux/meshoptimizer">meshoptimizer</a> decoder, as bundled with Three.js — MIT, © 2016-2026 Arseny Kapoulkine.</li><li><a href="https://github.com/donmccurdy/KTX-Parse">ktx-parse</a> and <a href="https://github.com/donmccurdy/zstddec">zstddec</a>, as bundled with Three.js — MIT, © 2020 Don McCurdy. zstddec contains the Zstandard decoder — BSD, © 2016-present Yann Collet, Facebook, Inc.</li><li><a href="https://github.com/BinomialLLC/basis_universal">Basis Universal</a> transcoder (<code>assets/basis/</code>, copied unmodified from Three.js 0.185.0) — Apache-2.0, © 2019-2026 Binomial LLC. Its bundled Zstandard decoder — BSD, © 2016-present Facebook, Inc.</li><li><a href="https://rapier.rs/">Rapier</a> (<code>@dimforge/rapier3d-compat</code> 0.20.0) — Apache-2.0, © 2020 Dimforge EURL.</li><li>Barlow and Barlow Condensed fonts — <a href="fonts/OFL.txt">SIL Open Font License 1.1</a>, © 2017 The Barlow Project Authors.</li></ul><details><summary>Three.js — MIT license</summary><pre>The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.</pre></details><details><summary>meshoptimizer — MIT license</summary><pre>MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details><details><summary>ktx-parse — MIT license</summary><pre>The MIT License (MIT)
+
+Copyright (c) 2020 Don McCurdy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details><details><summary>zstddec — MIT license, with the Zstandard BSD license</summary><pre>The MIT License (MIT)
+
+Copyright (c) 2020 Don McCurdy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+***
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) 2016-present, Yann Collet, Facebook, Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+ list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+ this list of conditions and the following disclaimer in the documentation
+ and/or other materials provided with the distribution.
+
+ * Neither the name Facebook nor the names of its contributors may be used to
+ endorse or promote products derived from this software without specific
+ prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre></details><details><summary>Rapier — Apache License 2.0</summary><pre>                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2020 Dimforge EURL
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.</pre></details><p>Basis Universal uses the same Apache License 2.0 text as Rapier above, with the notice “Copyright 2019-2026 Binomial LLC”.</p><details><summary>Zstandard, as bundled in the Basis Universal transcoder — BSD license</summary><pre>BSD License
+
+For Zstandard software
+
+Copyright (c) 2016-present, Facebook, Inc. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific
+   prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</pre></details>
 </html>
