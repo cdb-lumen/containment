@@ -25,8 +25,7 @@ const sourceDir = resolve(
 const targetDir = resolve('public/assets/models');
 const plainDir = join(targetDir, 'plain');
 
-const TOKTX_FALLBACK = '/Users/chernodub/.t3/worktrees/containment-game/t3-b65322f4/artifacts/nextgen/marine17/tools/ktx/KTX-Software-4.4.2-Darwin-arm64-tools.pkg/Payload/usr/local/bin/toktx';
-const encoder = process.env.TOKTX ?? (existsSync(TOKTX_FALLBACK) ? TOKTX_FALLBACK : 'toktx');
+const encoder = process.env.TOKTX ?? ['/usr/local/bin/toktx', '/opt/homebrew/bin/toktx'].find(existsSync) ?? 'toktx';
 
 const io = new NodeIO()
   .registerExtensions(ALL_EXTENSIONS)

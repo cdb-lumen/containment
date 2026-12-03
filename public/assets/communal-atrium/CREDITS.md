@@ -13,7 +13,7 @@ The script also writes an editable `.blend` and actual reimport validation JSON.
 
 The factor-only GLB contains 44 named meshes, five retained materials, 1,224 triangles and no textures. No UVs are invented for this texture-free asset. Native placement remains `[584/32, 0, 336/32]`, no rotation or scaling. The bed and horizontal reservation remain x -72..72 and gameY -32..32 locally, or x512..656 and gameY304..368 in the room. Maximum height is 93.730476 game units, contained within the accepted rough crown envelope. The previous sparse candidate's 89-unit ceiling is not the rough's ceiling.
 
-SHA-256 is `25ed91dbe92aa9db3f1f9d69ab0ac72494ec0c7a9010ab72218cbc991aad5e04`. Two independent output-root Blender exports reproduced these exact bytes.
+SHA-256 is `5e759943b62010c20aba98a9da49d642e22005ab1ae4449fbd3ddf86b699b915`. Two independent output-root Blender exports reproduced these exact bytes.
 
 This asset-only change does not update runtime contracts. The current integration owner still expects 35 parts, four crowns per tree and height below 89. Those stale candidate-specific guards and test expectations need parent-owned reconciliation before native review. No runtime, camera, light, furniture or layout source was edited here.
 
