@@ -747,7 +747,7 @@ export class DepthRenderer {
    if (bossWeight) hud.selectPrimaryContact(-1, bossFrame.x / UNIT, bossFrame.y / UNIT, 3.4, this.queen?.height ?? 4.5);
    this.roomCombatFraming.plan(this.camera, this.viewHeight, this.desiredFocus.x, this.desiredFocus.z,
     p.x / UNIT, p.y / UNIT, this.player.height, bounds.width / UNIT, bounds.height / UNIT,
-    game.geometry.boundary, hud.viewport, this.viewportHeight, bossWeight, dt === 0, dt === 0 && game.elapsed === 0, this.cameraPlan);
+    game.geometry.boundary, hud.viewport, this.viewportHeight, bossWeight, dt === 0, dt === 0 && game.elapsed === 0, this.cameraPlan, hud, game, this.cameraRig);
    if (condition?.condition.id === 'vent' && condition.ventLive && dt > 0) this.cameraRig.setRumbleFloor(.19);
    if (this.cameraPlan.fresh) this.cameraRig.reset(this.cameraPlan.x, this.cameraPlan.z, this.cameraPlan.zoom);
    else this.cameraRig.update(dt, this.cameraPlan.x, this.cameraPlan.z, this.options.screenShake, reducedMotion, this.cameraPlan.zoom, this.cameraPlan.smallX, this.cameraPlan.smallZ);

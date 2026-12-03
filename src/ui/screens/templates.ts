@@ -5,7 +5,8 @@ import type {WeaponId} from '../../game/combat/types';
 import type {MutationId} from "../../game/roguelike/types";
 import {GUARDIAN_ROUTES,GUARDIAN_ROUTE_DEPTH,GUARDIAN_SUPPLY_DEPTH,GUARDIAN_SUPPLIES} from "../../game/roguelike/economy";
 import {AUGMENT_UPGRADE_RULES,TRANSFORMATIVE_AUGMENT_PAIRS,type AugmentId} from '../../game/abilities/augmentCatalog';
-import {EARLY_LOCKER,SERVICE_IDS,SERVICE_CATALOG,serviceRepairAmounts,serviceCost,serviceStock,availableAugmentUpgrades,fieldWorkshopDepth,fieldInfirmaryHealth,detourOffers} from '../../game/roguelike/economy';
+import {getShopProjection} from '../shopProjection';
+import {EARLY_LOCKER,SERVICE_IDS,SERVICE_CATALOG,serviceCost,serviceStock,availableAugmentUpgrades,fieldWorkshopDepth,fieldInfirmaryHealth,detourOffers} from '../../game/roguelike/economy';
 import {escapeHtml,controlsScreen} from './initialTemplates';
 export {escapeHtml,controlsScreen,titleScreen,systemScreen} from './initialTemplates';
 export type {ContinueSummary} from './initialTemplates';
@@ -196,11 +197,16 @@ export function shopScreen(game: DepthGame): string {
   const run=game.expedition.run, resources=game.combat.snapshot;
   const allocated=run.service?.nodeId===run.currentNodeId&&run.service.allocationClaimed;
   const upgrades=availableAugmentUpgrades(game.expedition.build);
-  const repair=serviceRepairAmounts(game.difficulty);
+  const projection = getShopProjection(game);
+  const gain = (id: string, service: 'heal'|'armor'|'ammo') => {
+    const row = projection.resources.find(resource => resource.id === id)!;
+    return row.after[service] - row.free;
+  };
+  const ammo = ['rifle','shotgun','plasma','rocket'].map(id => gain(id,'ammo'));
   const outcomes = {
-    heal: `Restore up to ${repair.heal} health.`,
-    armor: `Restore up to ${repair.armor} armor.`,
-    ammo: '80 rifle · 16 shells · 32 plasma · 2 rockets.',
+    heal: SERVICE_CATALOG.heal.description,
+    armor: SERVICE_CATALOG.armor.description,
+    ammo: `${ammo[0]} rifle · ${ammo[1]} shells · ${ammo[2]} plasma · ${ammo[3]} rockets.`,
     medkit: 'Add one medkit.',
     grenade: 'Add up to two grenades.',
     reroll: 'Bank one free boon reroll.',
@@ -209,8 +215,8 @@ export function shopScreen(game: DepthGame): string {
     'rig-return':SERVICE_CATALOG['rig-return'].description,
     'route-ammo':SERVICE_CATALOG['route-ammo'].description,
   };
-  const amounts = {heal: [repair.heal, 'HP'], armor: [repair.armor, 'armor'], ammo: [130, 'rounds'],
-    medkit: [1, 'medkit'], grenade: [2, 'grenades'], reroll: [1, 'reroll'], upgrade: [1, 'upgrade'],
+  const amounts = {heal: [gain('health','heal'), 'HP'], armor: [gain('armor','armor'), 'armor'], ammo: [ammo.reduce((sum,n)=>sum+n,0), 'rounds'],
+    medkit: [1, 'medkit'], grenade: [Math.min(2,6-projection.resources.find(row=>row.id==='grenades')!.free), 'grenades'], reroll: [1, 'reroll'], upgrade: [1, 'upgrade'],
     revive: [1, 'revive'], 'route-ammo': [0, ''], 'rig-return': [0, '']} as const;
   const pair=game.returningRigAugments;
   const rig=game.expedition.build.rig??'breacher';

@@ -12,7 +12,7 @@ export type CombatViewport = Readonly<{
 export const ZERO_HUD_INSETS:HudInsets=Object.freeze({top:0,right:0,bottom:0,left:0});
 export const FULL_COMBAT_VIEWPORT:CombatViewport=Object.freeze({left:-1,right:1,top:1,bottom:-1,centerX:0,centerY:0,halfX:1,halfY:1});
 
-type Contact=Readonly<{id?:number;x:number;y:number;radius:number;health?:number;priority?:boolean;windupMs?:number;chargeMs?:number;pendingAttack?:unknown;meleePhase?:string}>;
+type Contact=Readonly<{id?:number;type?:string;champion?:string;x:number;y:number;radius:number;health?:number;priority?:boolean;windupMs?:number;chargeMs?:number;pendingAttack?:unknown;meleePhase?:string}>;
 function isCommittedThreat(enemy:Contact):boolean {
   return !!enemy.pendingAttack||(enemy.windupMs??0)>0||(enemy.chargeMs??0)>0||enemy.meleePhase==='windup'||enemy.meleePhase==='strike';
 }
@@ -36,6 +36,8 @@ export class HudCombatFraming {
   private centroidX=0;
   private centroidZ=0;
   private weight=0;
+  private reach=0;
+  get engagementReach(){return this.reach;}
   /** Retained capture receipt; mutable internally and never allocated during a frame. */
   readonly diagnostics={contacts:0,selectedIds:Array<number>(CAPACITY).fill(-1),focusContactId:-1,focusedPair:false,fit:true,pullback:1};
   get insets():HudInsets{return this.effective;}
@@ -67,21 +69,19 @@ export class HudCombatFraming {
     writeCombatViewport(this.width,this.height,e,this.viewport);
   }
 
-  /** Nearby danger counts in every direction; farther contacts must be aimed at or attacking. */
+  /** Nearby bodies and ranged engagements are selected independently of the cursor. */
   selectContacts(x:number,z:number,angle:number,enemies:readonly Contact[],units=32,heightForContact?:(id:number)=>number,camera?:Camera,coachedId?:number|null):void {
-    this.marineAngle=angle;this.primary=false;this.count=0;this.weight=0;this.centroidX=this.centroidZ=0;this.diagnostics.contacts=0;this.diagnostics.selectedIds.fill(-1);this.diagnostics.focusContactId=-1;this.diagnostics.focusedPair=false;this.diagnostics.fit=true;this.diagnostics.pullback=1;
-    const ax=Math.cos(angle),az=Math.sin(angle);
+    this.marineAngle=angle;this.primary=false;this.count=0;this.weight=0;this.reach=0;this.centroidX=this.centroidZ=0;this.diagnostics.contacts=0;this.diagnostics.selectedIds.fill(-1);this.diagnostics.focusContactId=-1;this.diagnostics.focusedPair=false;this.diagnostics.fit=true;this.diagnostics.pullback=1;
     for(const e of enemies){
       if(e.health!==undefined&&e.health<=0)continue;
       const ex=e.x/units,ez=e.y/units,dx=ex-x,dz=ez-z,distance=Math.hypot(dx,dz);
-      if(distance>12.5)continue;
-      const alignment=distance>.001?(dx*ax+dz*az)/distance:1;
       const attacking=isCommittedThreat(e), coached=e.id===coachedId||e.priority;
-      if(distance>5.5&&alignment<.20&&!attacking&&!coached)continue;
-      const score = attacking ? 2000 / (1 + distance)
-        : distance <= 4 ? 100 - distance
-        : coached ? 60 / (1 + distance * .1)
-        : (.7 + Math.max(0, alignment) * 1.3) / (1 + distance * .18);
+      const ranged=e.type==='spitter'||e.type==='brute'||!!e.champion;
+      if(distance>(attacking||coached||ranged?14:7))continue;
+      this.reach=Math.max(this.reach,distance);
+      // World state is stable under cursor reprojection. Committed attacks take
+      // precedence when the whole engagement cannot share the safe viewport.
+      const score=(attacking?12:coached?8:ranged?4:2)/(1+distance*.10);
       let index=this.count;
       if(index===CAPACITY){let weakest=0;for(let n=1;n<CAPACITY;n++)if(this.contacts[n*5+4]<this.contacts[weakest*5+4])weakest=n;if(score<=this.contacts[weakest*5+4])continue;index=weakest;}else this.count++;
       const p=index*5;this.contacts[p]=ex;this.contacts[p+1]=ez;this.contacts[p+2]=Math.max(.18,e.radius/units);this.contacts[p+3]=heightForContact&&e.id!==undefined?Math.max(.1,heightForContact(e.id)):2.65;this.contacts[p+4]=score;this.diagnostics.selectedIds[index]=e.id??-1;
@@ -151,22 +151,13 @@ export class HudCombatFraming {
     }
   }
 
-  /** Add bounded centroid/aim lead to the existing boss-aware focus target. */
-  biasTarget(x:number,z:number,angle:number,reducedMotion:boolean,bossActive:boolean,out:T.Vector3):void {
-    if(bossActive||this.count===0)return;
-    // Immediate bodies own the look-ahead before a distant contact centroid.
-    // Selection/fit still retains every original contact and all safety bounds.
-    let nearX=0,nearZ=0,nearWeight=0;
-    for(let n=0;n<this.count;n++){
-      const p=n*5,d=Math.hypot(this.contacts[p]-x,this.contacts[p+1]-z);
-      if(d>4)continue;
-      const w=this.contacts[p+4]*(1+(4-d)*.35);
-      nearX+=this.contacts[p]*w;nearZ+=this.contacts[p+1]*w;nearWeight+=w;
-    }
-    const dx=(nearWeight?nearX/nearWeight:this.centroidX)-x,dz=(nearWeight?nearZ/nearWeight:this.centroidZ)-z,distance=Math.hypot(dx,dz);
-    const amount=distance>.001?Math.min(reducedMotion?.8:1.6,distance*.32)/distance:0;
-    const aim=reducedMotion?0:.35*Math.min(this.viewport.halfX,this.viewport.halfY);
-    out.set(x+dx*amount+Math.cos(angle)*aim,0,z+dz*amount+Math.sin(angle)*aim);
+  /** Bias the target using live world positions before the follow spring. */
+  biasTarget(x:number,z:number,out:T.Vector3):void {
+    if(!this.count)return;
+    const dx=this.centroidX-x,dz=this.centroidZ-z;
+    const fraction=Math.min(.48,5/Math.max(.001,Math.hypot(dx,dz)));
+    out.x+=dx*fraction;
+    out.z+=dz*fraction;
   }
 
   /** Move the optical center into the usable viewport without changing the spring's target. */
@@ -180,7 +171,7 @@ export class HudCombatFraming {
    * The bounded extra pullback is only used when HUD reservation makes that pair too large.
    * Final remote progression may explicitly spend compositional padding down
    * to a CSS-pixel body edge; the ordinary solve retains its larger margins. */
-  protectEngagement(camera:Camera,focus:T.Vector3,x:number,z:number,radius:number,height:number,point:T.Vector3,target:T.Vector3,minimumZoom=.5,allowMarineMargin=false,bodyEdgePaddingCss?:number,priorityOnly=false):void {
+  protectEngagement(camera:Camera,focus:T.Vector3,x:number,z:number,radius:number,height:number,point:T.Vector3,target:T.Vector3,minimumZoom=.5,allowMarineMargin=false,bodyEdgePaddingCss?:number,priorityOnly=false,planning=false):void {
     if(!this.count)return;
     const v=this.viewport,padX=Math.max(MARINE_FRAME_MARGIN_CSS*2/this.width,bodyEdgePaddingCss===undefined?.06*v.halfX:bodyEdgePaddingCss*2/this.width),padY=Math.max(MARINE_FRAME_MARGIN_CSS*2/this.height,bodyEdgePaddingCss===undefined?.10*v.halfY:bodyEdgePaddingCss*2/this.height);
     const leftLimit=v.left+padX,rightLimit=v.right-padX,topLimit=v.top-padY,bottomLimit=v.bottom+padY;
@@ -194,8 +185,8 @@ export class HudCombatFraming {
       for(let actor=-1;actor<this.count;actor++){
         if(actor>=0&&selected>=0&&actor!==selected)continue;
         const offset=actor*5,px=actor<0?x:this.contacts[offset],pz=actor<0?z:this.contacts[offset+1],r=actor<0?radius:this.contacts[offset+2],h=actor<0?height:this.contacts[offset+3];
-        for(let sample=0;sample<(actor<0?(this.envelope?.count||MARINE_ENVELOPE_POINTS):8);sample++){
-          if(actor<0){if(this.envelope?.count)this.envelope.point(point,sample);else marineEnvelopePoint(point,sample,x,z,this.marineAngle);}else point.set(px+(sample&1?1:-1)*r,sample&4?h:0,pz+(sample&2?1:-1)*r);point.project(camera);left=Math.min(left,point.x);right=Math.max(right,point.x);top=Math.max(top,point.y);bottom=Math.min(bottom,point.y);
+        for(let sample=0;sample<(actor<0&&!planning?(this.envelope?.count||MARINE_ENVELOPE_POINTS):8);sample++){
+          if(actor<0&&!planning){if(this.envelope?.count)this.envelope.point(point,sample);else marineEnvelopePoint(point,sample,x,z,this.marineAngle);}else point.set(px+(sample&1?1:-1)*r,sample&4?h:0,pz+(sample&2?1:-1)*r);point.project(camera);left=Math.min(left,point.x);right=Math.max(right,point.x);top=Math.max(top,point.y);bottom=Math.min(bottom,point.y);
         }
         if(actor<0){marineLeft=left;marineRight=right;marineTop=top;marineBottom=bottom;}
       }

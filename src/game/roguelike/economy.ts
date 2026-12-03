@@ -56,9 +56,10 @@ export function detourOffers(run:RunState,difficulty:DifficultyId='standard'){
  return [protectedRoute,{id:'salvage' as const,...deal}];
 }
 export type ServiceId='heal'|'armor'|'ammo'|'medkit'|'grenade'|'reroll'|'upgrade'|'revive'|'route-ammo'|'rig-return';
+const SERVICE_REPAIR = Object.freeze({heal:35,armor:30});
 export const SERVICE_CATALOG=Object.freeze({
- heal:Object.freeze({name:'Repair health',description:'Restore up to 35 health.',cost:90,stock:2}),
- armor:Object.freeze({name:'Patch armor',description:'Restore up to 30 armor.',cost:80,stock:2}),
+ heal:Object.freeze({name:'Repair health',description:`Restore up to ${SERVICE_REPAIR.heal} health.`,cost:90,stock:2}),
+ armor:Object.freeze({name:'Patch armor',description:`Restore up to ${SERVICE_REPAIR.armor} armor.`,cost:80,stock:2}),
  ammo:Object.freeze({name:'Refill reserves',description:'A substantial ammunition pack for every weapon.',cost:95,stock:2}),
  medkit:Object.freeze({name:'Medkit',description:'One medkit for your next fight (capacity 6).',cost:110,stock:1}),
  grenade:Object.freeze({name:'Grenades',description:'Up to two grenades to break a crowded approach (capacity 6).',cost:90,stock:1}),
@@ -66,10 +67,10 @@ export const SERVICE_CATALOG=Object.freeze({
  upgrade:Object.freeze({name:'Upgrade an augment',description:'Improve an installed augment immediately.',cost:240,stock:1}),
  'rig-return':Object.freeze({name:'Install a rig augment',description:'Choose one of the two mutually exclusive rig augments.',cost:0,stock:1}),
  'route-ammo':Object.freeze({name:'Guardian supplies',description:'Ammunition for Coolant Plant.',cost:35,stock:1}),
- revive:Object.freeze({name:'Emergency resuscitation',description:'Survive one lethal hit in the finale and return with 45 health.',cost:610,stock:1}),
+ revive:Object.freeze({name:'Emergency resuscitation',description:'Survive one lethal hit in the finale and return with 45 health.',cost:220,stock:1}),
 });
-export function serviceRepairAmounts(difficulty: string){
- return difficulty==='standard'?{heal:19,armor:14}:{heal:35,armor:30};
+export function serviceRepairAmounts(_difficulty: string){
+ return SERVICE_REPAIR;
 }
 export const SERVICE_IDS=Object.freeze(Object.keys(SERVICE_CATALOG) as ServiceId[]);
 export function serviceCost(id:ServiceId,depth:number){if(id==='rig-return')return 0;if(depth===3&&id==='medkit')return 35;if(depth===3&&id==='grenade')return 20;return SERVICE_CATALOG[id].cost+Math.floor(depth/4)*10;}

@@ -74,6 +74,12 @@ export class CameraRig {
     this.aimOffset.y += (targetZ - this.aimOffset.y) * alpha;
   }
 
+  reconcileZoom(zoom:number):void {
+    if (zoom === this.zoom) return;
+    if ((zoom - this.zoom) * this.zoomVelocity < 0) this.zoomVelocity = 0;
+    this.zoom = zoom;
+  }
+
   reconcileFocus(dx: number, dz: number): void {
     this.focus.x += dx;
     this.focus.z += dz;

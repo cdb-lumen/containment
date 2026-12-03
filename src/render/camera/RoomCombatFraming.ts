@@ -1,10 +1,21 @@
-import {CAMERA_DISTANCE,CAMERA_OFFSET_Y,CAMERA_OFFSET_Z} from './CameraRig';
+import {type CameraRig,CAMERA_DISTANCE,CAMERA_OFFSET_Y,CAMERA_OFFSET_Z} from './CameraRig';
 import {type DrawnMarineEnvelope} from './DrawnMarineEnvelope';
 import {MARINE_FRAME_MARGIN_CSS,MARINE_ENVELOPE_POINTS,marineEnvelopePoint} from './MarineFramingEnvelope';
 import * as T from 'three';
 import {type CombatViewport,type HudCombatFraming} from './HudCombatFraming';
 
 type Boundary = readonly Readonly<{x:number;y:number}>[];
+/** Sealed encounter objectives and the brief opening cue live in game units. */
+function shutterFramingPoint(game: {
+  readonly shutterCameraPoint?:{x:number;y:number};
+  readonly relayShutter?:{x:number;y:number;width:number;height:number};
+}) {
+  const cue=game.shutterCameraPoint;
+  if(cue)return cue;
+  const shutter=game.relayShutter;
+  return shutter && {x:shutter.x+shutter.width/2,y:shutter.y+shutter.height/2};
+}
+
 type Camera = T.OrthographicCamera | T.PerspectiveCamera;
 
 /** Final presentation limits, measured in CSS pixels at the reference height. */
@@ -16,7 +27,7 @@ const ENGAGEMENT_OUTSIDE_LIMIT = .18;
 export const ROOM_OUTSIDE_LIMIT = .18;
 const COMPACT_ROOM_OUTSIDE_LIMIT = .07;
 
-const HERO_BOSS_PIXELS = 106;
+const HERO_ENGAGED_PIXELS = 108;
 const HERO_MAX_PIXELS = 150;
 const SAFE_FEET_RADIUS = .72;
 const SAFE_WEAPON_RADIUS = 1.28;
@@ -33,6 +44,7 @@ export class RoomCombatFraming {
   private readonly polygonA = new Float64Array(128);
   private readonly polygonB = new Float64Array(128);
   private readonly boundsPolygon = [{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0}];
+  private rig?:CameraRig;
   private ready = false;
   private lastPlayerX = 0;
   private lastPlayerZ = 0;
@@ -130,7 +142,19 @@ export class RoomCombatFraming {
   plan(camera:Camera, viewHeight:number, desiredWorldX:number, desiredWorldZ:number,
     playerX:number, playerZ:number, heroHeight:number, roomWidth:number, roomDepth:number,
     boundary:Boundary | undefined, viewport:CombatViewport, cssHeight:number,
-    bossActive:boolean, isZeroDt:boolean, snapOnInsetInit:boolean, out:CameraPlan): void {
+    bossActive:boolean, isZeroDt:boolean, snapOnInsetInit:boolean, out:CameraPlan,
+    engagement?:HudCombatFraming, encounter?:Parameters<typeof shutterFramingPoint>[0], rig?:CameraRig): void {
+    this.rig = rig;
+    this.target.set(desiredWorldX,0,desiredWorldZ);
+    engagement?.biasTarget(playerX,playerZ,this.target);
+    const objective=encounter && shutterFramingPoint(encounter);
+    if (objective) {
+      const dx=objective.x/32-playerX, dz=objective.y/32-playerZ;
+      const weight=Math.min(.44,4/Math.max(.001,Math.hypot(dx,dz)));
+      this.target.lerp(this.point.set(playerX+dx*weight,0,playerZ+dz*weight),.65);
+    }
+    desiredWorldX=this.target.x;
+    desiredWorldZ=this.target.z;
     this.readRoom(roomWidth, roomDepth, boundary);
     const {left, top, right, bottom} = this.room;
     const hasInsets = viewport.left > -.9999 || viewport.right < .9999 || viewport.top < .9999 || viewport.bottom > -.9999;
@@ -172,8 +196,11 @@ export class RoomCombatFraming {
       const maxZoom = Math.max(.01, Math.min(HERO_MAX_PIXELS / refSpan,
         (frame.right-frame.left)/Math.max(.0001, body.right-body.left),
         (frame.top-frame.bottom)/Math.max(.0001, body.top-body.bottom)));
+      const engaged=bossActive||!!objective||engagement?.hasEngagement;
+      const reach=bossActive||objective?1:T.MathUtils.smoothstep(engagement?.engagementReach??0,3,10);
+      const targetPixels=engaged?T.MathUtils.lerp(HERO_ENGAGED_PIXELS,HERO_MIN_PIXELS,reach):HERO_NORMAL_PIXELS;
       const targetZoom = Math.min(maxZoom, Math.max(roomZoomFloor,
-        (bossActive ? HERO_BOSS_PIXELS : HERO_NORMAL_PIXELS) / refSpan));
+        targetPixels / refSpan));
       const zoomFloor = Math.max(roomZoomFloor, Math.min(targetZoom, HERO_MIN_PIXELS / refSpan));
       const cap = this.overscanCap(cssHeight);
       const usableCap = Math.max(0, cap - .025);
@@ -281,6 +308,19 @@ export class RoomCombatFraming {
           if (zoom !== candidate) solve(zoom);
         }
       }
+      // Fit the group (or its priority pair) on a provisional camera. The
+      // spring follows this legal room target, so attacks cannot snap the view.
+      if (engagement?.hasEngagement) {
+        engagement.refreshFit(camera,this.point,true);
+        if (!engagement.diagnostics.fit) {
+          this.presentationFocus.set(solved.lookX,0,solved.lookZ);
+          engagement.protectEngagement(camera,this.presentationFocus,playerX,playerZ,SAFE_WEAPON_RADIUS,
+            heroHeight,this.point,this.target,zoom,true,4,false,true);
+          desiredWorldX+=this.presentationFocus.x-solved.lookX;
+          desiredWorldZ+=this.presentationFocus.z-solved.lookZ;
+          solve(zoom);
+        }
+      }
       out.x = solved.lookX;
       out.z = solved.lookZ;
       out.zoom = zoom;
@@ -371,6 +411,7 @@ export class RoomCombatFraming {
     this.setFrame(camera, viewport, this.bodyPaddingY);
 
     const scratch = this.presentationFocus.copy(focus);
+    const incomingX=camera.position.x, incomingZ=camera.position.z;
     const incomingSpan = this.heroSpan(camera, x, z, bodyHeight);
     if (zoomFloor > 0 && camera.zoom >= zoomFloor - 1e-5 &&
       incomingSpan >= HERO_EMERGENCY_PIXELS - 1e-5 && incomingSpan < HERO_MIN_PIXELS) {
@@ -381,11 +422,7 @@ export class RoomCombatFraming {
       this.readBody(camera, x, z, bodyHeight, true);
       if (!this.bodyFits()) {
         this.updateDeckDiagnostics(camera, viewport);
-        const beforeX = camera.position.x, beforeZ = camera.position.z;
         this.protectBodyCylinder(camera, scratch, x, z, bodyHeight, d.smallX, d.smallZ);
-        const dx = camera.position.x - beforeX, dz = camera.position.z - beforeZ;
-        if (reconcileFocus) reconcileFocus(dx, dz);
-        else { focus.x += dx; focus.z += dz; }
         this.contain(camera, scratch, x, z, viewport, true);
       }
       if (!this.validPose(camera, x, z, viewport)) {
@@ -404,6 +441,13 @@ export class RoomCombatFraming {
         }
       }
     }
+
+    // Commit the entire constrained clean pose. Shake and punch below remain
+    // transient and never become the spring's origin.
+    const dx=camera.position.x-incomingX, dz=camera.position.z-incomingZ;
+    if (reconcileFocus) reconcileFocus(dx,dz);
+    else { focus.x+=dx; focus.z+=dz; }
+    this.rig?.reconcileZoom(camera.zoom);
 
     this.updateDeckDiagnostics(camera, viewport);
     const effImpulseX = d.smallX ? 0 : impulseX;

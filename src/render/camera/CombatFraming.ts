@@ -67,7 +67,7 @@ export function protectPlayerFrame(
 
 export function aimLeadOffset(angle: number, reducedMotion: boolean, out: T.Vector2, aimDistance?: number): T.Vector2 {
   if (reducedMotion) return out.set(0, 0);
-  const amount = .65 * (aimDistance === undefined ? 1 : T.MathUtils.smoothstep(aimDistance, .8, 3.5));
+  const amount = .14 * (aimDistance === undefined ? 0 : T.MathUtils.smoothstep(aimDistance, .8, 3.5));
   return out.set(Math.cos(angle) * amount, Math.sin(angle) * amount);
 }
 

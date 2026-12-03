@@ -55,7 +55,7 @@ function updateInsets(width: number, height: number): void {
     insets.top = insets.right = insets.bottom = insets.left = 0;
     for (const group of cached) {
         if (group.element.id === 'hud-toasts') continue;
-        const box = group.box;
+        const box = group.previous ?? group.box;
         const preferred = group.element.id === 'action-bar' ? 'bottom' : group.element.id === 'status-hud' || group.element.id === 'radar-hud' ? 'right' : 'top';
         // A relocated panel reserves its nearest edge instead of swallowing the playfield.
         const costs = {top: box.bottom, right: width - box.left, bottom: height - box.top, left: box.right};
