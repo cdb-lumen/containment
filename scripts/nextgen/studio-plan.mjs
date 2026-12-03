@@ -48,7 +48,7 @@ for(const [name,[rig,slot]] of Object.entries(rewards)){
     {...marine(rig,ability),x:-1.25,aim:.12},
     {kind:'enemy',family:'crawler',pose:rig==='cryo'?'frozen':'hit',x:1.15,z:-.6},
     {kind:'enemy',family:'crawler',pose:'hit',x:1.65,z:.45},
-  ],{span:kind==='barrier'?4.75:4.12,focus:[-.18,.68,0],deployables,zones,links,effect:{ability,rig,element,slot:slots[slot],
+  ],{span:(kind==='barrier'||kind==='ice-wall')?4.75:4.12,focus:[-.18,.68,0],deployables,zones,links,effect:{ability,rig,element,slot:slots[slot],
     phase:name==='shard-harvest'?'burst':ability==='overload'?'link':slot===0?'dash-end':'impact',
     angle:.12,targetX:48,targetY:4,length:110,width:52,...(ability==='flashfire'?{arcRadians:1.25}:{}),radius:name==='shard-harvest'?125:70,durationMs:700,maxTargets:3}});
 }
@@ -69,7 +69,9 @@ for(const [service,id] of Object.entries(serviceModels)){
   add('service-'+service,[supply(id)],{width:560,height:224,card:true,frameSubject:true,webpQuality:.84});
 }
 for(const id of ['pistol','rifle','shotgun','plasma','rocket']){
-  add('weapon-'+id,[{kind:'weapon',id}],{span:id==='pistol'?.56:.95,focus:[0,0,0]});
+  add('weapon-'+id,[{kind:'weapon',id,shadow:id==='pistol'?.26:.52}],{
+    frameSubject:true,subjectHeight:id==='pistol'?.62:.72,
+  });
 }
 for(const id of ['crawler','stalker','spitter','brute','carrier','warden','matron']){
   const family=id==='warden'?'brute':id==='matron'?'carrier':id;
@@ -82,17 +84,34 @@ for(const id of ['crawler','stalker','spitter','brute','carrier','warden','matro
     ],{view:'gameplay',span:3.65,lesson:'blocked-shot'});
     continue;
   }
-  add('lesson-'+id,[{kind:'enemy',family,champion,pose:'attack',aim:0,x:-1.45,z:champion?-.15:-.6},
-    {...marine('breacher','ram'),x:1.25,z:1.35,aim:Math.PI/2,ghost:true}],{view:'gameplay',span:champion?6.65:4.6,lesson:true});
+  const stalker=id==='stalker';
+  add('lesson-'+id,[{kind:'enemy',family,champion,pose:'attack',frame:stalker?.20:.45,aim:0,x:-1.45,z:champion?-.15:-.6},
+    {...marine('breacher','ram'),x:1.25,z:1.35,aim:Math.PI/2,ghost:true}],{
+    view:'gameplay',span:champion?6.65:id==='brute'?5.15:stalker?5.0:4.6,lesson:true,
+    ...(stalker?{focus:[.85,.6,.15]}:{}),
+  });
 }
-const landmarks={
-  'awakening-bay':'Pod aisle','passenger-vault':'Cryo aisle','residential-gallery':'Common nook',
-  'crew-checkpoint':'Scanner hall',armory:'Issue court','freight-hold':'Loading control booth',
-  'breached-loading-bay':'Freight turning floor','relay-racks':'Console bay','transmission-chamber':'Uplink chancel',
-  'diagnostic-gallery':'Recorder workbay','safety-interlock-station':'Interlock cage','coolant-plant':'Port pump gallery',
-  'service-shaft-landing':'Local lift landing','infested-workshop':'Lathe service workbay','swarm-junction':'Growth crossing',
-  'shielding-gate':'Scanner floor','containment-annulus':'East status ring','manual-control-chamber':'Authorization booth',
-  'overload-floor':'Reaction feed threshold',
+const roomStages={
+  'awakening-bay':{at:[600,395],span:4.8,focus:[0,.55,-.35],subject:{z:.6}},
+  'passenger-vault':{at:[560,425],span:4.8,focus:[0,.60,-.20]},
+  'residential-gallery':{at:[520,365],span:4.8,focus:[0,.55,-.25],subject:{z:.55}},
+  'communal-atrium':{at:[592,418],span:5.75,focus:[0,.95,-.68],subject:{x:1.35,z:1.05}},
+  'crew-checkpoint':{at:[580,440],span:5.0,focus:[0,.65,-.15],subject:{x:-.75,z:.15}},
+  armory:{at:[595,455],span:9.1,focus:[0,1.0,-.45],subject:{x:2.25,z:2.75}},
+  'freight-hold':{at:[545,560],span:4.6,focus:[0,.55,-.35]},
+  'breached-loading-bay':{at:[555,575],span:5.5,focus:[0,.80,-.65]},
+  'relay-racks':{at:[700,560],span:5.0,focus:[0,.65,-.20],subject:{x:1.95,z:.15}},
+  'transmission-chamber':{at:[795,450],span:5.6,focus:[0,.95,-.55],subject:{x:-1.15,z:.55}},
+  'diagnostic-gallery':{at:[365,365],span:5.2,focus:[0,.75,-.55],subject:{x:.85,z:.65}},
+  'safety-interlock-station':{at:[640,475],span:5.0,focus:[0,.60,-.25],subject:{z:.30}},
+  'coolant-plant':{at:[485,425],span:5.2,focus:[0,.65,-.35],subject:{x:.15,z:.35}},
+  'service-shaft-landing':{at:[255,440],span:5.0,focus:[2.2,.50,0]},
+  'infested-workshop':{at:[585,445],span:5.1,focus:[0,.70,-.75]},
+  'swarm-junction':{at:[455,445],span:5.3,focus:[-.35,.70,-.55]},
+  'shielding-gate':{at:[525,445],span:5.2,focus:[0,.75,-.35],subject:{x:.85,z:.35}},
+  'containment-annulus':{at:[760,765],span:5.4,focus:[0,.75,-.55],subject:{z:.30}},
+  'manual-control-chamber':{at:[640,465],span:5.3,focus:[0,.70,-.50],subject:{x:1.05,z:.55}},
+  'overload-floor':{at:[660,710],span:5.6,focus:[0,.85,-.65],subject:{x:-.40,z:.20}},
 };
 const opener=(family,champion)=>({kind:'enemy',family,champion,aim:2.3});
 add('route-legacy-queen',[opener('queen')],{frameSubject:true});
@@ -115,24 +134,23 @@ const orderThreats={
     {kind:'ordnance',weapon:'acid',from:[-1.73,.37,-.3],x:1.18,y:.22,z:1.41,shadow:0},
     {kind:'ordnance',weapon:'acid',from:[1.73,.37,-.3],x:-1.18,y:.22,z:1.41,shadow:0},
   ],
-  'swarm-junction':[strike('brute',1.12,.18,2.03,.32),strike('spitter',-2.32,-.67,.92,.58)],
+  'swarm-junction':[strike('brute',1.12,.18,2.03,.32),strike('spitter',-1.85,-.45,.92,.58)],
 };
 const nodes=L8_CAPTURE_API.generateRun(1729,3).nodes;
 for(const {id,arena} of L8_CAPTURE_ROOMS){
   const node=nodes.find(node=>node.templateId===id);
   const {enemyId,guardian}=L8_CAPTURE_API.createEncounterPlan({seed:1729,node,breachIds:['studio']}).schedule[0];
-  const space=L8_CAPTURE_API.plans[id].spaces.find(space=>space.name===landmarks[id]);
-  const mark=space?.anchor??arena;
-  add('route-'+id,orderThreats[id]??[opener(enemyId,guardian)],{
-    room:id,origin:[mark.x/32,mark.y/32],
-    ...(orderThreats[id]?{span:orderThreats[id]===rush?3.25:3.95,focus:[0,.45,0],roomLighting:true}:{frameSubject:true}),
+  const stage=roomStages[id];
+  const [mx,my]=stage?.at??[arena.x,arena.y];
+  add('route-'+id,orderThreats[id]??[{...opener(enemyId,guardian),...stage?.subject}],{
+    room:id,origin:[mx/32,my/32],span:stage?.span??4.8,focus:stage?.focus??[0,.6,0],roomLighting:true,
   });
 }
 const lane={view:'gameplay',span:4.7};
 const roomLane=(room,x,z)=>({...lane,room,origin:[x/32,z/32]});
 const light=(color,mark)=>({kind:'light',color,intensity:8,distance:2.1,...mark});
 // Both first-junction paths descend to the Coolant Plant.
-const coolantDeck={room:"coolant-plant",origin:plan["route-coolant-plant"].origin,frameSubject:true,subjectHeight:.66};
+const coolantDeck={room:"coolant-plant",origin:[430/32,480/32],frameSubject:true,subjectHeight:.66};
 add('route-plate-breaker',[
   {kind:'enemy',family:'brute',champion:'warden',pose:'attack',frame:.4,shadow:1.85,aim:5.68,x:.35,z:-.12},
   {kind:'ordnance',weapon:'plasma',from:[-4.5,.62,1.75],x:.42,y:2.10,z:.92},
@@ -144,7 +162,7 @@ add('route-brood',[
   {kind:'pod',swollen:true,x:2.05,z:.52,scale:1.12,shadow:.55},
   {kind:'ordnance',weapon:'rocket',from:[4.45,1.92,.75],x:2.45,y:.94,z:.53},
   light(0xff9a5d,{x:1.55,y:.89,z:.56,intensity:2,distance:1.8}),
-],{...coolantDeck,span:4.58,focus:[0,1.65,0],cameraDirection:[0,1.05,1]});
+],{...coolantDeck,frameSubject:false,span:4.25,focus:[.55,1.25,.15],cameraDirection:[0,1.05,1]});
 add('route-cache',[supply('cache-open')],{frameSubject:true});
 add('route-locker',[{...supply('health'),x:-.85},{...supply('grenade'),x:.78,z:.14}],{span:2.25,focus:[0,.38,0]});
 add('route-armor',[{...supply('armor'),x:-.85},{...supply('grenade'),x:.78,z:.14}],{span:2.25,focus:[0,.32,0]});
@@ -152,7 +170,7 @@ add('route-medicine',[supply('health')],{frameSubject:true});
 add('route-warden-cache',[
   {kind:'enemy',family:'brute',champion:'warden',aim:2.12,x:-.7,z:.18,shadow:1.5},
   {...supply('cache-closed'),x:1.53,z:.21,shadow:.72},
-],{...roomLane('swarm-junction',600,520),span:4.25,focus:[.05,.85,-.2]});
+],{...roomLane('swarm-junction',600,520),span:4.65,focus:[.12,.92,-.2]});
 add('route-protected-passage',[opener('brute')],{frameSubject:true});
 add('route-capacitor',[supply('overdrive')],{frameSubject:true});
 add('route-meltdown-capacitor',[supply('overdrive'),light(0xff7435,{y:.7,z:.4})],{frameSubject:true});
@@ -160,7 +178,9 @@ for(const name of ['siege-plow','fault-line','shard-harvest','ice-road','ember-r
   const reward=plan['reward-'+name];
   const reach=name==='ice-road'||name==='live-wire';
   plan['route-workshop-'+name]={
-    ...reward,span:reach?3.92:3.55,focus:reach?[-.12,.83,-.10]:[-.12,.69,0],
+    ...reward,
+    span:name==='siege-plow'?4.85:name==='meltdown-core'?4.95:4.25,
+    focus:name==='siege-plow'?[-.12,1.02,-.12]:name==='meltdown-core'?[-.12,.78,.08]:reach?[-.12,.92,-.10]:[-.12,.94,-.06],
     subjects:reward.subjects.map(subject=>subject.kind==='marine'?{...subject,scale:1.6}:subject),
   };
 }
