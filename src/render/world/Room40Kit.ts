@@ -16,15 +16,15 @@ export function room40Kit(room: RoomTemplate): OriginalKitInstance[] {
   const [pack, asset, count] = kit;
   const instances: OriginalKitInstance[] = Array.from({length: count}, (_, index) => ({
     pack, asset: `${asset}-${index}`, matrix: new Matrix4(), purpose: 'Room 40 / ' + asset,
-    cutaway: true, castShadow: false,
+    cutaway: true, castShadow: true,
   }));
   if (id === 'coolant-plant') instances.push({
     pack, asset: 'ruptured-header-and-pump', matrix: new Matrix4(),
-    purpose: 'Room 40 / connected pressure failure', cutaway: true, castShadow: false,
+    purpose: 'Room 40 / connected pressure failure', cutaway: true, castShadow: true,
   });
   if (id === 'shielding-gate') instances.push({
     pack, asset: 'jammed-shield-leaf', matrix: new Matrix4(),
-    purpose: 'Room 40 / jammed shield leaf', cutaway: true, castShadow: false,
+    purpose: 'Room 40 / jammed shield leaf', cutaway: true, castShadow: true,
   });
   if (id === 'swarm-junction') {
     for (const [index, breach] of room.breaches.entries()) {
@@ -37,7 +37,7 @@ export function room40Kit(room: RoomTemplate): OriginalKitInstance[] {
     }
     for (const index of [0,1]) instances.push({
       pack, asset: `airway-jamb-${index}`, purpose: 'Room 40 / north throat jamb',
-      matrix: new Matrix4(), castShadow: false, cutaway: true,
+      matrix: new Matrix4(), castShadow: true, cutaway: true,
     });
   }
   return instances;

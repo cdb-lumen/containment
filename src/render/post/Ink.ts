@@ -1,7 +1,7 @@
 import type { GraphicStrength } from '../lighting/GraphicSurface';
 
 export const INK_STRENGTHS: Readonly<Record<GraphicStrength, readonly [number,number,number,number]>> = Object.freeze({
- subtle:[1.85,.85,.72,.26],medium:[2.45,1.4,.92,.50],bold:[3,1.85,1,.88],
+ subtle:[1.65,.75,.70,.22],medium:[2.0,.95,.84,.34],bold:[2.2,1.10,.94,.44],
 });
 
 /** Pixel-space, geometry-only ink shared by both tiers; merged into the grade pass. */
@@ -40,8 +40,8 @@ float inkCoverage(vec2 uv, float depth, vec4 center) {
  if(floorSurface)return 0.0;
  // Low's silhouette path performs no normal comparisons.
  float width=actor?inkStyle.x:inkStyle.y;
- // SHADER25: every actor class carries the marine's contour weight.
- if(actor)width*=1.25;
+ // SHADER25: every actor class carries the marine's crisp contour weight.
+ if(actor)width*=1.12;
  bool committed=center.w>=4.0&&center.w<=6.0&&texture2D(combatOutlineIds,vec2((center.z+.5)/256.,.5)).r>.5;
  if(committed)width=2.0;
  vec3 p=viewPosition(uv,depth);
@@ -102,7 +102,7 @@ float inkCoverage(vec2 uv, float depth, vec4 center) {
    if(abs(neighbor.z-center.z)<.5&&abs(neighbor.w-center.w)<.5) {
     vec3 delta=viewPosition(q,texture2D(tDepth,q).x)-p;
     float bend=1.0-dot(normal,inkNormal(neighbor.xy));
-    float major=smoothstep(.16,.40,bend)*smoothstep(.0015,.009,abs(dot(delta,normal)));
+    float major=smoothstep(.24,.52,bend)*smoothstep(.0025,.012,abs(dot(delta,normal)));
     if(inkWear>.5){
     vec3 inkUp=vec3(cameraWorld[0][1],cameraWorld[1][1],cameraWorld[2][1]);
     float wearSide=inkWear*step(1.5,center.w)*step(center.w,2.5)*step(dot(delta,normal),-.0015)
@@ -134,8 +134,8 @@ export const inkComposite = /* glsl */ `
   vec3 boldInk=min(color*.20,vec3(.010,.011,.012)+shadowTint*.0015+min(color,vec3(.5))*.006);
   vec3 contour=mix(neutralInk,boldInk,inkStrength);
   color=mix(color,contour,line);
-  // Worn lip: a lighter value of the surface itself, never a white line.
-  color=mix(color,color*2.1+vec3(.010,.011,.012),inkWearLine*(1.0-line)*.8);
+  // Worn lip: subtle chamfer highlight of the surface itself, never a chalky white smudge.
+  color=mix(color,color*1.38+vec3(.006,.007,.008),inkWearLine*(1.0-line)*.36);
 
  }
 `;

@@ -120,31 +120,32 @@ void main() {
   vec3 sharpColor=color;
   float centerDepth=texture2D(tDepth,uv).x;
   if (lensEnabled > 0.5) {
-    // Far-field-only gameplay defocus never softens actors inside the marine's
-    // movement/aim neighborhood. Menu's close lens has a narrower focal zone.
-    float focalDepth=-viewPosition(uv,centerDepth).z;
-    float coc=smoothstep(mix(7.0,2.5,menuPresentation),mix(15.0,7.0,menuPresentation),abs(focalDepth-focusDistance));
-    coc*=mix(smoothstep(.56,.93,abs(vUv.y-.5)*2.0),1.0,menuPresentation);
-    if(coc>.001){
-      vec2 radius=invSize*coc*mix(1.2,3.5,menuPresentation);
-      vec3 soft=color*2.0;float weight=2.0;
-      for(int i=0;i<6;i++){
-        float angle=float(i)*1.04719755;vec2 q=clamp(uv+vec2(cos(angle),sin(angle))*radius,invSize,1.0-invSize);
-        float sampleDepth=-viewPosition(q,texture2D(tDepth,q).x).z;
-        float w=1.0-smoothstep(.2,1.2,abs(sampleDepth-focalDepth));
-        soft+=texture2D(tScene,q).rgb*w;weight+=w;
+    // Keep gameplay razor-sharp edge-to-edge: depth-of-field blur and chromatic
+    // fringe apply only to the title menu camera presentation, never live combat.
+    if (menuPresentation > 0.5) {
+      float focalDepth=-viewPosition(uv,centerDepth).z;
+      float coc=smoothstep(2.5,7.0,abs(focalDepth-focusDistance));
+      if(coc>.001){
+        vec2 radius=invSize*coc*3.5;
+        vec3 soft=color*2.0;float weight=2.0;
+        for(int i=0;i<6;i++){
+          float angle=float(i)*1.04719755;vec2 q=clamp(uv+vec2(cos(angle),sin(angle))*radius,invSize,1.0-invSize);
+          float sampleDepth=-viewPosition(q,texture2D(tDepth,q).x).z;
+          float w=1.0-smoothstep(.2,1.2,abs(sampleDepth-focalDepth));
+          soft+=texture2D(tScene,q).rgb*w;weight+=w;
+        }
+        color=mix(color,soft/weight,coc*.65);
       }
-      color=mix(color,soft/weight,coc*.65);
+      vec2 fringe = (uv - 0.5) * pow(length(uv - 0.5), 3.0) * 0.0015;
+      color.r += texture2D(tScene, uv + fringe).r-sharpColor.r;
+      color.b += texture2D(tScene, uv - fringe).b-sharpColor.b;
     }
-    vec2 fringe = (uv - 0.5) * pow(length(uv - 0.5), 3.0) * 0.0015;
-    color.r += texture2D(tScene, uv + fringe).r-sharpColor.r;
-    color.b += texture2D(tScene, uv - fringe).b-sharpColor.b;
     // Restrained unsharp mask in HDR: preserve fine industrial surface edges.
     vec3 average = (texture2D(tScene, uv + vec2(invSize.x, 0.0)).rgb
       + texture2D(tScene, uv - vec2(invSize.x, 0.0)).rgb
       + texture2D(tScene, uv + vec2(0.0, invSize.y)).rgb
       + texture2D(tScene, uv - vec2(0.0, invSize.y)).rgb) * 0.25;
-    color = max(color + clamp(color - average, -0.15, 0.15) * 0.12, 0.0);
+    color = max(color + clamp(color - average, -0.12, 0.12) * 0.09, 0.0);
   }
   if (aoEnabled > 0.5) {
     float ao = finiteOcclusion(texture2D(tAO, uv).r);
@@ -193,11 +194,18 @@ ${inkComposite}
   color += vec3(.035,.008,.07)*coolState*abilityEdge;
   // A toe-preserving contrast curve retains information in industrial shadows.
   color = pow(max(color, vec3(0.0)), vec3(contrast));
+  // ART50 dark-shadow contrast: anchor environment crevices and dark corners cleanly
+  // without flattening actors or washing out lit material highlights.
+  if (actorClass < 2.5) {
+    float envLuma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    float shadowAnchor = mix(0.84, 1.0, smoothstep(0.014, 0.15, envLuma));
+    color *= shadowAnchor;
+  }
   color += (shadowTint - 0.5) * (1.0 - smoothstep(0.0, 0.35, luminance)) * 0.018;
   color += (highlightTint - 0.5) * smoothstep(0.45, 1.0, luminance) * 0.012;
   if (lensEnabled > 0.5) {
-    float vignette = smoothstep(0.23, 0.76, length((vUv - 0.5) * vec2(1.0, 0.85)));
-    color *= 1.0 - vignette * 0.11;
+    float vignette = smoothstep(0.26, 0.80, length((vUv - 0.5) * vec2(1.0, 0.85)));
+    color *= 1.0 - vignette * mix(0.07, 0.11, menuPresentation);
   }
   // Roll graded creature highlights into a shoulder without crushing shadows.
   if(actorClass>=4.0 && actorClass<=6.0){

@@ -62,7 +62,7 @@ export async function loadDeckSurfaces(world: T.Group, t: RoomTemplate, active: 
     textures.add(texture); await (texture.image as HTMLImageElement).decode();
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.colorSpace = name === 'basecolor' || name === 'decals' || name === 'trim-basecolor' ? T.SRGBColorSpace : T.NoColorSpace;
-    texture.anisotropy = 8; loaded.set(`${low}/${family}/${name}`,texture);
+    texture.anisotropy = 16; loaded.set(`${low}/${family}/${name}`,texture);
   }));
   record?.('deckTextures',performance.now()-textureStarted);
   const failure = results.find(r => r.status === 'rejected');
@@ -77,13 +77,13 @@ export async function loadDeckSurfaces(world: T.Group, t: RoomTemplate, active: 
     const m = mesh.material as T.MeshStandardMaterial, family = index ? secondary : environment;
     const maps = (low:boolean) => [get(low,family,'basecolor'),get(low,family,'normal'),get(low,family,'orm'),low?story.low:story.high,get(low,'shared','trim-basecolor'),get(low,'shared','trim-normal')];
     deckSets.set(m,{high:maps(false),low:maps(true)});
-    m.normalScale.set(index?1.8:2.4,index?1.8:2.4); m.aoMapIntensity=.42; m.roughness=index?1:.95; m.metalness=index?.02:.08;
+    m.normalScale.set(index?1.85:2.15,index?1.85:2.15); m.aoMapIntensity=.58; m.roughness=index?.88:.82; m.metalness=index?.16:.24;
     m.lightMap=light.texture;m.lightMapIntensity=0;
     const old=mesh.geometry;mesh.geometry=tileDeckGeometry(old);old.dispose();
   }
   const trim=world.getObjectByName('e10-threshold-trims');
   if(trim instanceof T.Mesh && trim.material instanceof T.MeshStandardMaterial){
-    trim.material.normalScale.set(1.8,1.8);
+    trim.material.normalScale.set(2.0,2.0);
     const p=trim.geometry.getAttribute('position'),uv=new Float32Array(p.count*2);
     for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)/5.6;uv[i*2+1]=-p.getZ(i)/5.6;}
     trim.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
@@ -114,7 +114,7 @@ export function shapeDeckLight(material: T.MeshStandardMaterial, t: RoomTemplate
     shader.fragmentShader='varying vec3 e10Position;uniform vec2 e10Arena;uniform vec4 e10LightBounds;uniform vec3 e10KeyTint;uniform vec3 e10FillTint;uniform vec3 e10AccentTint;uniform vec4 light13Floor;uniform vec4 light13Perimeter;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       float e10Calm=1.0-smoothstep(3.5,5.2,distance(e10Position.xz,e10Arena));
-      ${T.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;','sampledDiffuseColor.rgb=mix(vec3(.78),sampledDiffuseColor.rgb,mix(1.0,.50,e10Calm));diffuseColor*=sampledDiffuseColor;')}
+      ${T.ShaderChunk.map_fragment.replace('diffuseColor *= sampledDiffuseColor;','sampledDiffuseColor.rgb=mix(vec3(.52),sampledDiffuseColor.rgb,mix(1.0,.86,e10Calm));diffuseColor*=sampledDiffuseColor;')}
       vec2 e10RoomUV=(e10Position.xz-e10LightBounds.xy)/e10LightBounds.zw;
       vec4 e10Irradiance=vec4(.8,1.0,0.0,0.0);
       #ifdef USE_LIGHTMAP
@@ -132,7 +132,7 @@ export function shapeDeckLight(material: T.MeshStandardMaterial, t: RoomTemplate
         vec4 e10Paint=texture2D(emissiveMap,e10RoomUV);
         e10Wet=1.0-e10Paint.a;
         vec3 e10Story=e10Paint.rgb;
-        diffuseColor.rgb*=mix(vec3(1.0),e10Story,mix(.78,.66,e10Calm));
+        diffuseColor.rgb*=mix(vec3(1.0),e10Story,mix(.66,.55,e10Calm));
       #endif
     `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.22,e10Wet);');

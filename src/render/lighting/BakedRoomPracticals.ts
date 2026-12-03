@@ -1,4 +1,4 @@
-import {Color, DataTexture, LinearFilter, MeshBasicMaterial, RGBAFormat, Vector4, type Group} from 'three';
+import {Color, DataTexture, Group, LinearFilter, MeshBasicMaterial, RGBAFormat, Vector4} from 'three';
 import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
 import type {ShipPlan} from '../../game/roguelike/shipArchitecturePlan';
 import {doorPracticalMounts} from './DoorPracticalMounts';
@@ -139,14 +139,18 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate,world:Group)
     const gain=dimLane?.93:room.id==='coolant-plant'?.72:.83;
     for(const guide of deckGuidePracticals(room,occupied,doors)){
       const {x,z,yaw,wall,reach}=guide;
-      const y=wall?17:.670;
-      pieces.box(x,y,z,wall?32:27,wall?4:.034,wall?5:6,0x303e3f,yaw);
-      for(const side of [-1,1]){
-        const along=side*(wall?7:6);
-        pieces.box(x+along*Math.cos(yaw),y+(wall?2.15:.020),z-along*Math.sin(yaw),
-          wall?12:10,wall?1:.020,wall?3:2.6,0x859b98,yaw);
+      const y=wall?20:14;
+      // Mount physical sconce housings ONLY along walls/doors/obstacles; never scatter
+      // loose unlit 3D floor boxes in the middle of walkable corridors.
+      if(wall){
+        pieces.box(x,y,z,24,3.2,3.8,0x273336,yaw);
+        for(const side of [-1,1]){
+          const along=side*5.5;
+          pieces.box(x+along*Math.cos(yaw),y+1.8,z-along*Math.sin(yaw),
+            8.5,.8,2.2,0x8aa39f,yaw);
+        }
       }
-      lamps.push({x,y,z,color:washColor,reach,gain,guide:true});
+      lamps.push({x,y:wall?y:12,z,color:washColor,reach,gain,guide:true});
     }
   }
   for(const {x,y,z,length,yaw=0,color,reach,gain} of installedKitPracticals(room.id,placements)){
@@ -156,11 +160,17 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate,world:Group)
     lamps.push({x,y,z,color,reach,gain});
   }
   if(!lamps.length)return;
+  const bake=bakePracticalWash(room,lamps);
+  if(!pieces.parts.length){
+    const holder=new Group();holder.name='inc13-baked-room-practicals';
+    holder.userData.practicalBake=bake;
+    root.add(holder);
+    return;
+  }
   const material=new MeshBasicMaterial({vertexColors:true});
   const mesh=pieces.finish(root,'baked-room-practicals',0,0,material,true);
   mesh.castShadow=false;
   mesh.receiveShadow=false;
-  const bake=bakePracticalWash(room,lamps);
   mesh.userData.practicalBake=bake;
   material.addEventListener('dispose',()=>bake.map.dispose());
 }
