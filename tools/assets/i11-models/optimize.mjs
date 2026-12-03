@@ -1,12 +1,13 @@
+import {bakeActorRegions} from './actor-regions.mjs';
 import {fairPaintSeams} from '../k11-creatures/paint-seams.mjs';
-/** Offline actor packing. Positions, skeleton transforms and animation data remain full precision. */
+/** Offline actor packing. Keep bind transforms and full-precision positions while compacting animation curves. */
 import {NodeIO, PropertyType} from '@gltf-transform/core';
 import {ALL_EXTENSIONS, EXTMeshoptCompression} from '@gltf-transform/extensions';
-import {dedup, quantize, prune} from '@gltf-transform/functions';
+import {dedup, quantize, prune, resample} from '@gltf-transform/functions';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {MeshoptEncoder, MeshoptDecoder} from 'meshoptimizer';
 import {createHash} from 'node:crypto';
-await MeshoptEncoder.ready;
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder,'meshopt.decoder':MeshoptDecoder});
 const report=[];
 const option=name=>process.argv.find(arg=>arg.startsWith(`--${name}=`))?.slice(name.length+3);
@@ -22,6 +23,8 @@ for(const name of target?[target]:legacy) {
  const original=await readFile(candidate??path);
  const doc=await io.readBinary(original);
  if (candidate) {
+  if (!pod) bakeActorRegions(doc);
+  await doc.transform(resample({tolerance:1e-5,cleanup:false}));
   for (const material of doc.getRoot().listMaterials()) {
    material.setExtras({...material.getExtras(),authoredActorFinish:true});
   }
@@ -31,7 +34,7 @@ for(const name of target?[target]:legacy) {
   }
  }
  // Preserve named rank skins and animation contracts; prune orphan accessors only.
- await doc.transform(dedup(),quantize({pattern:/^(NORMAL|TANGENT|TEXCOORD_\d+|WEIGHTS_\d+)$/,quantizeNormal:16,quantizeTexcoord:16,quantizeWeight:16,normalizeWeights:false,cleanup:false}),dedup(),prune({propertyTypes:[PropertyType.ACCESSOR]}));
+ await doc.transform(dedup(),quantize({pattern:/^(NORMAL|TANGENT|COLOR_\d+|TEXCOORD_\d+|WEIGHTS_\d+)$/,quantizeColor:12,quantizeNormal:16,quantizeTexcoord:16,quantizeWeight:16,normalizeWeights:false,cleanup:false}),dedup(),prune({propertyTypes:[PropertyType.ACCESSOR]}));
  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE});
  let bytes=await io.writeBinary(doc);
  // NodeIO omits near-zero transforms. Restore authored rest transforms verbatim.
@@ -39,6 +42,23 @@ for(const name of target?[target]:legacy) {
  const source=jsonOf(original), packed=jsonOf(bytes);
  const nodes=new Map(source.nodes.map(n=>[n.name,n]));
  for(const node of packed.nodes){const old=nodes.get(node.name);if(!old)continue;for(const key of ['translation','rotation','scale','matrix']){if(key in old)node[key]=old[key];else delete node[key];}}
+ // Drop explicit glTF defaults. Thousands of legacy animation channels share
+ // identical samplers and constant transforms, especially on the marine.
+ for(const acc of packed.accessors){
+  if(acc.normalized===false)delete acc.normalized;
+  if(acc.byteOffset===0)delete acc.byteOffset;
+ }
+ for(const animation of packed.animations??[]){
+  const indices=new Map(),samplers=[];
+  for(const ch of animation.channels){
+   const sampler=animation.samplers[ch.sampler];
+   if(sampler.interpolation==='LINEAR')delete sampler.interpolation;
+   const key=JSON.stringify(sampler);
+   if(!indices.has(key)){indices.set(key,samplers.length);samplers.push(sampler);}
+   ch.sampler=indices.get(key);
+  }
+  animation.samplers=samplers;
+ }
  const json=new TextEncoder().encode(JSON.stringify(packed));
  const padded=(json.length+3)&~3;
  const oldJSON=new DataView(bytes.buffer,bytes.byteOffset).getUint32(12,true);

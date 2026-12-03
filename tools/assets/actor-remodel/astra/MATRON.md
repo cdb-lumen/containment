@@ -3,15 +3,19 @@
 Rebuild with Blender 5.3 from the repository root.
 
 ```sh
-blender -b --python-exit-code 1 -P tools/assets/actor-remodel/astra/matron.py
-node tools/assets/i11-models/optimize.mjs --actor=matron --input=tools/assets/actor-remodel/astra/matron.glb
+blender -b -t 3 --python-exit-code 1 -P tools/assets/actor-remodel/astra/matron.py
+stage=artifacts/nextgen/actor-remodel-pack
+mkdir -p "$stage"
+cp tools/assets/actor-remodel/astra/matron.glb "$stage/matron.glb"
+K11_PACK_MODEL=matron node tools/assets/i11-models/lod.mjs --models="$stage" --out="$stage/matron.json"
+node tools/assets/i11-models/optimize.mjs --actor=matron --input="$stage/matron.glb"
 ```
 
-The single skinned mesh has 19,756 triangles, 10,090 exported vertices, 26 joints and one opaque, front-sided glTF metallic-roughness primitive. The source GLB includes linear vertex albedo and two embedded four-texel finish maps for roughness/metallic response and the six amber photophores. All geometry, materials and motion are original MIT work. The in-game carrier boss mesh at the brief revision has 21,000 triangles.
+The full skin has 19,756 triangles, 26 joints and one opaque, front-sided glTF metallic-roughness primitive. The source GLB includes linear vertex albedo and two embedded four-texel finish maps for roughness/metallic response and the six amber photophores. All geometry, materials and motion are original MIT work. The in-game carrier boss mesh at the brief revision has 21,000 triangles.
 
 ## Placement and motion
 
-At neutral authoring scale use identity placement with glTF +Y up, +Z toward the head, X across the feet and the deck at Y=0. Units are metres. Rest bounds in XYZ are (-1.351, 0, -1.572) to (1.351, 1.484, 1.426). The centre remains at the simulation actor origin. The native 46-pixel radius and pod positions continue to come from the simulation. Integration uniformly fits the neutral footprint to the native radius of 46/32 m. Preserve the scale across all three axes.
+At neutral authoring scale use identity placement with glTF +Y up, +Z toward the head, X across the feet and the deck at Y=0. Units are metres. The centre remains at the simulation actor origin. The native 46-pixel radius and pod positions continue to come from the simulation. Integration uniformly fits the neutral footprint to the native radius of 46/32 m. Preserve the scale across all three axes.
 
 | Embedded action | Seconds | Sampling contract |
 | --- | ---: | --- |

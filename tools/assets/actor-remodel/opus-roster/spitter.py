@@ -2,7 +2,7 @@
 
 Skeleton: retained `marauder` contract. The muzzle is a forward bore on the
 `jaw` bone (the renderer aims `neck` to put `socket_attack` on target); a
-ribbed amethyst throat reservoir hangs under the neck, blended across
+ribbed amber-lime throat reservoir hangs under the neck, blended across
 `spine2`, `neck`, `head` and `jaw`, and a glowing duct ties it into the bore,
 so the native windup (head tucked low) squeezes it and the strike/melee cone
 stretches it. Limbs follow the native W-shaped chains: a low coxal knee, a
@@ -54,11 +54,17 @@ def build(rig, rank):
 
     # ---------------------------------------------------------- abdomen and trunk
     ab = Host((-1.25, 0, 3.12), (unit((1, 0, .12)), Y, unit((-.12, 0, 1))), (1.08, .84, .70))
-    ellipsoid(b, ab.c, (ab.X, ab.Y, ab.Z), ab.r * .97, lambda s, ph, p: mix('wine_dk', 'wine', .5 + .5 * np.cos(ph)) if np.cos(ph) < .2 else 'deep',
-              'membrane', 'bum', nu=16, nv=10)
-    for s0, s1 in [(-.98, -.38), (-.55, .10), (-.08, .62), (.42, .98)]:
-        plate(b, ab, s0, s1, 1.30, 'bum', crown=.08, thick=.05, lift=.01 + .015 * (s0 + 1), n=18, ridge=.05,
-              edge=edge, edge_side=-1, edge_mix=.3, shape=3.6)
+    # Taper the gland into the feed duct. Paired lateral scales cradle its
+    # lower flanks and leave one uninterrupted amber-lime dome in the top view.
+    ellipsoid(b, ab.c, (ab.X, ab.Y, ab.Z), ab.r,
+              lambda s, ph, p: mix('a47138', 'd4c768', .5 + .42*np.cos(ph + .8*s)),
+              'venom', 'bum', nu=26, nv=16,
+              shape=lambda s, ph: (1 - .18*s)*(1 + .07*np.cos(3*ph + 1.4*s)*(1-s*s)))
+    for side in (-1, 1):
+        for start, end, arc in [(-.83, -.16, .40), (-.34, .41, .32), (.18, .90, .28)]:
+            plate(b, ab, start, end, arc, 'bum', phi0=side*(1.15+.18*start), crown=.06,
+                  thick=.045, lift=.065, n=16, ridge=.035, edge=edge, edge_side=-1,
+                  edge_mix=.35, shape=2.8)
     if elite:
         # Mature rank: a row of swept ivory dorsal spines over abdomen and trunk.
         for s_, h in [(-.62, .42), (-.18, .52), (.28, .46)]:
@@ -91,7 +97,7 @@ def build(rig, rank):
     plate(b, nh, -.9, .9, 1.15, 'neck', crown=.03, thick=.03, n=16, ridge=.03, edge=edge, edge_side=-1, edge_mix=.35, shape=3.0)
     # Throat reservoir: ribbed amethyst sac under the neck, blended head-to-body.
     rc = np.array((2.40, 0, 2.95)) + (0, 0, .0 if not elite else -.02)
-    rr = np.array((.78, .72, .55)) * (1.15 if elite else 1.)
+    rr = np.array((.84, .80, .59)) * (1.15 if elite else 1.)
     rax = unit((1, 0, -.18))
 
     def sac_weight(p):
@@ -102,14 +108,14 @@ def build(rig, rank):
             return blend('neck', 'head', smooth((u + .35) / .7) * .6)
         return blend(blend('neck', 'head', .6), 'jaw', smooth((u - .35) / .65) * .7)
     ellipsoid(b, rc, (rax, Y, unit(np.cross(rax, Y))), rr,
-              lambda s, ph, p: mix('grape', 'plum', .35 + .35 * np.cos(9 * s + 1.2 * np.cos(ph)) ** 2), 'gloss', lambda s, ph, p: sac_weight(p),
-              nu=16, nv=11, shape=lambda s, ph: 1 + .035 * np.cos(9 * s))
-    for u in ((-.45, .0, .45) if not elite else (-.55, -.2, .15, .5)):
+              lambda s, ph, p: mix('ad7245', 'c5b45b', .50 + .39 * np.cos(ph + 1.7*s)), 'venom', lambda s, ph, p: sac_weight(p),
+              nu=16, nv=11, shape=lambda s, ph: 1 - .20*s + .085*np.cos(3*ph + 2*s)*(1-s*s))
+    for u in ((-.49, .24) if not elite else (-.54, -.1, .41)):
         c = rc + rax * rr[0] * u
         k = np.sqrt(max(0, 1 - u * u))
-        tube(b, [c + Y * rr[1] * k * 1.02 * np.cos(a) + unit(np.cross(rax, Y)) * rr[2] * k * 1.02 * np.sin(a)
+        tube(b, [c + rax * (.16*np.sin(2*a + u)) + Y * rr[1] * k * 1.02 * np.cos(a) + unit(np.cross(rax, Y)) * rr[2] * k * 1.02 * np.sin(a)
                  for a in np.linspace(-.25, np.pi + .25, 9)],
-             [.04], ['bronze', 'petrol', 'petrol_hi', 'petrol', 'bronze'], 'shell', sac_weight(c), n=6, samples=9)
+             [.065], ['bronze', 'petrol', 'petrol_hi', 'petrol', 'bronze'], 'shell', sac_weight(c), n=6, samples=9)
     # Skull with a keeled shield; three photophores per side at the bone eye sockets.
     hc = J('head') + (.25, 0, .02)
     hx = unit((1, 0, -.22))

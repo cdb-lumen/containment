@@ -63,7 +63,6 @@ export function matronModel(): ActorModel {
     if (Number.isFinite(stride) && stride > 0) strideMetres = stride * fit.scale;
   });
   const setColliderDebug = colliderDebug(root, radius);
-  for (const material of materials) material.userData.authoredActorFinish = true;
   const surface = actorSurface(materials);
   const effects = afflictionEffects(root, radius * 2, fit.height);
   const broodSocket = skin.getObjectByName('socket_brood') ?? skin.getObjectByName('brood_socket');
@@ -84,7 +83,8 @@ export function matronModel(): ActorModel {
     root.rotation.set(0, 0, 0);
     root.scale.setScalar(1);
     body.rotation.set(0, 0, 0);
-    for (const mesh of shadowReceivers) mesh.receiveShadow = true;
+    body.position.y = 0;
+    for (const mesh of shadowReceivers) mesh.castShadow = mesh.receiveShadow = true;
     root.userData.visualStatus = undefined;
     root.userData.motionDeathCue = 'none';
     dead = deathFinished = false;
@@ -172,6 +172,11 @@ export function matronModel(): ActorModel {
       if (!dead || status.frozen || deathFinished) return;
       player.sample('death', Math.min(1, seconds / deathDuration), 1 / 60);
       deathFinished = seconds >= deathDuration;
+      if (deathFinished) {
+        root.updateWorldMatrix(true, true);
+        const floor = new T.Box3().setFromObject(skin, true).min.y;
+        body.position.y += root.position.y - floor;
+      }
     },
     dissolve: surface.dissolve, reset,
     stop() { mixer.stopAllAction(); mixer.uncacheRoot(skin); },

@@ -57,8 +57,13 @@ export function authorActorRegions(root: T.Object3D, human: boolean): void {
   root.traverse(object => {
     if (!(object instanceof T.Mesh) || object.geometry.hasAttribute('actorRegion')) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
-    // The authored finish owns its topology and its geometry-buffer region.
-    if (materials.some(material => material.userData.authoredActorFinish)) return;
+    const baked = object.geometry.getAttribute('_actorregion');
+    if (baked) {
+      object.geometry.setAttribute('actorRegion', baked);
+      for (const material of materials) material.userData.anatomicalRegions = true;
+      return;
+    }
+    const authored = materials.some(material => material.userData.authoredActorFinish);
     const source = object.geometry;
     const geometry = source.index ? source.toNonIndexed() : source.clone();
     const count = geometry.getAttribute('position').count, regions = new Float32Array(count);
@@ -86,7 +91,7 @@ export function authorActorRegions(root: T.Object3D, human: boolean): void {
     }
     // Open the front-leg stance in the bind pose. Use skin weights to
     // feather the displacement into the shoulder, including the Low mesh.
-    if (/^k11-(crawler|spitter|carrier|stalker)-/.test(name) && skin && weights) {
+    if (!authored && /^k11-(crawler|spitter|carrier|stalker)-/.test(name) && skin && weights) {
       const foreleg = bones.map(bone => /^(leg_front|leg[05]_|leg_m|arm_(up|mid)|upper_arm)/i.test(bone.name));
       // The ambusher's narrow thorax disappears end-on between its scythes.
       // Carry the paired shoulders into one wide shield between the wrists.
@@ -112,12 +117,12 @@ export function authorActorRegions(root: T.Object3D, human: boolean): void {
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
     }
-    if (name.startsWith('k11-brute-base') || name === 'k11-brute-elite') shapeBrute(geometry, name.endsWith('elite'));
+    if (!authored && (name.startsWith('k11-brute-base') || name === 'k11-brute-elite')) shapeBrute(geometry, name.endsWith('elite'));
     if(/^k11-brute-/.test(object.name))authorPlateEdges(geometry);
     geometry.setAttribute('actorRegion', new T.BufferAttribute(regions, 1));
     // Reindex equal vertices including region: only seam vertices stay split.
     object.geometry = source.index ? mergeVertices(geometry,1e-6) : geometry;
-    if (name === 'k11-brute-boss' && object instanceof T.SkinnedMesh) shapeWardenMouth(object);
+    if (!authored && name === 'k11-brute-boss' && object instanceof T.SkinnedMesh) shapeWardenMouth(object);
     if(object.geometry!==geometry)geometry.dispose();
   });
 }

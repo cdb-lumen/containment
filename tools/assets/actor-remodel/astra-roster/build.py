@@ -67,6 +67,7 @@ def build(family, include_warden=False):
         ranks.append('boss')
     for rank in ranks:
         skin=Animal(sk,rank)
+        skin.family=family
         artist='warden' if rank=='boss' else family
         importlib.import_module(artist).sculpt(skin)
         name='brute' if family=='warden' else family

@@ -67,7 +67,7 @@ def sac(t, angle):
     radius = f*swell
     flutes = 1+.023*cos(10*angle+4*t)+.021*sin(tau*6*t-1.4*cos(angle))
     return V((.72*radius*sin(angle)*flutes, .02+1.83*t,
-              .87+.27*t+.615*radius*cos(angle)*flutes))
+              .87+.27*t+.25*sin(pi*t)**2+.75*radius*cos(angle)*flutes))
 
 
 def sac_tint(i,j):
@@ -79,7 +79,7 @@ def sac_tint(i,j):
 skin.finish=1
 # Clockwise around +Y from the top, seen in Blender's X/Z plane.
 skin.rings([[sac(.002+.996*i/28,tau*j/40) for j in range(40)] for i in range(29)],
-           sac_tint)
+           sac_tint, weights=[{'mantle':.35*max(0,1-i/9), 'brood_sac':1-.35*max(0,1-i/9)} for i in range(29)])
 # Segmental scutes: each is a concave-sided sickle curving over the sac.
 for i,t in enumerate([.15,.30,.46,.62,.77,.89]):
     for side in [-1,1]:

@@ -48,12 +48,12 @@ ACCENT = PAL.add('accent', .46, .04)
 GLOW = {r: PAL.add('glow_' + r, .2, 0, e) for r, e in (('breacher', (1.0, .80, .30)), ('cryo', (.45, .88, 1.0)),
                                                        ('pyro', (1.0, .50, .16)), ('arc', (.78, .62, 1.0)))}
 
-C_PLATE, C_PLATE_LO, C_EDGE = lin(0xbab4a5), lin(0x9c978a), lin(0xe0dcd1)
+C_PLATE, C_PLATE_LO, C_EDGE = lin(0xd8dde0), lin(0x4a5864), lin(0xf2f7fa)
 C_SUIT, C_SUIT_RIB = lin(0x2c3239), lin(0x1b2026)
 C_METAL, C_METAL_DK = lin(0x575d63), lin(0x34393e)
 C_RUBBER, C_VISOR = lin(0x1c1e20), lin(0x0b1519)
 C_LAMP, C_AMBER = lin(0x8ff0ff), lin(0xffb860)
-C_ACCENT = {'breacher': lin(0xe2b33c), 'cryo': lin(0x72c7e8), 'pyro': lin(0xe7772f), 'arc': lin(0x9e82e6)}
+C_ACCENT = {'breacher': lin(0xe5a639), 'cryo': lin(0x4cc9f0), 'pyro': lin(0xf26a2e), 'arc': lin(0x9c7cff)}
 C_ACCENT_DK = {k: tuple(c * .55 for c in v) for k, v in C_ACCENT.items()}
 
 
@@ -333,7 +333,7 @@ def build_body(b, J, env):
         th0, th1 = J[f'thigh.{side}']
         sh0, sh1 = J[f'shin.{side}']
         thigh = Limb(th0, th1, s, lambda u, t: .114 - .030 * u)
-        shin = Limb(sh0, sh1, s, lambda u, t: .082 - .024 * u + .014 * math.sin(math.pi * min(1, u * 1.6)))
+        shin = Limb(sh0, sh1, s, lambda u, t: .098 - .010 * u + .014 * math.sin(math.pi * min(1, u * 1.6)))
         with b.mark('leg plates'):
             def tasset(u, v, thigh=thigh):
                 return thigh.surf(.0 + (v + 1) * .17, math.radians(72) + u * .95, .046 + .012 * (1 - u * u))
@@ -344,7 +344,7 @@ def build_body(b, J, env):
                 return thigh.surf(.14 + (1 - v) * .29, u * 1.55, .022 + .014 * (1 - u * u))
             b.shell(cuisse, 3, 22, .018, plate_col(), lambda p, sd=side: {f'thigh.{sd}': 1.0}, plate_zone(),
                     shape=3.2, grooves=(.78,), taper=lambda v: .88 + .12 * v)
-            knee = Ball(sh0 + V((0, .020, .01)), (0, 1, 0), (s, 0, 0), .082)
+            knee = Ball(sh0 + V((0, .020, .01)), (0, 1, 0), (s, 0, 0), .095)
 
             def kcop(u, v, knee=knee):
                 return knee.surf(u * 1.05, v * .80, .012 + .014 * (1 - u * u) * (1 - v * v))
@@ -353,7 +353,7 @@ def build_body(b, J, env):
 
             def greave(u, v, shin=shin):
                 keel = .010 * max(0.0, 1 - abs(u) * 3.5) ** 2
-                return shin.surf(.10 + (1 - v) * .36, u * 1.75, .020 + .012 * (1 - u * u) + keel)
+                return shin.surf(.08 + (1 - v) * .425, u * 1.85, .020 + .012 * (1 - u * u) + keel)
             b.shell(greave, 3, 26, .018, plate_col(), lambda p, sd=side: {f'shin.{sd}': 1.0}, plate_zone(),
                     shape=3.4, grooves=(.80,), taper=lambda v: .80 + .20 * (v + 1) / 2)
 
@@ -416,7 +416,7 @@ def build_boot(b, J, side, s):
                V((tip.x, toe_y - .01, .030))]
 
         def sole_r(t, a):
-            w = .056 + .010 * math.sin(math.pi * min(1, t * 1.25))
+            w = .071 + .013 * math.sin(math.pi * min(1, t * 1.25))
             k = (abs(math.cos(a)) ** 4 + abs(math.sin(a)) ** 4) ** -.25
             return (.028 * k, w * k)
         b.sweep(pts, 14, sole_r, lambda t, a, q, n: C_RUBBER if n.z < .5 else mix(C_METAL_DK, C_RUBBER, .5),
@@ -425,31 +425,30 @@ def build_boot(b, J, side, s):
                  V((ank.x, ank.y - .02, .170)), V((ank.x, ank.y - .02, .245))]
 
         def up_r(t, a):
-            w = .050 + .012 * smooth(0, .4, t)
+            w = .066 + .016 * smooth(0, .4, t)
             h = .032 + .045 * smooth(.0, .6, t)
             return (h if t < .6 else w * 1.02, w)
         b.sweep(upper, 12, up_r, lambda t, a, q, n: mix(C_SUIT, C_SUIT_RIB, .3),
                 lambda t, q: {foot_b: 1.0} if q.z < .2 else {foot_b: .5, shin_b: .5}, lambda t, a: SUIT,
                 caps=(True, False), per=3, up=(0, 0, 1))
         # Toe cap and heel counter: ceramic plates; ankle hinge discs: metal.
-        toe = Ball(V((tip.x, ball.y + .07, .045)), (0, 1, 0), (s, 0, 0), .060)
+        toe = Ball(V((tip.x, ball.y + .07, .045)), (0, 1, 0), (s, 0, 0), .075)
 
         def tcap(u, v):
             p, n = toe.surf(u * 1.25, .10 + (v + 1) * .45, .006)
             return p, n
         b.shell(tcap, 3, 20, .014, plate_col(), lambda q: {foot_b: 1.0}, plate_zone(), shape=2.6)
-        heel = Ball(V((x, heel_y + .055, .075)), (0, -1, 0), (-s, 0, 0), .058)
+        heel = Ball(V((x, heel_y + .055, .075)), (0, -1, 0), (-s, 0, 0), .072)
 
         def hcap(u, v):
             return heel.surf(u * 1.15, -.15 + (v + 1) * .40, .006)
         b.shell(hcap, 3, 18, .014, plate_col(), lambda q: {foot_b: 1.0}, plate_zone(), shape=2.8)
         for side_k in (1, -1):
-            c = V((ank.x + side_k * .062, ank.y - .01, .135))
+            c = V((ank.x + side_k * .078, ank.y - .01, .135))
             b.sweep([c - V((side_k * .008, 0, 0)), c + V((side_k * .012, 0, 0))], 12, lambda t, a: .030 - .006 * t,
                     lambda t, a, q, n: C_METAL, lambda t, q: {foot_b: 1.0}, lambda t, a: METAL, per=1,
                     up=(0, 1, 0))
-        cuff = [torso for torso in []]
-        loop = [V((ank.x + math.sin(TAU * i / 20) * .068, ank.y - .02 + math.cos(TAU * i / 20) * .066, .252))
+        loop = [V((ank.x + math.sin(TAU * i / 20) * .085, ank.y - .02 + math.cos(TAU * i / 20) * .081, .252))
                 for i in range(21)]
         b.sweep(loop, 6, lambda t, a: (.022, .011), lambda t, a, q, n: mix(C_PLATE, C_EDGE, smooth(.2, .9, n.z)),
                 lambda t, q: {shin_b: 1.0}, lambda t, a: PLATE, caps=(False, False), up=(0, 0, 1))
@@ -569,6 +568,8 @@ def dominant_pauldron(b, J, rig):
         def cap(u, v):
             lift = {'breacher': .030 * (1 - u * u), 'cryo': .014, 'pyro': .020 * (1 - u * u) + .018 * smooth(0, 1, -v),
                     'arc': .016}[rig]
+            if rig == 'breacher':
+                lift += .036 * (1 - v) + .022 * u
             return ball.surf(u * 1.36, .12 + (v + 1) * .62, .018 + lift)
         b.shell(cap, 4, 28, .030, accent_col(rig), W, accent_zone(), shape=2.4, grooves=(.80,))
         n_lames = 3 if rig == 'breacher' else 2
@@ -697,16 +698,24 @@ def build_rig(b, J, rig):
                         lambda la, lo, q, nn: C_ACCENT['arc'] if nn.z > .55 else C_METAL_DK,
                         lambda q: RIBS, lambda la, lo: METAL,
                         squash=lambda la, lo: (abs(math.cos(lo)) ** 4 + abs(math.sin(lo)) ** 4) ** -.25)
-            col = [V((0, y - .02, 1.40)), V((0, y - .045, 1.80)), V((0, y - .06, 2.16))]
-            b.sweep(col, 10, lambda t, a: .030 - .010 * t, lambda t, a, q, nn: mix(C_METAL, C_METAL_DK, .4),
-                    lambda t, q: RIBS, lambda t, a: METAL, per=3, up=(0, 1, 0))
-            for k, (z, r) in enumerate(((1.62, .105), (1.84, .090), (2.04, .074))):
-                cy = y - .02 - .04 * (z - 1.40) / .76
-                loop = [V((math.cos(TAU * i / 24) * r, cy + math.sin(TAU * i / 24) * r * .62, z)) for i in range(25)]
-                b.sweep(loop, 8, lambda t, a: (.020, .020), lambda t, a, q, nn: acc, lambda t, q: RIBS,
-                        lambda t, a: ACCENT, caps=(False, False), up=(0, 0, 1))
-            b.ellipsoid(V((0, y - .06, 2.19)), (.032, .032, .032), None, 10, 6, lambda la, lo, q, nn: C_ACCENT['arc'],
-                        lambda q: RIBS, lambda la, lo: GLOW[rig])
+            for side in (-1, 1):
+                base = V((side * .069, y, 1.41))
+                tip = V((side * .225, y - .12, 1.99))
+                axis = (tip - base).normalized()
+                lateral = axis.cross(V((0, 1, 0))).normalized()
+                rear = axis.cross(lateral)
+                b.sweep([base, tip], 12, lambda t, a: .045 - .017 * t,
+                        lambda t, a, q, nn: C_METAL, lambda t, q: RIBS, lambda t, a: METAL,
+                        per=3, up=(0, 1, 0))
+                for t in (.37, .57, .77):
+                    center = base.lerp(tip, t)
+                    radius = .084 - .024 * t
+                    loop = [center + radius * (lateral * math.cos(TAU*i/16) + rear * math.sin(TAU*i/16))
+                            for i in range(17)]
+                    b.sweep(loop, 6, lambda t, a: .018, lambda t, a, q, nn: acc,
+                            lambda t, q: RIBS, lambda t, a: ACCENT, per=1, caps=(False, False), up=axis)
+                b.ellipsoid(tip, (.032, .032, .032), None, 10, 5, lambda la, lo, q, nn: acc,
+                            lambda q: RIBS, lambda la, lo: GLOW[rig])
             # Discharge cable down the support arm.
             fa0, hL = J['forearm.L'][0], J['hand.L'][0]
             cable = [V((-.13, y + .02, 1.36)), V((-.26, -.12, 1.40)), V((-.33, -.10, 1.36)), fa0 + V((-.01, -.07, -.02)),

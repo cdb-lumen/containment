@@ -50,7 +50,7 @@ def sculpt(m):
             core='chest' if front else 'tail'
             m.sleeve(core,upper,hip-V((0,s*.46,0)),hip+V((0,s*.35,0)),[.62*r,.76*r,.81*r,.74*r,.62*r])
             m.limb(upper,hip,knee,r,r*.64,bow=.08,n=20)
-            m.carapace(upper,hip+V((-.07,s*.31,.37)),1.23*r,.88*r,.60*r,
+            m.carapace(upper,hip+V((-.07,s*.31,.37)),1.57*r,1.09*r,.83*r,
                        pitch=-.13,roll=-s*.57,n=26)
             m.sleeve(upper,lower,mix(hip,knee,.76),mix(knee,heel,.22),[.49*r,.60*r,.61*r,.57*r,.46*r])
             m.limb(lower,knee,heel,.67*r,.42*r,n=16)
@@ -71,12 +71,14 @@ def sculpt(m):
              (-.42,-1.88,.10),(.20,-1.56,-.01),(.72,-.80,-.15)]
     buckler(m,'head',(3.30,0,3.96),outline,.59)
     for s in [-1,1]:
-        m.carapace('head',(3.21,s*1.14,4.13),.79,.47,.35,
+        m.carapace('head',(3.11,s*1.27,4.21),1.02,.68,.46,
                    yaw=-s*.40,roll=-s*.30,pitch=-.16,n=24)
         m.eyes('head',(4.02,s*.80,3.91),.18,.137,s)
     # Opaque split jaw; the lower lip, tongue and lower teeth follow the native stun hinge.
     m.flesh('jaw',(4.25,0,3.10),(1.24,.91,.28),THROAT,24,11)
-    m.flesh('jaw',(4.57,0,3.25),(.87,.73,.18),'98506b',22,10)
+    m.mask=.85
+    m.flesh('jaw',(4.65,0,3.30),(.98,.70,.24),'a65629',22,10)
+    m.mask=0
     for side in [-1,1]:
         # The buccal commissure connects the cheeks through the displaced native ram hinge.
         # Keep the back of the gape bridged while leaving the pressure pad visible overhead.
@@ -97,7 +99,9 @@ def sculpt(m):
     # Keratin battering block, narrow polished cutting arris and amber pressure fissures.
     line=[(3.30,0,4.22),(3.63,0,4.29),(4.02,0,4.24),(4.47,0,4.13),
           (4.81,0,3.99),(5.14,0,3.88),(5.39,0,3.87)]
-    m.tube('head',line,[.30,.53,.55,.48,.40,.32,.16],[.20,.37,.39,.34,.265,.20,.11],
+    for side in (-1,1):
+        rail=[(x,side*(.44+.25*i/(len(line)-1)),z+.10) for i,(x,_,z) in enumerate(line)]
+        m.tube('head',rail,[.20,.32,.34,.31,.26,.23,.12],[.20,.37,.39,.34,.265,.20,.11],
            ['6e6858','9c876a','beaa84','d1bd97','dfcda7','e8d5b1','bbad91'],finish=2,n=26,power=.64)
     m.mask=1
     for s in [-1,1]:
@@ -107,7 +111,7 @@ def sculpt(m):
                ['b0804a','cd9756','ebb16b','eaad65','bd8f59'],finish=2,n=12)
     # A pressure pad lining the lower arcade becomes visible as the wall recoil parts the jaws.
     m.skin('jaw',1)
-    m.ovoid((4.67,0,3.39),(.48,.43,.085),'ac7770',16,6)
+    m.ovoid((4.86,0,3.50),(.73,.56,.17),'ea9851',16,6)
     m.mask=0
     m.marker('ram',line[-1],'head')
     m.marker('attack',(5.34,0,3.22),'jaw')

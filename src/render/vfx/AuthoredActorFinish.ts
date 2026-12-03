@@ -5,7 +5,11 @@ import type { IUniform, MeshStandardMaterial } from 'three';
 export function patchAuthoredActorFinish(material: MeshStandardMaterial, uniforms: Record<string, IUniform>) {
   const previous = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.defines = {...material.defines, AUTHORED_ACTOR_FINISH: 1};
+  // Keep the legacy single-region palette for the pod. Suits and articulated
+  // brood use their per-face IDs for ink on both mesh levels.
+  material.defines = {...material.defines, [material.userData.anatomicalRegions
+    ? 'AUTHORED_ACTOR_REGIONS' : 'AUTHORED_ACTOR_FINISH']: 1};
+
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
     Object.assign(shader.uniforms, uniforms);

@@ -17,7 +17,7 @@ rims, grooves and joint flanges are geometry.
 
 ## Brood Matron (`matron.glb`)
 
-Rebuild: `blender -b -P tools/assets/actor-remodel/opus/matron.py` (add `-- --review` for studio,
+Rebuild: `blender -b -t 3 -P tools/assets/actor-remodel/opus/matron.py` (add `-- --review` for studio,
 rear three-quarter, side and game-angle renders of idle, mid-stride, cast, release, bite and death).
 
 Design: a low petrol cephalothorax under three shingled mantle shields (each rear edge rides over the
@@ -70,7 +70,7 @@ Contract (glTF):
 
 ## Salvage marine (`marine.glb`)
 
-Rebuild: `blender -b -P tools/assets/actor-remodel/opus/marine.py` (add `-- --review [--hands]` for
+Rebuild: `blender -b -t 3 -P tools/assets/actor-remodel/opus/marine.py` (add `-- --review [--hands]` for
 rest, ready, stride and game-scale renders of all four rigs with the shipping weapons on
 `tag_weapon`, posed with the shipping M10 clips; `--rigs=`, `--poses=`, `--views=` narrow it).
 
@@ -98,8 +98,8 @@ Rigs (accent in a few large regions; shared helmet, boots, proportions, roughnes
   cuff weighted wholly to `hand.R` (the runtime coolant-grip anchor).
 - Pyro (orange): pauldron with a flared metal heat-shield flap; squat fuel drum low across the back
   with accent ends and band; two angled heat stacks with pilot glows.
-- Arc (violet): pauldron with an insulator stack; capacitor mast with three accent induction rings
-  rising past the helmet and a violet terminal glow; discharge cable down the support arm.
+- Arc carries two swept violet capacitor pylons with stacked insulating collars. A discharge cable
+  runs down the support arm.
 
 Contract:
 
@@ -130,11 +130,9 @@ Contract:
   (shin/thigh), tassets (thigh/hips) and boot cuffs. Pauldron caps are rigid on the clavicle and
   their lames rigid on the upper arm, so no plate collapses under linear blend skinning when the
   support arm crosses the chest.
-- Budget: `k10-body` 20,738 triangles (11,462 vertices); rigs breacher 2,856, cryo 2,430, pyro
-  2,240, arc 3,084; body + largest rig 23,822 (reference ~25k). One material, two draws. GLB
-  3.25 MB uncompressed, of which 1.73 MB is the retained skeleton/clip payload. Body height 2.038 m
-  (design), so the runtime's 2.05 fit is nearly 1:1; the Arc mast stands above the helmet and is
-  excluded from that fit like the current rig kit.
+- The body has 20,738 triangles. Breacher adds 2,856, Cryo 2,430, Pyro 2,240 and Arc 3,196.
+  The body and a worn rig share one material and draw once each. The 2.038 m authoring height
+  fits the runtime's 2.05 m scale. Equipment is excluded from that fit.
 - Review (gitignored) under `artifacts/actor-remodel/opus/marine/`: `sheet-figures.png` (rest,
   ready and stride, all rigs), `sheet-game.png` / `sheet-game-quarter.png` (gameplay-scale ortho at
   55 degrees, roughly 95 px tall per marine at 1080p, and the 1/4 downsample), `sheet-hands.png`
@@ -147,7 +145,7 @@ Contract:
 From the repository root, generate the selected source, append the retained low-detail index sets and pack both loader URLs. The staging directory holds intermediate geometry only.
 
 ```sh
-blender -b --python-exit-code 1 -P tools/assets/actor-remodel/opus/marine.py
+blender -b -t 3 --python-exit-code 1 -P tools/assets/actor-remodel/opus/marine.py
 stage=artifacts/actor-remodel/opus/lod
 mkdir -p "$stage/plain"
 cp tools/assets/actor-remodel/opus/marine.glb "$stage/marine.glb"
@@ -158,4 +156,4 @@ node tools/assets/i11-models/optimize.mjs --actor=marine --input="$stage/marine.
 
 The authored material flag preserves the helmet and rig colours in the renderer. The palette is intrinsic to the mesh. The shared weapon solver positions the support hand after the firing wrist and weapon pose are known.
 
-The shipping generator orients mirrored plate patches against the modelled exterior normal and emits the helmet dome and ellipsoids with outward winding. This keeps the ceramic and optics visible under the single-sided game material. For the original comparison submission use `-- --candidate`. The shipping full-detail body and selected outfit use 22,978–23,822 triangles, or 9,913–10,385 with the shadow indices.
+The shipping generator orients mirrored plate patches against the modelled exterior normal and emits the helmet dome and ellipsoids with outward winding. This keeps the ceramic and optics visible under the single-sided game material. For the original comparison submission use `-- --candidate`. The shipping full-detail body and selected outfit use 22,978–23,934 triangles, or 10,055–11,101 with the shadow indices.
