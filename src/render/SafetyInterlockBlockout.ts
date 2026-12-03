@@ -10,14 +10,37 @@ export const safetyInterlockEntries=[
  {name:'load',x:-3.17,z:-1.25,terminal:[-3.17,.53,-1.25]},
  {name:'return',x:3.17,z:1.25,terminal:[3.17,.53,1.25]},
 ] as const;
+const cellFootprints = [[4.8,4.15],[4.8,4.15],[7.25,3.5]] as const;
+function fitCell(footprint:Footprint,role:number) {
+ const [width,depth]=cellFootprints[role];
+ return {
+  x:footprint.x+footprint.width/2,z:footprint.y+footprint.height/2,
+  sx:footprint.width*.97/width,sz:footprint.height*.97/depth,
+ };
+}
+
 export function safetyInterlockEntryPoint(footprint:Footprint,entry:typeof safetyInterlockEntries[number]){
- const lower=entry.name==='load'||entry.name==='return';
- return new T.Vector2(footprint.x+footprint.width/2+entry.x*footprint.width*.97/(lower?7.25:4.8),footprint.y+footprint.height/2+entry.z*footprint.height*.97/(lower?3.5:4.15));
+ const role=entry.name==='recorder'?0:entry.name==='ai'?1:2;
+ const fit=fitCell(footprint,role);
+ return new T.Vector2(fit.x+entry.x*fit.sx,fit.z+entry.z*fit.sz);
 }
 
 /** Room12 equipment only. Collision and all story behavior remain authoritative elsewhere. */
 export function safetyInterlockBlockout(footprint:Footprint,index:number):T.Group{
  const root=new T.Group(),cell=new T.Group();root.add(cell);
+ if(index>=cellFootprints.length){
+  // The narrow cage reservation houses its own compact lock, separate from the recorder.
+  root.name='safety-cage-lock-mount';
+  const geometry=industrialBoxGeometry(footprint.width*.97,.31,footprint.height*.97);
+  geometry.userData.environmentUV=true;
+  const material=new T.MeshStandardMaterial({name:'room12-cage-lock-base',color:0x465354,metalness:.48,roughness:.72});
+  material.userData.actorMaterial=true;
+  const base=new T.Mesh(geometry,material);
+  base.position.set(0,.155,0);base.castShadow=base.receiveShadow=true;cell.add(base);
+  root.position.set(footprint.x+footprint.width/2,0,footprint.y+footprint.height/2);
+  root.userData.footprint={...footprint};
+  return root;
+ }
  const palette=(name:string,color:number,metalness:number,roughness:number,emissive=0)=>{
   const m=new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:emissive?.35:0});m.name=`room12-${name}`;m.userData.actorMaterial=true;return m;
  };
@@ -40,7 +63,7 @@ export function safetyInterlockBlockout(footprint:Footprint,index:number):T.Grou
   const mesh=owned(name,industrialCylinderGeometry(radius,height),material,parent);mesh.position.set(x,y,z);return mesh;
  };
  const cable=(name:string,points:number[][],radius:number,material:T.Material)=>owned(name,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x,y,z])=>v(x,y,z))),32,radius,8,false),material);
- const role=index%3;
+ const role=index;
  if(role===0){
   root.name='safety-recorder';
   b('sealed-base',0,.15,0,4.8,.3,4.15,ivory);
@@ -248,10 +271,9 @@ export function safetyInterlockBlockout(footprint:Footprint,index:number):T.Grou
   b(`${entry.name}-service-entry`,entry.x,.01,entry.z,.18,.02,.18,steel);
   cable(`${entry.name}-service-riser`,[[entry.x,.065,entry.z],[entry.x,.32,entry.z],[...entry.terminal]],.06,orange);
  }
- // Fit actual vertex bounds for both canonical and generic test footprints.
- cell.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(cell,true),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
- cell.scale.set(footprint.width*.97/size.x,Math.min(1,footprint.width/size.x,footprint.height/size.z),footprint.height*.97/size.z);
- cell.position.set(-center.x*cell.scale.x,-bounds.min.y*cell.scale.y,-center.z*cell.scale.z);
- root.position.set(footprint.x+footprint.width/2,0,footprint.y+footprint.height/2);root.userData.footprint={...footprint};
+ // The captive hardware and its service risers share the base's source frame.
+ const fit=fitCell(footprint,role);
+ cell.scale.set(fit.sx,Math.min(1,fit.sx/.97,fit.sz/.97),fit.sz);
+ root.position.set(fit.x,0,fit.z);root.userData.footprint={...footprint};
  return root;
 }

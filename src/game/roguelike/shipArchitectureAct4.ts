@@ -1,5 +1,4 @@
-import type {StoryTemplateId} from './storyRooms';
-import {defineShipRoom,point as p,polygon as poly,rectangles,partition,spaceBox as space,opening as gate,breachFeature as feature,type ShipPlan,type ShipRoomTopology} from './shipArchitecturePlan';
+import {defineShipRoom,point as p,polygon as poly,rectangles,partition,spaceBox as space,opening as gate,breachFeature as feature,type ShipPlan} from './shipArchitecturePlan';
 
 /** Act4: a growth-distorted junction, paired shielding locks, a live-passenger
  * annulus, the authorization booth, and the final core floor. Hull machinery
@@ -7,14 +6,14 @@ import {defineShipRoom,point as p,polygon as poly,rectangles,partition,spaceBox 
 const swarm=defineShipRoom({width:1200,height:1040,
  boundary:poly([[0,320],[160,320],[160,0],[1040,0],[1040,320],[1200,320],[1200,720],[1040,720],[1040,1040],[160,1040],[160,720],[0,720]]),
  // Attached former ventilation galleries now carry growth along their seams.
- obstacles:[],voids:[poly([[160,0],[440,0],[440,150],[410,180],[160,180]]),poly([[760,0],[1040,0],[1040,180],[790,180],[760,150]]),poly([[160,860],[410,860],[440,890],[440,1040],[160,1040]]),poly([[790,860],[1040,860],[1040,1040],[760,1040],[760,890]])],
- spawn:p(100,520),exit:p(1100,520),breaches:poly([[280,260],[920,260],[280,780],[920,780]]),
+ obstacles:[],voids:[poly([[160,0],[424,0],[424,310],[394,340],[160,340]]),poly([[776,0],[1040,0],[1040,340],[806,340],[776,310]]),poly([[160,860],[410,860],[440,890],[440,1040],[160,1040]]),poly([[790,860],[1040,860],[1040,1040],[760,1040],[760,890]])],
+ spawn:p(100,520),exit:p(1100,520),breaches:poly([[280,440],[920,440],[280,780],[920,780]]),
 });
 const shielding=defineShipRoom({width:1408,height:960,
  boundary:poly([[0,280],[200,280],[200,80],[560,80],[560,0],[848,0],[848,80],[1208,80],[1208,280],[1408,280],[1408,680],[1208,680],[1208,880],[848,880],[848,960],[560,960],[560,880],[200,880],[200,680],[0,680]]),
  // Source assemblies0/1/2 retain shield / power cabinet / shield ownership.
  obstacles:rectangles([[360,80,200,260],[560,0,288,160],[908,620,140,260]]),voids:[partition(200,80,160,260),partition(1048,620,160,260)],
- spawn:p(100,480),exit:p(1308,480),breaches:poly([[260,420],[1140,180],[260,780],[1140,540]]),
+ spawn:p(100,480),exit:p(1308,480),breaches:poly([[704,200],[980,120],[300,840],[704,920]]),
 });
 const annulus=defineShipRoom({width:1440,height:1040,
  boundary:poly([[0,320],[160,320],[160,0],[1280,0],[1280,320],[1440,320],[1440,720],[1280,720],[1280,1040],[160,1040],[160,720],[0,720]]),
@@ -39,15 +38,15 @@ const overload=defineShipRoom({width:1280,height:1040,
  obstacles:rectangles([[360,0,560,200],[400,900,480,140]]),
  spawn:p(200,520),exit:p(1140,520),breaches:poly([[240,300],[1040,300],[240,800],[1040,800]]),
 });
-export const SHIP_ACT4_PLANS:Readonly<Record<string,ShipPlan>>=Object.freeze({
- 'swarm-junction':{topology:swarm,arena:p(600,520),bays:[{space:'Port approach',from:p(0,320),to:p(0,720)},{space:'Hull exit',from:p(1200,320),to:p(1200,720)}],
-  spaces:[space('Port approach',0,320,320,400,100,520),space('Growth crossing',320,320,560,400,600,520),space('Hull exit',880,320,320,400,1100,520),space('North airway',160,180,880,140,600,250),space('South airway',160,720,880,140,600,790)],
-  openings:[gate('Port approach','Growth crossing',320,320,320,480),gate('Port approach','Growth crossing',320,560,320,720),gate('Growth crossing','Hull exit',880,320,880,480),gate('Growth crossing','Hull exit',880,560,880,720),gate('North airway','Growth crossing',440,320,760,320),gate('South airway','Growth crossing',440,720,760,720),gate('North airway','Port approach',160,320,320,320),gate('North airway','Hull exit',880,320,1040,320),gate('South airway','Port approach',160,720,320,720),gate('South airway','Hull exit',880,720,1040,720)],
-  breachFeatures:[feature('Port north growth tear',280,180),feature('Starboard north vent',920,180),feature('Port south vent',280,860),feature('Starboard south growth tear',920,860)]},
+export const SHIP_ACT4_PLANS:Readonly<Record<'swarm-junction'|'shielding-gate'|'containment-annulus'|'manual-control-chamber'|'overload-floor',ShipPlan>> & Readonly<Record<string,ShipPlan>>=Object.freeze({
+ 'swarm-junction':{topology:swarm,arena:p(600,400),bays:[{space:'Port approach',from:p(0,320),to:p(0,720)},{space:'Hull exit',from:p(1200,320),to:p(1200,720)}],
+  spaces:[space('Port approach',0,320,320,400,100,520),space('Growth crossing',320,360,560,360,600,520),space('Hull exit',880,320,320,400,1100,520),space('North airway',424,0,352,360,600,180),space('South airway',160,720,880,140,600,790)],
+  openings:[gate('Port approach','Growth crossing',320,384,320,528),gate('Port approach','Growth crossing',320,560,320,720),gate('Growth crossing','Hull exit',880,384,880,528),gate('Growth crossing','Hull exit',880,560,880,720),gate('North airway','Growth crossing',456,360,600,360),gate('North airway','Growth crossing',600,360,744,360),gate('South airway','Growth crossing',440,720,760,720),gate('South airway','Port approach',160,720,320,720),gate('South airway','Hull exit',880,720,1040,720)],
+  breachFeatures:[feature('Port north growth tear',280,340),feature('Starboard north vent',920,340),feature('Port south vent',280,860),feature('Starboard south growth tear',920,860)]},
  'shielding-gate':{topology:shielding,arena:p(704,480),bays:[{space:'Entry lock',from:p(0,280),to:p(0,680)},{space:'Exit lock',from:p(1408,280),to:p(1408,680)}],
   spaces:[space('Entry lock',0,340,500,280,100,480),space('Scanner floor',500,340,548,280,704,480),space('Exit lock',1048,280,360,400,1308,480),space('Inspection gallery',500,160,708,180,824,240),space('Sterilization bypass',200,620,708,260,580,740)],
   openings:[gate('Entry lock','Scanner floor',500,340,500,480),gate('Entry lock','Scanner floor',500,480,500,620),gate('Scanner floor','Exit lock',1048,340,1048,480),gate('Scanner floor','Exit lock',1048,480,1048,620),gate('Inspection gallery','Scanner floor',560,340,880,340),gate('Inspection gallery','Exit lock',1048,280,1208,280),gate('Sterilization bypass','Scanner floor',500,620,820,620),gate('Sterilization bypass','Entry lock',200,620,500,620)],
-  breachFeatures:[feature('Inspection intake vent',260,340),feature('Inspection exhaust door',1208,180),feature('Sterilization intake door',200,780),feature('Sterilization exhaust vent',1140,620)]},
+  breachFeatures:[feature('North power service vent',704,160),feature('Inspection cabinet rear vent',848,120),feature('Sterilization rear door',300,880),feature('Shield return rear door',704,960)]},
  'containment-annulus':{topology:annulus,arena:p(350,520),bays:[{space:'Entry airlock',from:p(0,320),to:p(0,720)},{space:'Exit airlock',from:p(1440,320),to:p(1440,720)}],
   spaces:[space('Entry airlock',0,320,160,400,80,520),space('West encounter floor',160,320,400,400,350,520),space('North inspection ring',160,140,1120,180,800,230),space('East status ring',1040,320,240,400,1160,520),space('South service ring',160,720,1120,180,800,810),space('Exit airlock',1280,320,160,400,1360,520)],
   openings:[gate('Entry airlock','West encounter floor',160,320,160,480),gate('Entry airlock','West encounter floor',160,560,160,720),gate('West encounter floor','North inspection ring',160,320,560,320),gate('West encounter floor','South service ring',160,720,560,720),gate('North inspection ring','East status ring',1040,320,1280,320),gate('South service ring','East status ring',1040,720,1280,720),gate('East status ring','Exit airlock',1280,320,1280,480),gate('East status ring','Exit airlock',1280,560,1280,720)],
@@ -61,4 +60,3 @@ export const SHIP_ACT4_PLANS:Readonly<Record<string,ShipPlan>>=Object.freeze({
   openings:[gate('Port holdout floor','Reaction feed threshold',360,320,510,320),gate('Reaction feed threshold','Starboard gantry',920,200,920,380),gate('Port holdout floor','Exhaust gallery',200,760,510,760),gate('Starboard gantry','Exhaust gallery',890,760,1080,760)],
   breachFeatures:[feature('Port reaction feed door',240,200),feature('Starboard reaction feed door',1040,200),feature('Port exhaust door',240,900),feature('Starboard exhaust door',1040,900)]},
 });
-export const SHIP_ACT4_LAYOUTS:Readonly<Partial<Record<StoryTemplateId,ShipRoomTopology>>>=Object.freeze(Object.fromEntries(Object.entries(SHIP_ACT4_PLANS).map(([id,plan])=>[id,plan.topology])));

@@ -5,7 +5,7 @@ type Body = {x:number; y:number; radius:number};
 type Actor = Body & {id:number};
 type Model = {height:number; root?:T.Object3D};
 export type InteriorCutawayPart = {colors:T.BufferAttribute; start:number; end:number};
-export type InteriorCutaway = {bounds:T.Box3; parts:InteriorCutawayPart[]; object?:T.Object3D; floorCover?:boolean; actorsOnly?:boolean; indices?:{attribute:T.BufferAttribute;start:number;end:number}; hidden:boolean};
+export type InteriorCutaway = {bounds:T.Box3; parts:InteriorCutawayPart[]; floorCover?:boolean; actorsOnly?:boolean; indices?:{attribute:T.BufferAttribute;start:number;end:number}; hidden:boolean};
 type State = {pieces:InteriorCutaway[]; point:T.Vector3; viewProjection:T.Matrix4; actors:Float64Array; box:Float64Array};
 const states = new WeakMap<T.Object3D,State>();
 
@@ -13,6 +13,17 @@ const states = new WeakMap<T.Object3D,State>();
 export function registerOriginalInteriorCutaways(root:T.Object3D,pieces:InteriorCutaway[]):void {
   if(states.has(root)){states.get(root)!.pieces.push(...pieces);return;}
   if(pieces.length)states.set(root,{pieces,point:new T.Vector3(),viewProjection:new T.Matrix4(),actors:new Float64Array(1025*6),box:new Float64Array(4)});
+}
+
+/** Register independently bounded parts from a merged opaque assembly. */
+export function registerInteriorPartCutaways(root:T.Object3D,mesh:T.Mesh):void {
+  const ranges=mesh.geometry.userData.cutawayRanges as {bounds:T.Box3;start:number;end:number}[]|undefined;
+  const attribute=mesh.geometry.index;
+  if(!ranges||!attribute)return;
+  mesh.updateWorldMatrix(true,false);
+  registerOriginalInteriorCutaways(root,ranges.filter(range=>range.bounds.max.y>.03).map(({bounds,start,end})=>({
+    bounds:bounds.clone().applyMatrix4(mesh.matrixWorld),parts:[],indices:{attribute,start,end},hidden:false,
+  })));
 }
 
 function projectBox(minX:number,maxX:number,minY:number,maxY:number,minZ:number,maxZ:number,
@@ -70,7 +81,7 @@ export function updateOriginalInteriorCutaways(root:T.Object3D|undefined,camera:
     const m=camera.matrixWorld.elements;
     const front=(m[8]>=0?b.max.x:b.min.x)*m[8]+(m[10]>=0?b.max.z:b.min.z)*m[10];
     const targetCount=piece.actorsOnly?actorCount:bodies;
-    let hidden=targetCount===1025;
+    let hidden=false;
     for(let i=0;!hidden&&i<targetCount;i++){
       const n=i*6;
       // A body touching the front bevel of solid floor cover remains in front.
@@ -80,7 +91,6 @@ export function updateOriginalInteriorCutaways(root:T.Object3D|undefined,camera:
     }
     if(hidden===piece.hidden)continue;
     piece.hidden=hidden;
-    if(piece.object)piece.object.visible=!hidden;
     if(piece.indices){
       const {attribute,start,end}=piece.indices;
       for(let i=start;i<end;i++)attribute.setX(i,hidden?start:i);

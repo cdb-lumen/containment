@@ -1,14 +1,10 @@
-import {AWAKENING_BLOCKOUT,PASSENGER_BLOCKOUT,COMMUNAL_ATRIUM_BLOCKOUT} from './authoredRoomTopologies';
+import {AWAKENING_TOPOLOGY,PASSENGER_BLOCKOUT,COMMUNAL_ATRIUM_BLOCKOUT} from './authoredRoomTopologies';
 import {defineShipRoom,point as p,polygon as poly,rectangles,spaceBox as space,opening as gate,breachFeature as feature,type ShipPlan} from './shipArchitecturePlan';
 import type {StoryTemplateId} from './storyRooms';
-/** Prospective act1 plans. Kept separate from live registration during authoring. */
-export const SHIP_ACT1_PLANS:Readonly<Partial<Record<StoryTemplateId,ShipPlan>>>=Object.freeze({
+/** Canonical cryogenic and communal spaces. */
+export const SHIP_ACT1_PLANS:Readonly<Pick<Record<StoryTemplateId,ShipPlan>,'awakening-bay'|'passenger-vault'|'communal-atrium'>>=Object.freeze({
  'awakening-bay':{
-  topology:defineShipRoom({width:1200,height:1080,
-   boundary:poly([[80,40],[400,40],[400,90],[900,90],[900,40],[1120,40],[1160,80],[1160,880],[1120,920],[440,920],[440,1040],[0,1040],[0,880],[0,600],[40,600],[40,500],[90,500],[90,380],[40,380],[40,80]]),
-   voids:AWAKENING_BLOCKOUT.map(f=>f.footprint),obstacles:rectangles([[440,140,400,100],[280,620,170,30]]),
-   spawn:p(230,440),exit:p(1080,440),breaches:poly([[340,190],[1000,190],[350,730],[1000,550]]),
-  }),
+  topology:AWAKENING_TOPOLOGY,
   arena:p(1000,440),bays:[{space:'Recovery bay',from:p(0,600),to:p(0,880)},{space:'Observation floor',from:p(1160,80),to:p(1160,880)}],
   spaces:[space('Release gallery',0,140,440,520,300,440),space('Pod aisle',440,350,400,180,640,440),space('Observation floor',840,140,320,780,1000,440),space('South service gallery',290,650,750,270,640,800),space('Recovery bay',0,660,290,380,80,720)],
   openings:[gate('Release gallery','Pod aisle',440,350,440,530),gate('Pod aisle','Observation floor',840,350,840,530),gate('Observation floor','South service gallery',1040,750,1040,920),gate('South service gallery','Recovery bay',290,760,290,920),gate('Recovery bay','Release gallery',0,660,160,660)],

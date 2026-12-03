@@ -1,5 +1,7 @@
 import * as T from 'three';
-import type { RoomTemplate, Point } from '../../game/roguelike/types';
+import type { RoomTemplate, Point, Rect } from '../../game/roguelike/types';
+import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
+import {clearPolygonTopology} from '../../game/world/polygonGeometry';
 import type { ShipEnvironment } from '../ShipEnvironments';
 
 const UNIT = 32;
@@ -13,19 +15,30 @@ function inside(x: number, y: number, polygon: readonly Point[]) {
   return result;
 }
 
-/** A presentation-only paint support query. Never changes navigation or collision. */
-export function deckMarkingSupported(template: RoomTemplate, x: number, z: number) {
-  x *= UNIT; z *= UNIT;
-  if (x < 8 || z < 8 || x > template.width-8 || z > template.height-8) return false;
-  if (template.boundary && !inside(x,z,template.boundary)) return false;
-  if (template.voids?.some(p => inside(x,z,p))) return false;
-  return !template.obstacles.some(r => x >= r.x-4 && x <= r.x+r.width+4 && z >= r.y-4 && z <= r.y+r.height+4);
+export function deckSolidRectangles(template:RoomTemplate):readonly Rect[]{
+  return [...template.obstacles,...template.incidentObstacles??[],...shipInteriorFurnishings(template).flatMap(f=>f.colliders)];
+}
+
+/** Conservatively keep a complete deck fitting outside all solid footprints. */
+export function deckFootprintSupported(template:RoomTemplate,points:readonly Point[],solids=deckSolidRectangles(template)):boolean {
+  const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
+  const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+  if(minX<8||minY<8||maxX>template.width-8||maxY>template.height-8)return false;
+  if(solids.some(r=>minX<=r.x+r.width+4&&maxX>=r.x-4&&minY<=r.y+r.height+4&&maxY>=r.y-4))return false;
+  if(!points.every((p,i)=>clearPolygonTopology(template,p,points[(i+1)%points.length])))return false;
+  // A small void can be entirely inside the fitting without crossing an edge.
+  return !template.voids?.some(ring=>ring.some(p=>inside(p.x,p.y,points)));
+}
+
+export function deckMarkingSupported(template:RoomTemplate,x:number,z:number){
+  return deckFootprintSupported(template,[{x:x*UNIT,y:z*UNIT}]);
 }
 
 /** One merged, matte, worn stencil draw. Every stroke is supported by the real deck. */
 export function addDeckMarkings(world: T.Object3D, template: RoomTemplate, environment: ShipEnvironment, templateId: string) {
   const root = new T.Group(); root.name = 'world-deck-markings';
   const positions: number[] = [], colors: number[] = [];
+  const solids=deckSolidRectangles(template);
   const cream = new T.Color(environment === 'cargo' || environment === 'engineering' ? 0x625f4c : 0x596568);
   const pale = new T.Color(environment === 'containment' ? 0x5d5c68 : environment === 'infested' ? 0x4c5c4e : 0x4e6064);
   const hash = (x:number,z:number) => {
@@ -36,9 +49,9 @@ export function addDeckMarkings(world: T.Object3D, template: RoomTemplate, envir
     if (positions.length > 90000) return;
     const c=Math.cos(angle),s=Math.sin(angle);
     const corners=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([a,b])=>({x:x+a*c-b*s,z:z+a*s+b*c}));
-    if (!deckMarkingSupported(template,x,z) || corners.some(p=>!deckMarkingSupported(template,p.x,p.z))) return;
+    if(!deckFootprintSupported(template,corners.map(p=>({x:p.x*UNIT,y:p.z*UNIT})),solids))return;
     for(const i of [0,2,1,0,3,2]){
-      const p=corners[i]; positions.push(p.x,.016,p.z);
+      const p=corners[i]; positions.push(p.x,.021,p.z);
       const wear=.72+hash(p.x,p.z)*.28; colors.push(color.r*wear,color.g*wear,color.b*wear);
     }
   };

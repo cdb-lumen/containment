@@ -4,20 +4,19 @@ import type {RoomTemplate} from '../../game/roguelike/types';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
 import type {OriginalKitInstance} from './OriginalShipKitAssets';
 
-// Translate in native ship units. The depth scale seats the frozen header
-// and the plenum against the deck without lowering either silhouette.
-const shifts:Record<string,readonly [number,number,number?]>={
+// Legacy incident origins use a rigid offset in native ship units.
+const shifts:Record<string,readonly [number,number]>={
   'awakening-bay':[0,-26], 'passenger-vault':[62,-20], 'residential-gallery':[-4,0],
   'communal-atrium':[-2,-16], 'breached-loading-bay':[74,-36], 'crew-checkpoint':[126,10], 'freight-hold':[141,144],
   'relay-racks':[74,0], 'transmission-chamber':[36,-24], 'safety-interlock-station':[-48,0],
   'diagnostic-gallery':[23,70], 'service-shaft-landing':[40,0],
-  'coolant-plant':[-72,186,.38], 'infested-workshop':[74,-26],
-  'manual-control-chamber':[0,89.6,.84], 'swarm-junction':[0,409,.35], 'shielding-gate':[-18,-120], 'overload-floor':[88,-96],
+  'coolant-plant':[-72,186], 'infested-workshop':[74,-26],
+  'manual-control-chamber':[0,89.6], 'swarm-junction':[0,409], 'shielding-gate':[-18,-120], 'overload-floor':[88,-96],
 };
 
 export function incidentTransform(room:string):T.Matrix4 {
-  const [x,z,depth=1]=shifts[room]??[0,0,1];
-  return new T.Matrix4().makeScale(1,1,depth).setPosition(x/32,0,z/32);
+  const [x,z]=shifts[room]??[0,0];
+  return new T.Matrix4().makeTranslation(x/32,0,z/32);
 }
 
 export function alignIncidentInstance(room:string,p:OriginalKitInstance):void {
@@ -44,8 +43,6 @@ export function loosePropSupported(room:RoomTemplate,box:T.Box3):boolean {
 }
 
 export function placeLooseInstance(room:RoomTemplate,piece:OriginalKitInstance,bounds:T.Box3):boolean {
-  if(piece.asset==='last-cabin')return true;
-  if(!piece.purpose.startsWith('DRESS13 /')&&piece.pack!=='p11-incidents'&&piece.pack!=='p11-service')return true;
   if(loosePropSupported(room,bounds))return true;
   if(piece.purpose.startsWith('P11 captive service hardware')){
     // Seat a bezel that overhangs a narrow wall cabinet back into its lip.
@@ -59,20 +56,10 @@ export function placeLooseInstance(room:RoomTemplate,piece:OriginalKitInstance,b
     }
     if(best<=20){piece.matrix.elements[12]+=dx/32;piece.matrix.elements[14]+=dz/32;return true;}
   }
-  if(!/^brood-creep-[abc]$/.test(piece.asset))return false;
-  // Preserve the wet skin and its normals in a 12 mm layer on walkable deck.
-  const scale=.012/Math.max(.001,bounds.max.y-bounds.min.y);
-  piece.matrix.premultiply(new T.Matrix4().makeScale(1,scale,1).setPosition(0,.009-bounds.min.y*scale,0));
-  return true;
+  return false;
 }
 
 export function placeLooseGeometry(room:RoomTemplate,g:T.BufferGeometry):boolean {
   g.computeBoundingBox();
-  const bounds=g.boundingBox!;
-  if(loosePropSupported(room,bounds))return true;
-  if(bounds.max.y>.55)return false;
-  const scale=.009/Math.max(.001,bounds.max.y-bounds.min.y);
-  const y=.012-bounds.min.y*scale;
-  g.scale(1,scale,1).translate(0,y,0);
-  return true;
+  return loosePropSupported(room,g.boundingBox!);
 }
