@@ -52,8 +52,8 @@ export function applyRoomMood(world: T.Object3D, environment: ShipEnvironment = 
       if(material.userData.floorDressing===true&&!deckNames.has(material.name))registerFlatFloorLighting(material,environment,practicalShapes);
       // Authored deck materials are shared by their baked floor meshes only.
       if (material.name === 'painted-steel-deck' || material.name === 'annulus-deck' || material.name === 'annulus-circulation' || material.name === 'environment-floor') {
-        material.roughness = environment === 'maintenance' ? mood.floorRoughness : Math.max(.82, mood.floorRoughness);
-        material.metalness = environment === 'maintenance' ? Math.max(.38, original.metalness) : original.metalness;
+        material.roughness = environment === 'maintenance' ? mood.floorRoughness : Math.max(.68, mood.floorRoughness * .82);
+        material.metalness = environment === 'maintenance' ? Math.max(.38, original.metalness) : Math.max(.18, original.metalness);
         if (material.name === 'painted-steel-deck' || material.name === 'annulus-deck') {
           // Original near-black paint multiplied by colored light hid traversable floor below sRGB 30.
           material.color.copy(original.color).lerp(environment==='reactor'?reactorDeck:readableSteel, .85).multiply(tint);
@@ -85,7 +85,7 @@ export function applyRoomMood(world: T.Object3D, environment: ShipEnvironment = 
         // Saturated emitters keep their hue but stop blowing out to white (tone-mapped >1.5 reads as a white strip).
         material.emissiveIntensity=!valueProfile||peak===0?base:scale<1?Math.min(base*scale,.7):Math.min(base,1.5);fixtureScales.set(material,{base,written:material.emissiveIntensity});
       }
-      optimizeLocalLights(material,environment==='reactor'?(templateId==='overload-floor'||templateId==='manual-control-chamber'?.12:1):.02,environment==='cargo'||environment==='communications'?.16:.025,Math.max(templateId==='reactor-vault'?.013:templateId==='manual-control-chamber'?.010:surfaceBounce,legacyBounce));
+      optimizeLocalLights(material,environment==='reactor'?(templateId==='overload-floor'||templateId==='manual-control-chamber'?.22:1):.14,environment==='cargo'||environment==='communications'?.18:.08,Math.max(templateId==='reactor-vault'?.013:templateId==='manual-control-chamber'?.010:surfaceBounce,legacyBounce));
     }
   });
 }

@@ -44,10 +44,10 @@ export class SceneLighting {
  private blastLife=0;private time=0;private tier:GraphicsTier='high';private fixtureCount=0;private dynamicLights=true;private flashIntensity=1;private disposed=false;private shadowQuality:ShadowQuality='high';
  constructor(private readonly publishActorKey=false){
   this.directionalKey.castShadow=true;this.coreKey.visible=false;this.coreKey.castShadow=true;
-  this.coreKey.shadow.mapSize.set(2048,2048);this.coreKey.shadow.camera.near=.3;this.coreKey.shadow.camera.far=75;this.coreKey.shadow.normalBias=.025;this.coreKey.shadow.bias=-.0002;this.coreKey.shadow.radius=1.8;this.coreKey.shadow.intensity=.38;
+  this.coreKey.shadow.mapSize.set(2048,2048);this.coreKey.shadow.camera.near=.3;this.coreKey.shadow.camera.far=75;this.coreKey.shadow.normalBias=.025;this.coreKey.shadow.bias=-.0002;this.coreKey.shadow.radius=1.8;this.coreKey.shadow.intensity=.56;
   const shadow=this.directionalKey.shadow;shadow.mapSize.set(2048,2048);
   Object.assign(shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.5,far:70});
-  shadow.normalBias=.015;shadow.bias=-.0002;shadow.radius=1.8;shadow.intensity=.38;
+  shadow.normalBias=.015;shadow.bias=-.0002;shadow.radius=1.8;shadow.intensity=.56;
   this.root.name='scene-lighting';
   this.root.add(this.ambient,this.directionalKey,this.directionalKey.target,this.coreKey,this.coreKey.target,this.fill,this.fill.target,this.rim,this.rim.target,...this.fixtures,this.blast,this.pool.root,this.lamp.root);
   this.applyMood(0,0);
@@ -277,11 +277,14 @@ export class SceneLighting {
    this.coreKey.target.position.set(width*.12,0,core?.coreZ??height/2);this.coreKey.intensity=mood.key.intensity*980*this.composition.keyGain;this.coreKey.distance=Math.max(30,Math.hypot(width,height)*1.1);this.fill.intensity*=this.composition.fillGain;
    if(this.manualConsole&&this.staging){this.coreKey.target.position.set(width*.28,0,this.staging.coreZ);}
    if(this.keyPower>0){
-    // The story reactor rooms use their mounted arena lens. The legacy core
-    // spotlight was throwing a second broad pool with no matching optic.
-    // Keep the ship shader topology. This directional key contributes no
-    // radiance here because the mounted lens supplies the actual room light.
-    if(!this.usesCoreSpot)this.directionalKey.intensity=0;
+    // Restore raking directional shadow relief in story reactor rooms alongside
+    // the mounted arena lens so consoles, core housings and actors model cleanly.
+    if(!this.usesCoreSpot){
+     this.directionalKey.position.set(width/2-12,16,height/2+9);
+     this.directionalKey.target.position.set(width/2,0,height/2);
+     this.directionalKey.color.setHex(this.manualConsole?0xffdfc2:0xffcaa0);
+     this.directionalKey.intensity=this.manualConsole?.64:.72;
+    }
    }
    if(this.bossArena){this.coreKey.position.set(width/2,9,height/2+7);this.coreKey.target.position.set(width/2,1.2,height/2);this.coreKey.intensity=720;this.coreKey.color.setHex(0xffe6c6);this.fill.intensity=5.5;this.rim.color.setHex(0x9ecfe6);this.rim.intensity=.65;this.ambient.intensity=.18;}
   }

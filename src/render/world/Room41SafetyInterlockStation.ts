@@ -15,7 +15,7 @@ const assets = [
 export function room41SafetyInterlockStation(): OriginalKitInstance[] {
   return assets.map(asset => ({
     pack: 'p11-room41-safety-interlock-station', asset, matrix: new Matrix4(),
-    purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
+    purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: true,
   }));
 }
 

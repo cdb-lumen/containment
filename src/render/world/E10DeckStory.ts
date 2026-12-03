@@ -19,7 +19,7 @@ export function buildDeckStory(t: RoomTemplate, atlas: T.Texture): { high: T.Can
   };
   const plan = SHIP_ARCHITECTURE_PLANS[t.id as keyof typeof SHIP_ARCHITECTURE_PLANS];
   if(plan){
-    context.save();context.scale(1024/(width*32),1024/(depth*32));
+    context.save();context.globalAlpha=.55;context.scale(1024/(width*32),1024/(depth*32));
     context.translate(-minX*32,-minZ*32);
     paintFightingDeck(context,t,plan.arena);
     context.restore();
@@ -29,23 +29,23 @@ export function buildDeckStory(t: RoomTemplate, atlas: T.Texture): { high: T.Can
   const steps = Math.max(2,Math.ceil(distance/1.4));
   for(let i=0;i<steps;i++) {
     const f=(i+.5)/steps,x=start.x/32+dx*f,z=start.y/32+dz*f;
-    stamp(i%4,3,x,z,1.3,2.2,angle,.82);
+    stamp(i%4,3,x,z,1.3,2.2,angle,.56);
     // Paired narrow trolley tracks accompany the softer boot lane.
-    for(const side of [-1,1])stamp((i+1)%4,3,x+Math.cos(angle)*side*.62,z+Math.sin(angle)*side*.62,.32,2.7,angle,.70);
+    for(const side of [-1,1])stamp((i+1)%4,3,x+Math.cos(angle)*side*.62,z+Math.sin(angle)*side*.62,.32,2.7,angle,.48);
   }
   for(const [i,breach]of t.breaches.entries()) {
     const x=breach.x/32,z=breach.y/32;
     // Row 2 contains opaque spill silhouettes. Offset beside a flush grille,
     // those blobs read as detached cast shadows and make the grille float.
     // Keep wear physically attached to its two fastening rails instead.
-    for(const side of [-1,1])stamp(i%4,3,x+side*.60,z,.12,.96,0,.36);
+    for(const side of [-1,1])stamp(i%4,3,x+side*.60,z,.12,.96,0,.44);
   }
   // A dragged case crosses a side service approach, never a random central stain.
   const service = plan?.spaces.find(s=>/service|return|bypass|console/i.test(s.name)) ?? plan?.spaces.at(-1);
-  if(service)for(let n=0;n<3;n++)stamp(n,3,service.anchor.x/32+n*.7,service.anchor.y/32+.35,1.4,3.7,Math.PI*.42,.85);
+  if(service)for(let n=0;n<3;n++)stamp(n,3,service.anchor.x/32+n*.7,service.anchor.y/32+.35,1.4,3.7,Math.PI*.42,.58);
   for(const opening of plan?.apertures??[]) {
     stamp(1,0,(opening.from.x+opening.to.x)/64,(opening.from.y+opening.to.y)/64,2.8,.5,
-      Math.atan2(opening.to.y-opening.from.y,opening.to.x-opening.from.x),.60);
+      Math.atan2(opening.to.y-opening.from.y,opening.to.x-opening.from.x),.55);
   }
   if(t.id==='overload-floor') {
     // Heat escapes through three split deck seams around the core. Paint into
@@ -77,7 +77,7 @@ export function buildDeckStory(t: RoomTemplate, atlas: T.Texture): { high: T.Can
   }
   const make = (image:HTMLCanvasElement) => {
     const texture = new T.CanvasTexture(image); texture.name = 'e10-placed-evacuation-wear'; texture.colorSpace = T.SRGBColorSpace;
-    texture.flipY = false; texture.anisotropy = 8; return texture;
+    texture.flipY = false; texture.anisotropy = 16; return texture;
   };
   const lowCanvas = document.createElement('canvas'); lowCanvas.width = lowCanvas.height = 512;
   lowCanvas.getContext('2d')!.drawImage(canvas,0,0,512,512);

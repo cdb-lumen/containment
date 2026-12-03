@@ -69,7 +69,7 @@ export function deckGuidePracticals(room:RoomTemplate, alreadyLit:readonly Mark[
     for(const candidate of candidates){
       const coverage=uncovered.reduce((count,point)=>count+
         Number(distanceSquared(point,candidate)<supportedRadius**2),0);
-      const weighted=coverage*(candidate.wall?1.26:1);
+      const weighted=coverage*(candidate.wall?1.85:1);
       if(weighted>score){winner=candidate;score=weighted;}
     }
     if(!winner)break;

@@ -22,7 +22,7 @@ const assets = [
 export function room41InfestedWorkshop(): OriginalKitInstance[] {
   return assets.map(asset => ({
     pack: 'p11-room41-infested-workshop', asset, matrix: new Matrix4(),
-    purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: false,
+    purpose: 'Room 41 / ' + asset, cutaway: true, castShadow: true,
   }));
 }
 

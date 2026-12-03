@@ -13,9 +13,9 @@ export type GraphicSurfaceTuning = Readonly<{
 export type GraphicStrength = 'subtle' | 'medium' | 'bold';
 
 export const GRAPHIC_SURFACE_STRENGTHS: Readonly<Record<GraphicStrength, GraphicSurfaceTuning>> = Object.freeze({
-  subtle: Object.freeze({ rampStrength: .62, actorMipBias: 0, actorDetail: .55, specularGain: .76, actorNormalGain: .34, floorNormalGain: .38 }),
-  medium: Object.freeze({ rampStrength: .82, actorMipBias: 0, actorDetail: .78, specularGain: .50, actorNormalGain: .32, floorNormalGain: .22 }),
-  bold: Object.freeze({ rampStrength: 1, actorMipBias: 0, actorDetail: 1, specularGain: .25, actorNormalGain: .30, floorNormalGain: .10 }),
+  subtle: Object.freeze({ rampStrength: .62, actorMipBias: 0, actorDetail: .55, specularGain: .90, actorNormalGain: .34, floorNormalGain: .90 }),
+  medium: Object.freeze({ rampStrength: .82, actorMipBias: 0, actorDetail: .78, specularGain: .78, actorNormalGain: .32, floorNormalGain: .84 }),
+  bold: Object.freeze({ rampStrength: 1, actorMipBias: 0, actorDetail: 1, specularGain: .68, actorNormalGain: .30, floorNormalGain: .78 }),
 });
 export const DEFAULT_GRAPHIC_SURFACE_TUNING = GRAPHIC_SURFACE_STRENGTHS.bold;
 
@@ -25,8 +25,8 @@ const shadowPlanes = new WeakMap<MeshStandardMaterial, { value: number }>();
 const enabled = { value: 1 };
 const strength = { value: 1 };
 // Shared references also work on MaterialWarmup's retained hook copies.
-const response = { value: new Vector4(1, .25, 0, 1) };
-const normalGain = { value: new Vector2(.30, .10) };
+const response = { value: new Vector4(1, .68, 0, 1) };
+const normalGain = { value: new Vector2(.30, .78) };
 
 /** Select an art direction using uniforms; subtle reproduces the first review. */
 export function setGraphicStrength(value: GraphicStrength): void {
@@ -109,10 +109,16 @@ const directResponse = ShaderChunk.lights_physical_pars_fragment.replace(
    vec3 irradiance = dotNL * directLight.color;`,
 ).replace(
   'reflectedLight.directSpecular += irradiance * BRDF_GGX_Multiscatter( directLight.direction, geometryViewDir, geometryNormal, material );',
-  `// Rough non-metallic room surfaces have a broad, low-energy lobe.
-   // The matte approximation preserves tight actor, metal and clearcoat lobes.
+  `// Fast specular path for full-screen floor decks and rough matte architecture;
+   // keeps tight GGX multiscatter on actors, brushed metal, glass and chitin props.
    #if !defined(USE_CLEARCOAT) && !defined(USE_IRIDESCENCE) && !defined(USE_ANISOTROPY)
-   if (graphicSurfaceKind.x < .5 && material.roughness > .85 &&
+   if (graphicSurfaceKind.y > .5) {
+     vec3 floorHalf = normalize(directLight.direction + geometryViewDir);
+     float floorNH = max(dot(geometryNormal, floorHalf), 0.0);
+     float floorAlpha = max(material.roughness * material.roughness, 0.14);
+     float floorPower = min(48.0, 2.0 / (floorAlpha * floorAlpha) - 2.0);
+     reflectedLight.directSpecular += irradiance * material.specularColor * (pow(floorNH, floorPower) * (floorPower + 2.0) / (8.0 * PI));
+   } else if (graphicSurfaceKind.x < .5 && material.roughness > .78 &&
        max3(material.specularColor) < .07) {
      reflectedLight.directSpecular += irradiance * material.specularColor * (.20 / PI);
    } else
@@ -121,7 +127,7 @@ const directResponse = ShaderChunk.lights_physical_pars_fragment.replace(
 ).replace(
   'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution );',
   `vec3 graphicIrradiance = mix(irradiance, graphicDiffuseRamp(dotNL) * directLight.color * graphicDiffuseTint(dotNL),
-    graphicEnabled * graphicResponse.x);
+    graphicEnabled * graphicResponse.x * mix(.36, 1.0, graphicSurfaceKind.x));
   reflectedLight.directDiffuse += graphicIrradiance * BRDF_Lambert( material.diffuseContribution );`,
 );
 const directCall = 'if ( directLight.visible ) { RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }';
@@ -216,14 +222,14 @@ export function patchGraphicSurface(material: MeshStandardMaterial): void {
       .replace('float deckGrain=', 'float deckGrain=0.0;if(graphicEnabled*graphicStrength<.99)deckGrain=')
       .replace('float deckScratchPatch=', 'float deckScratchPatch=0.0;if(graphicEnabled*graphicStrength<.99)deckScratchPatch=')
       .replace('float deckScratch=', 'float deckScratch=0.0;if(graphicEnabled*graphicStrength<.99)deckScratch=')
-      .replace('deckGrain*roomFloorPattern.w', 'deckGrain*roomFloorPattern.w*(1.0-graphicEnabled*graphicStrength)')
-      .replace('vec3(.002,.0023,.0023)*deckScratch', 'vec3(.002,.0023,.0023)*deckScratch*(1.0-graphicEnabled*graphicStrength)')
-      .replace('deckGrain*.008', 'deckGrain*.008*(1.0-graphicEnabled*graphicStrength)')
+      .replace('deckGrain*roomFloorPattern.w', 'deckGrain*roomFloorPattern.w*mix(1.0,.55,graphicEnabled*graphicStrength)')
+      .replace('vec3(.002,.0023,.0023)*deckScratch', 'vec3(.002,.0023,.0023)*deckScratch*mix(1.0,.55,graphicEnabled*graphicStrength)')
+      .replace('deckGrain*.008', 'deckGrain*.008*mix(1.0,.55,graphicEnabled*graphicStrength)')
       // LocalLightShading expands point → spot → directional loops first. Only
       // its first direct call belongs to point lights; later calls stay intact.
       .replace(directCall, minorPointResponse)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        float graphicRoughnessFloor = mix(.38, .28, graphicSurfaceKind.y);
+        float graphicRoughnessFloor = mix(.14, .22, graphicSurfaceKind.y);
         graphicRoughnessFloor = mix(graphicRoughnessFloor, .56, graphicSurfaceKind.x);
         roughnessFactor = mix(roughnessFactor, max(roughnessFactor, graphicRoughnessFloor), graphicEnabled);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

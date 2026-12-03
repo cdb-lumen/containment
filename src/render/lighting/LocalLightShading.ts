@@ -248,48 +248,24 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
       float paintValue=1.0;
       #ifndef ROOM_FLOOR_SURFACE
       if(surfacePaint.y<.5){
-        // SURFACE22 painted value model for room architecture and props (never floors or actors:
-        // only room surfaces carry roomValue.z). Few, large world-anchored value shapes.
+        // Grounding AO near the deck and gentle top-plane separation without
+        // crushing highlights, flattening speculars or stamping noise panels.
         float paintH=roomWorld.y;
         vec3 paintN=normalize(transpose(mat3(viewMatrix))*geometryNormal);
         float paintRaised=smoothstep(.04,.22,paintH);
         float paintTop=smoothstep(.62,.9,paintN.y)*paintRaised;
         float paintSide=1.0-smoothstep(.45,.75,abs(paintN.y));
         float paintLandmark=roomLandmark.w*(1.0-smoothstep(roomLandmark.z*.22,roomLandmark.z*.55,distance(roomWorld.xz,roomLandmark.xy)))*paintRaised;
-        float paintContrast=1.0+.9*paintLandmark;
-        // (a) top planes a clear step above sides; (b) sides darken toward the deck.
-        // Pale finishes are already near the actor range; their top step comes mostly from darker sides.
-        float paintAlbedo=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-        float paintLift=.55*(1.0-.8*smoothstep(.25,.60,paintAlbedo));
-        paintValue=(1.0-.22*paintSide*paintContrast)*(1.0+paintLift*paintTop*paintContrast);
-        paintValue*=1.0-.58*paintSide*(1.0-smoothstep(.0,.75,paintH));
-        // Surfaces already lit toward the actor range take no lift, and a bright landmark comes down
-        // a step under the actors: its paint carries the modelling, not raw exposure.
-        float paintLit=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse+reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(.2126,.7152,.0722));
-        float paintHot=smoothstep(.08,.45,paintLit);
-        paintValue=mix(paintValue,min(paintValue,1.0),paintHot);
-        paintValue*=1.0-.32*max(paintLandmark,.7*paintTop)*paintHot;
-        // Pale, already-lit finishes never approach the actors: fight frames keep marine > creatures > landmark.
-        paintValue*=1.0-(.22*paintTop+.20)*paintHot*smoothstep(.30,.70,paintAlbedo);
-        float paintPanel=1.0;
+        paintValue=(1.0-.10*paintSide)*(1.0+.10*paintTop);
+        paintValue*=1.0-.26*paintSide*(1.0-smoothstep(.0,.55,paintH));
         if(surfacePaint.x>.5&&paintRaised>0.0){
-          // (d) two-tone panelling: large running-bond cells per face axis, hashed to two tones.
-          vec3 paintA=abs(paintN);
-          vec2 paintP=paintA.y>.7?roomWorld.xz/1.35:vec2(paintA.x>paintA.z?roomWorld.z:roomWorld.x,paintH)/vec2(1.2,.58);
-          paintP.x+=.5*floor(paintP.y);
-          float paintTone=fract(sin(dot(floor(paintP),vec2(127.1,311.7)))*43758.5453);
-          paintPanel=mix(1.0,.81-.06*paintLandmark,step(.52,paintTone));
-          // Landmark lit trim: one accent line around the body at knee height.
-          float paintTrimW=fwidth(paintH)*1.25+.014;
+          float paintTrimW=fwidth(paintH)*1.25+.012;
           float paintTrim=(1.0-smoothstep(paintTrimW*.5,paintTrimW,abs(paintH-roomLandmarkTrim)))*paintSide*paintLandmark;
-          totalEmissiveRadiance+=roomLandmarkColor*paintTrim*1.1;
+          totalEmissiveRadiance+=roomLandmarkColor*paintTrim*.45;
         }
-        paintValue*=paintPanel;
         reflectedLight.directDiffuse*=paintValue;reflectedLight.indirectDiffuse*=paintValue;
-        reflectedLight.directSpecular*=paintValue;reflectedLight.indirectSpecular*=paintValue;
-        // The top plane catches the room's own light colour (landmark accent near the landmark).
-        vec3 paintHue=mix(roomValueTint,roomLandmarkColor,.55*paintLandmark);
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*paintHue*roomValue.x*paintTop*paintContrast*paintLift*.025;
+        vec3 paintHue=mix(roomValueTint,roomLandmarkColor,.35*paintLandmark);
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*paintHue*roomValue.x*paintTop*.016;
       }
       #endif
         // A landmark owns a bounded luminous body and a softer coloured floor spill.
@@ -302,8 +278,8 @@ export function optimizeLocalLights(material: MeshStandardMaterial, diffuseEnvir
         float signalHue=step(totalEmissiveRadiance.b*1.2,max(totalEmissiveRadiance.r,totalEmissiveRadiance.g));
         vec3 signalLife=max(totalEmissiveRadiance,totalEmissiveRadiance/max(.0001,max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b)))*.8);
         totalEmissiveRadiance=mix(totalEmissiveRadiance,mix(mix(roomLandmarkColor,vec3(1.0),.18)*.8,signalLife,signalHue),landmarkBody*landmarkEmitter);
-        // SURFACE22: the self-lit body follows the painted value model, so it is modelled rather than flat.
-        totalEmissiveRadiance+=(roomLandmarkColor*landmarkBody*roomLandmarkGains.x*(.045+.55*sqrt(max(0.0,landmarkAlbedo)))+diffuseColor.rgb*landmarkBody*roomLandmarkGains.x*.35)*paintValue;
+        // Route restrained landmark fill through indirect bounce rather than flat self-emission.
+        reflectedLight.indirectDiffuse+=(roomLandmarkColor*landmarkBody*roomLandmarkGains.x*(.03+.14*sqrt(max(0.0,landmarkAlbedo)))+diffuseColor.rgb*landmarkBody*roomLandmarkGains.x*.10)*paintValue;
         }
         reflectedLight.indirectDiffuse+=roomLandmarkColor*landmarkSpill*roomLandmarkGains.y;
         // Low wall-foot wash outlines navigable boundaries without lifting the floor or far corners.

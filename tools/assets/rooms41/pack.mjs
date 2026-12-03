@@ -1,5 +1,6 @@
-/** Convert the Blender palette atlas to a single GPU-compressed KTX2 image.
- * Run after the room's Blender script, with TOKTX set to the KTX encoder. */
+/** Convert or verify the Blender palette atlas as a single GPU-compressed KTX2 image.
+ * Blender 5.3 exports native KTX2 via kit.export_atlas_glb; if a GLB still holds a raw PNG
+ * palette, encode it with TOKTX when available. */
 import {NodeIO} from '@gltf-transform/core';
 import {KHRTextureBasisu} from '@gltf-transform/extensions';
 import {execFileSync} from 'node:child_process';
@@ -16,7 +17,10 @@ try {
   for (const room of rooms) {
     const file = join(directory, room + '.glb');
     const document = await io.read(file);
-    const [atlas] = document.getRoot().listTextures();
+    const textures = document.getRoot().listTextures();
+    if (textures.length === 0) continue;
+    const [atlas] = textures;
+    if (atlas.getMimeType() === 'image/ktx2') continue;
     const input = join(scratch, 'palette.png');
     const output = join(scratch, 'palette.ktx2');
     await writeFile(input, atlas.getImage());
