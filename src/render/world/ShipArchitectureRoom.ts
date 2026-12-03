@@ -90,6 +90,7 @@ export function shipArchitectureRoom(id:string,t:RoomTemplate):T.Group|null {
   // Partitions are sealed wall ribbons; unlike scenery boxes their top and
   // sides reproduce the exact polygon, including L-shaped control booths.
   for(const p of t.voids??[]){
+    if(id==='armory'&&p.length>4)continue;
     const wallShape=new T.Shape(path(p));
     const wall=new T.ExtrudeGeometry(wallShape,{depth:.90,bevelEnabled:false,steps:1,curveSegments:1});wall.rotateX(-Math.PI/2);push(wall,cutaway);
     for(let i=0;i<p.length;i++){

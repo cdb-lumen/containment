@@ -213,7 +213,7 @@ export function placementPointer(renderer: DepthRenderer, game: DepthGame, x:num
     if(count===scratch.pool.length) break;
     if(!hasClearExpeditionShot(game.geometry,game.player,target)) continue;
     const entry=scratch.pool[count],enemy=target.id>0?game.enemies.getSnapshot(target.id):undefined;
-    entry.id=target.id;entry.x=target.x;entry.y=target.y;entry.radius=enemy?enemyShotRadius(enemy.type,enemy.elite):target.radius;
+    entry.id=target.id;entry.x=target.x;entry.y=target.y;entry.radius=enemy?enemyShotRadius(enemy.type,enemy.elite,enemy.radius,enemy.champion):target.radius;
     scratch.live[count++]=entry;
   }
   scratch.live.length=count;

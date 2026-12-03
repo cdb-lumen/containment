@@ -180,6 +180,8 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             world.traverse(object => {
                 if (object instanceof T.Mesh && !Array.isArray(object.material)
                     && ['ship-bulkhead', 'ship-bulkhead-ribs'].includes(object.material.name)) hide(object);
+                if (t.id === 'communal-atrium' && object.userData.communalLegacyGarden) hide(object);
+                if (t.id === 'armory' && object.userData.armoryCounterUpper) hide(object);
             });
             if (t.id === 'shielding-gate') {
                 const oldGate = world.getObjectByName('shielding-gate-west');

@@ -66,6 +66,9 @@ export function attachCommunalGarden(room:T.Group,t:RoomTemplate,onChanged:()=>v
   // Rebuild the same ordinary assemblies to retain shared finish identity and
   // batching across garden and furniture, with no second material lifetime.
   built=communalAtrium(t,undefined,source);built.name='communal-atrium-authored';
+  if(fallback.children.some(o=>o.userData.communalLegacyGarden&&!o.visible)){
+   for(const o of built.children)if(o.userData.communalLegacyGarden)o.visible=false;
+  }
   retire(source!);source=undefined;room.add(built);disposeModel(fallback);owner.state='ready';
  }).catch(error=>{owner.error=error;cleanup();if(active){active=false;controller.abort();owner.state='fallback';}}).then(()=>{if(owner.state==='ready')try{onChanged();}catch(error){owner.notificationError=error;}}).finally(()=>clearTimeout(timer));
  return owner;

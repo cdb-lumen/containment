@@ -884,10 +884,12 @@ export class DepthRenderer {
    setActorLOD(c.model.root,true);c.model.setDeathAge?.(c.age+dt);if(this.ragdolls.has(c.id))c.age+=dt;
    // Clear the Warden's combat silhouette after its collapse so the lane stays readable.
    const dissolveStart=c.model.groundedDeath?2.5:18;
-   c.model.dissolve?.(Math.max(0,(c.age-dissolveStart)/2));if(this.ragdolls.has(c.id)){const position=this.ragdolls.position(c.id)!;c.x=position.x;c.y=position.z;continue;}if(dt<=0)continue;if(c.age>2&&Math.abs(c.vx)+Math.abs(c.vy)<.02&&c.height<=.08){c.age+=dt;continue;}c.age+=dt;const moved=game.moveCorpse({x:c.x*UNIT,y:c.y*UNIT,radius:14},c.vx*dt*UNIT,c.vy*dt*UNIT);c.x=moved.x/UNIT;c.y=moved.y/UNIT;if(moved.blocked){c.vx*=-.22;c.vy*=-.22;}c.vx*=Math.exp(-3.8*dt);c.vy*=Math.exp(-3.8*dt);c.lift-=9.8*dt;c.height=Math.max(.08,c.height+c.lift*dt);if(c.height<=.08)c.lift=0;
+   c.model.dissolve?.(Math.max(0,(c.age-dissolveStart)/2));if(this.ragdolls.has(c.id)){const position=this.ragdolls.position(c.id)!;c.x=position.x;c.y=position.z;continue;}if(dt<=0)continue;
    if(c.model.groundedDeath==='authored'){
-    c.model.root.position.set(c.x,0,c.y);
-   }else if(c.model.groundedDeath){
+    c.age+=dt;c.model.root.position.set(c.x,0,c.y);continue;
+   }
+   if(c.model.groundedDeath){
+    c.age+=dt;
     // The Warden's deep authored collapse intersects the deck. A quarter-turn
     // from the last living pose keeps its own silhouette without solver lift.
     const roll=T.MathUtils.smoothstep(c.age,0,.48)*Math.PI/2;
@@ -903,9 +905,11 @@ export class DepthRenderer {
      });
      if(!this.corpseBounds.isEmpty())root.position.y=-this.corpseBounds.min.y;
     }
-   }else{
-    c.model.root.position.set(c.x,c.height,c.y);c.model.body.rotation.z=Math.min(Math.PI*.78,c.age*5);c.model.root.rotation.y+=c.spin*dt*Math.exp(-c.age*3);
+    continue;
    }
+   if(c.age>2&&c.height<=.08){c.age+=dt;continue;}
+   c.age+=dt;c.vx=0;c.vy=0;c.lift-=9.8*dt;c.height=Math.max(.08,c.height+c.lift*dt);if(c.height<=.08)c.lift=0;
+   c.model.root.position.set(c.x,c.height,c.y);c.model.body.rotation.z=Math.min(Math.PI*.78,c.age*5);c.model.root.rotation.y+=c.spin*dt*Math.exp(-c.age*3);
   }
 
   updateRoomPracticals(this.world,this.time,!!this.motionQuery?.matches,this.options.flashIntensity);updateHotFixtureSurfaces(this.motionQuery?.matches?0:this.time);this.lighting.update(dt);this.practicalPools?.update(this.lighting.fixtures,this.tier==='high');

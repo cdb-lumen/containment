@@ -11,7 +11,8 @@ export function armoryCarousel():T.Group{
   return m;};
  const graphite=material('armory-graphite',0x28383d,.72),edge=material('armory-brass',0x88724c,.68),pale=material('armory-serial-enamel',0x72817f,.35),rubber=material('armory-dark-rubber',0x10191c,.05),worktop=material('armory-matte-worktop',0x34434a,.14);
  worktop.roughness=.88;
- const add=(name:string,g:T.BufferGeometry,m:T.Material,parent:T.Object3D=root)=>{g.userData.environmentUV=true;const mesh=new T.Mesh(g,m);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;};
+ const HORSESHOE_UPPER_PARTS=new Set(['horseshoe-recessed-housing','horseshoe-worktop','worktop-machined-edge','counter-captive-fastener','counter-panel-shadow','counter-panel-enamel','counter-frame','counter-pull','counter-toe','tray-bed','tray-retaining-edge','serial-plate','serial-engraving','tray-fastener','worktop-inset-joint','worktop-service-band','counter-stencil','recessed-vise-well','vise-jaw','vise-lead-screw','hanger-post','hanger-hinge','hanger-pivot-link','hanger-shoulders','hung-armor-chest','armor-waist-joint']);
+ const add=(name:string,g:T.BufferGeometry,m:T.Material,parent:T.Object3D=root)=>{g.userData.environmentUV=true;const mesh=new T.Mesh(g,m);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;if(HORSESHOE_UPPER_PARTS.has(name))mesh.userData.armoryCounterUpper=true;parent.add(mesh);return mesh;};
  const slab=(name:string,points:readonly Point[],bottom:number,height:number,m:T.Material,holes:readonly (readonly Point[])[]=[])=>{
   const shape=new T.Shape(points.map(p=>new T.Vector2(p.x/32,-p.y/32)));
   for(const hole of holes)shape.holes.push(new T.Path(hole.map(p=>new T.Vector2(p.x/32,-p.y/32))));
@@ -20,7 +21,7 @@ export function armoryCarousel():T.Group{
  };
  const box=(parent:T.Object3D,name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:T.Material)=>{const p=add(name,industrialBoxGeometry(w,h,d,Math.min(w,h,d)>.045&&Math.max(w,h,d)>.18?Math.min(.065,Math.min(w,h,d)*.16):0),m,parent);p.position.set(x,y,z);return p;};
  const cylinder=(name:string,radius:number,height:number,y:number,m:T.Material)=>{const p=add(name,industrialCylinderGeometry(radius,height,.035,32),m);p.position.set(ARMORY_CENTER.x/32,y,ARMORY_CENTER.y/32);return p;};
- slab('horseshoe-solid',ARMORY_COUNTER,0,.14,graphite);
+ slab('horseshoe-solid',ARMORY_COUNTER,-.06,.20,graphite);
  const shellOutline=ARMORY_COUNTER.map(p=>{const dx=p.x-600,dz=p.y-450,r=Math.hypot(dx,dz),inset=r>255?-11:3;return{x:600+dx*(r+inset)/r,y:450+dz*(r+inset)/r};});
  slab('horseshoe-recessed-housing',shellOutline,.14,.90,graphite);
  const a=240*Math.PI/180,b=Math.PI/2-a;
@@ -45,7 +46,7 @@ export function armoryCarousel():T.Group{
   const angle=degrees*Math.PI/180;const bolt=add('counter-captive-fastener',new T.CylinderGeometry(.025,.025,.012,8),edge);bolt.position.set((600+283*Math.cos(angle))/32,1.149,(450+283*Math.sin(angle))/32);
  }
 
- slab('carousel-solid-geared-foot',ARMORY_CAROUSEL,0,1.02,graphite);
+ slab('carousel-solid-geared-foot',ARMORY_CAROUSEL,-.06,1.08,graphite);
  cylinder('carousel-bearing',2.23,.12,1.08,edge);
  // Two slim machined races break the broad flat base without concealing its teeth.
  for(const [radius,y] of [[1.92,1.235],[2.05,1.238]] as const){const g=new T.TorusGeometry(radius,.018,6,64);g.rotateX(Math.PI/2);const race=add('carousel-bearing-race',g,pale);race.position.set(ARMORY_CENTER.x/32,y,ARMORY_CENTER.y/32);}

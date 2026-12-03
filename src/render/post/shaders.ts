@@ -236,7 +236,7 @@ ${inkComposite}
       shown=max(mix(vec3(top),shown,min(1.,allowed/max(chroma,.0001))),vec3(.055));
       color=mix(color,mix(pow((shown+.055)/1.055,vec3(2.4)),shown/12.92,step(shown,vec3(.04045))),resting);
     }
-    bool ornament=region==28.0 || region==9.0 || region==10.0 || region==12.0 || region==15.0 || region==30.0;
+    bool ornament=(region>=17.0 && region<=24.0) || region==28.0 || region==9.0 || region==10.0 || region==12.0 || region==15.0 || region==30.0;
     bool danger=color.r>color.g*2.6 && color.r>color.b*2.0;
     if(!ornament && !danger && value>.145){
       // Region 29 is the Brute bone mark. Preserve warm ivory through the final grade.

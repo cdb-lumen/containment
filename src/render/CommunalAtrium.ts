@@ -221,6 +221,9 @@ export function communalAtrium(t:RoomTemplate, fixtures=COMMUNAL_ATRIUM_BLOCKOUT
     .multiply(new T.Matrix4().makeTranslation(-cx/32,0,-cz/32));
    for(const child of root.children.slice(firstGardenChild)){child.updateMatrix();child.matrix.premultiply(transform);child.matrixAutoUpdate=false;}
   }
+  if(inputFixture.kind==='garden'||(inputFixture.kind.startsWith('seat-')&&(inputFixture as {table?:string}).table==='shared-garden')){
+   for(const child of root.children.slice(firstGardenChild))child.userData.communalLegacyGarden=true;
+  }
  }
  // Warm task lamps belong to the actual occupied court, rather than the
  // rectangular camera envelope outside its stepped hull boundary.
@@ -229,8 +232,10 @@ export function communalAtrium(t:RoomTemplate, fixtures=COMMUNAL_ATRIUM_BLOCKOUT
   const practical=signal;practical.color.setHex(0xffd598);practical.emissive.setHex(0xffb65f);practical.emissiveIntensity=3.2;practical.userData.motivatedEmitter=true;
   const origins=root.userData.lightFixtures??=[];
   for(const f of litFixtures)for(const fraction of f.kind==='garden'?[.22,.78]:[.5]){
+   const lampStart=root.children.length;
    const x=f.x+f.w*fraction,z=f.y+f.h*.85;
    b(x,39,z,2.4,78,2.4,support);b(x,79,z,38,5,10,support);b(x,75.8,z,32,1.6,7,practical);
+   if(f.kind==='garden')for(const child of root.children.slice(lampStart))child.userData.communalLegacyGarden=true;
    origins.push({x:x/32,y:2.3,z:z/32,color:0xffb65f,nativeColor:true});
   }
  }
@@ -246,16 +251,16 @@ export function communalAtrium(t:RoomTemplate, fixtures=COMMUNAL_ATRIUM_BLOCKOUT
 
  // Imported factor-only meshes have no UVs. Separate compatible attributes so
  // material-only merging cannot silently drop geometry or invent texture UVs.
-  const buckets=new Map<string,{material:T.Material;list:T.BufferGeometry[]}>();root.updateMatrixWorld(true);
+  const buckets=new Map<string,{material:T.Material;list:T.BufferGeometry[];garden:boolean}>();root.updateMatrixWorld(true);
   for(const child of [...root.children])if(child instanceof T.Mesh){
    const g=own(child.geometry.index?child.geometry.toNonIndexed():child.geometry.clone());g.applyMatrix4(child.matrix);
-   const material=child.material as T.Material;
+   const material=child.material as T.Material,garden=Boolean(child.userData.communalLegacyGarden);
    const signature=Object.keys(g.attributes).sort().map(k=>{const a=g.attributes[k];return `${k}/${a.itemSize}/${a.normalized}/${a.array.constructor.name}`;}).join('|');
-   const key=material.uuid+signature,bucket=buckets.get(key)??{material,list:[]};bucket.list.push(g);buckets.set(key,bucket);root.remove(child);
+   const key=material.uuid+signature+(garden?'|garden':''),bucket=buckets.get(key)??{material,list:[],garden};bucket.list.push(g);buckets.set(key,bucket);root.remove(child);
   }
-  for(const {material,list} of buckets.values()){
+  for(const {material,list,garden} of buckets.values()){
    const g=mergeGeometries(list,false);if(!g)throw Error('incompatible communal geometry');own(g);retained.add(g);
-   const mesh=new T.Mesh(g,material);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);
+   const mesh=new T.Mesh(g,material);mesh.castShadow=mesh.receiveShadow=true;if(garden)mesh.userData.communalLegacyGarden=true;root.add(mesh);
   }
   complete=true;return root;
  }finally{
