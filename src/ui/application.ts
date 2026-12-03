@@ -162,7 +162,7 @@ export async function bootstrap() {
         throw error;
     }
     const input = new InputController(game, renderer, (toggle) => { if (game.status === 'playing' || toggle && game.status === 'paused')
-        pause(); }, () => !graphicsLost && !screens.graphicsBlocked && !roomRecovering && lastRoom === game.roomRevision && !renderer.roomLoading);
+        pause(); }, () => !graphicsLost && !screens.graphicsBlocked && !audioPreparation && !roomRecovering && lastRoom === game.roomRevision && !renderer.roomLoading);
     let roomRecovering = true;
     let graphicsLost = false;
     let audioPreparation:Promise<void>|undefined;
@@ -282,13 +282,15 @@ export async function bootstrap() {
         const audioStarted=benchmarkListener?performance.now():0;
         syncAudioDirector(audio, game, {paused: game.status === 'paused' || blocked || recovering, loading: blocked || recovering});
         if(benchmarkListener)benchmarkSample.audio+=performance.now()-audioStarted;
-        if (blocked || recovering || graphicsHeld)
-            input.reset();
-        else if (presentationFrozen) game.update(dt * 1000, input.read());
-        else {
-            feel.setEnabled(presentationEnabled && !motion.matches);
+        // A hold skips simulation. InputController still receives physical releases,
+        // pointer motion and blur, and its next read uses the settled room camera.
+        if (!blocked && !recovering && !graphicsHeld) {
             controlsForStep = input.read();
-            feel.advance(dt * 1000, feelContext(), stepSimulation);
+            if (presentationFrozen) game.update(dt * 1000, controlsForStep);
+            else {
+                feel.setEnabled(presentationEnabled && !motion.matches);
+                feel.advance(dt * 1000, feelContext(), stepSimulation);
+            }
         }
         if(screens.graphicsBlocked) syncScreen();
         beats?.sync();
@@ -298,6 +300,10 @@ export async function bootstrap() {
         if (!blocked) {
             // Offline title plates need no world draw; recovery still settles normally.
             if (game.status !== 'menu') {
+                if (game.status === 'playing' && (recovering || lastStatus !== 'playing')) {
+                    syncScreen();
+                    syncHud();
+                }
                 renderer.render(game, recovering ? 0 : dt * feel.renderScale, false,
                     !recovering && !graphicsHeld && game.status === 'playing' ? elapsed * 1000 : undefined);
                 if(!optionalPresentationStarted) {optionalPresentationStarted=true;setTimeout(()=>{void warmDeathPhysics();},0);}
@@ -346,6 +352,6 @@ export async function bootstrap() {
             reset() {feel.reset(); beats?.reset();},
             effect(event) {if (event.type === 'beat') beats?.show(event.kind as import('./hud/beats/PresentationBeats').BeatKind); else {feel.effect(event as GameEffect, feelContext()); beats?.effect(event as GameEffect); uiEffect(event as GameEffect);}},
             step(ms, controls, update) {feel.advance(ms, feelContext(), dt => update(dt, controls)); beats?.sync();},
-        }, () => input.read(), () => !graphicsLost && !screens.graphicsBlocked && !roomRecovering && lastRoom === game.roomRevision && !renderer.roomLoading, liveObservation, listener=>{benchmarkListener=listener;}, prepareRoomAudio);
+        }, () => input.read(), () => !graphicsLost && !screens.graphicsBlocked && !audioPreparation && !roomRecovering && lastRoom === game.roomRevision && !renderer.roomLoading, liveObservation, listener=>{benchmarkListener=listener;}, prepareRoomAudio);
     }
 }

@@ -565,15 +565,26 @@ body[data-state=playing] #world{cursor:none}
 #hud #action-bar:has(.weapon-bank[data-expanded=false]) .cooldown-dial > svg {width:30px;height:30px}
 
 #hud #action-bar:has(.weapon-bank[data-expanded=true]) {height:auto;min-height:96px}
+#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(min-content,1fr));
+}
 #hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button {
   flex:1 1 0;
   min-width:0;
-  height:42px;
+  height:auto;
+  min-height:46px;
   padding:3px 2px;
   flex-direction:column;
   gap:2px;
 }
 #hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button > span {
+  position:static;
+  width:100%;
+  margin:0;
+  overflow:visible;
+  clip-path:none;
+  white-space:normal;
   font-size:12px;
   line-height:1.05;
   text-align:center;
