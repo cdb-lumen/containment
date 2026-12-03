@@ -1,4 +1,4 @@
-import {BOSS_BODIES,guardianMeleeShape} from './bossDefinitions';
+import {BOSS_BODIES,guardianRadius,guardianMeleeShape} from './bossDefinitions';
 import type {EnemyRole} from '../waves/authoredEncounters';
 import {ENEMY_ATTACK_SHAPES} from './attackShapes';
 import {MELEE_ATTACKS, ELITE_MELEE_WINDUP_SCALE, ELITE_MELEE_RECOVERY_SCALE, MELEE_START_STAGGER_MS, calculateMeleeDamage, meleeStrikeContains, type MeleePhase, type MeleeStrikeShape} from './meleeAttacks';
@@ -7,7 +7,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../constants';
-import { ENEMIES, ENEMY_FAMILY_SCALE, ELITE_BODY_SCALE, enemyBodyRadius, STANDARD_ENEMY_IDS } from './catalog';
+import { ENEMIES, enemyBodyRadius, STANDARD_ENEMY_IDS } from './catalog';
 import { SpatialHash } from './SpatialHash';
 import {Engagement, type AttackSlot, type EngagementState} from './Engagement';
 import type { StandardEnemyId } from './types';
@@ -200,7 +200,7 @@ export type DamageResult = Readonly<{
   events: readonly EnemyEvent[];
 }>;
 
-type EnemyState = {lessonDamageScale?:number;recoveryFloorMs?:number;broodDestination?:'relay'|'supply';arrivalDamage?:number;arrivalSwing?:true;arrivalLockLeadMs?:number;firstWardenCharge?:true;openingVolley?:{x:number;y:number}|'lead-marine'|'lead-marine-wide';openingSpitSpread?:number;wallStunAngle?:number;rushing?:boolean;role?:EnemyRole;priority:boolean;controlResistant:boolean;beat?:number;lesson?:'crawler'|'brute'|'stalker';pod:boolean;podRemainingMs:number;podDurationMs:number;podWarned:boolean;stunRemainingMs:number;broodRemainingMs:number;broodDamage:number;slowMultiplier:number;chargeHit:boolean;repositionRemainingMs:number;repositionX:number;repositionY:number;
+type EnemyState = {withdrawing?:true;lessonDamageScale?:number;recoveryFloorMs?:number;broodDestination?:'relay'|'supply';arrivalDamage?:number;arrivalSwing?:true;arrivalLockLeadMs?:number;firstWardenCharge?:true;openingVolley?:{x:number;y:number}|'lead-marine'|'lead-marine-wide';openingSpitSpread?:number;wallStunAngle?:number;rushing?:boolean;role?:EnemyRole;priority:boolean;controlResistant:boolean;beat?:number;lesson?:'crawler'|'brute'|'stalker';pod:boolean;podRemainingMs:number;podDurationMs:number;podWarned:boolean;stunRemainingMs:number;broodRemainingMs:number;broodDamage:number;slowMultiplier:number;chargeHit:boolean;repositionRemainingMs:number;repositionX:number;repositionY:number;
   readyBehaviour?: ReadyBehaviour;
   commitmentDeniedAt?: number;
   feintMs?: number;
@@ -305,7 +305,7 @@ export class EnemySystem {
   #lateDifficulty=false;
   get #movement(){return this.#lateDifficulty?(this.#difficulty().lateMovement??1):1;}
   get #rest(){const d=this.#difficulty();return d.rest*(this.#lateDifficulty?(d.lateRest??1):1);}
-  get #windups(){const d=this.#difficulty();return d.windups*(this.#lateDifficulty?(d.lateWindups??1):1);}
+  get #windups(){const d=this.#difficulty();return this.#lateDifficulty?(d.lateWindups??d.windups):d.windups;}
   #openingWindup=1;
   readonly #spitWindupMs:number;
   readonly #slick:EnemySystemOptions['slick'];
@@ -468,7 +468,7 @@ export class EnemySystem {
    else if(kind==='warden'&&e.type==='brute'&&e.elite&&this.#balance.chargeInitialCooldownMs!==undefined)e.specialCooldownMs=1500;
    if(kind==='matron'){this.#reservedCount-=e.reservedChildren;e.reservedChildren=0;}
    // I13 boss body tier: native contact and ordinary strike geometry match the authored rank.
-   e.radius=BOSS_BODIES[kind].radius;e.meleeShape=guardianMeleeShape(kind,MELEE_ATTACKS[e.type].shape);e.controlResistant=true;e.priority=true;e.champion=kind;e.health=e.maxHealth=(kind==='warden'?760:1150)*(this.#balance.championHealth??1);e.armor=e.maxArmor=kind==='warden'?120:0;e.speed=e.baseSpeed=kind==='warden'?88:76;e.contactDamage=(kind==='warden'?28:24)*(this.#balance.championDamage??1);e.creditReward=kind==='warden'?100:150;
+   e.radius=guardianRadius(kind,e.radius);e.meleeShape=guardianMeleeShape(kind,MELEE_ATTACKS[e.type].shape);e.controlResistant=true;e.priority=true;e.champion=kind;e.health=e.maxHealth=(kind==='warden'?760:1150)*(this.#balance.championHealth??1);e.armor=e.maxArmor=kind==='warden'?120:0;e.speed=e.baseSpeed=kind==='warden'?88:76;e.contactDamage=(kind==='warden'?28:24)*(this.#balance.championDamage??1);e.creditReward=kind==='warden'?100:150;
   }
 
   update(deltaMs: number, player: EnemyPlayerState): readonly EnemyEvent[] {
@@ -489,10 +489,11 @@ export class EnemySystem {
     this.#meleeStartGapMs=Math.max(0,this.#meleeStartGapMs-timerDelta);
     this.#meleeStrikeGapMs=Math.max(0,this.#meleeStrikeGapMs-timerDelta);
 
+    const combatants=Array.from(this.#enemies.values()).filter(enemy=>!enemy.withdrawing);
     this.#solids=this.#immovables?.()??[];
-    this.#engagement.update(this.#enemies.values(),player,(e,x,y)=>this.#movementAllowed(e,x,y,x,y),(x,y)=>{const first=this.#enemies.values().next().value;return !first||this.#movementAllowed(first,x,y,player.x,player.y,player.radius??16);},Math.max(3,this.#windups));
+    this.#engagement.update(combatants,player,(e,x,y)=>this.#movementAllowed(e,x,y,x,y),(x,y)=>{const first=combatants[0];return !first||this.#movementAllowed(first,x,y,player.x,player.y,player.radius??16);},Math.max(3,this.#windups));
 
-    for (const enemy of this.#enemies.values()) {
+    for (const enemy of combatants) {
       if(enemy.pod){
         if(!enemy.podWarned){enemy.podWarned=true;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:'crawler',x:enemy.x,y:enemy.y,targetX:enemy.x,targetY:enemy.y,durationMs:enemy.podRemainingMs}));}
         enemy.podRemainingMs=Math.max(0,enemy.podRemainingMs-timerDelta);
@@ -536,17 +537,17 @@ export class EnemySystem {
     }
 
     this.#smallMeleeActive=this.#heavyMeleeActive=0;
-    for(const enemy of this.#enemies.values())if(enemy.meleePhase==='windup'||enemy.meleePhase==='strike'){
+    for(const enemy of combatants)if(enemy.meleePhase==='windup'||enemy.meleePhase==='strike'){
       if(MELEE_ATTACKS[enemy.type].heavy)this.#heavyMeleeActive++;else this.#smallMeleeActive++;
     }
-    for (const enemy of this.#enemies.values()) {
+    for (const enemy of combatants) {
       if(enemy.speed===0||enemy.stunRemainingMs>0||enemy.pod||enemy.broodRemainingMs>0)continue;
       if (enemy.decisionCooldownRemainingMs === 0) {
         this.#decide(enemy, player);
       }
     }
 
-    for(const enemy of this.#enemies.values()){
+    for(const enemy of combatants){
       enemy.feintMs=Math.max(0,(enemy.feintMs??0)-timerDelta);
       const ready=enemy.readyBehaviour;
       if(!ready||enemy.speed===0||enemy.stunRemainingMs>0||enemy.meleePhase!=='approach'||enemy.windupMs>0){
@@ -571,11 +572,11 @@ export class EnemySystem {
       }
     }
 
-    const striker=[...this.#enemies.values()].find(enemy=>enemy.type==='crawler'&&
+    const striker=combatants.find(enemy=>enemy.type==='crawler'&&
       (enemy.meleePhase==='windup'||enemy.meleePhase==='strike'));
     if(striker){
       const strikeSide=striker.meleeAngle+Math.PI;
-      for(const enemy of this.#enemies.values()){
+      for(const enemy of combatants){
         if(enemy.type!=='crawler'||enemy.meleePhase!=='approach'||enemy.pod||
           enemy.stunRemainingMs>0||enemy.speed===0||this.#launched?.(enemy.id))continue;
         const dx=enemy.x-player.x,dy=enemy.y-player.y;
@@ -604,7 +605,7 @@ export class EnemySystem {
     }
 
     this.#rebuildSpatialHash();
-    for (const enemy of this.#enemies.values()) {
+    for (const enemy of combatants) {
       if(enemy.speed===0||enemy.stunRemainingMs>0||enemy.pod||enemy.broodRemainingMs>0)continue;
       enemy.stepStartX=enemy.x;enemy.stepStartY=enemy.y;
       enemy.yieldMs=Math.max(0,(enemy.yieldMs??0)-movementDelta);
@@ -615,7 +616,7 @@ export class EnemySystem {
       let largestRadius=28;for(const enemy of this.#enemies.values())if(enemy.radius>largestRadius)largestRadius=enemy.radius;
       this.#resolveCrowd(largestRadius);this.#clearCongestion(movementDelta,largestRadius);
     }
-    const candidates=[...this.#enemies.values()].sort((a,b)=>
+    const candidates=combatants.sort((a,b)=>
       Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y)||a.id-b.id);
     for(const enemy of candidates){
       if(enemy.speed>0&&!enemy.pod&&enemy.stunRemainingMs===0&&enemy.broodRemainingMs===0)this.#collectAttacks(enemy, player, events);
@@ -724,6 +725,20 @@ export class EnemySystem {
     enemy.stunRemainingMs=0;
     enemy.decisionCooldownRemainingMs=0;
     this.#cachedSnapshot=null;
+  }
+
+  beginWithdrawal(id:number){
+    const enemy=this.#enemies.get(id);
+    if(!enemy||enemy.arrivalSwing)return false;
+    enemy.withdrawing=true;
+    enemy.recoveryFloorMs=undefined;
+    this.#cancelMelee(enemy);
+    enemy.velocityX=enemy.velocityY=enemy.stunRemainingMs=0;
+    enemy.windupMs=enemy.chargeMs=enemy.broodRemainingMs=0;
+    enemy.pendingAttack=null;
+    enemy.attackSlot=enemy.readyBehaviour=undefined;
+    this.#cachedSnapshot=null;
+    return true;
   }
 
   stagger(id:number,durationMs:number):void {
@@ -976,8 +991,7 @@ export class EnemySystem {
 
     const goalLegal=enemy.type!=='spitter'||this.#firingPositionLegal(enemy,{x:targetX,y:targetY});
     const keepFiringGoal=enemy.type==='spitter'&&enemy.firingGoal&&(distanceToPlayer<SPITTER_MIN_RANGE||distanceToPlayer>SPITTER_MAX_RANGE||this.#canAttack?.(enemy,player)===false);
-    // Berths use the real body sweep. The navigation grid's extra two units
-    // of clearance can otherwise strand a legal berth just beyond its last cell.
+    // A clear direct sweep can reach a berth between grid centers.
     let route=engagementGoal&&this.#movementAllowed(enemy,targetX,targetY)?null:goalLegal&&!keepFiringGoal?this.#route?.(enemy,{x:targetX,y:targetY}):enemy;
     if(enemy.type==='spitter'&&(keepFiringGoal||!goalLegal||(route?.x===enemy.x&&route.y===enemy.y&&(targetX!==enemy.x||targetY!==enemy.y)))){
       const alternative=this.#alternateFiringPosition(enemy,player);
@@ -1250,7 +1264,7 @@ export class EnemySystem {
 
   beginArrivalSwing(id:number,player:EnemyPlayerState,trackUntilLock=false):readonly EnemyEvent[]{
     const enemy=this.#enemies.get(id);
-    if(!enemy||(enemy.type!=='brute'&&enemy.lesson!=='stalker'))return [];
+    if(!enemy||enemy.withdrawing||(enemy.type!=='brute'&&enemy.lesson!=='stalker'))return [];
     enemy.arrivalSwing=true;
     enemy.meleePhase='windup';
     enemy.meleeFacingLocked=!trackUntilLock;
@@ -1428,7 +1442,7 @@ export class EnemySystem {
 
   startOpeningVolley(id:number,target:{x:number;y:number}):readonly EnemyEvent[] {
     const enemy=this.#enemies.get(id);
-    if(!enemy||enemy.type!=='spitter'||enemy.pendingAttack)return [];
+    if(!enemy||enemy.withdrawing||enemy.type!=='spitter'||enemy.pendingAttack)return [];
     const events:EnemyEvent[]=[];
     this.#windUpSpit(enemy,target,events);
     return events;

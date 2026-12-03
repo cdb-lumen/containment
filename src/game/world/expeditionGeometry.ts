@@ -19,6 +19,12 @@ export type ExpeditionGeometry = Readonly<{
   queenArena: QueenArena;
 }>;
 
+/** Local reinforcements search the hatch center followed by 24 spiral samples. */
+export function ingressCandidate(x:number,y:number,index:number):Point {
+  const distance=index?20+Math.sqrt(index)*18:0;
+  return {x:x+Math.cos(index*2.399)*distance,y:y+Math.sin(index*2.399)*distance};
+}
+
 /** Perimeter solids sit outside authored bounds, preserving authored clearance. */
 export function createExpeditionGeometry(node: RunNode): ExpeditionGeometry {
   const template = ROOM_TEMPLATES[node.templateId];

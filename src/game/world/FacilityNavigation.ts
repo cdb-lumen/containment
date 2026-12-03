@@ -14,7 +14,9 @@ const neighbors=(id:number)=>adjacency[id];
  * still handles other enemies. Clearance covers the largest standard enemy. */
 export class FacilityNavigation {
   constructor(private readonly geometry?:NavigationGeometry,private readonly clearance=30) {}
-  private wider=new Map<number,FacilityNavigation>();
+  private byRadius=new Map<number,FacilityNavigation>();
+  private links:number[][]=[];
+  private component=new Int32Array(COUNT);
   private commitments=new WeakMap<object,{wave:number;goal:FacilityPoint;point:FacilityPoint;sample:FacilityPoint;decision?:number;bestRemaining:number;stalled:number}>();
   private wave=-1;private goal=-1;private playerCell=-1;private walls:readonly FacilityRect[]=[];
   private walkable=new Uint8Array(COUNT);private distance=new Int32Array(COUNT);private queue=new Int32Array(COUNT);private expanded=new Map<number,readonly FacilityRect[]>();
@@ -31,7 +33,7 @@ export class FacilityNavigation {
     // Most legs can reach the nearest eligible cell. Resolve cheap distances
     // first so the common case only needs one swept clearance probe.
     for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
-      const id=y*COLS+x;if(!this.walkable[id]||(reachable&&this.distance[id]<0))continue;
+      const id=y*COLS+x;if(!this.walkable[id]||(reachable&&(this.goal<0||this.component[id]!==this.component[this.goal])))continue;
       const q=point(id),d=(p.x-q.x)**2+(p.y-q.y)**2;
       if(d<nearestScore){nearestScore=d;nearest=id;}
     }
@@ -40,34 +42,105 @@ export class FacilityNavigation {
     // row-major tie break and all remaining continuous clearance checks.
     let best=-1,score=Infinity;
     for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
-      const id=y*COLS+x;if(id===nearest||!this.walkable[id]||(reachable&&this.distance[id]<0))continue;
+      const id=y*COLS+x;if(id===nearest||!this.walkable[id]||(reachable&&(this.goal<0||this.component[id]!==this.component[this.goal])))continue;
       const q=point(id),d=(p.x-q.x)**2+(p.y-q.y)**2;
       if(d<score&&this.clear(p,q,radius)){score=d;best=id;}
     }return best;
   }
+  forRadius(radius:number):FacilityNavigation {
+    if(radius===this.clearance)return this;
+    let navigation=this.byRadius.get(radius);
+    if(!navigation){
+      if(this.byRadius.size>=16)this.byRadius.delete(this.byRadius.keys().next().value!);
+      navigation=new FacilityNavigation(this.geometry,radius);
+      this.byRadius.set(radius,navigation);
+    }
+    return navigation;
+  }
+
+  private buildGrid(wave:number){
+    this.expanded.clear();
+    this.walls=this.geometry?.blockers??facilityBlockers(wave);
+    this.links=Array.from({length:COUNT},()=>[]);
+    this.component.fill(-1);
+    for(let id=0;id<COUNT;id++){
+      const p=point(id),b=this.geometry?.bounds,r=this.clearance;
+      const inside=b?p.x>=b.x+r&&p.y>=b.y+r&&p.x<=b.x+b.width-r&&p.y<=b.y+b.height-r:!circleBlocked(p,r,[]);
+      this.walkable[id]=inside&&this.clear(p,p,r)?1:0;
+      if(!this.walkable[id])continue;
+      for(const other of neighbors(id)){
+        if(other>=id||!this.walkable[other]||!this.clear(p,point(other),r))continue;
+        this.links[id].push(other);
+        this.links[other].push(id);
+      }
+    }
+    for(let id=0;id<COUNT;id++){
+      if(!this.walkable[id]||this.component[id]>=0)continue;
+      this.component[id]=id;
+      this.queue[0]=id;
+      let end=1;
+      for(let i=0;i<end;i++)for(const next of this.links[this.queue[i]]){
+        if(this.component[next]>=0)continue;
+        this.component[next]=id;
+        this.queue[end++]=next;
+      }
+    }
+  }
+
+  private nearestCell(p:FacilityPoint,component?:number,minDistance=0):number {
+    let best=-1,score=Infinity;
+    for(let id=0;id<COUNT;id++){
+      if(!this.walkable[id]||component!==undefined&&this.component[id]!==component)continue;
+      const q=point(id),d=(p.x-q.x)**2+(p.y-q.y)**2;
+      if(d<score&&d>=minDistance**2){best=id;score=d;}
+    }
+    return best;
+  }
+
+  /** Pick a legal interior position in the prepared goal's connected component. */
+  interiorPoint(p:FacilityPoint,minDistance=0):FacilityPoint|undefined {
+    if(this.goal<0)return;
+    const id=this.nearestCell(p,this.component[this.goal],minDistance);
+    if(id>=0)return {...point(id)};
+  }
+
+  private flood(goal:number){
+    this.distance[goal]=0;
+    this.queue[0]=goal;
+    let end=1;
+    for(let i=0;i<end;i++){
+      const current=this.queue[i];
+      for(const next of this.links[current]){
+        if(this.distance[next]>=0)continue;
+        this.distance[next]=this.distance[current]+1;
+        this.queue[end++]=next;
+      }
+    }
+  }
+
   prepare(player:FacilityPoint,wave:number):void {
-    const cell=index(player);if(wave===this.wave&&cell===this.playerCell)return;this.playerCell=cell;
-    if(wave!==this.wave){this.expanded.clear();this.wave=wave;this.goal=-1;this.walls=this.geometry?.blockers ?? facilityBlockers(wave);for(let i=0;i<COUNT;i++){const p=point(i),b=this.geometry?.bounds;const inside=b?p.x>=b.x+this.clearance&&p.y>=b.y+this.clearance&&p.x<=b.x+b.width-this.clearance&&p.y<=b.y+b.height-this.clearance:!circleBlocked(p,this.clearance,[]);this.walkable[i]=inside&&this.clear(p,p,this.clearance)?1:0;}}
-    const goal=this.closest(player);if(goal===this.goal)return;this.goal=goal;this.distance.fill(-1);if(goal<0)return;
-    const queue=this.queue;let head=0,tail=1;queue[0]=goal;this.distance[goal]=0;
-    while(head<tail){const current=queue[head++]!;for(const next of neighbors(current)){if(!this.walkable[next]||this.distance[next]>=0)continue;this.distance[next]=this.distance[current]!+1;queue[tail++]=next;}}
+    const cell=index(player);
+    if(wave===this.wave&&cell===this.playerCell)return;
+    this.playerCell=cell;
+    if(wave!==this.wave){this.buildGrid(wave);this.wave=wave;this.goal=-1;}
+    // A marine may stand closer to a wall than this body can. Project that
+    // goal onto floor the body can occupy, even if the final sweep cannot fit.
+    const visible=this.closest(player,false,this.clearance);
+    const goal=visible>=0?visible:this.nearestCell(player);
+    this.goal=goal;
+    this.distance.fill(-1);
+    if(goal>=0)this.flood(goal);
   }
   waypoint(enemy:FacilityPoint & {radius:number;decisionVersion?:number},player:FacilityPoint,wave:number):FacilityPoint|null {
-    // Preserve the shared standard-enemy grid; wider probes need cells that
-    // their own body can reach. Bound the cache when callers vary radii.
-    if(enemy.radius+2>this.clearance){
-      const clearance=Math.ceil(enemy.radius+2);let nav=this.wider.get(clearance);
-      if(!nav){if(this.wider.size>=4)this.wider.delete(this.wider.keys().next().value!);nav=new FacilityNavigation(this.geometry,clearance);this.wider.set(clearance,nav);}
-      return nav.waypoint(enemy,player,wave);
-    }
+    if(enemy.radius!==this.clearance)return this.forRadius(enemy.radius).waypoint(enemy,player,wave);
     this.prepare(player,wave);
-    if(this.clear(enemy,player,enemy.radius+2)){this.commitments.delete(enemy);return null;}
+    if(this.clear(enemy,player,enemy.radius)){this.commitments.delete(enemy);return null;}
     // Commit to a visible, swept-clear leg while a nearby moving goal jitters
     // across BFS cells. Otherwise optional flanks can alternate homotopy every
     // decision and never round a perfectly passable bulkhead corner.
     const committed=this.commitments.get(enemy);
     if(committed&&committed.wave===wave&&Math.hypot(player.x-committed.goal.x,player.y-committed.goal.y)<64
-      &&Math.hypot(enemy.x-committed.point.x,enemy.y-committed.point.y)>8&&this.clear(enemy,committed.point,enemy.radius+2)){
+      &&Math.hypot(enemy.x-committed.point.x,enemy.y-committed.point.y)>8&&this.clear(enemy,committed.point,enemy.radius)){
       // Native decisionVersion advances once per actor decision, including a
       // stationary body. Optional firing probes in that decision count once.
       // Plain geometry callers without versions use distinct body positions.
@@ -83,19 +156,28 @@ export class FacilityNavigation {
       if(committed.stalled<8)return {...committed.point};
     }
     this.commitments.delete(enemy);
-    const margin=this.clearance>30?enemy.radius+2:enemy.radius;
-    let current=this.closest(enemy,true,margin);
-    // Collision can leave a legal body tangent to a rack. The grid keeps its
-    // clearance margin, but the first leg can move that body off the edge.
-    const sweep=current<0?enemy.radius:enemy.radius+2;
-    if(current<0)current=this.closest(enemy,true,sweep);
+    const sweep=enemy.radius;
+    let current=this.closest(enemy,false,sweep);
     if(current<0)return enemy;
+    if(this.distance[current]<0){
+      const closest=this.nearestCell(player,this.component[current]);
+      this.flood(closest);
+    }
     let target=point(current);
     for(let n=0;n<7;n++){
-      let next:number|undefined,best=this.distance[current];for(const candidate of neighbors(current)){const d=this.distance[candidate];if(d>=0&&d<best){next=candidate;best=d;}}
+      let next:number|undefined,best=this.distance[current];for(const candidate of this.links[current]){const d=this.distance[candidate];if(d>=0&&d<best){next=candidate;best=d;}}
       if(next===undefined)break;
       const candidate=point(next);if(!this.clear(enemy,candidate,sweep))break;
       current=next;target=candidate;
+    }
+    // Approach the edge of a narrow nook once the last grid cell is reached.
+    if(this.distance[current]===0){
+      let lo=0,hi=1;
+      for(let i=0;i<8;i++){
+        const t=(lo+hi)/2,q={x:target.x+(player.x-target.x)*t,y:target.y+(player.y-target.y)*t};
+        if(this.clear(enemy,q,sweep))lo=t;else hi=t;
+      }
+      target={x:target.x+(player.x-target.x)*lo,y:target.y+(player.y-target.y)*lo};
     }
     const remaining=Math.hypot(target.x-enemy.x,target.y-enemy.y);
     if(remaining>8)this.commitments.set(enemy,{wave,goal:{x:player.x,y:player.y},point:{x:target.x,y:target.y},sample:{x:enemy.x,y:enemy.y},decision:Number.isFinite(enemy.decisionVersion)?enemy.decisionVersion:undefined,bestRemaining:remaining,stalled:0});

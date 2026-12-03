@@ -5,7 +5,7 @@ import { isValidRunResources } from '../roguelike/checkpoints';
 import type { BuildState, RunResources } from '../roguelike/types';
 
 const WEAPON_IDS = Object.freeze(Object.keys(WEAPONS) as WeaponId[]);
-const PLASMA_HEAT_LIMIT = 3;
+const PLASMA_HEAT_LIMIT = 7;
 const ROCKET_CARRY_LIMIT = 3;
 const INITIAL_WEAPON: WeaponId = 'pistol';
 const INITIAL_GRENADES = 3;
@@ -513,6 +513,10 @@ export class CombatSystem {
           changed = true;
         }
       }
+      if (weaponId === 'plasma' && ammo.heat > 0 && deltaMs > 0 && (!triggerHeld || this.#weaponId !== 'plasma')) {
+        ammo.heat = Math.max(0, ammo.heat - 2.5 * deltaMs / 1000);
+        changed = true;
+      }
       if (ammo.bloomRadians > 0 && deltaMs > 0 &&
         (!triggerHeld || weaponId !== this.#weaponId || this.#reloading)) {
         const weapon = WEAPONS[weaponId];
@@ -578,7 +582,7 @@ export class CombatSystem {
     this.#cycleCharged = this.hasMutation('magnetic-feed') && !primed;
     if(usesAmmo) {
       ammo.magazine -= 1;
-      if (this.#weaponId === 'plasma') ammo.heat++;
+      if (this.#weaponId === 'plasma') ammo.heat = Math.min(PLASMA_HEAT_LIMIT, ammo.heat + 1);
     }
     ammo.cooldownRemainingMs = 1_000 / weapon.roundsPerSecond * stats.shotIntervalMultiplier / (this.#overclock?1.5:1);
     ammo.bloomRadians = Math.min(weapon.maxBloomRadians, ammo.bloomRadians + weapon.bloomPerShotRadians);

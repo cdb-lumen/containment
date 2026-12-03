@@ -25,7 +25,9 @@ export const ENEMY_FAMILY_SCALE: Readonly<Record<StandardEnemyId, number>> = Obj
 export const ELITE_BODY_SCALE = 1.30;
 
 export function enemyBodyRadius(type: StandardEnemyId, elite = false): number {
-  return ENEMIES[type].radius * ENEMY_FAMILY_SCALE[type] * (elite ? ELITE_BODY_SCALE : 1);
+  // Model scales are authored independently of the navigable floor clearance.
+  const visualRadius = ENEMIES[type].radius * ENEMY_FAMILY_SCALE[type] * (elite ? ELITE_BODY_SCALE : 1);
+  return Math.min(elite ? 32 : 28, visualRadius);
 }
 
 const enemy = (definition: EnemyDefinition): Readonly<EnemyDefinition> =>

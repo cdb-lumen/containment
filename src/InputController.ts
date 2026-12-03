@@ -64,11 +64,21 @@ export class InputController {
   window.addEventListener('blur',()=>{this.reset();this.onPause();});document.addEventListener('visibilitychange',()=>{if(document.hidden){this.reset();this.onPause();}});document.addEventListener('contextmenu',e=>e.preventDefault());
  }
  reset(){this.keys.clear();this.shooting=false;this.mouse.active=false;this.game.setAimPoint(null);}
- read():GameInput{if(!this.gameplayReady()){this.reset();return{x:0,y:0,fire:false,angle:null,autoAim:false};}const k=this.keys;let x=(k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0),y=(k.has('KeyS')||k.has('ArrowDown')?1:0)-(k.has('KeyW')||k.has('ArrowUp')?1:0);y/=.81;let angle:number|null=null;let aimPoint:{x:number;y:number}|null=null;if(this.mouse.active){const point=this.view.pointer(this.mouse.x,this.mouse.y,this.game.targets().filter(t=>hasClearExpeditionShot(this.game.geometry,this.game.player,t)).map(t=>{const e=t.id>0?this.game.enemies.getSnapshot(t.id):undefined;return {...t,radius:e?enemyShotRadius(e.type,e.elite):t.radius};}));if(point){aimPoint=point;if(!k.has('Space'))angle=Math.atan2(point.y-this.game.player.y,point.x-this.game.player.x);}}// Resolve screen-dependent aim assist at the input boundary. The game receives
+ read():GameInput{if(!this.gameplayReady()){this.reset();return{x:0,y:0,fire:false,angle:null,autoAim:false};}const k=this.keys;const x=(k.has('KeyD')||k.has('ArrowRight')?1:0)-(k.has('KeyA')||k.has('ArrowLeft')?1:0),y=(k.has('KeyS')||k.has('ArrowDown')?1:0)-(k.has('KeyW')||k.has('ArrowUp')?1:0);let angle:number|null=null;let aimPoint:{x:number;y:number}|null=null;if(this.mouse.active){const point=this.view.pointer(this.mouse.x,this.mouse.y,this.game.targets().filter(t=>hasClearExpeditionShot(this.game.geometry,this.game.player,t)).map(t=>{const e=t.id>0?this.game.enemies.getSnapshot(t.id):undefined;return {...t,radius:e?enemyShotRadius(e.type,e.elite,e.radius,e.champion):t.radius};}));if(point){aimPoint=point;if(!k.has('Space'))angle=Math.atan2(point.y-this.game.player.y,point.x-this.game.player.x);}}// Resolve screen-dependent aim assist at the input boundary. The game receives
   // an explicit angle and never calls back into a renderer to select a target.
   if(k.has('Space')){
    const q=this.game.boss.snapshot,player=this.game.player;
-   const target=this.game.targets().filter(t=>t.health>0&&(t.id!==-1||q.vulnerable)&&this.view.visible(t.x,t.y)&&Math.hypot(t.x-player.x,t.y-player.y)<720&&hasClearExpeditionShot(this.game.geometry,player,t)).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y)||a.id-b.id)[0];
+   const target=this.game.targets().filter(t=>{
+    if(t.health<=0||t.id===-1&&!q.vulnerable)return false;
+    const distance=Math.hypot(t.x-player.x,t.y-player.y);
+    if(distance>=720)return false;
+    if(!this.view.visible(t.x,t.y)){
+     const enemy=this.game.enemies.getSnapshot(t.id);
+     if(distance>430||!(enemy?.type==='spitter'||enemy?.pendingAttack||enemy?.chargeMs||
+      enemy?.meleePhase==='windup'||enemy?.meleePhase==='strike'||t.id===-1))return false;
+    }
+    return hasClearExpeditionShot(this.game.geometry,player,t);
+   }).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y)||a.id-b.id)[0];
    angle=target?Math.atan2(target.y-player.y,target.x-player.x):player.angle;
   }
   return{x,y,angle,aimPoint,autoAim:false,fire:this.shooting||k.has('Space')};}

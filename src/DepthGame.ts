@@ -1,3 +1,4 @@
+import {MAX_ACTIVE_ENEMIES} from './game/constants';
 import type {RepairDecision} from './game/roguelike/types';
 import {floorChoicePair} from './game/waves/FloorChoices';
 import {wardenOpeningAim,wardenOpeningSpawn} from './game/waves/WardenOpening';
@@ -35,7 +36,7 @@ import type {StandardEnemyId} from './game/enemies/types';
 import {PickupSystem} from './game/pickups/PickupSystem';
 import {EncounterDirector,type EncounterEvent} from './game/waves/EncounterDirector';
 import {FacilityNavigation} from './game/world/FacilityNavigation';
-import {createExpeditionGeometry,canOccupyExpedition,canTraverseExpedition,hasClearExpeditionShot,clipExpeditionLane} from './game/world/expeditionGeometry';
+import {ingressCandidate,createExpeditionGeometry,canOccupyExpedition,canTraverseExpedition,hasClearExpeditionShot,clipExpeditionLane} from './game/world/expeditionGeometry';
 import {rerollExpedition,createExpedition,completeExpeditionRoom,claimExpeditionMutation,claimExpeditionResources,chooseExpeditionRoute,defeatExpedition,restoreExpedition,type Expedition,type ExpeditionStartOptions} from './game/roguelike/expedition';
 import {progressionFor} from './game/roguelike/progression';
 import {orderRoom,orderRecovery} from './game/roguelike/orderJunctions';
@@ -50,7 +51,7 @@ import {RoomConditionRuntime,onConditionZone} from './game/roguelike/RoomConditi
 import {shipCondition,isJunction,BROOD_HATCH_MS,CONDITION_LIGHT_RADIUS} from './game/roguelike/shipConditions';
 import {storyOpening} from './game/waves/authoredEncounters';
 import type {WeaponId} from './game/combat/types';
-export type GameEffect={pod?:boolean;guardian?:'warden'|'matron';grilleEscorts?:number;arrivalSwing?:'strike'|'recovery';reserveCut?:{count:number;family:StandardEnemyId;closedEntry?:string};shutterBroken?:true;plateBroken?:true;exposedHit?:true;floorChoice?:string;planReaction?:true;selfBlast?:{distance:number;radius:number};incomingSource?:IncomingDamageOrigin['source'];encounterCue?:'flank'|'crossfire'|'priority'|'escort-broken'|'pincer-broken';cueX?:number;cueY?:number;meleeShape?:MeleeStrikeShape;dangerWeight?:'low';sourceX?:number;sourceY?:number;ability?:AbilityEvent;damage?:number;lethal?:boolean;source?:DamageSource;impulse?:number;contact?:'damage'|'armor'|'blocked';rocketUnarmed?:true;wall?:{x:number;y:number};shotId?:string;type:'spitter-escort-arrived'|'guardian-reserve-committing'|'guardian-reserve-held'|'story-hold-grace'|'recovery-grille-closed'|'recovery-escort-entered'|'ability'|'melee-miss'|'recovery-stagger'|'wall-slam'|'shot'|'hit'|'corpse'|'explosion'|'acid'|'hurt'|'pickup'|'sync-corpse'|'ambush'|'enemy-attack'|'enemy-warning'|'arrival-recovery'|'arrival-wound'|'reserve-cut'|'boon';boon?:BoonEffect;elements?:readonly ('ice'|'poison'|'fire')[];x:number;y:number;id?:number;vx?:number;vy?:number;radius?:number;weapon?:WeaponId;family?:StandardEnemyId;elite?:boolean;angle?:number;targetId?:number;targetX?:number;targetY?:number;durationMs?:number};
+export type GameEffect={pod?:boolean;guardian?:'warden'|'matron';grilleEscorts?:number;arrivalSwing?:'strike'|'recovery';reserveCut?:{count:number;family:StandardEnemyId;closedEntry?:string};shutterBroken?:true;plateBroken?:true;exposedHit?:true;floorChoice?:string;planReaction?:true;selfBlast?:{distance:number;radius:number};incomingSource?:IncomingDamageOrigin['source'];encounterCue?:'flank'|'crossfire'|'priority'|'escort-broken'|'pincer-broken';cueX?:number;cueY?:number;meleeShape?:MeleeStrikeShape;dangerWeight?:'low';sourceX?:number;sourceY?:number;ability?:AbilityEvent;damage?:number;lethal?:boolean;source?:DamageSource;impulse?:number;contact?:'damage'|'armor'|'blocked';rocketUnarmed?:true;wall?:{x:number;y:number};shotId?:string;type:'breach-departure'|'spitter-escort-arrived'|'guardian-reserve-committing'|'guardian-reserve-held'|'story-hold-grace'|'recovery-grille-closed'|'recovery-escort-entered'|'ability'|'melee-miss'|'recovery-stagger'|'wall-slam'|'shot'|'hit'|'corpse'|'explosion'|'acid'|'hurt'|'pickup'|'sync-corpse'|'ambush'|'enemy-attack'|'enemy-warning'|'arrival-recovery'|'arrival-wound'|'reserve-cut'|'boon';boon?:BoonEffect;elements?:readonly ('ice'|'poison'|'fire')[];x:number;y:number;id?:number;vx?:number;vy?:number;radius?:number;weapon?:WeaponId;family?:StandardEnemyId;elite?:boolean;angle?:number;targetId?:number;targetX?:number;targetY?:number;durationMs?:number};
 export type GameInput={x:number;y:number;fire:boolean;angle:number|null;autoAim:boolean;aimPoint?:{x:number;y:number}|null};
 export type Bullet={hostileOwner?:number;preview?:true;previewAt?:number;sourceX?:number;sourceY?:number;visualMuzzle?:{x:number;y:number;z:number;distance:number};x:number;y:number;life:number;kind:'player'|'grenade'|'hazard';request:ProjectileRequest;tracker:ProjectileHitTracker;hitReceipt?:{hit:boolean}};
 export type Pool={id:number;x:number;y:number;radius:number;life:number;warning:number;damage:number;tick:number;spitterOpening?:true};
@@ -114,7 +115,7 @@ export class DepthGame {
    if(slots[slot].ready)this.lastAbilityReady[slot]=this.elapsed;
  }
  private plateRifleHits=0;
- private bruteIngress=new Map<number,FacilityNavigation>();
+ private spawnNavigation=new Map<number,FacilityNavigation>();
  private relayCrossfire=false;
  private relayVolleyId?:number;
  private consoleRelease=0;
@@ -190,7 +191,7 @@ export class DepthGame {
  private weaponLesson:{weapon:'plasma'|'rocket';target:number;until:number}|undefined;
  private coverLesson:CoverLesson|undefined;
  private readonly stagedCover=new Set<CoverLesson['cover']>();
- private departures=new Map<number,{flinchMs:number;escort:boolean;guardian?:true;breach:{x:number;y:number}}>();
+ private departures=new Map<number,{flinchMs:number;elapsedMs:number;approach?:{x:number;y:number};waypoint?:{x:number;y:number};escort:boolean;guardian?:true;breach:{x:number;y:number}}>();
  private cleanupElapsed=0;
  private breakAnnounced=false;
  private broodPodsDestroyed=0;
@@ -312,9 +313,9 @@ export class DepthGame {
  }
  private makeEnemies(){return new EnemySystem({crawlerWallQueue:this.difficulty!=='story'||this.node.depth>=4,crawlerBiteCap:this.crawlerPressureRoom?2:undefined,readySeed:this.expedition.run.seed,spitWindupMs:this.condition?.id==='dark'?650:500,slick:p=>this.roomCondition?.slick(p)??false,difficulty:()=>{
   const mode=this.difficulty,d=DIFFICULTIES[mode];
-  const lateWindups=Math.round(d.windups*(1+(d.lateWindups-1)*latePressureProgress(this.node.depth,mode,this.expedition.run.version===3)))/d.windups;
+  const lateWindups=Math.round(d.windups+(d.lateWindups-d.windups)*latePressureProgress(this.node.depth,mode,this.expedition.run.version===3));
   return {...d,lateWindups};
- },ordinaryIdleScale:this.difficulty==='standard'&&this.node.depth>=14?.72:1,
+ },ordinaryIdleScale:this.difficulty==='standard'&&this.node.depth>=14?.85:1,
  openingWindup:this.node.depth===0?1.5:1,lateDifficulty:this.node.depth>=10,canSeePlayer:(a,b)=>hasClearExpeditionShot(this.geometry,a,b),launched:id=>this.mutations?.isLaunched(id)??false,immovables:()=>{const q=this.boss.snapshot;return q.active?[{x:q.x,y:q.y,radius:92,health:q.health},...q.nests.map(n=>({x:n.x,y:n.y,radius:28,health:n.health}))]:[];},balance:progressionFor(this.node),wardenOpeningAim:this.expedition.run.version===3?(enemy,player)=>{
   const shutter=this.relayShutter;
   if(!shutter)return wardenOpeningAim(this.geometry,enemy,player);
@@ -677,7 +678,7 @@ export class DepthGame {
   return true;
  }
  private enterRoom(start=true){this.guardianReserve=undefined;this.guardianGroundUntil=0;this.guardianIngressClosure=undefined;this.escortInterceptUntil=0;this.spitterCrossing=undefined;this.consoleRelease=0;this.recoveryGrilleState=undefined;this.consoleExchange=undefined;this.broodStarted.clear();this.protectedStatuses.clear();this.protectedDamage.clear();this.exchangeHistory.clear();this.finalExchange=undefined;this.featuredVolleyUsed=false;this.earlyPressureAt=undefined;this.earlyPressureFollow=undefined;this.earlyHatchReversed=undefined;this.residentialLane=undefined;this.broodSupply=undefined;this.broodChoiceUsed=false;this.broodMarksShownAt=undefined;this.coverPreview=undefined;this.rackShutter=undefined;this.shaftApproach=undefined;this.shaftIngress=undefined;this.relayHeavyRecovered=this.relayHeavyRecovering=false;this.plateRifleHits=0;this.relayCrossfire=false;this.relayVolleyId=undefined;this.hiddenEnemiesMs=0;this.roomStartCredits=this.combat.snapshot.credits;this.usedContractMedkit=false;this.dodgeDrill=null;this.rigDrill=null;this.departures.clear();this.coverLesson=undefined;this.lastAbilityReady={};this.abilitySampleAt=-Infinity;this.deathReadySlot=undefined;this.platedLessonTarget=undefined;this.promptedWeapons=0;this.weaponLesson=undefined;this.stagedCover.clear();this.cleanupElapsed=0;this.breakAnnounced=false;this.lastPriorityPoint=undefined;this.broodPodsDestroyed=0;this.broodCollapse=undefined;this.siegeBeat=-1;this.siegeRemainingMs=12000;this.relayBank=undefined;this.roomDamageLedger.clear();this.presentation.flush();this.presentation.reset();this.abilityPulseDamage=0;this.storySkipped=false;this.aimPoint=null;this.mutations.reset();this.abilities.resetRoom();this.combat.setOverclock(false);this.node=this.findNode();this.runStats.enterRoom(this.node.id);this.geometry=createExpeditionGeometry(this.node);this.navigation=new FacilityNavigation(this.geometry);this.prepareSiegePoint();
- this.gateStaged=false;this.holdTeachingUntil=0;this.holdTeachingGraceUntil=0;this.holdCornerDashUsed=false;this.heldSiegeBeat=-1;this.gateHold=undefined;this.gateGraceUntil=0;this.gatePreviousStrikes.clear();this.bruteIngress.clear();
+ this.gateStaged=false;this.holdTeachingUntil=0;this.holdTeachingGraceUntil=0;this.holdCornerDashUsed=false;this.heldSiegeBeat=-1;this.gateHold=undefined;this.gateGraceUntil=0;this.gatePreviousStrikes.clear();this.spawnNavigation.clear();
  this.gatePads=this.node.templateId==='safety-interlock-station'?floorChoicePair(this.geometry,this.geometry.playerSpawn,p=>this.navigation.reachable(p),64,128):[];
  this.relayBanks=[];this.relayRoutes=[];this.relayShelterStep=undefined;
  if(this.node.templateId==='overload-floor'){
@@ -950,30 +951,36 @@ export class DepthGame {
  private readonly previousTargetBuffer: {x:number;y:number}[] = [];
  private targetCache:MutationTarget[]|null=null;private targetSnapshot:unknown;
  targets():MutationTarget[]{const snapshot=this.enemies.snapshot;if(!this.boss.snapshot.active&&this.targetCache&&this.targetSnapshot===snapshot)return this.targetCache;this.targetSnapshot=snapshot;const a:MutationTarget[]=snapshot.enemies.filter(e=>!this.isGuardianReserveEscort(e.id)).map(e=>({id:e.id,x:e.x,y:e.y,radius:e.radius,health:e.health,maxHealth:e.maxHealth,resistant:this.expedition.run.version===3?!!e.controlResistant:e.elite||!!e.champion}));const q=this.boss.snapshot;if(q.active){a.push({id:-1,x:q.x,y:q.y,radius:92,health:q.health,maxHealth:q.maxHealth,immovable:true});for(const n of q.nests)a.push({id:-100-n.id,x:n.x,y:n.y,radius:28,health:n.health,maxHealth:n.maxHealth,immovable:true});}this.targetCache=a;return a;}
+ private ingressFor(radius:number){
+  let navigation=this.spawnNavigation.get(radius);
+  if(!navigation){
+   navigation=new FacilityNavigation(this.geometry,radius);
+   navigation.prepare(this.geometry.playerSpawn,1);
+   this.spawnNavigation.set(radius,navigation);
+  }
+  return navigation;
+ }
  private spawn(type:StandardEnemyId,x:number,y:number,elite=false,guardian?:'warden'|'matron',options:EnemySpawnOptions={},shutterSpitter?:true,approachLeadMs?:number,chilledArrival?:true,crossingEnd?:{x:number;y:number},interceptionEscort?:true){
   if(this.storyFirstHold&&this.siegeRemainingMs>8000)elite=false;
   const radius=guardianRadius(guardian,enemyBodyRadius(type,elite)),origin=options.podOrigin;
-  const checkIngress=this.expedition.run.version===3&&type==='brute'&&!guardian;
-  let ingress=this.bruteIngress.get(radius);
-  if(checkIngress&&!ingress){
-   ingress=new FacilityNavigation(this.geometry,Math.ceil(radius+2));
-   ingress.prepare(this.geometry.playerSpawn,1);
-   this.bruteIngress.set(radius,ingress);
-  }
+  const ingress=this.ingressFor(radius);
   const podNeighbors=origin?this.enemies.snapshot.enemies:undefined;
   // I13 pod retries search the entire authored hatch annulus, never a remote breach.
   const tries=origin?73:25,baseAngle=origin?Math.atan2(y-origin.y,x-origin.x):0;
   for(let i=0;i<tries;i++){
-   const angle=origin?baseAngle+((i-1)%24)*Math.PI*2/24:i*2.399;
-   const distance=origin?BOSS_BODIES.matron.hatchRingMin+(Math.floor((i-1)/24)+.5)*(BOSS_BODIES.matron.hatchRingMax-BOSS_BODIES.matron.hatchRingMin)/3:i?20+Math.sqrt(i)*18:0;
-   const p=origin&&i>0?{x:origin.x+Math.cos(angle)*distance,y:origin.y+Math.sin(angle)*distance}:{x:x+Math.cos(angle)*(origin?0:distance),y:y+Math.sin(angle)*(origin?0:distance)};
+   let p=ingressCandidate(x,y,i);
+   if(origin&&i>0){
+    const angle=baseAngle+((i-1)%24)*Math.PI*2/24;
+    const ring=BOSS_BODIES.matron.hatchRingMin+(Math.floor((i-1)/24)+.5)*(BOSS_BODIES.matron.hatchRingMax-BOSS_BODIES.matron.hatchRingMin)/3;
+    p={x:origin.x+Math.cos(angle)*ring,y:origin.y+Math.sin(angle)*ring};
+   }
    if(origin){const ringDistance=Math.hypot(p.x-origin.x,p.y-origin.y);if(ringDistance<BOSS_BODIES.matron.hatchRingMin||ringDistance>BOSS_BODIES.matron.hatchRingMax)continue;}
    // I13: rooted pods cannot separate themselves; reserve a clear native body circle.
    if(podNeighbors){let occupied=false;for(const neighbor of podNeighbors)if(Math.hypot(p.x-neighbor.x,p.y-neighbor.y)<radius+neighbor.radius+.5){occupied=true;break;}if(occupied)continue;}
    if(Math.hypot(p.x-this.player.x,p.y-this.player.y)>radius+this.player.radius+(options.pod?0:options.closeIngress?0:options.lesson||guardian==='warden'?20:80)&&canOccupyExpedition(this.geometry,p,radius)){
     // A legal circle inside an isolated pocket is not an entrance. The pending
     // request rotates to another open breach when no connected candidate fits.
-    if(checkIngress&&!ingress?.reachable(p,radius+2))continue;
+    if(!ingress.reachable(p,radius))continue;
     const result=this.enemies.spawn(type,p.x,p.y,elite,options);if(result.spawned){
      if(options.recoveryFloorMs&&this.recoveryGrilleState?.state==='waiting'&&this.recoveryGrilleState.attackerId===undefined){
       const grille=this.recoveryGrilleState;
@@ -1391,7 +1398,7 @@ export class DepthGame {
   for(let i=0;i<16;i++){
    const angle=this.player.angle+i*Math.PI/8;
    const point={x:x+AWAKENING_DRILL.spawnDistance*Math.cos(angle),y:y+AWAKENING_DRILL.spawnDistance*Math.sin(angle)};
-   if(!canTraverseExpedition(this.geometry,this.player,point,ENEMIES.brute.radius))continue;
+   if(!canTraverseExpedition(this.geometry,this.player,point,enemyBodyRadius('brute')))continue;
    const result=this.enemies.spawn(AWAKENING_DRILL.family,point.x,point.y,false,{lesson:AWAKENING_DRILL.family});
    if(!result.spawned)continue;
    this.dodgeDrill={id:result.enemy.id,entered:false,evaded:false,confirmation:0};
@@ -1422,6 +1429,41 @@ export class DepthGame {
  private guardianGroundUntil=0;
  private guardianIngressClosure?:{at:number;effect:GameEffect};
  private guardianReserve?:{guardian:number;heldAt?:number;breach:{x:number;y:number;angle:number};ids:number[];committedAt:number};
+ private spawnPending(ms:number){
+  if(!this.pending.length)return;
+  const open=this.openBreaches;
+  for(let i=this.pending.length-1;i>=0;i--){
+   const p=this.pending[i];
+   p.delay-=ms;
+   if(p.delay>0||p.grilleEscort&&this.recoveryGrilleState?.state==='waiting'||
+    p.consoleHold&&this.elapsed<this.consoleRelease||
+    (p.clutchHoldUntil??0)>this.elapsed&&this.elapsed<(this.broodMarksShownAt??Infinity)+.4)continue;
+   if(this.enemies.activeCount+this.enemies.reservedCount>=MAX_ACTIVE_ENEMIES)continue;
+   const attempt=p.attempts??0;
+   if(attempt>0&&!p.options?.podOrigin){
+    const breach=open[attempt-1];
+    if(breach){
+     p.x=breach.x+(breach.facing==='east'?56:-56);
+     p.y=breach.y;
+    }else{
+     const radius=guardianRadius(p.guardian,enemyBodyRadius(p.type,p.elite));
+     const point=this.ingressFor(radius).interiorPoint(this.player,radius+this.player.radius+81);
+     if(point){p.x=point.x;p.y=point.y;}
+    }
+   }
+   if(this.spawn(p.type,p.x,p.y,p.elite,p.guardian,p.options,p.shutterSpitter,p.approachLeadMs,
+    p.chilledArrival,p.crossingEnd,p.interceptionEscort)){
+    this.pending.splice(i,1);
+    continue;
+   }
+   // Rooted pods retry only their annulus. Ordinary requests try each open
+   // hatch and a connected interior cell before retiring an impossible arrival.
+   if(attempt>=(p.options?.podOrigin?40:open.length+1)){this.pending.splice(i,1);continue;}
+   p.attempts=attempt+1;
+   p.delay=100;
+  }
+ }
+
  private commitGuardianReserve(id:number,beat:number|undefined,guardian:{x:number;y:number}){
   const queued=this.director.featuredGuardianReserve(beat);
   if(beat===undefined||!queued.length)return;
@@ -1449,8 +1491,8 @@ export class DepthGame {
    const result=this.enemies.spawn(request.enemyId,start.x,start.y,false);
    if(!result.spawned)continue;
    ids.push(result.enemy.id);
-   this.enemies.stagger(result.enemy.id,250);
-   this.departures.set(result.enemy.id,{flinchMs:150,breach,escort:true,guardian:true});
+   this.enemies.beginWithdrawal(result.enemy.id);
+   this.departures.set(result.enemy.id,{elapsedMs:0,flinchMs:150,breach,escort:true,guardian:true});
   }
   if(!ids.length)return;
   this.guardianReserve={guardian:id,breach,ids,committedAt:this.elapsed};
@@ -1641,7 +1683,7 @@ export class DepthGame {
  private rocketArmed(b:Bullet){
   return Math.hypot(b.x-b.sourceX!,b.y-b.sourceY!)>=ROCKET_ARM_DISTANCE;
  }
- private blast(b:Bullet){
+ private blast(b:Bullet,directHit?:number){
   if(b.kind==='player'){
    if(!this.rocketArmed(b)){this.presentation.push({type:'hit',x:b.x,y:b.y,weapon:'rocket',contact:'blocked',rocketUnarmed:true});return;}
   }
@@ -1650,22 +1692,24 @@ export class DepthGame {
    this.hurt(calculateSplashDamage(b.kind==='grenade'?36:72,distanceToBlast,b.request.splashRadius),
     {x:b.x,y:b.y,radius:b.request.splashRadius},{source:'self-blast'});
   }
-  const targets=this.targets().filter(t=>Math.hypot(t.x-b.x,t.y-b.y)<=b.request.splashRadius&&hasClearExpeditionShot(this.geometry,b,t));
+  const targets=this.targets().filter(t=>Math.hypot(t.x-b.x,t.y-b.y)<=b.request.splashRadius+t.radius&&hasClearExpeditionShot(this.geometry,b,t));
   let rocketHits=0;
   const pincer=b.kind==='player'&&targets.filter(t=>this.enemies.getSnapshot(t.id)?.role==='flanker').length>=2;
   const elements=new Set<'ice'|'poison'|'fire'>();for(const t of targets){const s=this.mutations.statuses(t.id);if(s.chilled||s.frozen)elements.add('ice');if(s.poisoned)elements.add('poison');if(s.burning)elements.add('fire');}this.presentation.push({type:'explosion',x:b.x,y:b.y,radius:b.request.splashRadius,weapon:b.kind==='player'?b.request.weaponId:undefined,elements:[...elements]});const cause={chainId:b.request.mutationShotId??this.combat.nextMutationEventId('blast'),depth:0};for(const t of targets){const distance=Math.hypot(t.x-b.x,t.y-b.y);const enemy=b.kind==='player'?this.enemies.getSnapshot(t.id):null;
+   const edgeDistance=Math.max(0,distance-t.radius);
+   const coreHit=b.kind==='player'&&(t.id===directHit||edgeDistance<=28);
    let multiplier=1;
    if(b.kind==='player'){
     if(enemy?.pod||enemy?.broodRemainingMs)multiplier=1.2;
     else if(pincer&&enemy?.role==='flanker')multiplier=1.1;
-    else multiplier=enemy?.type==='crawler'?.42:.7;
+    else if(!coreHit)multiplier=enemy?.type==='crawler'?.42:.7;
    }
-   const n=calculateSplashDamage(b.request.damage*multiplier,distance,b.request.splashRadius);if(this.abilities.ignitingShots)this.mutations.applyAbilityStatus(t,'burn',1);const r=this.damage(t.id,n,{x:(t.x-b.x)/(distance||1)*b.request.knockback,y:(t.y-b.y)/(distance||1)*b.request.knockback},'weapon',true,b.kind==='player'?b.request.weaponId:undefined,b);if(r.applied){if(b.kind==='player'&&++rocketHits===2)this.completeWeaponLesson(2);if(b.hitReceipt&&!b.hitReceipt.hit){b.hitReceipt.hit=true;this.runStats.recordShotHit();}this.mutations.hit(cause.chainId,b.request.weaponId,t,{x:(t.x-b.x)/(distance||1),y:(t.y-b.y)/(distance||1)},b.request.primed);if(r.died)this.mutations.kill(t,'direct',cause);}}}
+   const n=calculateSplashDamage(b.request.damage*multiplier,coreHit?0:edgeDistance,b.request.splashRadius);if(this.abilities.ignitingShots)this.mutations.applyAbilityStatus(t,'burn',1);const r=this.damage(t.id,n,{x:(t.x-b.x)/(distance||1)*b.request.knockback,y:(t.y-b.y)/(distance||1)*b.request.knockback},'weapon',true,b.kind==='player'?b.request.weaponId:undefined,b);if(r.applied){if(b.kind==='player'&&++rocketHits===2)this.completeWeaponLesson(2);if(b.hitReceipt&&!b.hitReceipt.hit){b.hitReceipt.hit=true;this.runStats.recordShotHit();}this.mutations.hit(cause.chainId,b.request.weaponId,t,{x:(t.x-b.x)/(distance||1),y:(t.y-b.y)/(distance||1)},b.request.primed);if(r.died)this.mutations.kill(t,'direct',cause);}}}
  private updateBullets(dt:number,previousTargets:ReadonlyMap<number,{x:number;y:number}>=new Map(),hostileScale=this.abilities.hostileTimeScale){
   const shotRadii=this.shotRadii;
   shotRadii.clear();
   for(const enemy of this.enemies.snapshot.enemies){
-   shotRadii.set(enemy.id,enemy.champion==='matron'?enemy.radius:enemyShotRadius(enemy.type,enemy.elite));
+   shotRadii.set(enemy.id,enemyShotRadius(enemy.type,enemy.elite,enemy.radius,enemy.champion));
   }
   const contacts: {t:MutationTarget;entry:number}[]=[];
   const start={x:0,y:0},end={x:0,y:0},origin={x:0,y:0},impact={x:0,y:0};
@@ -1702,7 +1746,7 @@ export class DepthGame {
     if(canTraverseExpedition(this.geometry,from,impact,b.request.radius))contacts.push({t,entry});
    }
    contacts.sort((a,b)=>a.entry-b.entry);
-   for(const {t,entry} of contacts){const hit=b.tracker.hit(t.id);if(!hit.applied)continue;if(b.request.splashRadius){b.x=from.x+(next.x-from.x)*entry;b.y=from.y+(next.y-from.y)*entry;this.blast(b);done=true;break;}const direction={x:Math.cos(b.request.angle),y:Math.sin(b.request.angle)};if(this.abilities.ignitingShots)this.mutations.applyAbilityStatus(t,'burn',1);const r=this.damage(t.id,this.weaponImpactDamage(b,t.id),{x:direction.x*b.request.knockback,y:direction.y*b.request.knockback},'weapon',false,b.request.weaponId,b);const plateBroken=b.request.weaponId==='plasma'&&r.absorbedByArmor>0&&!this.enemies.getSnapshot(t.id)?.armor;this.presentation.push({type:'hit',contact:r.applied?(r.absorbedByArmor>0?'armor':'damage'):'blocked',x:from.x+(next.x-from.x)*entry,y:from.y+(next.y-from.y)*entry,angle:b.request.angle,weapon:b.request.weaponId,targetId:t.id,...(r.applied?{damage:r.damage,lethal:r.died,source:'weapon' as const,plateBroken:plateBroken?true as const:undefined,exposedHit:r.exposedHit}:{})});if(plateBroken){
+   for(const {t,entry} of contacts){const hit=b.tracker.hit(t.id);if(!hit.applied)continue;if(b.request.splashRadius){b.x=from.x+(next.x-from.x)*entry;b.y=from.y+(next.y-from.y)*entry;this.blast(b,t.id);done=true;break;}const direction={x:Math.cos(b.request.angle),y:Math.sin(b.request.angle)};if(this.abilities.ignitingShots)this.mutations.applyAbilityStatus(t,'burn',1);const r=this.damage(t.id,this.weaponImpactDamage(b,t.id),{x:direction.x*b.request.knockback,y:direction.y*b.request.knockback},'weapon',false,b.request.weaponId,b);const plateBroken=b.request.weaponId==='plasma'&&r.absorbedByArmor>0&&!this.enemies.getSnapshot(t.id)?.armor;this.presentation.push({type:'hit',contact:r.applied?(r.absorbedByArmor>0?'armor':'damage'):'blocked',x:from.x+(next.x-from.x)*entry,y:from.y+(next.y-from.y)*entry,angle:b.request.angle,weapon:b.request.weaponId,targetId:t.id,...(r.applied?{damage:r.damage,lethal:r.died,source:'weapon' as const,plateBroken:plateBroken?true as const:undefined,exposedHit:r.exposedHit}:{})});if(plateBroken){
     const firstStrip=this.expedition.run.version===3&&!((this.expedition.run.weaponLessons??0)&1);
     this.completeWeaponLesson(1);
     if(this.node.templateId==='residential-gallery'||firstStrip&&(this.difficulty==='story'||t.id===this.platedLessonTarget)){
@@ -1761,25 +1805,26 @@ export class DepthGame {
  }
  getEnemyRetreat(id:number){
   const retreat=this.departures.get(id);
-  return retreat&&{x:retreat.breach.x,y:retreat.breach.y,escort:retreat.escort,flinching:retreat.flinchMs>0};
+  return retreat&&{...(retreat.waypoint??retreat.breach),escort:retreat.escort,flinching:retreat.flinchMs>0};
  }
  getEscortRetreat(id:number){
   const retreat=this.getEnemyRetreat(id);
   return retreat?.escort?retreat:undefined;
  }
  private withdrawalBreach(enemy:EnemySnapshot){
-  let nearest:typeof this.geometry.breaches[number]|undefined;
-  let best=Infinity;
-  for(const breach of this.openBreaches){
-   const dx=breach.x-enemy.x,dy=breach.y-enemy.y,distance=Math.hypot(dx,dy);
-   if(distance>=best)continue;
-   // A hatch can sit against a wall. Sweep to just inside its entrance.
-   const travel=Math.max(0,1-(BREACH_EXIT_RADIUS-1)/(distance||1));
-   if(!this.enemies.canMoveTo(enemy.id,enemy.x+dx*travel,enemy.y+dy*travel))continue;
-   nearest=breach;
-   best=distance;
+  const nav=this.navigation.forRadius(enemy.radius);
+  nav.prepare(enemy,1);
+  const breaches=this.openBreaches.sort((a,b)=>Math.hypot(a.x-enemy.x,a.y-enemy.y)-Math.hypot(b.x-enemy.x,b.y-enemy.y));
+  for(const breach of breaches){
+   if(nav.reachable(breach,enemy.radius))return {breach};
+   // A hatch on the hull can be entered from its floor-facing rim.
+   for(let i=0;i<16;i++){
+    const angle=i*Math.PI/8;
+    const point={x:breach.x+(BREACH_EXIT_RADIUS-1)*Math.cos(angle),y:breach.y+(BREACH_EXIT_RADIUS-1)*Math.sin(angle)};
+    if(nav.reachable(point,enemy.radius))return {breach,approach:point};
+   }
   }
-  return nearest;
+  return {breach:breaches[0]??{x:enemy.x,y:enemy.y}};
  }
 
  private updateCleanup(ms:number){
@@ -1812,12 +1857,10 @@ export class DepthGame {
    if(!departure){
     if(mode==='rush'&&live.length>1&&this.cleanupElapsed<300){this.enemies.beginRush(enemy.id);continue;}
     if(enemy.pod)continue;
-    const breach=this.withdrawalBreach(enemy);
-    if(!breach)continue;
-    departure={flinchMs:escort?250:0,breach,escort};this.departures.set(enemy.id,departure);
+    if(!this.enemies.beginWithdrawal(enemy.id))continue;
+    departure={...this.withdrawalBreach(enemy),elapsedMs:0,flinchMs:escort?250:0,escort};this.departures.set(enemy.id,departure);
     if(escort)this.enemies.releaseChildReservation(enemy.id);
    }
-   this.enemies.stagger(enemy.id,250);
    const reserve=this.guardianReserve;
    if(reserve?.ids.includes(enemy.id)){
     const distance=Math.hypot(enemy.x-reserve.breach.x,enemy.y-reserve.breach.y);
@@ -1828,15 +1871,24 @@ export class DepthGame {
     }
     continue;
    }
+   departure.elapsedMs+=ms;
    departure.flinchMs=Math.max(0,departure.flinchMs-ms);
    if(departure.flinchMs>0)continue;
-   const dx=departure.breach.x-enemy.x,dy=departure.breach.y-enemy.y,distance=Math.hypot(dx,dy);
+   const distance=Math.hypot(departure.breach.x-enemy.x,departure.breach.y-enemy.y);
    const exitRadius=departure.guardian?8:BREACH_EXIT_RADIUS;
-   if(distance>exitRadius){
-    const step=Math.min(distance-exitRadius+1,enemy.baseSpeed*2.4*ms/1000)/distance;
-    if(this.enemies.moveBy(enemy.id,dx*step,dy*step).blocked)this.departures.delete(enemy.id);
+   if(distance>exitRadius&&departure.elapsedMs<6000){
+    const goal=departure.approach??departure.breach;
+    const target=this.navigation.waypoint(enemy,goal,1)??goal;
+    departure.waypoint=target;
+    const dx=target.x-enemy.x,dy=target.y-enemy.y,length=Math.hypot(dx,dy);
+    if(length>0){
+     const step=Math.min(1,enemy.baseSpeed*2.4*ms/(1000*length));
+     this.enemies.moveBy(enemy.id,dx*step,dy*step,false);
+    }
    }else if(this.enemies.remove(enemy.id)){
     this.departures.delete(enemy.id);
+    this.presentation.push({type:'breach-departure',planReaction:true,id:enemy.id,x:enemy.x,y:enemy.y,
+     targetX:departure.breach.x,targetY:departure.breach.y});
     if(departure.escort)continue;
     const credits=Math.floor(Math.max(1,Math.round(enemy.creditReward*.15))/2);
     this.runStats.recordCredits(credits);this.combat.setCredits(this.combat.snapshot.credits+credits);
@@ -1888,7 +1940,7 @@ export class DepthGame {
     if(!state.struck.has(0)&&state.line(this.player)){
      state.struck.add(0);
      state.marineStagger=180;
-     this.hurt(3);
+     this.hurt(3,state.zones.find(zone=>onConditionZone(this.player,zone)),{source:'scripted'});
     }
     for(const enemy of this.enemies.snapshot.enemies){
      if(enemy.pod||state.struck.has(enemy.id)||!state.line(enemy))continue;
@@ -1911,7 +1963,7 @@ export class DepthGame {
      const force=pull(this.player,66);
      const moved=this.moveCorpse(this.player,force.x,force.y);
      this.player.x=moved.x;this.player.y=moved.y;
-     if(force.d<38&&!state.struck.has(0)){state.struck.add(0);this.hurt(24,breach);}
+     if(force.d<38&&!state.struck.has(0)){state.struck.add(0);this.hurt(24,breach,{source:'scripted'});}
     }
     for(const enemy of this.enemies.snapshot.enemies){
      if(enemy.pod)continue;
@@ -1998,7 +2050,7 @@ export class DepthGame {
   this.pools=this.pools.filter(p=>p.life>0);if(this.status!=='playing')return;
   this.pickups.update(ms,this.player,{magnetEnabled:true,magnetRange:familyBonuses(this.combat.build).recovery?144:120});this.collectLoot();
   this.tickRecoveryGrille();
-  for(let i=this.pending.length-1;i>=0;i--){const p=this.pending[i];p.delay-=hostileMs;if(p.delay>0||p.grilleEscort&&this.recoveryGrilleState?.state==='waiting'||p.consoleHold&&this.elapsed<this.consoleRelease||(p.clutchHoldUntil??0)>this.elapsed&&this.elapsed<(this.broodMarksShownAt??Infinity)+.4)continue;if(this.spawn(p.type,p.x,p.y,p.elite,p.guardian,p.options,p.shutterSpitter,p.approachLeadMs,p.chilledArrival,p.crossingEnd,p.interceptionEscort))this.pending.splice(i,1);else if((p.attempts=(p.attempts??0)+1)>40){/* I13: exhausted annulus requests retire so a blocked brood cannot jam room clear. */if(p.options?.podOrigin){this.pending.splice(i,1);continue;}const open=this.openBreaches;const point=open[p.attempts%open.length];p.x=point.x+(point.facing==='east'?56:-56);p.y=point.y;}}
+  this.spawnPending(hostileMs);
   this.lookForWeaponLessons();
   const shaftCrawlerSlots=this.node.templateId==='service-shaft-landing'?Math.max(0,3
    -this.enemies.snapshot.enemies.filter(enemy=>enemy.type==='crawler').length

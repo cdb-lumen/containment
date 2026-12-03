@@ -111,5 +111,4 @@ export const WEAPON_JOBS = {
   rocket: 'Group Break',
 } as const satisfies Record<WeaponId, string>;
 
-export const SHOTGUN_RANGE = 195;
-export const ROCKET_ARM_DISTANCE = 170;
+export const ROCKET_ARM_DISTANCE = 72;

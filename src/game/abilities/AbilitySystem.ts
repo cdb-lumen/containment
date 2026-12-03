@@ -233,7 +233,7 @@ export class AbilitySystem {
   }
 
   private nearby(point: AbilityPoint, radius: number): MutationTarget[] {
-    return this.host.targets().filter(t => t.health > 0 && Math.hypot(t.x - point.x, t.y - point.y) <= radius && this.host.visible(point, t))
+    return this.host.targets().filter(t => t.health > 0 && Math.hypot(t.x - point.x, t.y - point.y) <= radius + t.radius && this.host.visible(point, t))
       .sort((a, b) => Math.hypot(a.x - point.x, a.y - point.y) - Math.hypot(b.x - point.x, b.y - point.y) || a.id - b.id).slice(0, ABILITY_LIMITS.targets);
   }
   private hit(t: MutationTarget, damage: number, kind?: 'chill' | 'freeze' | 'burn' | 'shock', amount = 1): void {
@@ -388,8 +388,7 @@ export class AbilitySystem {
       case 'railbreaker': {
         const end = { x: cast.x + Math.cos(cast.angle) * 900, y: cast.y + Math.sin(cast.angle) * 900 };
         for (const t of this.host.targets().slice(0, ABILITY_LIMITS.targets)) {
-          const along = (t.x - cast.x) * Math.cos(cast.angle) + (t.y - cast.y) * Math.sin(cast.angle);
-          if (along < 0 || along > 900 || segmentDistance(t, cast, end) > 22 || !this.host.visible(cast, t)) continue;
+          if (segmentDistance(t, cast, end) > 22 + t.radius || !this.host.visible(cast, t)) continue;
           const px = -Math.sin(cast.angle), py = Math.cos(cast.angle), positive = this.wallDistance(t, px, py), negative = this.wallDistance(t, -px, -py);
           const side = Math.abs(positive - negative) < .5 ? ((t.x - cast.x) * px + (t.y - cast.y) * py < 0 ? -1 : 1) : positive < negative ? 1 : -1;
           this.host.launch(t, px * 4800 * side, py * 4800 * side); this.hit(t, 420); ids.push(t.id);
@@ -430,7 +429,7 @@ export class AbilitySystem {
     const blocked = this.host.movePlayer(dash.x * step / DASH_DURATION_MS, dash.y * step / DASH_DURATION_MS);
     const p = this.host.player(), id = this.definition('dash').id;
     if (id === 'ram') for (const t of this.host.targets().slice(0, ABILITY_LIMITS.targets)) {
-      if (dash.hit.has(t.id) || segmentDistance(t, before, p) > 22 || !this.host.visible(p, t)) continue;
+      if (dash.hit.has(t.id) || segmentDistance(t, before, p) > 22 + t.radius || !this.host.visible(p, t)) continue;
       dash.hit.add(t.id); const side = (t.x - p.x) * -Math.sin(dash.angle) + (t.y - p.y) * Math.cos(dash.angle) < 0 ? -1 : 1;
       const dx = -Math.sin(dash.angle) * side, dy = Math.cos(dash.angle) * side;
       const shove = { x: t.x + dx * 90, y: t.y + dy * 90 };
@@ -469,7 +468,7 @@ export class AbilitySystem {
         zone.tick += 250; zone.pulses++;
         const ids: number[] = [];
         for (const t of this.host.targets().slice(0, ABILITY_LIMITS.targets)) {
-          const inside = zone.shape === 'circle' ? Math.hypot(t.x - zone.x, t.y - zone.y) <= zone.radius : segmentDistance(t, zone, { x: zone.x2, y: zone.y2 }) <= zone.width / 2;
+          const inside = zone.shape === 'circle' ? Math.hypot(t.x - zone.x, t.y - zone.y) <= zone.radius + t.radius : segmentDistance(t, zone, { x: zone.x2, y: zone.y2 }) <= zone.width / 2 + t.radius;
           const origin = zone.shape === 'strip' ? this.closestOnStrip(t, zone) : zone;
           if (!inside || !this.host.visible(origin, t)) continue;
           if(zone.purpose==='fissure') {if(zone.pulses%2===0){this.host.status(t,'shock',200);this.host.damage(t,zone.damage);}ids.push(t.id);continue;}

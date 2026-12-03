@@ -1,4 +1,7 @@
-import {canOccupyExpedition,hasClearExpeditionShot,type ExpeditionGeometry} from '../world/expeditionGeometry';
+import {FacilityNavigation} from '../world/FacilityNavigation';
+import {STANDARD_ENEMY_IDS,enemyBodyRadius} from '../enemies/catalog';
+import {guardianRadius} from '../enemies/bossDefinitions';
+import {ingressCandidate,canOccupyExpedition,hasClearExpeditionShot,type ExpeditionGeometry} from '../world/expeditionGeometry';
 import type {Point} from './types';
 import {BROOD_HATCH_MS,type ShipCondition} from './shipConditions';
 
@@ -34,10 +37,26 @@ export class RoomConditionRuntime {
       return;
     }
     if(id==='sealed'){
-      const breaches=nearby;
+      // Preserve a connected hatch for the largest body this room supports,
+      // including champions and elite carriers. Prefer the usual distant hatch.
+      const radii=new Set([guardianRadius('warden',0),guardianRadius('matron',0),
+        ...STANDARD_ENEMY_IDS.flatMap(type=>[enemyBodyRadius(type,true),enemyBodyRadius(type)])]);
+      let reserved:string|undefined;
+      for(const radius of [...radii].sort((a,b)=>b-a)){
+        const nav=new FacilityNavigation(geometry,radius);
+        nav.prepare(spawn,1);
+        const hatch=[...nearby].reverse().find(breach=>{
+          const x=breach.x+(breach.facing==='east'?56:-56);
+          for(let i=0;i<25;i++){
+            const p=ingressCandidate(x,breach.y,i);
+            if(canOccupyExpedition(geometry,p,radius)&&nav.reachable(p,radius))return true;
+          }
+          return false;
+        });
+        if(hatch){reserved=hatch.id;break;}
+      }
       const shutterAngle=(point:Point)=>Math.atan2(point.x-spawn.x,point.y-spawn.y)+Math.PI/2;
-      for(let i=0;i<Math.min(2,breaches.length-1);i++){
-        const breach=breaches[i];
+      for(const breach of nearby.filter(b=>b.id!==reserved).slice(0,Math.min(2,nearby.length-1))){
         this.closedBreaches.push(breach.id);
         this.zones.push({...breach,radius:42,angle:shutterAngle(breach)});
       }

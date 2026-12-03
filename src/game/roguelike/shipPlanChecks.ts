@@ -1,4 +1,6 @@
 /** Offline authoring checks. Uses simulation geometry; never imported by gameplay. */
+import {STANDARD_ENEMY_IDS,enemyBodyRadius} from '../enemies/catalog';
+import {guardianRadius} from '../enemies/bossDefinitions';
 import type {Point,RoomTemplate} from './types';
 import type {ShipPlan,ShipAperture} from './shipArchitecturePlan';
 import {FacilityNavigation} from '../world/FacilityNavigation';
@@ -133,11 +135,13 @@ export function shipBlockedOpeningErrors(plan:ShipPlan,g:ExpeditionGeometry):str
 
 /** Dense marine-position contact routing for each supported enemy radius. */
 export function shipNavigationErrors(g:ExpeditionGeometry):string[]{
+ const radii=new Set([guardianRadius('warden',0),guardianRadius('matron',0),
+  ...STANDARD_ENEMY_IDS.flatMap(type=>[enemyBodyRadius(type),enemyBodyRadius(type,true)])]);
+ const nav=new FacilityNavigation(g);
  const errors:string[]=[];
  for(let y=48;y<g.bounds.height;y+=80)for(let x=48;x<g.bounds.width;x+=80){
   const goal={x,y};if(!canOccupyExpedition(g,goal,16))continue;
-  for(const radius of [14,18,24,28]){
-   const nav=new FacilityNavigation(g);
+  for(const radius of radii){
    for(const b of g.breaches){
     const p={x:b.x+(b.facing==='east'?56:-56),y:b.y,radius};let arrived=false;
     for(let i=0;i<900;i++){
