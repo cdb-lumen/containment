@@ -29,6 +29,7 @@ export class HudCombatFraming {
   // x,z,radius,height,score. Fixed slots avoid sorting/allocating live snapshots.
   private readonly contacts=new Float64Array(CAPACITY*5);
   private count=0;
+  private committedSubset=false;
   private primary=false;
   private marineAngle=0;
   private envelope?:DrawnMarineEnvelope;
@@ -71,17 +72,17 @@ export class HudCombatFraming {
 
   /** Nearby bodies and ranged engagements are selected independently of the cursor. */
   selectContacts(x:number,z:number,angle:number,enemies:readonly Contact[],units=32,heightForContact?:(id:number)=>number,camera?:Camera,coachedId?:number|null):void {
-    this.marineAngle=angle;this.primary=false;this.count=0;this.weight=0;this.reach=0;this.centroidX=this.centroidZ=0;this.diagnostics.contacts=0;this.diagnostics.selectedIds.fill(-1);this.diagnostics.focusContactId=-1;this.diagnostics.focusedPair=false;this.diagnostics.fit=true;this.diagnostics.pullback=1;
+    this.marineAngle=angle;this.primary=false;this.committedSubset=false;this.count=0;this.weight=0;this.reach=0;this.centroidX=this.centroidZ=0;this.diagnostics.contacts=0;this.diagnostics.selectedIds.fill(-1);this.diagnostics.focusContactId=-1;this.diagnostics.focusedPair=false;this.diagnostics.fit=true;this.diagnostics.pullback=1;
     for(const e of enemies){
       if(e.health!==undefined&&e.health<=0)continue;
       const ex=e.x/units,ez=e.y/units,dx=ex-x,dz=ez-z,distance=Math.hypot(dx,dz);
       const attacking=isCommittedThreat(e), coached=e.id===coachedId||e.priority;
-      const ranged=e.type==='spitter'||e.type==='brute'||!!e.champion;
-      if(distance>(attacking||coached||ranged?14:7))continue;
+      if(!attacking&&(distance>(coached||e.champion?13.0:6.2)||Math.abs(dz)>(coached||e.champion?8.0:6.0)))continue;
+      if(attacking&&distance>28)continue;
       this.reach=Math.max(this.reach,distance);
       // World state is stable under cursor reprojection. Committed attacks take
       // precedence when the whole engagement cannot share the safe viewport.
-      const score=(attacking?12:coached?8:ranged?4:2)/(1+distance*.10);
+      const score=attacking?100+Math.min(99,distance*4):(coached||e.champion?80:10)/(1+distance*.15);
       let index=this.count;
       if(index===CAPACITY){let weakest=0;for(let n=1;n<CAPACITY;n++)if(this.contacts[n*5+4]<this.contacts[weakest*5+4])weakest=n;if(score<=this.contacts[weakest*5+4])continue;index=weakest;}else this.count++;
       const p=index*5;this.contacts[p]=ex;this.contacts[p+1]=ez;this.contacts[p+2]=Math.max(.18,e.radius/units);this.contacts[p+3]=heightForContact&&e.id!==undefined?Math.max(.1,heightForContact(e.id)):2.65;this.contacts[p+4]=score;this.diagnostics.selectedIds[index]=e.id??-1;
@@ -93,7 +94,7 @@ export class HudCombatFraming {
 
   /** Boss framing keeps its complete primary anatomy, independent of normal enemy range selection. */
   selectPrimaryContact(id:number,x:number,z:number,radius:number,height:number):void {
-    this.primary=true;this.count=1;this.centroidX=x;this.centroidZ=z;this.weight=1;
+    this.primary=true;this.committedSubset=false;this.count=1;this.centroidX=x;this.centroidZ=z;this.weight=1;
     this.contacts[0]=x;this.contacts[1]=z;this.contacts[2]=radius;this.contacts[3]=height;this.contacts[4]=1;
     this.diagnostics.contacts=1;this.diagnostics.selectedIds.fill(-1);this.diagnostics.selectedIds[0]=id;
     this.diagnostics.focusContactId=id;this.diagnostics.focusedPair=true;this.diagnostics.fit=true;this.diagnostics.pullback=1;
@@ -175,18 +176,29 @@ export class HudCombatFraming {
     if(!this.count)return;
     const v=this.viewport,padX=Math.max(MARINE_FRAME_MARGIN_CSS*2/this.width,bodyEdgePaddingCss===undefined?.06*v.halfX:bodyEdgePaddingCss*2/this.width),padY=Math.max(MARINE_FRAME_MARGIN_CSS*2/this.height,bodyEdgePaddingCss===undefined?.10*v.halfY:bodyEdgePaddingCss*2/this.height);
     const leftLimit=v.left+padX,rightLimit=v.right-padX,topLimit=v.top-padY,bottomLimit=v.bottom+padY;
-    let priority=0;
-    for(let n=1;n<this.count;n++)if(this.contacts[n*5+4]>this.contacts[priority*5+4])priority=n;
-    let selected=this.primary?0:priorityOnly?priority:-1;
-    if(priorityOnly){this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[selected];}
-    for(let pass=0;pass<32;pass++){
+    let priority=0,hasCommitted=this.contacts[4]>=84;
+    for(let n=1;n<this.count;n++){if(this.contacts[n*5+4]>=84)hasCommitted=true;if(this.contacts[n*5+4]>this.contacts[priority*5+4])priority=n;}
+    let mode:0|1|2=this.primary?2:priorityOnly?(hasCommitted?1:2):0;
+    let selected=this.primary?0:mode===2?priority:-1;
+    this.committedSubset=mode===1;
+    if(mode===1){this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[priority];}
+    else if(mode===2){this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[selected];}
+    for(let pass=0;pass<40;pass++){
       let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
       let marineLeft=0,marineRight=0,marineTop=0,marineBottom=0;
       for(let actor=-1;actor<this.count;actor++){
-        if(actor>=0&&selected>=0&&actor!==selected)continue;
+        if(actor>=0&&(mode===1?this.contacts[actor*5+4]<84:selected>=0&&actor!==selected))continue;
         const offset=actor*5,px=actor<0?x:this.contacts[offset],pz=actor<0?z:this.contacts[offset+1],r=actor<0?radius:this.contacts[offset+2],h=actor<0?height:this.contacts[offset+3];
         for(let sample=0;sample<(actor<0&&!planning?(this.envelope?.count||MARINE_ENVELOPE_POINTS):8);sample++){
           if(actor<0&&!planning){if(this.envelope?.count)this.envelope.point(point,sample);else marineEnvelopePoint(point,sample,x,z,this.marineAngle);}else point.set(px+(sample&1?1:-1)*r,sample&4?h:0,pz+(sample&2?1:-1)*r);point.project(camera);left=Math.min(left,point.x);right=Math.max(right,point.x);top=Math.max(top,point.y);bottom=Math.min(bottom,point.y);
+        }
+        if(actor>=0&&this.contacts[offset+4]>=84){
+          point.set(px,.6,pz).project(camera);
+          const visX=v.halfX*.86,visY=v.halfY*.76;
+          left=Math.min(left,point.x-(v.centerX-visX)+leftLimit);
+          right=Math.max(right,point.x-(v.centerX+visX)+rightLimit);
+          bottom=Math.min(bottom,point.y-(v.centerY-visY)+bottomLimit);
+          top=Math.max(top,point.y-(v.centerY+visY)+topLimit);
         }
         if(actor<0){marineLeft=left;marineRight=right;marineTop=top;marineBottom=bottom;}
       }
@@ -204,9 +216,16 @@ export class HudCombatFraming {
         // gets additional bounded room before abandoning its actual body bounds;
         // the ordinary marine central composition remains unless the final
         // remote solve explicitly requests literal body-edge clearance.
-        const zoom=Math.max(minimumZoom,.88,camera.zoom*Math.min(.96,scale*.98));
+        const zoomFloor=mode===0?Math.max(minimumZoom,.78):minimumZoom;
+        const zoom=Math.max(zoomFloor,camera.zoom*Math.min(.96,scale*.98));
         if(zoom<camera.zoom-1e-6){camera.zoom=zoom;this.diagnostics.pullback=zoom;camera.updateProjectionMatrix();continue;}
-        if(selected<0){selected=priority;this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[selected];continue;}
+        if(mode===0){
+          if(hasCommitted){mode=1;this.committedSubset=true;this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[priority];continue;}
+          mode=2;selected=priority;this.committedSubset=false;this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[selected];continue;
+        }
+        if(mode===1){
+          mode=2;selected=priority;this.committedSubset=false;this.diagnostics.focusedPair=true;this.diagnostics.focusContactId=this.diagnostics.selectedIds[selected];continue;
+        }
         // Perspective body extents change when the camera moves on the deck.
         // Disjoint current intervals do not prove that the pair cannot fit:
         // first use the marine's remaining central-safe translation, then
@@ -232,14 +251,26 @@ export class HudCombatFraming {
     const v=this.viewport,padX=compositionPadding?.06*v.halfX:0,padY=compositionPadding?.10*v.halfY:0,tolerance=compositionPadding?1e-7:1e-5;
     this.diagnostics.fit=true;
     for(let n=0;n<this.count;n++){
-      if(this.diagnostics.focusedPair&&this.diagnostics.selectedIds[n]!==this.diagnostics.focusContactId)continue;
       const offset=n*5;
+      if(this.committedSubset){if(this.contacts[offset+4]<84)continue;}
+      else if(this.diagnostics.focusedPair&&this.diagnostics.selectedIds[n]!==this.diagnostics.focusContactId)continue;
       for(let ix=-1;ix<=1;ix+=2)for(let iz=-1;iz<=1;iz+=2)for(let iy=0;iy<2;iy++){
         point.set(this.contacts[offset]+ix*this.contacts[offset+2],iy*this.contacts[offset+3],this.contacts[offset+1]+iz*this.contacts[offset+2]).project(camera);
         if(point.x<v.left+padX-tolerance||point.x>v.right-padX+tolerance||point.y<v.bottom+padY-tolerance||point.y>v.top-padY+tolerance)this.diagnostics.fit=false;
       }
     }
     this.diagnostics.pullback=camera.zoom;
+  }
+
+  attackingContactsVisible(camera:Camera,point:T.Vector3):boolean {
+    const v=this.viewport;
+    for(let n=0;n<this.count;n++){
+      const offset=n*5;
+      if(this.contacts[offset+4]<84)continue;
+      point.set(this.contacts[offset],.6,this.contacts[offset+1]).project(camera);
+      if(point.z<-1||point.z>1||Math.abs(point.x-v.centerX)>=v.halfX*.89||Math.abs(point.y-v.centerY)>=v.halfY*.79)return false;
+    }
+    return true;
   }
 
   private valid(value:number){return Number.isFinite(value)?Math.max(0,value):0;}

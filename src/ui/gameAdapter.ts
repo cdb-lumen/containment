@@ -5,6 +5,7 @@ import {createEncounterPlan} from '../game/waves/EncounterDirector';
 import type {RunNode} from '../game/roguelike/types';
 import type {AlertCue} from '../game/audio/alertCues';
 import type {EnemySnapshot} from '../game/enemies/EnemySystem';
+import {BOSS_BODIES} from '../game/enemies/bossDefinitions';
 import {ROCKET_ARM_DISTANCE} from '../game/combat/catalog';
 import {deployableContact} from '../game/abilities/AbilitySystem';
 import type {DepthGame} from '../DepthGame';
@@ -64,7 +65,16 @@ const warningFrom = {x:0,y:0}, warningTo = {x:0,y:0};
 /** Read native pending attacks every frame: slow time, cancellation and death stay authoritative. */
 export function visitHostileWarnings(game: DepthGame, visit: HostileWarningVisitor): void {
   for (const enemy of game.enemies.snapshot.enemies) {
-    if (enemy.health <= 0 || enemy.windupMs <= 0 || !enemy.pendingAttack) continue;
+    if (enemy.health <= 0) continue;
+    if (enemy.pod && (enemy.podRemainingMs ?? 0) > 0) {
+      visit(enemy.x, enemy.y, enemy.radius, enemy.x, enemy.y);
+      continue;
+    }
+    if ((enemy.broodRemainingMs ?? 0) > 0) {
+      visit(enemy.x, enemy.y, BOSS_BODIES.matron.hatchRingMax, enemy.x, enemy.y);
+      continue;
+    }
+    if (enemy.windupMs <= 0 || !enemy.pendingAttack) continue;
     if (enemy.pendingAttack === 'spit') {
       visit(enemy.lockX, enemy.lockY, ENEMY_ATTACK_SHAPES.spitterProjectileRadius, enemy.lockX, enemy.lockY);
       continue;

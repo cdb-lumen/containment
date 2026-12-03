@@ -312,13 +312,20 @@ export class RoomCombatFraming {
       // spring follows this legal room target, so attacks cannot snap the view.
       if (engagement?.hasEngagement) {
         engagement.refreshFit(camera,this.point,true);
-        if (!engagement.diagnostics.fit) {
+        if (!engagement.diagnostics.fit || !engagement.attackingContactsVisible(camera,this.point)) {
           this.presentationFocus.set(solved.lookX,0,solved.lookZ);
+          const minEngageZoom=Math.max(roomZoomFloor,HERO_EMERGENCY_PIXELS/refSpan);
           engagement.protectEngagement(camera,this.presentationFocus,playerX,playerZ,SAFE_WEAPON_RADIUS,
-            heroHeight,this.point,this.target,zoom,true,4,false,true);
+            heroHeight,this.point,this.target,minEngageZoom,true,4,false,true);
+          const candZoom=Math.min(zoom,Math.max(minEngageZoom,camera.zoom));
           desiredWorldX+=this.presentationFocus.x-solved.lookX;
           desiredWorldZ+=this.presentationFocus.z-solved.lookZ;
-          solve(zoom);
+          solve(candZoom);
+          if ((!solved.smallX && !solved.smallZ && solved.outside <= applyLimit) || solved.smallX || solved.smallZ) {
+            zoom = candZoom;
+          } else {
+            solve(zoom);
+          }
         }
       }
       out.x = solved.lookX;
@@ -442,6 +449,43 @@ export class RoomCombatFraming {
       }
     }
 
+    if (engagement?.hasEngagement) {
+      engagement.refreshFit(camera, this.point);
+      if (!engagement.diagnostics.fit || !engagement.attackingContactsVisible(camera, this.point)) {
+        let bestX = camera.position.x, bestZ = camera.position.z, bestZoom = camera.zoom;
+        const savedFloor = this.heroFloor;
+        for (let pass = 0; pass < 8; pass++) {
+          if (pass >= 1) this.heroFloor = HERO_EMERGENCY_PIXELS;
+          const spanNow = Math.max(.0001, this.heroSpan(camera, x, z, bodyHeight));
+          const minZoom = Math.max(d.shallowZoomFloor, camera.zoom * (this.heroFloor + .02) / spanNow);
+          if (pass >= 2 && camera.zoom > minZoom + 1e-5) {
+            this.setZoom(camera, pass >= 4 ? minZoom : (camera.zoom + minZoom) * .5);
+          }
+          engagement.protectEngagement(camera, scratch, x, z, radius, bodyHeight, this.point, this.target,
+            minZoom, true, pass > 0 ? MARINE_FRAME_MARGIN_CSS : undefined, pass >= 2);
+          this.contain(camera, scratch, x, z, viewport, false);
+          this.readBody(camera, x, z, bodyHeight, false);
+          if (!d.smallX && !d.smallZ && this.fitsRoomMargin(camera, viewport) && !this.bodyFits()) {
+            this.balanceCornerClip(camera, scratch, x, z, bodyHeight, viewport);
+          }
+          if (this.validPose(camera, x, z, viewport)) {
+            bestX = camera.position.x; bestZ = camera.position.z; bestZoom = camera.zoom;
+            engagement.refreshFit(camera, this.point);
+            if (engagement.diagnostics.fit && engagement.attackingContactsVisible(camera, this.point)) break;
+          } else {
+            this.move(camera, scratch, bestX - camera.position.x, bestZ - camera.position.z);
+            this.setZoom(camera, bestZoom);
+          }
+        }
+        if (!this.validPose(camera, x, z, viewport)) {
+          this.move(camera, scratch, bestX - camera.position.x, bestZ - camera.position.z);
+          this.setZoom(camera, bestZoom);
+        }
+        this.heroFloor = this.heroSpan(camera, x, z, bodyHeight) < HERO_MIN_PIXELS - 1e-4
+          ? HERO_EMERGENCY_PIXELS : savedFloor;
+      }
+    }
+
     // Commit the entire constrained clean pose. Shake and punch below remain
     // transient and never become the spring's origin.
     const dx=camera.position.x-incomingX, dz=camera.position.z-incomingZ;
@@ -457,18 +501,20 @@ export class RoomCombatFraming {
       const minPunchZoom = Math.max(zoomFloor, d.shallowZoomFloor, cleanZoom * this.heroFloor /
         Math.max(.0001, this.heroSpan(camera, x, z, bodyHeight)));
       const targetZoom = Math.min(cleanZoom, Math.max(minPunchZoom, cleanZoom * punchScale));
+      const preserveEngage = !!engagement?.hasEngagement && (engagement.refreshFit(camera, this.point), engagement.diagnostics.fit && engagement.attackingContactsVisible(camera, this.point));
+      const impulseValid = () => this.validPose(camera, x, z, viewport) && (!preserveEngage || (engagement!.refreshFit(camera, this.point), engagement!.diagnostics.fit && engagement!.attackingContactsVisible(camera, this.point)));
       const applyImpulse = (alpha:number) => {
         this.move(camera, scratch, cleanX + effImpulseX * alpha - camera.position.x,
           cleanZ + effImpulseZ * alpha - camera.position.z);
         this.setZoom(camera, cleanZoom + (targetZoom - cleanZoom) * alpha);
       };
       applyImpulse(1);
-      if (!this.validPose(camera, x, z, viewport)) {
+      if (!impulseValid()) {
         let low = 0, high = 1;
         for (let pass = 0; pass < 6; pass++) {
           const alpha = (low + high) * .5;
           applyImpulse(alpha);
-          if (this.validPose(camera, x, z, viewport)) low = alpha;
+          if (impulseValid()) low = alpha;
           else high = alpha;
         }
         applyImpulse(low);

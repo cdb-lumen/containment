@@ -361,7 +361,7 @@ export class DepthGame {
     const opening={x:shutter.x+shutter.width/2,y:shutter.y+shutter.height/2};
     const angle=Math.atan2(opening.y-spitter.y,opening.x-spitter.x);
     const target={x:opening.x+Math.cos(angle)*160,y:opening.y+Math.sin(angle)*160};
-    this.enemyEvents(this.enemies.startOpeningVolley(spitter.id,target));
+    this.enemyEvents(this.enemies.startOpeningVolley(spitter.id,target,this.player));
    }
    this.presentation.push({type:'wall-slam',shutterBroken:true,x:shutter.x+shutter.width/2,y:shutter.y+shutter.height/2,targetId:id});
    return true;
@@ -545,7 +545,7 @@ export class DepthGame {
     const spawn=this.enemies.spawn('spitter',point.x,point.y,false,options);
     if(spawn.spawned){
      this.relayVolleyId=spawn.enemy.id;
-     this.enemyEvents(this.enemies.startOpeningVolley(spawn.enemy.id,midpoint));
+     this.enemyEvents(this.enemies.startOpeningVolley(spawn.enemy.id,midpoint,this.player));
      continue;
     }
    }
@@ -846,7 +846,7 @@ export class DepthGame {
   const remaining=3&~((this.expedition.run.weaponLessons??0)|this.promptedWeapons);
   if(!remaining)return;
   const enemies=this.enemies.snapshot.enemies;
-  if(enemies.some(enemy=>enemy.windupMs>0||enemy.chargeMs>0||enemy.meleePhase==='windup'||enemy.pod))return;
+  if(enemies.some(enemy=>enemy.windupMs>0||enemy.chargeMs>0||enemy.meleePhase==='windup'||enemy.pod||(enemy.broodRemainingMs??0)>0))return;
   if(this.node.depth>=2&&(remaining&1)){
    const plate=enemies.find(enemy=>enemy.armor>0&&Math.hypot(enemy.x-this.player.x,enemy.y-this.player.y)<=360
     &&hasClearExpeditionShot(this.geometry,this.player,enemy));
@@ -1024,7 +1024,7 @@ export class DepthGame {
      if(type==='spitter'&&!interceptionEscort&&!options.openingVolley&&this.crawlerPressureRoom&&!this.featuredVolleyUsed&&
       canTraverseExpedition(this.geometry,p,this.player,SPITTER_PROJECTILE_RADIUS)){
       this.featuredVolleyUsed=true;
-      this.enemyEvents(this.enemies.startOpeningVolley(result.enemy.id,this.player));
+      this.enemyEvents(this.enemies.startOpeningVolley(result.enemy.id,this.player,this.player));
      }
      if(this.rackShutter&&shutterSpitter)this.rackShutter.spitterId=result.enemy.id;
      if(this.node.templateId==='residential-gallery'&&options.beat===0&&type==='brute'&&this.residentialLane)

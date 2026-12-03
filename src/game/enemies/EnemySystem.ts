@@ -25,10 +25,11 @@ const MAX_TIMER_DELTA_MS = 2_000;
 const SEPARATION_ITERATIONS = 6;
 const SEPARATION_SKIN = .5;
 const SEPARATION_SLOP = .05;
-const SPITTER_MIN_RANGE = 240;
-const SPITTER_MAX_RANGE = 360;
-const SPITTER_ATTACK_MIN_RANGE = 180;
-const SPITTER_ATTACK_MAX_RANGE = 420;
+const SPITTER_MIN_RANGE = 126;
+const SPITTER_MAX_RANGE = 350;
+const SPITTER_ATTACK_MIN_RANGE = 116;
+const SPITTER_ATTACK_MAX_RANGE = 380;
+const RANGED_WINDUP_MAX_DY = 144;
 const STALKER_FLANK_DISTANCE = 180;
 const STALKER_CAMOUFLAGED_MS = 2_000;
 const STALKER_REVEALED_MS = 1_000;
@@ -202,6 +203,8 @@ export type DamageResult = Readonly<{
 
 type EnemyState = {withdrawing?:true;lessonDamageScale?:number;recoveryFloorMs?:number;broodDestination?:'relay'|'supply';arrivalDamage?:number;arrivalSwing?:true;arrivalLockLeadMs?:number;firstWardenCharge?:true;openingVolley?:{x:number;y:number}|'lead-marine'|'lead-marine-wide';openingSpitSpread?:number;wallStunAngle?:number;rushing?:boolean;role?:EnemyRole;priority:boolean;controlResistant:boolean;beat?:number;lesson?:'crawler'|'brute'|'stalker';pod:boolean;podRemainingMs:number;podDurationMs:number;podWarned:boolean;stunRemainingMs:number;broodRemainingMs:number;broodDamage:number;slowMultiplier:number;chargeHit:boolean;repositionRemainingMs:number;repositionX:number;repositionY:number;
   readyBehaviour?: ReadyBehaviour;
+  windupOriginX?: number;
+  windupOriginY?: number;
   commitmentDeniedAt?: number;
   feintMs?: number;
   braceMs?: number;
@@ -372,14 +375,17 @@ export class EnemySystem {
     this.#cachedSnapshot=null;
     const enemy=this.#enemies.get(id);
     if(!enemy||enemy.arrivalSwing||!Number.isFinite(dx)||!Number.isFinite(dy))return {blocked:true};
+    const resist=enemy.champion?BRUTE_KNOCKBACK_RESISTANCE:1;
+    dx*=resist;dy*=resist;
     if(cancelAttack&&(dx!==0||dy!==0))this.#cancelMelee(enemy);
     const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/8));
     if(steps>128)return {blocked:true};
     for(let i=0;i<steps;i++){
       const x=enemy.x+dx/steps,y=enemy.y+dy/steps;
-      if(!this.#movementAllowed(enemy,x,y))return {blocked:true};
+      if(!this.#movementAllowed(enemy,x,y)){if(cancelAttack)this.#cancelDisplacedWindup(enemy);return {blocked:true};}
       enemy.x=x;enemy.y=y;
     }
+    if(cancelAttack)this.#cancelDisplacedWindup(enemy);
     return {blocked:false};
   }
 
@@ -510,7 +516,7 @@ export class EnemySystem {
       if(enemy.champion==='matron'&&enemy.speed>0&&!this.#launched?.(enemy.id)){
         enemy.specialCooldownMs=Math.max(0,enemy.specialCooldownMs-timerDelta/this.#rest);
         if(enemy.broodRemainingMs>0){enemy.broodRemainingMs=Math.max(0,enemy.broodRemainingMs-timerDelta);if(enemy.broodRemainingMs===0){const hatchDistance=(BOSS_BODIES.matron.hatchRingMin+BOSS_BODIES.matron.hatchRingMax)/2;for(const side of [-1,1])events.push(freezeEvent({type:'spawn-request',sourceEnemyId:enemy.id,enemyType:'crawler',x:enemy.x+Math.cos(enemy.id*2.399+ (side<0?0:Math.PI))*hatchDistance,y:enemy.y+Math.sin(enemy.id*2.399+(side<0?0:Math.PI))*hatchDistance,elite:false,requestIndex:side<0?0:1,pod:true,hatchMs:2400,beat:enemy.beat}));enemy.specialCooldownMs=6000;}}
-        else if(enemy.specialCooldownMs===0&&this.activeCount+this.reservedCount<MAX_ACTIVE_ENEMIES-2){enemy.broodRemainingMs=1000;enemy.broodDamage=0;enemy.velocityX=enemy.velocityY=0;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:'carrier',x:enemy.x,y:enemy.y,targetX:enemy.x,targetY:enemy.y,durationMs:1000}));}
+        else if(enemy.specialCooldownMs===0&&this.activeCount+this.reservedCount<MAX_ACTIVE_ENEMIES-2&&Math.hypot(player.x-enemy.x,player.y-enemy.y)<=340&&Math.abs(player.y-enemy.y)<=165){enemy.broodRemainingMs=1000;enemy.broodDamage=0;enemy.velocityX=enemy.velocityY=0;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:'carrier',x:enemy.x,y:enemy.y,targetX:enemy.x,targetY:enemy.y,durationMs:1000}));}
       }
       if(enemy.speed===0||this.#launched?.(enemy.id))this.#cancelMelee(enemy);
       if(enemy.meleePhase!=='approach'&&!enemy.attackSlot&&!enemy.arrivalSwing)this.#cancelMelee(enemy);
@@ -820,8 +826,8 @@ export class EnemySystem {
         other.meleePhase==='windup'&&(other.meleeRemainingMs<enemy.meleeRemainingMs
           ||other.meleeRemainingMs===enemy.meleeRemainingMs&&other.id<enemy.id)).length:undefined,
       meleePhase:enemy.meleePhase,meleeProgress:enemy.meleeProgress,meleeAngle:enemy.meleeAngle,meleeFacingLocked:enemy.meleeFacingLocked,meleeShape:enemy.meleeShape,meleeOriginX:enemy.meleeOriginX,meleeOriginY:enemy.meleeOriginY,meleeRemainingMs:enemy.meleeRemainingMs,meleeDurationMs:enemy.meleeDurationMs,
-      // Existing non-charge warning presentation consumes this facade; no simulated spit is scheduled for brood/pods.
-      baseSpeed:enemy.baseSpeed,champion:enemy.champion,windupMs:enemy.pod?enemy.podRemainingMs:enemy.broodRemainingMs>0?enemy.broodRemainingMs:enemy.windupMs,pendingAttack:enemy.pod||enemy.broodRemainingMs>0?'spit':enemy.pendingAttack,lockX:enemy.pod||enemy.broodRemainingMs>0?enemy.x:enemy.lockX,lockY:enemy.pod||enemy.broodRemainingMs>0?enemy.y:enemy.lockY,specialCooldownMs:enemy.specialCooldownMs,chargeMs:enemy.chargeMs,...(enemy.pendingAttack==='charge'&&enemy.windupMs>0?{chargeWarningLength:ENEMY_ATTACK_SHAPES.chargeSpeed*ENEMY_ATTACK_SHAPES.chargeDurationMs/1000*this.#movement}:{}),
+      // Pods and brood windups expose podRemainingMs and broodRemainingMs directly without faking spit attacks.
+      baseSpeed:enemy.baseSpeed,champion:enemy.champion,windupMs:enemy.windupMs,pendingAttack:enemy.pendingAttack,lockX:enemy.lockX,lockY:enemy.lockY,specialCooldownMs:enemy.specialCooldownMs,chargeMs:enemy.chargeMs,...(enemy.pendingAttack==='charge'&&enemy.windupMs>0?{chargeWarningLength:ENEMY_ATTACK_SHAPES.chargeSpeed*ENEMY_ATTACK_SHAPES.chargeDurationMs/1000*this.#movement}:{}),
       contactDamage: enemy.contactDamage,
       meleeDamage: calculateMeleeDamage(enemy.type,enemy.elite||!!enemy.champion),
       creditReward: enemy.creditReward,
@@ -874,9 +880,14 @@ export class EnemySystem {
   }
 
   #permitsAttack(enemy:EnemyState,player:EnemyPlayerState,attack:'melee'|'ranged'|'charge',attempting=false){
+    if(attack==='ranged'||attack==='charge'){
+      for(const other of this.#enemies.values()){
+        if(other.id!==enemy.id&&other.health>0&&other.windupMs>0&&(other.pendingAttack==='spit'||other.pendingAttack==='charge'))return false;
+      }
+    }
     if(this.#canCommit?.(enemy,player,this.#enemies.values(),attack,attempting)!==false)return true;
     enemy.commitmentDeniedAt??=this.#readyTimeMs;
-    return this.#readyTimeMs-enemy.commitmentDeniedAt>=3000;
+    return attack==='melee'&&this.#readyTimeMs-enemy.commitmentDeniedAt>=3000;
   }
 
   #decide(enemy: EnemyState, player: EnemyPlayerState): void {
@@ -909,7 +920,7 @@ export class EnemySystem {
         direction = normalized(enemy.x - player.x, enemy.y - player.y);
         targetX = enemy.x + direction.x * SPITTER_MIN_RANGE;
         targetY = enemy.y + direction.y * SPITTER_MIN_RANGE;
-      } else if (distanceToPlayer <= SPITTER_MAX_RANGE) {
+      } else if (distanceToPlayer <= SPITTER_MAX_RANGE && Math.abs(player.y - enemy.y) <= RANGED_WINDUP_MAX_DY - 10) {
         direction = { x: 0, y: 0 };
         targetX = enemy.x;
         targetY = enemy.y;
@@ -931,7 +942,7 @@ export class EnemySystem {
     if(enemy.type==='carrier'){
       const away=normalized(enemy.x-player.x,enemy.y-player.y);
       if(distanceToPlayer<220){targetX=player.x+away.x*260;targetY=player.y+away.y*260;}
-      else if(distanceToPlayer<420){targetX=enemy.x;targetY=enemy.y;}
+      else if(distanceToPlayer<340&&Math.abs(player.y-enemy.y)<=165){targetX=enemy.x;targetY=enemy.y;}
       direction=normalized(targetX-enemy.x,targetY-enemy.y);
     }
     if(enemy.role==='anchor'&&!enemy.priority){
@@ -990,7 +1001,7 @@ export class EnemySystem {
     }
 
     const goalLegal=enemy.type!=='spitter'||this.#firingPositionLegal(enemy,{x:targetX,y:targetY});
-    const keepFiringGoal=enemy.type==='spitter'&&enemy.firingGoal&&(distanceToPlayer<SPITTER_MIN_RANGE||distanceToPlayer>SPITTER_MAX_RANGE||this.#canAttack?.(enemy,player)===false);
+    const keepFiringGoal=enemy.type==='spitter'&&enemy.firingGoal&&(distanceToPlayer<SPITTER_MIN_RANGE||distanceToPlayer>SPITTER_MAX_RANGE||Math.abs(player.y-enemy.y)>RANGED_WINDUP_MAX_DY-10||this.#canAttack?.(enemy,player)===false);
     // A clear direct sweep can reach a berth between grid centers.
     let route=engagementGoal&&this.#movementAllowed(enemy,targetX,targetY)?null:goalLegal&&!keepFiringGoal?this.#route?.(enemy,{x:targetX,y:targetY}):enemy;
     if(enemy.type==='spitter'&&(keepFiringGoal||!goalLegal||(route?.x===enemy.x&&route.y===enemy.y&&(targetX!==enemy.x||targetY!==enemy.y)))){
@@ -1031,7 +1042,8 @@ export class EnemySystem {
     };
     const direct=reachable(ring);
     if(direct)return direct;
-    const alternative=this.#alternateFiringPosition(enemy,player,[radius,Math.max(radius+enemy.radius*2,120),Math.max(radius+90,210)]);
+    const outer=enemy.type==='spitter'?Math.min(Math.max(radius+50,132),RANGED_WINDUP_MAX_DY-10):Math.max(radius+90,210);
+    const alternative=this.#alternateFiringPosition(enemy,player,[radius,Math.max(radius+enemy.radius*2,120),outer]);
     if(alternative)return alternative.route??alternative.goal;
     // The player's cell is a useful last route even before a firing position opens.
     if(!sight(enemy)){
@@ -1054,7 +1066,7 @@ export class EnemySystem {
     const carrier=enemy.type==='carrier',minimum=readyRadii?0:carrier?140:SPITTER_MIN_RANGE,maximum=readyRadii?Infinity:carrier?260:SPITTER_MAX_RANGE;
     const usable=(goal:EnemyPlayerState)=>{
       const range=Math.hypot(goal.x-player.x,goal.y-player.y);
-      if(range<minimum||range>maximum||!this.#firingPositionLegal(enemy,goal))return null;
+      if(range<minimum||range>maximum||(!carrier&&!readyRadii&&Math.abs(goal.y-player.y)>RANGED_WINDUP_MAX_DY-10)||!this.#firingPositionLegal(enemy,goal))return null;
       const visible=readyRadii?this.#canAttack?.({...goal,type:enemy.type},player):carrier?(this.#canSeePlayer?this.#canSeePlayer(goal,player):this.#canAttack?.({...goal,type:'carrier'},player)):this.#canAttack?.({...goal,type:'spitter'},player);
       if(visible===false)return null;
       const route=this.#route?.(enemy,goal);
@@ -1067,7 +1079,7 @@ export class EnemySystem {
     const failed=enemy.firingSearch;
     if(failed&&enemy.decisionVersion-failed.decision<5&&Math.hypot(failed.playerX-player.x,failed.playerY-player.y)<32)return null;
     const candidates:EnemyPlayerState[]=[];
-    for(const radius of (readyRadii??(carrier?[170,220]:[280,340])))for(let i=0;i<16;i++){const angle=i*Math.PI/8;candidates.push({x:player.x+Math.cos(angle)*radius,y:player.y+Math.sin(angle)*radius});}
+    for(const radius of (readyRadii??(carrier?[170,220]:[130,230,320])))for(let i=0;i<16;i++){const angle=i*Math.PI/8;candidates.push({x:player.x+Math.cos(angle)*radius,y:player.y+Math.sin(angle)*radius});}
     candidates.sort((a,b)=>Math.hypot(a.x-enemy.x,a.y-enemy.y)-Math.hypot(b.x-enemy.x,b.y-enemy.y));
     for(const goal of candidates){const result=usable(goal);if(result){enemy.firingGoal={...goal,playerX:player.x,playerY:player.y};enemy.firingSearch=undefined;return result;}}
     enemy.firingSearch={decision:enemy.decisionVersion,playerX:player.x,playerY:player.y};
@@ -1246,7 +1258,7 @@ export class EnemySystem {
     enemy.yieldMs=0;enemy.decisionCooldownRemainingMs=0;
   }
 
-  #meleeAnchored(enemy:EnemyState):boolean {return enemy.meleePhase==='windup'||enemy.meleePhase==='strike';}
+  #meleeAnchored(enemy:EnemyState):boolean {return enemy.meleePhase==='windup'||enemy.meleePhase==='strike'||enemy.windupMs>0;}
 
   #yieldMeleeBerth(enemy:EnemyState):void {
     enemy.attackSlot=undefined;
@@ -1369,7 +1381,7 @@ export class EnemySystem {
     const distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
     const playerRadius = player.radius ?? DEFAULT_PLAYER_RADIUS;
     if(enemy.windupMs>0||enemy.meleePhase!=='approach'||this.#meleeStartGapMs>0)return;
-    if(enemy.openingVolley){
+    if(enemy.openingVolley&&distance<=340&&Math.abs(player.y-enemy.y)<=(enemy.openingVolley==='lead-marine-wide'?130:RANGED_WINDUP_MAX_DY-10)){
       if(!this.#permitsAttack(enemy,player,'ranged'))return;
       const leading=typeof enemy.openingVolley==='string';
       let target=typeof enemy.openingVolley==='string'?player:enemy.openingVolley;
@@ -1385,14 +1397,15 @@ export class EnemySystem {
       this.#windUpSpit(enemy,target,events);
       return;
     }
-    if(this.#balance.specials&&(enemy.champion==='warden'||enemy.role===undefined&&enemy.type==='brute'&&enemy.elite)&&enemy.specialCooldownMs===0&&distance>110&&distance<420&&this.#canAttack?.(enemy,player)!==false){
+    if(this.#balance.specials&&(enemy.champion==='warden'||enemy.role===undefined&&enemy.type==='brute'&&enemy.elite)&&enemy.specialCooldownMs===0&&distance>110&&distance<340&&Math.abs(player.y-enemy.y)<=144&&this.#canAttack?.(enemy,player)!==false){
      if(!this.#permitsAttack(enemy,player,'charge'))return;
      if(enemy.firstWardenCharge&&distance>240)return;
      const openingAim=enemy.firstWardenCharge?this.#wardenOpeningAim?.(enemy,player):undefined;
      if(enemy.firstWardenCharge&&!openingAim&&distance>200)return;
      const windup=enemy.champion==='warden'?850:this.#balance.chargeWindupMs??850,cooldown=enemy.champion==='warden'?4600:this.#balance.chargeCooldownMs??4600;
      const aim=openingAim??player;enemy.firstWardenCharge=undefined;enemy.commitmentDeniedAt=undefined;
-     this.#meleeStartGapMs=250;enemy.chargeHit=false;enemy.windupMs=windup;enemy.pendingAttack='charge';enemy.lockX=aim.x-enemy.x;enemy.lockY=aim.y-enemy.y;enemy.specialCooldownMs=cooldown;enemy.velocityX=enemy.velocityY=0;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:enemy.type,x:enemy.x,y:enemy.y,targetX:aim.x,targetY:aim.y,durationMs:windup}));return;
+    enemy.windupOriginX=enemy.x;enemy.windupOriginY=enemy.y;
+    this.#meleeStartGapMs=250;enemy.chargeHit=false;enemy.windupMs=windup;enemy.pendingAttack='charge';enemy.lockX=aim.x-enemy.x;enemy.lockY=aim.y-enemy.y;enemy.specialCooldownMs=cooldown;enemy.velocityX=enemy.velocityY=0;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:enemy.type,x:enemy.x,y:enemy.y,targetX:aim.x,targetY:aim.y,durationMs:windup}));return;
     }
     if(enemy.meleePhase!=='approach'||this.#launched?.(enemy.id))return;
     const melee=MELEE_ATTACKS[enemy.type];
@@ -1420,6 +1433,7 @@ export class EnemySystem {
       enemy.type === 'spitter' &&
       distance >= SPITTER_ATTACK_MIN_RANGE &&
       distance <= SPITTER_ATTACK_MAX_RANGE &&
+      Math.abs(player.y - enemy.y) <= RANGED_WINDUP_MAX_DY &&
       enemy.rangedCooldownRemainingMs === 0 && this.#canAttack?.(enemy,player)!==false
     ) {
       if(!this.#permitsAttack(enemy,player,'ranged'))return;
@@ -1440,9 +1454,14 @@ export class EnemySystem {
     }
   }
 
-  startOpeningVolley(id:number,target:{x:number;y:number}):readonly EnemyEvent[] {
+  startOpeningVolley(id:number,target:{x:number;y:number},player?:{x:number;y:number}):readonly EnemyEvent[] {
     const enemy=this.#enemies.get(id);
     if(!enemy||enemy.withdrawing||enemy.type!=='spitter'||enemy.pendingAttack)return [];
+    const activeOther=[...this.#enemies.values()].some(other=>other.id!==id&&other.health>0&&other.windupMs>0&&(other.pendingAttack==='spit'||other.pendingAttack==='charge'));
+    if(activeOther||(player&&(Math.hypot(player.x-enemy.x,player.y-enemy.y)>340||Math.abs(player.y-enemy.y)>RANGED_WINDUP_MAX_DY-10))){
+      enemy.openingVolley=target;
+      return [];
+    }
     const events:EnemyEvent[]=[];
     this.#windUpSpit(enemy,target,events);
     return events;
@@ -1453,12 +1472,25 @@ export class EnemySystem {
     this.#meleeStartGapMs=250;
     const durationMs=enemy.openingSpitSpread?850:this.#spitWindupMs;
     enemy.windupMs=durationMs;
+    enemy.windupOriginX=enemy.x;enemy.windupOriginY=enemy.y;
     enemy.pendingAttack='spit';
     enemy.lockX=target.x;enemy.lockY=target.y;
     enemy.rangedCooldownRemainingMs=ENEMIES.spitter.attackCooldownMs+durationMs;
     enemy.velocityX=enemy.velocityY=0;
     events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:enemy.type,
       x:enemy.x,y:enemy.y,targetX:target.x,targetY:target.y,durationMs,spread:enemy.openingSpitSpread}));
+  }
+
+  #cancelDisplacedWindup(enemy:EnemyState):void {
+    if(enemy.windupMs<=0||enemy.champion)return;
+    const ox=enemy.windupOriginX??enemy.x,oy=enemy.windupOriginY??enemy.y;
+    if(Math.hypot(enemy.x-ox,enemy.y-oy)<18)return;
+    enemy.windupMs=0;
+    enemy.pendingAttack=null;
+    enemy.openingSpitSpread=undefined;
+    enemy.rangedCooldownRemainingMs=Math.min(enemy.rangedCooldownRemainingMs,650);
+    enemy.specialCooldownMs=Math.min(enemy.specialCooldownMs,1200);
+    enemy.decisionCooldownRemainingMs=0;
   }
 
   #applyKnockback(
@@ -1502,6 +1534,7 @@ export class EnemySystem {
       enemy.y = candidate.y;
       break;
     }
+    if(cancelAttack)this.#cancelDisplacedWindup(enemy);
     return Object.freeze({ x: enemy.x - previousX, y: enemy.y - previousY });
   }
 

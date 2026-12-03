@@ -401,6 +401,13 @@ export class AttackEffects {
     warning.remainingMs=enemy.broodRemainingMs;warning.brooding=true;
     continue;
    }
+   if(enemy?.pod && enemy.health>0 && enemy.podRemainingMs){
+    const shape=warning.shape;
+    shape.shape='circle';shape.length=0;shape.x=enemy.x/32;shape.z=enemy.y/32;
+    shape.radius=enemy.radius/32;shape.width=enemy.radius*2/32;
+    warning.remainingMs=enemy.podRemainingMs;shape.progress=1-enemy.podRemainingMs/warning.durationMs;
+    continue;
+   }
    if(!enemy||enemy.health<=0||enemy.windupMs<=0||!enemy.pendingAttack){warning.active=false;continue;}
    const shape=warning.shape,charge=enemy.pendingAttack==='charge';
    const angle=charge?Math.atan2(enemy.lockY,enemy.lockX):Math.atan2(enemy.lockY-enemy.y,enemy.lockX-enemy.x);
