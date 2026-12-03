@@ -5,7 +5,7 @@ import { createScreens } from './screens/ScreenManager';
 import {titleKeyArt} from './screens/title/keyArt';
 import { systemScreen } from './screens/initialTemplates';
 import { createSettings } from './settings';
-import {getUiPreferences, getAbilities, hasAudioDirector, forwardAudioEffect, playUiCue, playPresentationCue, syncAudioDirector, cameraEffect} from './gameAdapter';
+import {getUiPreferences, getAbilities, hasAudioDirector, forwardAudioEffect, playUiCue, playPresentationCue, syncAudioDirector, cameraEffect, setHudInsets} from './gameAdapter';
 import {GameFeel} from './feel';
 import {configureIntegratedRenderer, presentationCameraBeat} from './integrationPresentation';
 import {PresentationBeats} from './hud/beats/PresentationBeats';
@@ -14,6 +14,7 @@ import { FramePacer, FrameDiagnostics } from '../render/FrameBudget';
 import {NativeFrameSamples} from './performance';
 import { HitConfirmation } from './hud/HitConfirmation';
 import { captureWeaponPointer } from '../WeaponHud';
+import { getHudInsets } from './hud/layout';
 import { positionHudPanels } from '../HudLayout';
 import { DepthGame, type GameEffect, type GameInput } from '../DepthGame';
 import { preloadAssets } from '../render/assets';
@@ -42,7 +43,7 @@ export async function bootstrap() {
         app.innerHTML = `<div class="system-layer">${systemScreen(title, message, {id: 'system-retry', label: 'Try again'})}</div>`;
         el('system-retry').addEventListener('click', () => location.reload());
     };
-    function positionHud() { positionHudPanels(renderer.playerScreenBounds(game.player.radius), innerWidth, innerHeight); }
+    function positionHud() { positionHudPanels(renderer.playerScreenBounds(game.player.radius), innerWidth, innerHeight); setHudInsets(renderer, getHudInsets()); }
     el('overlay').innerHTML = `<div class="asset-loading-art">${titleKeyArt(true)}<div class="asset-loading"><span>CONTAINMENT / DEPTH</span><h2>Establishing connection</h2><p>Synchronizing ship systems</p><div role="progressbar" aria-label="Loading assets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="asset-track"><i id="asset-progress"></i></div><small>AWAITING MARINE WAKE PROTOCOL</small></div></div>`;
     const rendererCode=import('../render/DepthRenderer');
     const audioCode=import('../game/audio/AudioSystem');

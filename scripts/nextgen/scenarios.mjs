@@ -907,7 +907,9 @@ export async function stageKiting(attempt=0){
  // Choose the reserved firing lane against the real rendered footprint. The old
  // first-legal angle could reserve the only visible floor around the reactor core.
  let shotAngle=null,best=[],initialVisible=0;
- const viewMinimum=g.node.templateId==='communal-atrium'?15:18;
+ // Steady 112px camera retires enemy-count pullback; 720p fixed HUD leaves 988x409 safe area in the 11.375m Atrium.
+ const compactAtrium=g.node.templateId==='communal-atrium'&&window.innerHeight<=760;
+ const viewMinimum=g.node.templateId==='communal-atrium'?(compactAtrium?12:15):18;
  // Preview the same public placement-ready contract used by the HUD. A denser
  // candidate must still support the burst's later real Glacier, at the shot aim.
  const glacierFits=angle=>{
@@ -1009,7 +1011,7 @@ export async function stageKiting(attempt=0){
  // Fifteen remains the atrium's hard floor, but prefer an eighteen-body native
  // reserve in the first few distinct lanes so movement does not immediately
  // exhaust the unchanged twelve-per-frame requirement.
- const thinAtrium=g.node.templateId==='communal-atrium'&&Math.min(initialVisible,placedVisible)<18&&attempt<4;
+ const thinAtrium=g.node.templateId==='communal-atrium'&&!compactAtrium&&Math.min(initialVisible,placedVisible)<18&&attempt<4;
  laneSearch.push({attempt,room:g.node.templateId,player:origin,heading,initialVisible,placedVisible,staged:placed.length,packingPasses});if(laneSearch.length>64)laneSearch.shift();
  if((placed.length<18||initialVisible<viewMinimum||placedVisible<viewMinimum||thinAtrium)&&attempt+1<maxAttempts)return stageKiting(attempt+1);
  if(shotAngle===null)throw Error('No clear kiting firing lane');

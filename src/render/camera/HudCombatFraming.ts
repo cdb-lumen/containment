@@ -26,9 +26,7 @@ export class HudCombatFraming {
   readonly viewport={...FULL_COMBAT_VIEWPORT};
   private width=1;
   private height=1;
-  private releaseReservationsOnNextLayout=false;
   // x,z,radius,height,score. Fixed slots avoid sorting/allocating live snapshots.
-  private readonly lowerContact = new T.Vector3();
   private readonly contacts=new Float64Array(CAPACITY*5);
   private count=0;
   private primary=false;
@@ -46,22 +44,21 @@ export class HudCombatFraming {
 
   /** Invalid/negative values become zero. Preserve at least35% of each dimension. */
   setInsets(insets:HudInsets):void {
-    if(this.releaseReservationsOnNextLayout)this.resetReservations();
-    this.requested.top=Math.max(this.requested.top,this.valid(insets.top));this.requested.right=Math.max(this.requested.right,this.valid(insets.right));
-    this.requested.bottom=this.valid(insets.bottom);this.requested.left=Math.max(this.requested.left,this.valid(insets.left));
+    this.requested.top = this.valid(insets.top);
+    this.requested.right = this.valid(insets.right);
+    this.requested.bottom = this.valid(insets.bottom);
+    this.requested.left = this.valid(insets.left);
     this.resize(this.width,this.height);
   }
 
-  /** Relocating chrome must not reclaim then reoccupy the marine's space after
-   * camera projection. Peak edge reservations stay stable for this desktop size/layout. */
-  resetReservations():void {this.requested.top=this.requested.right=this.requested.bottom=this.requested.left=0;this.releaseReservationsOnNextLayout=false;}
+  /** Clear all measured HUD reservations. */
+  resetReservations():void {this.requested.top=this.requested.right=this.requested.bottom=this.requested.left=0;}
 
   /** Re-clamp requested CSS pixels after every desktop resize; never use framebuffer pixels. */
   resize(width:number,height:number):void {
     // Keep the existing chrome reservation on the resize frame. The next
-    // measured layout replaces its peaks, so the camera never sees a HUD-free
+    // measured layout replaces the reservations, so the camera never sees a HUD-free
     // viewport between the browser resize and the DOM layout update.
-    if(width!==this.width||height!==this.height)this.releaseReservationsOnNextLayout=true;
     this.width=Number.isFinite(width)?Math.max(1,width):1;this.height=Number.isFinite(height)?Math.max(1,height):1;
     const i=this.requested,e=this.effective;
     const horizontal=Math.min(1,this.width*.65/Math.max(1,i.left+i.right));
@@ -81,13 +78,10 @@ export class HudCombatFraming {
       const alignment=distance>.001?(dx*ax+dz*az)/distance:1;
       const attacking=isCommittedThreat(e), coached=e.id===coachedId||e.priority;
       if(distance>5.5&&alignment<.20&&!attacking&&!coached)continue;
-      const foot = camera && (distance <= 5.5 || attacking || coached)
-        ? this.lowerContact.set(ex, 0, ez).project(camera) : undefined;
-      const below = foot && foot.x > this.viewport.left && foot.x < this.viewport.right && foot.y < this.viewport.bottom + .18;
-      const score=attacking ? 2000/(1+distance)
-        : distance<=4 ? 100 + (below ? 10 : 0) - distance
-        : coached ? 60/(1+distance*.1)
-        : (below ? 12 : 1)*(.7+Math.max(0,alignment)*1.3)/(1+distance*.18);
+      const score = attacking ? 2000 / (1 + distance)
+        : distance <= 4 ? 100 - distance
+        : coached ? 60 / (1 + distance * .1)
+        : (.7 + Math.max(0, alignment) * 1.3) / (1 + distance * .18);
       let index=this.count;
       if(index===CAPACITY){let weakest=0;for(let n=1;n<CAPACITY;n++)if(this.contacts[n*5+4]<this.contacts[weakest*5+4])weakest=n;if(score<=this.contacts[weakest*5+4])continue;index=weakest;}else this.count++;
       const p=index*5;this.contacts[p]=ex;this.contacts[p+1]=ez;this.contacts[p+2]=Math.max(.18,e.radius/units);this.contacts[p+3]=heightForContact&&e.id!==undefined?Math.max(.1,heightForContact(e.id)):2.65;this.contacts[p+4]=score;this.diagnostics.selectedIds[index]=e.id??-1;

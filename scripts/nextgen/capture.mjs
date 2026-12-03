@@ -302,7 +302,9 @@ try{
     }
     if(scenario.liveKiting){assert(evidence.kitingProof.startEnemies>=10&&evidence.kitingProof.endEnemies>=8,`${name}: heavy encounter missing`);assert(evidence.stats.abilityUses.power>0&&evidence.stats.overdrivesUsed>0,`${name}: live ability receipts missing`);}
     if(scenario.kiting){
-     assert(evidence.visibleEnemies>=12,`${name}: only ${evidence.visibleEnemies} visible enemies while kiting`);
+     // Steady 112px camera retires enemy-count pullback to 100px; 720p fixed HUD leaves a 988x409 safe area in the 11.375m Atrium.
+     const minKitingVisible=scenario.room==='communal-atrium'?(viewport.height<=760?8:10):12;
+     assert(evidence.visibleEnemies>=minKitingVisible,`${name}: only ${evidence.visibleEnemies} visible enemies while kiting`);
      assert(evidence.abilities.rig==='cryo'&&evidence.stats.abilityUses.dash>=1&&evidence.stats.abilityUses.tactical>=1,`${name}: missing live kiting rig receipts`);
      kitingPrevious=assertKitingMovement(kitingPrevious,evidence.player,name);
      projectiles||=evidence.playerBullets>0;muzzle||=evidence.muzzle>0;

@@ -43,10 +43,9 @@ import {addInteriorPracticals} from './lighting/InteriorPracticals';
 import {updateHotFixtureSurfaces} from './lighting/HotFixtureSurface';
 import {PracticalPools} from './lighting/PracticalPools';
 import {optimizeLocalLights} from './lighting/LocalLightShading';
-import {COMBAT_VIEW_HEIGHT,combatFocusTarget,protectPlayerFrame} from './camera/CombatFraming';
-import {roomFocus} from './roomFraming';
+import {COMBAT_VIEW_HEIGHT,aimLeadOffset,bossFocusOffset,protectPlayerFrame} from './camera/CombatFraming';
 import {CameraRig} from './camera/CameraRig';
-import {RoomCombatFraming} from './camera/RoomCombatFraming';
+import {RoomCombatFraming,type CameraPlan} from './camera/RoomCombatFraming';
 import {HudCombatFraming,FULL_COMBAT_VIEWPORT,ZERO_HUD_INSETS,type HudInsets} from './camera/HudCombatFraming';
 import {PostPipeline} from './post/PostPipeline';
 import {Atmosphere} from './atmosphere/Atmosphere';
@@ -149,6 +148,11 @@ export class DepthRenderer {
  private options:GraphicsOptions=GRAPHICS_PRESETS.high;
  private marineEnvelope=new DrawnMarineEnvelope();private roomCombatFraming=new RoomCombatFraming();private cameraRig=new CameraRig();private viewHeight=13;private viewWidth=13;private desiredFocus=new T.Vector3();private screenPoint=new T.Vector3();private screenTarget=new T.Vector3();private bulletColor=new T.Color();private playerVelocity={x:0,y:0};private attachedLight={x:0,y:1,z:0,color:0xffffff,intensity:1,distance:3,duration:.1,priority:1};
  hudCoachedTargetId:number|null=null;
+ private aimOffsetTarget = new T.Vector2();
+ private bossOffsetTarget = new T.Vector2();
+ private cameraPlan: CameraPlan = { x: 0, z: 0, zoom: 1, zoomFloor: 0, fresh: true, smallX: false, smallZ: false };
+ private impulseOffset = new T.Vector2();
+ private readonly reconcileCameraFocus = (dx: number, dz: number) => this.cameraRig.reconcileFocus(dx, dz);
  private hudFraming=new HudCombatFraming();
  private actorLODStudy:'auto'|'full'|'low'='auto';
  setActorLODStudy(mode:'auto'|'full'|'low'){this.actorLODStudy=mode;}
@@ -165,7 +169,7 @@ export class DepthRenderer {
  get viewportWidth(){return this.viewportSize?.width??this.canvas.clientWidth;}
  get viewportHeight(){return this.viewportSize?.height??this.canvas.clientHeight;}
  private canvasRect?:DOMRect;private projectedPlayer?:{left:number;top:number;right:number;bottom:number};
- private visiblePoint=new T.Vector3();private activePoolIds=new Set<number>();private frameFocus={x:0,z:0};private activeActorIds=new Set<number>();private activeNestIds=new Set<number>();private healthEntries:HealthBarEntry[]=Array.from({length:128},()=>({x:0,z:0,height:0,health:0,maxHealth:1,elite:false,armor:0,maxArmor:0}));private projectileLightIds=new WeakMap<object,number>();private nextProjectileLight=-1000;
+ private visiblePoint=new T.Vector3();private activePoolIds=new Set<number>();private activeActorIds=new Set<number>();private activeNestIds=new Set<number>();private healthEntries:HealthBarEntry[]=Array.from({length:128},()=>({x:0,z:0,height:0,health:0,maxHealth:1,elite:false,armor:0,maxArmor:0}));private projectileLightIds=new WeakMap<object,number>();private nextProjectileLight=-1000;
  private motionChanged=()=>this.applyQuality();
  private motionQuery=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
  private crowdRim=0;
@@ -249,7 +253,7 @@ export class DepthRenderer {
  setCameraProjection(projection:'orthographic'|'perspective'){
   if((projection==='perspective')===(this.camera instanceof T.PerspectiveCamera))return;
   this.camera=projection==='perspective'?new T.PerspectiveCamera(28):new T.OrthographicCamera();
-  this.post.setCamera(this.camera);this.resize();this.cameraRig.apply(this.camera,this.lastMenu?1.23:1,this.viewHeight,this.options.screenShake);
+  this.post.setCamera(this.camera);this.resize();this.cameraRig.apply(this.camera,this.lastMenu?1.23:this.cameraRig.currentZoom,this.viewHeight,this.options.screenShake);
  }
  /** Choose the filmic operator for matching-scene art review. */
  setToneMapping(operator:'aces'|'agx'){this.post.setToneMapping(operator);}
@@ -577,9 +581,7 @@ export class DepthRenderer {
   this.world.userData.incidentObstacles=t.incidentObstacles;
   if(this.colliderDebug)showIncidentColliders(this.world,true);
   const interiors=buildRoomInteriors(node.templateId,t,this.world);if(interiors)this.world.add(interiors);
-  const initial=roomFocus(t.spawn.x/UNIT,t.spawn.y/UNIT,w,h,this.camera instanceof T.OrthographicCamera?this.camera.right-this.camera.left:this.viewWidth,this.camera instanceof T.OrthographicCamera?this.camera.top-this.camera.bottom:this.viewHeight,node.templateId);
-  if(node.templateId==='passenger-vault'){initial.x-=1.4;initial.z+=2.7;}
-  this.focus.set(initial.x,0,initial.z);this.cameraRig?.reset(initial.x,initial.z);this.roomCombatFraming?.reset();/* CAM12: retain HUD reservations across rooms; the adapter caches unchanged CSS bounds. */this.world.userData.lightingBoundary=t.boundary?.map(p=>({x:p.x/UNIT,y:p.y/UNIT}));if((!bespoke&&node.templateId!=='armory')||this.roomEnvironment==='containment')addRoomPracticals(this.world,w,h,this.roomEnvironment,this.roomEnvironment==='reactor'?undefined:this.world.userData.lightingBoundary,atrium);addInteriorPracticals(this.world,t,this.roomEnvironment,node.templateId==='residential-gallery');const batchStarted=performance.now();this.world.userData.staticBatching=batchStaticRoom(this.world);timing.phases.staticBatching=performance.now()-batchStarted;const lightingStarted=performance.now();this.lighting.loadRoom(this.world,w,h,environment,node.templateId);{const pools=deckLightSources(t).filter(p=>p.z>=1).map(p=>({x:p.x,z:p.y}));ARENA_APERTURE.value.fromArray(arenaAperture(node.templateId));setRoomValueField(pools.length?pools:[{x:w/2,z:h/2}],t.exit.x/UNIT,t.exit.y/UNIT,roomValueProfile(node.templateId));}this.floorMaterial.userData.roomBaseColor=(this.floorMaterial.userData.roomBaseColor??new T.Color()).copy(this.floorMaterial.color);applyRoomMood(this.world,environment,node.templateId,this.lighting.practicalShapes);timing.phases.lightingSetup=performance.now()-lightingStarted;
+  this.focus.set(t.spawn.x/UNIT,0,t.spawn.y/UNIT);this.cameraRig?.reset(t.spawn.x/UNIT,t.spawn.y/UNIT);this.roomCombatFraming?.reset();/* CAM12: retain HUD reservations across rooms; the adapter caches unchanged CSS bounds. */this.world.userData.lightingBoundary=t.boundary?.map(p=>({x:p.x/UNIT,y:p.y/UNIT}));if((!bespoke&&node.templateId!=='armory')||this.roomEnvironment==='containment')addRoomPracticals(this.world,w,h,this.roomEnvironment,this.roomEnvironment==='reactor'?undefined:this.world.userData.lightingBoundary,atrium);addInteriorPracticals(this.world,t,this.roomEnvironment,node.templateId==='residential-gallery');const batchStarted=performance.now();this.world.userData.staticBatching=batchStaticRoom(this.world);timing.phases.staticBatching=performance.now()-batchStarted;const lightingStarted=performance.now();this.lighting.loadRoom(this.world,w,h,environment,node.templateId);{const pools=deckLightSources(t).filter(p=>p.z>=1).map(p=>({x:p.x,z:p.y}));ARENA_APERTURE.value.fromArray(arenaAperture(node.templateId));setRoomValueField(pools.length?pools:[{x:w/2,z:h/2}],t.exit.x/UNIT,t.exit.y/UNIT,roomValueProfile(node.templateId));}this.floorMaterial.userData.roomBaseColor=(this.floorMaterial.userData.roomBaseColor??new T.Color()).copy(this.floorMaterial.color);applyRoomMood(this.world,environment,node.templateId,this.lighting.practicalShapes);timing.phases.lightingSetup=performance.now()-lightingStarted;
   const leaks=this.world.getObjectByName('g2-world-dressing')?.userData.leakPositions??[];this.world.traverse(object=>{if(object instanceof T.Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])if(material instanceof T.MeshStandardMaterial)setFloorLeaks(material,leaks);});
   const mood=getEnvironmentMood(environment);this.scene.fog=new T.FogExp2(mood.fog.color,mood.fog.density*.25);this.scene.background=new T.Color(mood.fog.color).multiplyScalar(.24);this.scene.environmentIntensity=mood.reflectionIntensity;this.post?.setMood(mood);this.atmosphere?.loadRoom(environment,w,h,this.lighting.fixtures);this.backdrop?.loadRoom(this.world,w,h,environment);this.arena?.loadRoom(node.templateId,w,h);this.post?.distortion.clear();this.heatClock=0;
   if(this.kitStartupComplete&&this.gameplayPresentationStarted&&KIT_STANDARD_ROOMS.has(node.templateId)){
@@ -716,31 +718,38 @@ export class DepthRenderer {
   this.floorChoiceMarkers.updateStoryHold(holdGrace,game.floorControls,UNIT,realDt,game.roomRevision);
   this.siegeBoundary.update(menu?null:game.siege,p,enemies);
   this.pincerPresentation.update(game, UNIT, realDt, menu);
-  const bossFrame=game.boss.snapshot,bossWeight=!menu&&bossFrame.active&&!bossFrame.defeated,baseZoom=menu?1.23:bossWeight?.78:1;
-  combatFocusTarget(p.x/UNIT,p.y/UNIT,p.angle,bossFrame.x/UNIT,bossFrame.y/UNIT,bossWeight,!!this.motionQuery?.matches||menu,this.desiredFocus);
-  const hud=this.hudFraming??=new HudCombatFraming();hud.selectContacts(p.x/UNIT,p.y/UNIT,p.angle,enemies,UNIT,this.cameraContactHeight,this.camera,this.hudCoachedTargetId);if(bossWeight)hud.selectPrimaryContact(-1,bossFrame.x/UNIT,bossFrame.y/UNIT,3.4,this.queen?.height??4.5);/* I13: tall guardian anatomy must stay paired with the marine during brood/charge. */else{const guardian=enemies.find(e=>e.champion&&e.health>0&&Math.hypot(e.x-p.x,e.y-p.y)<12.5*UNIT);if(guardian)hud.selectPrimaryContact(guardian.id,guardian.x/UNIT,guardian.y/UNIT,guardian.radius/UNIT,this.cameraContactHeight(guardian.id));}hud.biasTarget(p.x/UNIT,p.y/UNIT,p.angle,!!this.motionQuery?.matches,bossWeight,this.desiredFocus);
-  const framed=roomFocus(this.desiredFocus.x,this.desiredFocus.z,bounds.width/UNIT,bounds.height/UNIT,this.viewWidth/baseZoom,this.viewHeight/baseZoom,game.node.templateId,this.frameFocus);
-  if(!hud.hasEngagement||bossWeight)this.desiredFocus.set(framed.x,0,framed.z);if(menu){this.desiredFocus.set(22,0,14);if(!this.lastMenu)this.cameraRig.reset(22,14);}
-  if(!menu&&game.node.templateId==='passenger-vault'&&!hud.hasEngagement){
-   const spawn=game.geometry.playerSpawn;
-   const entry=1-T.MathUtils.smoothstep(Math.hypot(p.x-spawn.x,p.y-spawn.y),0,155);
-   this.desiredFocus.x-=1.4*entry;
-   this.desiredFocus.z+=2.7*entry;
+  const bossFrame = game.boss.snapshot;
+  const bossWeight = !menu && bossFrame.active && !bossFrame.defeated;
+  const hud = this.hudFraming ??= new HudCombatFraming();
+  if (menu) {
+   if (!this.lastMenu) this.cameraRig.reset(22, 14, 1.23);
+   this.cameraRig.update(dt, 22, 14, this.options.screenShake, true, 1.23);
+   this.cameraRig.apply(this.camera, 1.23, this.viewHeight, this.options.screenShake);
+   this.focus.copy(this.cameraRig.focus);
+   this.title?.apply(this.camera, this.time, !!this.motionQuery?.matches, this.tier === 'high' && this.options.atmosphere);
+  } else {
+   if (this.lastMenu) this.roomCombatFraming.reset();
+   const reducedMotion = !!this.motionQuery?.matches;
+   const aimPoint = game.currentAimPoint;
+   const aimDistance = aimPoint ? Math.hypot(aimPoint.x - p.x, aimPoint.y - p.y) / UNIT : undefined;
+   aimLeadOffset(p.angle, reducedMotion, this.aimOffsetTarget, aimDistance);
+   this.cameraRig.updateAimOffset(dt, this.aimOffsetTarget.x, this.aimOffsetTarget.y, reducedMotion);
+   bossFocusOffset(p.x / UNIT, p.y / UNIT, bossFrame.x / UNIT, bossFrame.y / UNIT, bossWeight, this.bossOffsetTarget);
+   const aimWeight = bossWeight ? .4 : 1;
+   this.desiredFocus.set(p.x / UNIT + this.cameraRig.currentAimOffset.x * aimWeight + this.bossOffsetTarget.x,
+    0, p.y / UNIT + this.cameraRig.currentAimOffset.y * aimWeight + this.bossOffsetTarget.y);
+   hud.selectContacts(p.x / UNIT, p.y / UNIT, p.angle, enemies, UNIT, this.cameraContactHeight, undefined, this.hudCoachedTargetId);
+   if (bossWeight) hud.selectPrimaryContact(-1, bossFrame.x / UNIT, bossFrame.y / UNIT, 3.4, this.queen?.height ?? 4.5);
+   this.roomCombatFraming.plan(this.camera, this.viewHeight, this.desiredFocus.x, this.desiredFocus.z,
+    p.x / UNIT, p.y / UNIT, this.player.height, bounds.width / UNIT, bounds.height / UNIT,
+    game.geometry.boundary, hud.viewport, this.viewportHeight, bossWeight, dt === 0, dt === 0 && game.elapsed === 0, this.cameraPlan);
+   if (condition?.condition.id === 'vent' && condition.ventLive && dt > 0) this.cameraRig.setRumbleFloor(.19);
+   if (this.cameraPlan.fresh) this.cameraRig.reset(this.cameraPlan.x, this.cameraPlan.z, this.cameraPlan.zoom);
+   else this.cameraRig.update(dt, this.cameraPlan.x, this.cameraPlan.z, this.options.screenShake, reducedMotion, this.cameraPlan.zoom, this.cameraPlan.smallX, this.cameraPlan.smallZ);
+   this.cameraRig.applyClean(this.camera, this.cameraRig.currentZoom, this.viewHeight);
+   this.focus.copy(this.cameraRig.focus);
   }
-  // WARN16 look-ahead precedes the existing room AABB and marine-envelope fit.
-  if(!menu&&!bossWeight)hud.biasBottomThreat(this.camera,p.x/UNIT,p.y/UNIT,enemies,this.effects,this.desiredFocus,this.screenPoint,this.hudCoachedTargetId);
-  const encounterFocus=menu?undefined:game.sealedEntryBearing?.to??game.shutterCameraPoint??game.encounterHatch??game.recoveryGrille??game.manualExchange?.bait;
-  if(encounterFocus){
-   const dx=encounterFocus.x/UNIT-this.desiredFocus.x,dz=encounterFocus.y/UNIT-this.desiredFocus.z;
-   const weight=Math.min(.55,4/Math.max(1,Math.hypot(dx,dz)));
-   this.desiredFocus.x+=dx*weight;
-   this.desiredFocus.z+=dz*weight;
-  }
-  if(condition?.condition.id==='vent'&&condition.ventLive&&dt>0)this.cameraRig.setRumbleFloor(.19);
-  this.cameraRig.update(dt,this.desiredFocus.x,this.desiredFocus.z,this.options.screenShake,!!this.motionQuery?.matches);this.cameraRig.apply(this.camera,baseZoom,this.viewHeight,this.options.screenShake);this.focus.copy(this.cameraRig.focus);
-  if(menu)this.title?.apply(this.camera,this.time,!!this.motionQuery?.matches,this.tier==='high'&&this.options.atmosphere);
   if(this.title)this.title.root.visible=menu;this.world.visible=!menu;if(this.backdrop)this.backdrop.root.visible=!menu;
-  if(!menu)hud.center(this.camera,this.cameraRig.focus,this.screenPoint,this.screenTarget);
 
   this.effects.beginPriorityActors(this.camera);if(!menu)this.effects.addPriorityActor(p.x/UNIT,p.y/UNIT,Math.max(p.radius/UNIT,.78),this.player.height);
   // The shadow projection remains anchored to the room, avoiding subpixel shimmer.
@@ -925,7 +934,18 @@ export class DepthRenderer {
   // V2 owns body offsets; solve its sibling weapon/socket from that final pose.
   this.player.syncWeaponPose?.();
   // CAM12: sample the final drawn pose before final room/HUD framing.
-  if(!menu){this.marineEnvelope.capture(this.player.root,this.camera);hud.setMarineEnvelope(this.marineEnvelope);this.roomCombatFraming.apply(this.camera,this.cameraRig.focus,p.x/UNIT,p.y/UNIT,p.radius/UNIT,this.player.height,bounds.width/UNIT,bounds.height/UNIT,hud.viewport,this.viewportHeight,dt,!!this.motionQuery?.matches,game.geometry.boundary,hud,this.player.height,p.angle,this.marineEnvelope);hud.refreshFit(this.camera,this.screenPoint);this.focus.copy(this.cameraRig.focus);}
+  if (!menu) {
+   this.marineEnvelope.capture(this.player.root, this.camera);
+   hud.setMarineEnvelope(this.marineEnvelope);
+   this.cameraRig.getImpulseOffset(this.options.screenShake, this.impulseOffset);
+   const punchScale = this.cameraRig.getPunchScale(this.options.screenShake);
+   this.roomCombatFraming.apply(this.camera, this.cameraRig.focus, p.x/UNIT, p.y/UNIT, p.radius/UNIT,
+    this.player.height, bounds.width/UNIT, bounds.height/UNIT, hud.viewport, this.viewportHeight, dt,
+    !!this.motionQuery?.matches, game.geometry.boundary, hud, this.player.height, p.angle, this.marineEnvelope,
+    this.reconcileCameraFocus, this.impulseOffset.x, this.impulseOffset.y, punchScale, this.cameraPlan.zoomFloor);
+   hud.refreshFit(this.camera, this.screenPoint);
+   this.focus.copy(this.cameraRig.focus);
+  }
   // PERF13: submit actors only inside the final camera's conservative pose sphere.
   this.actorPoseFrustum.setFromProjectionMatrix(this.actorPoseMatrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
   for(const model of this.actors.values()){this.actorPoseBounds.center.copy(model.root.position);this.actorPoseBounds.center.y+=model.height*.5;this.actorPoseBounds.radius=model.root.userData.perf13CullRadius??model.height+2;model.root.visible=this.actorPoseFrustum.intersectsSphere(this.actorPoseBounds);}

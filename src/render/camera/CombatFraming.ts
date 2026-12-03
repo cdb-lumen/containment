@@ -64,3 +64,17 @@ export function protectPlayerFrame(
   }
   return changed;
 }
+
+export function aimLeadOffset(angle: number, reducedMotion: boolean, out: T.Vector2, aimDistance?: number): T.Vector2 {
+  if (reducedMotion) return out.set(0, 0);
+  const amount = .65 * (aimDistance === undefined ? 1 : T.MathUtils.smoothstep(aimDistance, .8, 3.5));
+  return out.set(Math.cos(angle) * amount, Math.sin(angle) * amount);
+}
+
+export function bossFocusOffset(x: number, z: number, bossX: number, bossZ: number, bossActive: boolean, out: T.Vector2): T.Vector2 {
+  if (!bossActive) return out.set(0, 0);
+  const bx = bossX - x, bz = bossZ - z;
+  const distance = Math.hypot(bx, bz);
+  const amount = distance > 0 ? Math.min(1.65, distance * .28) / distance : 0;
+  return out.set(bx * amount, bz * amount);
+}

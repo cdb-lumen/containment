@@ -661,7 +661,9 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         if (!playing && wasPlaying) {
             updateDockYield(false);
             for (const warning of warnings) warning.life = 0;
-            clearHudOcclusion(); setHudInsets(renderer, getHudInsets());
+            const preserve = game.status === 'paused' || game.status === 'reward' || game.status === 'route';
+            clearHudOcclusion(preserve);
+            if (!preserve) setHudInsets(renderer, getHudInsets());
             combatText.clear();
             threats.clear();
         }

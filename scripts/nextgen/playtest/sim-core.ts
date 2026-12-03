@@ -3,7 +3,7 @@ import {combatPresentationHoldSeconds} from '../../../src/game/observation/comba
 import {PresentationHold} from '../../../src/render/motion/PresentationHold';
 import {ENEMIES} from '../../../src/game/enemies/catalog';
 import {HudCombatFraming} from '../../../src/render/camera/HudCombatFraming';
-import {RoomCombatFraming} from '../../../src/render/camera/RoomCombatFraming';
+import {RoomCombatFraming, type CameraPlan} from '../../../src/render/camera/RoomCombatFraming';
 import {combatPointVisible} from '../../../src/game/observation/combatVisibility';
 import * as economy from '../../../src/game/roguelike/economy';
 import * as T from 'three';
@@ -16,8 +16,7 @@ import { createPyroPresentation } from '../../../src/render/abilities/pyro';
 import { createArcPresentation } from '../../../src/render/abilities/arc';
 import { createSystemPresentation } from '../../../src/render/abilities/system';
 import { CameraRig } from '../../../src/render/camera/CameraRig';
-import {COMBAT_VIEW_HEIGHT,combatFocusTarget} from '../../../src/render/camera/CombatFraming';
-import { roomFocus } from '../../../src/render/roomFraming';
+import {COMBAT_VIEW_HEIGHT, aimLeadOffset, bossFocusOffset} from '../../../src/render/camera/CombatFraming';
 import { canOccupyExpedition, canTraverseExpedition, hasClearExpeditionShot } from '../../../src/game/world/expeditionGeometry';
 import { expeditionRewardOffers } from '../../../src/game/roguelike/expedition';
 import { generateRun } from '../../../src/game/roguelike/run';
@@ -43,13 +42,16 @@ export class CameraObserver {
     private presentationHold = new PresentationHold();
     private raycaster = new T.Raycaster();
     private point = new T.Vector3();
-    private target = new T.Vector3();
     private desired = new T.Vector3();
-    private framed = {x:0,z:0};
+    private aimOffsetTarget = new T.Vector2();
+    private bossOffsetTarget = new T.Vector2();
+    private impulseOffset = new T.Vector2();
+    private plan: CameraPlan = { x: 0, z: 0, zoom: 1, zoomFloor: 0, fresh: true, smallX: false, smallZ: false };
+    private reconcile = (dx: number, dz: number) => this.rig.reconcileFocus(dx, dz);
     constructor(private readonly metrics:Record<string,{height:number}> = {}) {
         // Calibrated shipping HUD reservations at the runner's1920x1080 desktop viewport.
         this.hud.resize(WIDTH,HEIGHT);this.hud.setInsets({top:182,right:292,bottom:120,left:0});
-        // Native title establishes this focus; room loads retain spring/impulse state.
+        // Native title establishes this focus before the first room plan.
         this.rig.reset(22,14);
     }
     observeEffect(effect:GameEffect) {const seconds=combatPresentationHoldSeconds(effect);if(seconds)this.presentationHold.request(seconds,1,false);}
@@ -59,29 +61,38 @@ export class CameraObserver {
         if (this.revision !== game.roomRevision) {
             this.revision = game.roomRevision;
             this.presentationHold.reset();
+            this.roomFraming.reset();
         }
-        const b = game.boss.snapshot, bossActive = b.active && !b.defeated, zoom = bossActive ? .78 : 1;
-        const p = game.player;
-        combatFocusTarget(p.x/32,p.y/32,p.angle,b.x/32,b.y/32,bossActive,false,this.desired);
-        this.hud.selectContacts(p.x/32,p.y/32,p.angle,game.enemies.snapshot.enemies,32,id=>{const e=game.enemies.getSnapshot(id);return e?(this.metrics[e.type]?.height??3.2)*(e.elite?1.12:1):3.2;});
-        if(bossActive)this.hud.selectPrimaryContact(-1,b.x/32,b.y/32,3.4,this.queenHeight);
-        this.hud.biasTarget(p.x/32,p.y/32,p.angle,false,bossActive,this.desired);
-        const f = roomFocus(this.desired.x,this.desired.z,bounds.width/32,bounds.height/32,VIEW*WIDTH/HEIGHT/zoom,VIEW/zoom,game.node.templateId,this.framed);
         const rawDelta = game.status === 'paused' || game.status === 'reward' || game.status === 'route' ? 0 : Math.min(dt,.05);
         const delta = this.presentationHold.advance(rawDelta,1,false);
-        if(!this.hud.hasEngagement||bossActive)this.desired.set(f.x,0,f.z);
-        const bait = game.recoveryGrille ?? game.manualExchange?.bait;
-        if (bait) {
-            const dx = bait.x/32-this.desired.x, dz = bait.y/32-this.desired.z;
-            const weight = Math.min(.55,4/Math.max(1,Math.hypot(dx,dz)));
-            this.desired.x += dx*weight;
-            this.desired.z += dz*weight;
-        }
-        this.rig.update(delta, this.desired.x, this.desired.z, 1, false);
-        this.rig.apply(this.camera, zoom, VIEW, 1);
-        this.hud.center(this.camera,this.rig.focus,this.point,this.target);
-        this.roomFraming.apply(this.camera,this.rig.focus,p.x/32,p.y/32,p.radius/32,2.05,bounds.width/32,bounds.height/32,this.hud.viewport,HEIGHT,delta,false,game.geometry.boundary,this.hud,2.05,p.angle);
-        this.hud.refreshFit(this.camera,this.point);
+        const b = game.boss.snapshot, bossActive = b.active && !b.defeated;
+        const p = game.player;
+        const aimPoint = game.currentAimPoint;
+        const aimDistance = aimPoint ? Math.hypot(aimPoint.x - p.x, aimPoint.y - p.y) / 32 : undefined;
+        aimLeadOffset(p.angle, false, this.aimOffsetTarget, aimDistance);
+        this.rig.updateAimOffset(delta, this.aimOffsetTarget.x, this.aimOffsetTarget.y, false);
+        bossFocusOffset(p.x / 32, p.y / 32, b.x / 32, b.y / 32, bossActive, this.bossOffsetTarget);
+        const aimWeight = bossActive ? .4 : 1;
+        this.desired.set(p.x / 32 + this.rig.currentAimOffset.x * aimWeight + this.bossOffsetTarget.x, 0,
+            p.y / 32 + this.rig.currentAimOffset.y * aimWeight + this.bossOffsetTarget.y);
+        this.hud.selectContacts(p.x / 32, p.y / 32, p.angle, game.enemies.snapshot.enemies, 32, id => {
+            const e = game.enemies.getSnapshot(id);
+            return e ? (this.metrics[e.type]?.height ?? 3.2) * (e.elite ? 1.12 : 1) : 3.2;
+        });
+        if (bossActive) this.hud.selectPrimaryContact(-1, b.x / 32, b.y / 32, 3.4, this.queenHeight);
+        this.roomFraming.plan(this.camera, VIEW, this.desired.x, this.desired.z, p.x / 32, p.y / 32, 2.05,
+            bounds.width / 32, bounds.height / 32, game.geometry.boundary, this.hud.viewport, HEIGHT,
+            bossActive, delta === 0, delta === 0 && game.elapsed === 0, this.plan);
+        if (this.plan.fresh) this.rig.reset(this.plan.x, this.plan.z, this.plan.zoom);
+        else this.rig.update(delta, this.plan.x, this.plan.z, 1, false, this.plan.zoom, this.plan.smallX, this.plan.smallZ);
+        this.rig.applyClean(this.camera, this.rig.currentZoom, VIEW);
+        this.rig.getImpulseOffset(1, this.impulseOffset);
+        const punchScale = this.rig.getPunchScale(1);
+        this.roomFraming.apply(this.camera, this.rig.focus, p.x / 32, p.y / 32, p.radius / 32, 2.05,
+            bounds.width / 32, bounds.height / 32, this.hud.viewport, HEIGHT, delta, false, game.geometry.boundary,
+            this.hud, 2.05, p.angle, undefined, this.reconcile, this.impulseOffset.x, this.impulseOffset.y,
+            punchScale, this.plan.zoomFloor);
+        this.hud.refreshFit(this.camera, this.point);
         return delta;
     }
     project(x: number, y: number, height = .65) { const p = this.point.set(x / 32, height, y / 32).project(this.camera); return { x: (p.x + 1) * WIDTH / 2, y: (1 - p.y) * HEIGHT / 2 }; }
