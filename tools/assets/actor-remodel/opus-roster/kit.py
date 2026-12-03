@@ -3,7 +3,7 @@
 Everything is authored in the retained skeleton's source frame (X forward,
 Y lateral, Z up, skeleton units) at a reference pose of the native M10 motion,
 then inverse-skinned into the contract bind pose (export.py). One opaque
-material carries linear vertex albedo plus an 8-texel finish strip
+material carries linear vertex albedo plus a nine-texel finish strip
 (roughness/metallic and emission), so every rank is a single skinned draw.
 `DETAIL` scales every ring and sample count; Low ranks are rebuilt with it.
 """
@@ -25,7 +25,7 @@ PAL = {
     'socket': '161014', 'gum': '5a2c3a', 'milk': 'e8d3a6',
 }
 
-FINISH = {'shell': 0, 'membrane': 1, 'horn': 2, 'eye': 3, 'bronze': 4, 'tendon': 5, 'glow': 6, 'gloss': 7}
+FINISH = {'shell': 0, 'membrane': 1, 'horn': 2, 'eye': 3, 'bronze': 4, 'tendon': 5, 'glow': 6, 'gloss': 7, 'venom': 8}
 # One texel each: (roughness, metallic, emissive sRGB).
 FINISH_TEXELS = [
     (.31, .22, (0, 0, 0)),        # petrol ceramic: short beveled highlight
@@ -36,6 +36,7 @@ FINISH_TEXELS = [
     (.64, .03, (0, 0, 0)),        # dark tendon / underside
     (.42, .02, (180, 92, 26)),    # muted inner glow (throat, ram, vents)
     (.24, .12, (0, 0, 0)),        # wet gloss (brood chamber)
+    (.36, .02, (102, 91, 29)),   # light transmitted through venom
 ]
 
 

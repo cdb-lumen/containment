@@ -53,6 +53,8 @@ def sculpt(m):
             pts=[m.start(b) for b in names]+[m.end(names[-1])]
             for i,b in enumerate(names):
                 a,c=pts[i:i+2]
+                if i == 0:
+                    m.sleeve('body' if row=='front' else 'body.002',b,a-V((0,s*.45,0)),mix(a,c,.46),[.47,.65,.63,.54])
                 if i in (0,2):  # exposed flexor from body to coxa and knee to tibia
                     m.tube(b,[a,mix(a,c,.25),mix(a,c,.67),c],
                            [.66,.83,.70,.54],[.53,.70,.61,.49],[THROAT,WINE,'86526c',THROAT],finish=1,n=10)
@@ -80,8 +82,8 @@ def sculpt(m):
         if elite:
             for i,t in enumerate([.36,.65]):
                 p=chamber(t,s*.69)
-                m.carapace(support(t),p,.99,.62,.69,roll=-s*.47,pitch=-.18,
+                m.carapace(support(t),p,1.26,.84,1.08,roll=-s*.47,pitch=-.18,
                            yaw=s*.17,rake=.36,elite=True,n=20)
                 m.tusk(support(t),[p+V((-.46,0,.39)),p+V((-.98,s*.19,.80)),
-                       p+V((-1.53,s*.31,.94))],.37)
+                       p+V((-1.88,s*1.18,1.84))],.52)
     m.marker('brood',(-7.58,0,10.1),'tip')

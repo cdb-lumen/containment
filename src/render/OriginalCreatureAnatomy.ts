@@ -84,10 +84,18 @@ export function originalCreatureEmission(materials: readonly T.MeshStandardMater
       previous.call(material, shader, renderer);
       shader.uniforms.k11EmissionStrength = strength;
       shader.vertexShader = 'attribute vec2 k11EmissionRegion; varying vec2 vK11EmissionRegion;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvK11EmissionRegion=k11EmissionRegion;');
-      shader.fragmentShader = 'uniform vec2 k11EmissionStrength; varying vec2 vK11EmissionRegion;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=1.0+vK11EmissionRegion.y*k11EmissionStrength.y;\ntotalEmissiveRadiance+=vec3(1.0,.36,.0)*vK11EmissionRegion.x*k11EmissionStrength.x;');
+      shader.fragmentShader = 'uniform vec2 k11EmissionStrength; varying vec2 vK11EmissionRegion;\n' +
+        shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          totalEmissiveRadiance *= 1.0 + vK11EmissionRegion.y * k11EmissionStrength.y;
+          totalEmissiveRadiance += vec3(1.0,.36,.0) * vK11EmissionRegion.x * k11EmissionStrength.x;
+          #ifdef AUTHORED_ACTOR_REGIONS
+            #define HAS_CREATURE_LANTERN
+            vec3 lanternEmission = totalEmissiveRadiance;
+            float lanternPeak = max(lanternEmission.r, max(lanternEmission.g, lanternEmission.b));
+          #endif`);
     };
     material.customProgramCacheKey = () => key + ':k11-named-emission-v1';
-    material.needsUpdate = true;
+    // Installed on fresh instance materials before their first warmup draw.
   }
   return {
     set(region: CreatureEmissionRegion, value: number) {
@@ -322,7 +330,7 @@ export function originalPalmSole(root: T.Object3D, joint: number) {
   return full && palmSoles.get(full)?.get(joint);
 }
 const wardenSoles = new WeakMap<T.BufferGeometry, number[]>();
-const solePoint = new T.Vector3();
+const solePoint = new T.Vector3(), wardenBindPoint = new T.Vector3(), wardenInfluence = new T.Vector3();
 const spitterPads = new WeakMap<T.BufferGeometry, {joint: number; point: T.Vector3}[]>();
 
 /** The winding-up Spitter folds its legs. Keep its lowest toe against the deck. */
@@ -343,12 +351,26 @@ export function spitterDeckLift(root: T.Object3D): number {
 export function wardenDeckOffset(root: T.Object3D): number {
   const skin = skins.get(root);
   if (!skin) return 0;
-  const indices = wardenSoles.get(skin.mesh.geometry);
-  if (!indices?.length) return 0;
+  const full = skin.variants[skin.rank];
+  if (!full) return 0;
+  const samples = wardenSoles.get(full);
+  if (!samples?.length) return 0;
+  const positions = full.getAttribute('position'), joints = full.getAttribute('skinIndex');
+  const weights = full.getAttribute('skinWeight'), skeleton = skin.mesh.skeleton;
   root.updateMatrixWorld(true);
   let lowest = Infinity;
-  for (const index of indices) {
-    skin.mesh.getVertexPosition(index, solePoint).applyMatrix4(skin.mesh.matrixWorld);
+  for (const index of samples) {
+    // Indices belong to the full fit, even while the distance mesh is active.
+    wardenBindPoint.fromBufferAttribute(positions, index).applyMatrix4(skin.mesh.bindMatrix);
+    solePoint.set(0,0,0);
+    for (let c=0;c<4;c++) {
+      const weight=weights.getComponent(index,c);
+      if (!weight) continue;
+      const bone=joints.getComponent(index,c);
+      wardenInfluence.copy(wardenBindPoint).applyMatrix4(skeleton.boneInverses[bone]).applyMatrix4(skeleton.bones[bone].matrixWorld);
+      solePoint.addScaledVector(wardenInfluence,weight);
+    }
+    solePoint.applyMatrix4(skin.mesh.bindMatrixInverse).applyMatrix4(skin.mesh.matrixWorld);
     lowest = Math.min(lowest, solePoint.y);
   }
   return root.matrixWorld.elements[13] - lowest;

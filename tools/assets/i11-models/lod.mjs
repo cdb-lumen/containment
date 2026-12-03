@@ -11,7 +11,7 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({'meshopt.decoder': MeshoptDecoder});
 const root = resolve(process.argv.find(value => value.startsWith('--models='))?.slice(9) ?? 'public/assets/models');
 const output = resolve(process.argv.find(value => value.startsWith('--out='))?.slice(6) ?? 'artifacts/nextgen/perf13-final/lod-assets.json');
-const names = ['dretch', 'basilisk', 'marauder', 'dragoon', 'tyrant', 'marine'];
+const names = ['dretch', 'basilisk', 'marauder', 'dragoon', 'tyrant', 'marine', 'matron', 'brute'];
 const ratio = .30;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -21,7 +21,7 @@ function readGLB(bytes) {
   const bin = bytes.subarray(28 + jsonLength, 28 + jsonLength + bytes.readUInt32LE(20 + jsonLength));
   // Rebuilding twice replaces our appended data, never simplifies a prior LOD.
   const previous = json.asset.extras?.perf13ActorLOD;
-  if (previous) {
+  if (previous && !json.extensionsUsed?.includes('EXT_meshopt_compression')) {
     json.meshes.length = previous.meshes;
     json.nodes.length = previous.nodes;
     json.accessors.length = previous.accessors;
@@ -55,7 +55,8 @@ for (const name of names) {
   const sourceMeshes = document.getRoot().listMeshes();
   const lowMeshes = [];
   for (const [meshIndex, mesh] of source.json.meshes.entries()) {
-    if (name !== 'marine' && !mesh.name?.endsWith('-base')) continue;
+    if (mesh.name?.endsWith('__lod_low')) continue;
+    if (source.json.meshes.some(sibling => sibling.name === mesh.name + '__lod_low')) continue;
     const primitiveResults = [];
     for (const [primitiveIndex, primitive] of sourceMeshes[meshIndex].listPrimitives().entries()) {
       if (primitive.getMode() !== 4 || !primitive.getIndices()) throw Error('Expected indexed triangles: ' + mesh.name);
@@ -85,8 +86,9 @@ for (const name of names) {
     }
     lowMeshes.push({meshIndex, name: mesh.name + '__lod_low', primitives: primitiveResults});
   }
+  if (!lowMeshes.length) continue;
   const fileResults = [];
-  for (const directory of [root, resolve(root, 'plain')]) {
+  for (const directory of name === 'matron' ? [root] : [root, resolve(root, 'plain')]) {
     const path = resolve(directory, name + '.glb');
     const before = await readFile(path), {json, bin} = readGLB(before);
     const contract = {version: 1, ratio, meshes: json.meshes.length, nodes: json.nodes.length,

@@ -90,6 +90,8 @@ class Animal(Surface):
             rows.append(row)
         colors=([SHADE,'6e6050',BRASS,'9a8b6d','69817c','5c8380','628780','64877f','6b8c85']
                 if elite else [SHADE,'4d4843',BRONZE,'71715d',PETROL,'3c6164','466c6b','49716e','4d7472'])
+        if getattr(self, 'family', None) == 'brute' and self.rank != 'boss':
+            colors = [SHADE,'675d55',BRASS,'9a998b','68868e','708e98','7896a0','809da5','86a1aa']
         self.rings(rows, lambda i,j: colors[i],outward=(6,0,normal))
 
     def tube(self, bone, points, widths, depths, colors, *, finish=0, n=14, guide=(0,1,0), power=.9):

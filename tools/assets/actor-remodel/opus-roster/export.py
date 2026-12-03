@@ -3,7 +3,7 @@
 The contract's nodes, skin, inverse binds and legacy clips are copied byte for
 byte (their Unvanquished CC BY-SA attribution is unchanged). Native M10 motion
 keeps loading separately by bone name. Added: one material, a finish strip
-pair of 8x1 PNGs, one skinned mesh node per rank (and optional Low LOD), and
+pair of single-row PNGs, one skinned mesh node per rank (and optional Low LOD), and
 named socket nodes parented to the animated bones.
 """
 from copy import deepcopy
@@ -36,7 +36,7 @@ def finish_images():
     for rough, metal, glow in FINISH_TEXELS:
         mr += [255, round(rough * 255), round(metal * 255), 255]
         em += [*glow, 255]
-    return png(mr, 8, 1), png(em, 8, 1)
+    return png(mr, len(FINISH_TEXELS), 1), png(em, len(FINISH_TEXELS), 1)
 
 
 def bind(body, rig, clip='m10-idle', time=.5):
