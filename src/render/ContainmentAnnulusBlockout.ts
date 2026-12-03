@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {Point,RoomTemplate} from '../game/roguelike/types';
+import {shipDeckGeometry} from './world/ShipDeckGeometry';
 import {act4Architecture} from './Act4Architecture';
 import {industrialBoxGeometry,industrialCylinderGeometry} from './world/IndustrialFormKit';
 
@@ -9,12 +10,12 @@ type Plan=Pick<RoomTemplate,'width'|'height'|'boundary'|'voids'|'obstacles'>;
  * Game coordinates use 32 units per renderer unit. All equipment stays inside
  * the solid core. The low near-side jacket preserves the stage2 silhouette. */
 export function containmentAnnulusBlockout(t:Plan):T.Group{
- const root=new T.Group();root.name='authored-containment-annulus';root.userData.decorativeCoreScale=.78;
+ const root=new T.Group();root.name='authored-containment-annulus';
  root.userData.stage='model-iteration';
  root.userData.assemblies=['sealed-core','segmented-jacket','radial-feet','inspection-plugs','passenger-vitals','authorization-state'];
  const finish=(name:string,color:number,roughness=.78,metalness=.2)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness});m.name=name;m.userData.actorMaterial=true;return m;};
  const deck=finish('annulus-deck',0x3d4b51),ceramic=finish('annulus-ceramic',0xb8bab0,.9,.03),metal=finish('annulus-bands',0x66777b,.43,.65),dark=finish('annulus-sealed',0x273237),amber=finish('annulus-unarmed-service',0xb49852),vitals=finish('annulus-living-vitals',0x80aca0);
- const circulation=finish('annulus-circulation',0x354247,.92,.06),ceramicShade=finish('annulus-ceramic-shadow',0x737f82,.92,.03);
+ const ceramicShade=finish('annulus-ceramic-shadow',0x737f82,.92,.03);
  // Broad ceramic courses stay flat and dry; no high-frequency glaze pattern
  // competes with the ink contours as the camera moves.
  const boundary=t.boundary!,core=t.voids![0];
@@ -24,12 +25,6 @@ export function containmentAnnulusBlockout(t:Plan):T.Group{
  const parts=new Map<T.Material,T.BufferGeometry[]>();
  const add=(g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0,angle=0)=>{
   g.rotateY(angle);g.translate(x,y,z);
-  // Contract only the raised decorative core assembly inside the unchanged
-  // sealed footprint. Deck, circulation and low foundation retain authored bounds.
-  g.computeBoundingBox();const b=g.boundingBox!;
-  if(b.min.y>.30&&b.min.x>11&&b.max.x<26.5&&b.min.z>6&&b.max.z<21.5){
-   g.translate(-600/32,0,-440/32);g.scale(.78,1,.78);g.translate(600/32,0,440/32);
-  }
   if(sourceCore)g.translate(offset.x/32,0,offset.y/32);
   const flat=g.index?g.toNonIndexed():g;if(flat!==g)g.dispose();
   const list=parts.get(m)??[];list.push(flat);parts.set(m,list);
@@ -43,16 +38,9 @@ export function containmentAnnulusBlockout(t:Plan):T.Group{
   const r=(m===ceramic||m===ceramicShade)&&bottom>=11?Math.min(.05,height/32*.16):0;
   const g=new T.ExtrudeGeometry(shape,{depth:height/32-2*r,bevelEnabled:r>0,bevelSize:r,bevelThickness:r,bevelOffset:-r,bevelSegments:1,steps:1});g.rotateX(-Math.PI/2);add(g,m,0,bottom/32+r,0);
  };
- slab(boundary,-14,14,deck,t.voids);slab(core,-14,25,dark);
- // The walkable ring is a broad, flush finish, not a raised catwalk.
- const expandedCore=(amount:number)=>core.map(p=>({x:p.x+Math.sign(p.x-center.x)*amount,y:p.y+Math.sign(p.y-center.y)*amount}));
- slab(expandedCore(24),0,.2,dark,[core]);
- slab(expandedCore(124),0,.25,dark,[expandedCore(24)]);
- slab(expandedCore(120),.25,.2,circulation,[expandedCore(28)]);
+ add(shipDeckGeometry(t,14/32),deck);
+ slab(core,-14,25,dark);
  sourceCore=true;
- // Sparse expansion joints cross the finish; no arrows or hazard countdown ring.
- for(const x of [470,730])for(const z of [268-74,612+74])box(deck,x,z,2,90,.45,.12);
- for(const x of [306,894])for(const z of [355,525])box(deck,x,z,90,2,.45,.12);
  // The elliptical jacket has three overlapping courses on a continuous backing.
  const sector=(inner:number,outer:number,start:number,end:number)=>{
   const points:Point[]=[];
@@ -132,7 +120,7 @@ export function containmentAnnulusBlockout(t:Plan):T.Group{
   box(dark,782,z,8,46,31,4);
  }
  const sourceSigns=[{text:'PASSENGERS ALIVE',x:810,z:350,h:31,width:48,depth:30},{text:'NOT ARMED',x:810,z:490,h:31,width:48,depth:30}];
- root.userData.localSigns=sourceSigns.map(sign=>({...sign,x:center.x+(sign.x-600)*.78,z:center.y+(sign.z-440)*.78,h:sign.h+.1,width:sign.width*.78,depth:sign.depth*.78}));
+ root.userData.localSigns=sourceSigns.map(sign=>({...sign,x:sign.x+offset.x,z:sign.z+offset.y,h:sign.h+.1}));
  if(typeof document!=='undefined')for(const sign of sourceSigns){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=240;const ctx=canvas.getContext('2d');if(!ctx)continue;
   ctx.fillStyle='#172126';ctx.fillRect(0,0,512,240);ctx.fillStyle='#dce1cf';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

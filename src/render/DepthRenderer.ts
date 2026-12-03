@@ -105,7 +105,7 @@ export class DepthRenderer {
  readonly renderer:T.WebGLRenderer;readonly scene=new T.Scene();camera:T.OrthographicCamera|T.PerspectiveCamera=new T.PerspectiveCamera(28);
  private readonly pincerPresentation = new PincerPresentation();
  private contextResources=new ContextResources();private afflictions=new AfflictionBatches(new T.TextureLoader());private healthBars=new EnemyHealthBars();private hudScene=new T.Scene();private world=new T.Group();private actors=new Map<number,ActorModel>();private nests=new Map<number,T.Group>();private queen:ActorModel|null=null;
- private kitDressing:ReturnType<typeof attachRoomKits>|undefined;private kitStartupComplete=false;private gameplayPresentationStarted=false;
+ private kitDressing:ReturnType<typeof attachRoomKits>|undefined;private gameplayPresentationStarted=false;
  private interimAbilities=new LazyAbilityVisuals(this.scene);private abilityWarmupRoot:T.Object3D|undefined;
  private presentationHold=new PresentationHold();private marineDeathStarted=false; // M10
  private readonly overdriveReactions=new OverdriveReactions();
@@ -307,20 +307,26 @@ export class DepthRenderer {
  }
  /** Load shaders, textures, GPU buffers and common animation actions before combat. */
  async prepare(node:RunNode){
-  if(this.materialWarmup){while(this.roomWarmPending)await this.roomWarmWork;this.forceRoomWarm=true;try{this.loadRoom(node);}finally{this.forceRoomWarm=false;}await this.roomWarmWork;while(this.roomWarmPending)await this.roomWarmWork;this.kitStartupComplete=true;return;}
-  this.loadRoom(node);
-  // Settle every room owner before GPU work competes with image decoding.
-  // Each optional owner already bounds its load and resolves on fallback.
-  await Promise.all([this.surfaces.ready,this.passengerVault?.ready,this.residentialGalleryEquipment?.ready,this.communalGarden?.ready,this.sealedBank?.ready,this.releasedBerth?.ready,this.recoveryKit?.ready,this.kitDressing?.ready]);
-  this.captureRoomReflections();await this.prepareScene();this.kitStartupComplete=true;
+  while(this.roomWarmPending)await this.roomWarmWork;
+  this.forceRoomWarm=true;
+  try{this.loadRoom(node);}finally{this.forceRoomWarm=false;}
+  while(this.roomWarmPending)await this.roomWarmWork;
+ }
+ /** Replacement kits read the settled native room, including Awakening's three owners. */
+ private roomOwnerReadiness(){
+  return Promise.all([
+   this.passengerVault?.ready,this.residentialGalleryEquipment?.ready,this.communalGarden?.ready,
+   this.sealedBank?.ready,this.releasedBerth?.ready,this.recoveryKit?.ready,
+  ]);
  }
  /** Serialize room preparation, keeping input blocked until every actual material is ready. */
  private queueRoomWarmup(){
   if(this.roomWarmPending){if(this.roomWarmCompiling)this.warmAgain=true;return;}
   this.roomWarmPending=true;this.roomWarmCompiling=false;const world=this.world,generation=this.graphicsGeneration,timing=this.preparationTiming,waitStarted=performance.now();
-  const ready=[this.surfaces.ready,this.passengerVault?.ready,this.residentialGalleryEquipment?.ready,this.communalGarden?.ready,this.sealedBank?.ready,this.releasedBerth?.ready,this.recoveryKit?.ready,this.kitDressing?.ready,this.prepareAbilityAssets()];
+  const ready=[this.surfaces.ready,this.roomOwnerReadiness(),this.kitDressing?.ready,this.prepareAbilityAssets()];
   this.roomWarmWork=Promise.all(ready).then(async()=>{if(this.disposed||this.world!==world||generation!==this.graphicsGeneration||this.renderer.getContext().isContextLost())return;this.roomWarmCompiling=true;if(timing)timing.phases.assets=(timing.phases.assets??0)+performance.now()-waitStarted;const captureStarted=performance.now();this.captureRoomReflections();if(timing)timing.phases.reflection=(timing.phases.reflection??0)+performance.now()-captureStarted;const warmStarted=performance.now();await this.prepareScene();if(timing){timing.phases.warm=(timing.phases.warm??0)+performance.now()-warmStarted;timing.total=performance.now()-timing.started;timing.programsAfter=this.renderer.info.programs?.length??0;timing.materialProfiles=this.materialWarmup?.profileCount??0;}}).catch(error=>{if(error!==PREPARATION_CANCELLED&&generation===this.graphicsGeneration&&!this.renderer.getContext().isContextLost())throw error;}).finally(()=>{
    this.roomWarmPending=false;this.roomWarmCompiling=false;const next=this.deferredRoom;this.deferredRoom=null;
+   if(this.disposed)return;
    if(next)this.loadRoom(next.node,next.environment);
    if(this.warmAgain){this.warmAgain=false;this.queueRoomWarmup();}
   });
@@ -328,7 +334,7 @@ export class DepthRenderer {
  }
  /** Decode/upload the shared atlas inside the first gameplay hold, never title preparation. */
  private async prepareAbilityAssets(){
-  if(!this.kitStartupComplete||!this.gameplayPresentationStarted||!this.interimAbilities)return;
+  if(!this.gameplayPresentationStarted)return;
   const generation=this.graphicsGeneration;
   await Promise.all([this.interimAbilities.prepare(),this.pickupInstances.prepare(this.renderer,root=>this.materialWarmup.register(root))]);this.checkGraphicsGeneration(generation);
   const kit=this.interimAbilities.kit;if(!kit)return;
@@ -582,19 +588,19 @@ export class DepthRenderer {
   // Rigid exit parts share finishes and transforms; retain three merged draws.
   batch(this.exit,true);
   // Flat markings and obstacle-supported dressing are registered before room preparation.
-  addExitSignal(this.exit);addDeckMarkings(this.world,t,this.roomEnvironment,node.templateId);addWorldDressing(this.world,t,this.roomEnvironment,node.templateId,this.roomSeed(node.id),this.kitStartupComplete&&this.gameplayPresentationStarted&&(node.templateId==='residential-gallery'||node.templateId==='relay-racks'));if(!ACT3_PRESENTATION_ROOMS.has(node.templateId)&&!bespoke?.getObjectByName('l8-ship-seam-growth'))addEnvironmentalStory(this.world,t,this.roomEnvironment,node.templateId,this.roomSeed(node.id));setCeilingQuality(this.world,this.tier==='high');setOriginalShipKitQuality(this.world,this.tier==='high');setEnvironmentalStoryOptions(this.world,this.tier==='high'&&this.options.atmosphere,node.templateId);
+  addExitSignal(this.exit);addDeckMarkings(this.world,t,this.roomEnvironment,node.templateId);addWorldDressing(this.world,t,this.roomEnvironment,node.templateId,this.roomSeed(node.id),this.gameplayPresentationStarted&&(node.templateId==='residential-gallery'||node.templateId==='relay-racks'));if(!ACT3_PRESENTATION_ROOMS.has(node.templateId)&&!bespoke?.getObjectByName('l8-ship-seam-growth'))addEnvironmentalStory(this.world,t,this.roomEnvironment,node.templateId,this.roomSeed(node.id));setCeilingQuality(this.world,this.tier==='high');setOriginalShipKitQuality(this.world,this.tier==='high');setEnvironmentalStoryOptions(this.world,this.tier==='high'&&this.options.atmosphere,node.templateId);
   this.world.userData.incidentObstacles=t.incidentObstacles;
   if(this.colliderDebug)showIncidentColliders(this.world,true);
   const interiors=buildRoomInteriors(node.templateId,t,this.world);if(interiors)this.world.add(interiors);
   this.focus.set(t.spawn.x/UNIT,0,t.spawn.y/UNIT);this.cameraRig?.reset(t.spawn.x/UNIT,t.spawn.y/UNIT);this.roomCombatFraming?.reset();/* CAM12: retain HUD reservations across rooms; the adapter caches unchanged CSS bounds. */this.world.userData.lightingBoundary=t.boundary?.map(p=>({x:p.x/UNIT,y:p.y/UNIT}));if((!bespoke&&node.templateId!=='armory')||this.roomEnvironment==='containment')addRoomPracticals(this.world,w,h,this.roomEnvironment,this.roomEnvironment==='reactor'?undefined:this.world.userData.lightingBoundary,atrium);addInteriorPracticals(this.world,t,this.roomEnvironment,node.templateId==='residential-gallery');const batchStarted=performance.now();this.world.userData.staticBatching=batchStaticRoom(this.world);timing.phases.staticBatching=performance.now()-batchStarted;const lightingStarted=performance.now();this.lighting.loadRoom(this.world,w,h,environment,node.templateId);{const pools=deckLightSources(t).filter(p=>p.z>=1).map(p=>({x:p.x,z:p.y}));ARENA_APERTURE.value.fromArray(arenaAperture(node.templateId));setRoomValueField(pools.length?pools:[{x:w/2,z:h/2}],t.exit.x/UNIT,t.exit.y/UNIT,roomValueProfile(node.templateId));}this.floorMaterial.userData.roomBaseColor=(this.floorMaterial.userData.roomBaseColor??new T.Color()).copy(this.floorMaterial.color);applyRoomMood(this.world,environment,node.templateId,this.lighting.practicalShapes);timing.phases.lightingSetup=performance.now()-lightingStarted;
   const leaks=this.world.getObjectByName('g2-world-dressing')?.userData.leakPositions??[];this.world.traverse(object=>{if(object instanceof T.Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])if(material instanceof T.MeshStandardMaterial)setFloorLeaks(material,leaks);});
   const mood=getEnvironmentMood(environment);this.scene.fog=new T.FogExp2(mood.fog.color,mood.fog.density*.25);this.scene.background=new T.Color(mood.fog.color).multiplyScalar(.24);this.scene.environmentIntensity=mood.reflectionIntensity;this.post?.setMood(mood);this.atmosphere?.loadRoom(environment,w,h,this.lighting.fixtures);this.backdrop?.loadRoom(this.world,w,h,environment);this.arena?.loadRoom(node.templateId,w,h);this.post?.distortion.clear();this.heatClock=0;
-  if(this.kitStartupComplete&&this.gameplayPresentationStarted&&KIT_STANDARD_ROOMS.has(node.templateId)){
+  if(this.gameplayPresentationStarted&&KIT_STANDARD_ROOMS.has(node.templateId)){
    const kitWorld=this.world,changed=()=>{if(this.world!==kitWorld)return;setCeilingQuality(kitWorld,this.tier==='high');setOriginalShipKitQuality(kitWorld,this.tier==='high');const lightingStarted=performance.now();if(INTERIOR_ROOMS.has(node.templateId))this.lighting.loadRoom(kitWorld,w,h,this.roomEnvironment,node.templateId);applyRoomMood(kitWorld,this.roomEnvironment,node.templateId,this.lighting.practicalShapes);timing.phases.lightingSetup+=performance.now()-lightingStarted;staticLoaded();};
-   this.kitDressing=INTERIOR_ROOMS.has(node.templateId)?attachOriginalRoomInteriors(kitWorld,t,changed,Promise.all([this.passengerVault?.ready,this.communalGarden?.ready,this.residentialGalleryEquipment?.ready]),()=>this.tier==='high',this.renderer,(phase,ms)=>{timing.phases[phase]=(timing.phases[phase]??0)+ms;}):attachRoomKits(kitWorld,t,this.roomEnvironment,node.templateId,changed,this.residentialGalleryEquipment?.ready);
+   this.kitDressing=INTERIOR_ROOMS.has(node.templateId)?attachOriginalRoomInteriors(kitWorld,t,changed,this.roomOwnerReadiness(),()=>this.tier==='high',this.renderer,(phase,ms)=>{timing.phases[phase]=(timing.phases[phase]??0)+ms;}):attachRoomKits(kitWorld,t,this.roomEnvironment,node.templateId,changed,this.residentialGalleryEquipment?.ready);
   }
   this.effects.prepareWallSurfaces();
-  const newProfiles=this.materialWarmup?.register(this.world)??0;this.contextResources?.track(this.world);this.ragdolls?.setRoom(t,this.world);this.staticDirty=false;timing.phases.build=performance.now()-timing.started;if(this.materialWarmup&&(newProfiles||this.forceRoomWarm||keyChanged||this.kitStartupComplete&&this.gameplayPresentationStarted&&!this.interimAbilities.kit?.atlas.loaded))this.queueRoomWarmup();
+  const newProfiles=this.materialWarmup?.register(this.world)??0;this.contextResources?.track(this.world);this.ragdolls?.setRoom(t,this.world);this.staticDirty=false;timing.phases.build=performance.now()-timing.started;if(this.materialWarmup&&(newProfiles||this.forceRoomWarm||keyChanged||this.kitDressing||this.passengerVault||this.communalGarden||this.residentialGalleryEquipment||this.sealedBank||this.releasedBerth||this.recoveryKit||this.gameplayPresentationStarted&&!this.interimAbilities.kit?.atlas.loaded))this.queueRoomWarmup();
  }
  private roomSeed(id:string){let seed=2166136261;for(let i=0;i<id.length;i++)seed=Math.imul(seed^id.charCodeAt(i),16777619);return seed>>>0;}
  private wallPanel(x:number,z:number,height:number,length:number,rotation:number){

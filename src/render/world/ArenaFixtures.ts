@@ -1,8 +1,8 @@
-import {Color,SphereGeometry,CylinderGeometry,DoubleSide,MeshBasicMaterial,type Group} from 'three';
+import {Color,SphereGeometry,CylinderGeometry,DoubleSide,MeshStandardMaterial,type Group} from 'three';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from './Inc13StoryIncidents';
 import {arenaKeySource,fixtureMount} from '../lighting/ArenaKey';
-import {arenaAperture} from '../lighting/ArenaAperture';
+import {registerInteriorPartCutaways} from './OriginalInteriorCutaways';
 
 type Mount='surgery'|'berth'|'pendant'|'skylight'|'channel'|'searchlight'|'gantry'|'jib'|'rack'|'coil'|'scope'|'signal'|'pipe'|'hoist'|'welder'|'vent'|'shield'|'iris'|'desk'|'port';
 const mounts:Record<string,Mount>={
@@ -31,6 +31,11 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
  const mount=mounts[room.id];if(!mount)return;
  const {x:sourceX,z}=fixtureMount(room.id,arena,radius);
  const p=new IncidentPieces();
+ const beam=(a:[number,number,number],b:[number,number,number],width:number,color:number)=>{
+  const count=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/48));
+  const at=(f:number):[number,number,number]=>[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
+  for(let i=0;i<count;i++)p.rod(at(i/count),at((i+1)/count),width,color);
+ };
  const steel=0x475354,edge=0x697575,iron=0x30393b,copper=0x886952,cold=0xa3c4c5,amber=0xd4a567;
  const side=['surgery','pendant','gantry','rack','scope','pipe','welder','shield','desk'].includes(mount)?-1:1;
  const x=side*Math.min(radius*.32,42);
@@ -39,19 +44,19 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
  const [wx,wz]=wallSocket(room,sourceX,z,trussed?side:side*.25,trussed?-.30:-1);
  p.box(wx,38,wz,20,17,14,iron);
  if(trussed){
-  p.rod([wx,46,wz],[0,67,-12],4,steel);
-  p.rod([wx,32,wz],[0,55,-12],3.5,copper);
+  beam([wx,46,wz],[0,67,-12],4,steel);
+  beam([wx,32,wz],[0,55,-12],3.5,copper);
   const bays=Math.max(1,Math.ceil(Math.hypot(wx,wz+12)/58));
   for(let i=0;i<bays;i++){
    const a=i/bays,b=(i+1)/bays;
-   p.rod([wx*(1-a),32+23*a,wz*(1-a)-12*a],[wx*(1-b),46+21*b,wz*(1-b)-12*b],2.3,edge);
+   beam([wx*(1-a),32+23*a,wz*(1-a)-12*a],[wx*(1-b),46+21*b,wz*(1-b)-12*b],2.3,edge);
   }
  }else if(hung){
-  p.rod([wx,51,wz],[wx*.55,45,wz*.55],2.5,iron);
-  p.rod([wx*.55,45,wz*.55],[0,77,-13],2.5,steel);
+  beam([wx,51,wz],[wx*.55,45,wz*.55],2.5,iron);
+  beam([wx*.55,45,wz*.55],[0,77,-13],2.5,steel);
   p.rod([0,77,-13],[0,65,-13],3,copper);
  }else{
-  p.rod([wx,39,wz],[x,71,-44],3.4,steel);
+  beam([wx,39,wz],[x,71,-44],3.4,steel);
   p.box(x,71,-44,12,11,12,iron);
   p.rod([x,72,-44],[0,65,-13],4,edge);
  }
@@ -168,14 +173,6 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
    break;
   }
  }
- // Bake a cool upper facet and a darker lower return into the shared unlit batch.
- for(const part of p.parts){
-  const n=part.attributes.normal,c=part.attributes.color;
-  for(let i=0;i<c.count;i++){
-   const gain=.62+.49*Math.max(0,n.getY(i))+.20*Math.max(0,-n.getX(i))+.08*Math.max(0,n.getZ(i));
-   c.setXYZ(i,c.getX(i)*gain,c.getY(i)*gain,c.getZ(i)*gain);
-  }
- }
  const source=arenaKeySource(room.id);
  if(source){
   const color=new Color(source.color).lerp(new Color(0xfff4dd),.45);
@@ -184,20 +181,7 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
   optic.translate(source.x*32-sourceX,source.y*32+2,source.z*32-z);
   p.add(optic,color.getHex());
  }
- p.finish(root,'arena-'+mount,sourceX,z,new MeshBasicMaterial({vertexColors:true,side:DoubleSide}),mount==='channel');
-}
-
-// Cast edge on the deck survives the cutaway camera cropping an overhead head.
-export function paintFixtureShadow(c:CanvasRenderingContext2D,room:RoomTemplate,arena:Point,radius:number){
- const mount=mounts[room.id];if(!mount)return;
- const [w,d]=arenaAperture(room.id);
- c.save();c.translate(arena.x,arena.y-radius*d+7);
- c.fillStyle='rgba(15,22,25,.44)';c.strokeStyle='rgba(15,22,25,.46)';c.lineWidth=4;
- c.beginPath();c.moveTo(-radius*w*.67,-22);c.quadraticCurveTo(-24,10,12,16);c.stroke();
- if(mount==='vent'||mount==='gantry'||mount==='skylight'){
-  for(const dx of [-24,0,24]){c.beginPath();c.moveTo(dx-15,1);c.lineTo(dx+4,19);c.stroke();}
- }else{
-  c.beginPath();c.ellipse(12,16,mount==='port'?20:12,6,.22,0,Math.PI*2);c.fill();
- }
- c.restore();
+ const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.72,metalness:.18});
+ const fixture=p.finish(root,'arena-'+mount,sourceX,z,material,true);
+ registerInteriorPartCutaways(root,fixture);
 }

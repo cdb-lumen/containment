@@ -17,7 +17,7 @@ import {passengerObservationTexture,serviceCartridge,serviceHousingGeometry} fro
 import {industrialBoxGeometry} from './IndustrialFormKit';
 import {membraneGeometry} from './OrganicGrowth';
 import {addConstructionLanguage} from './ConstructionLanguage';
-import {deckMarkingSupported} from './DeckMarkings';
+import {deckFootprintSupported,deckSolidRectangles} from './DeckMarkings';
 
 const UNIT=32;
 const ROOM_IDEAS:Readonly<Record<string,string>>={
@@ -88,7 +88,7 @@ function insideSolid(x:number,z:number,polygon:readonly {x:number;y:number}[]):b
 export function equipmentReservations(template:RoomTemplate,templateId:string):Array<{x:number;y:number;width:number;height:number}> {
   const reservations=[...template.obstacles];
   if(templateId==='passenger-vault'||templateId==='awakening-bay')return reservations;
-  const polygons=templateId==='communal-atrium'?COMMUNAL_ATRIUM_BLOCKOUT.filter(f=>f.kind==='table').map(f=>f.footprint):template.voids??[];
+  const polygons=(template.voids??[]).filter((_,i)=>templateId!=='communal-atrium'||COMMUNAL_ATRIUM_BLOCKOUT[i]?.kind==='table');
   for(const polygon of polygons){
     const left=Math.min(...polygon.map(p=>p.x)),right=Math.max(...polygon.map(p=>p.x));
     const near=Math.min(...polygon.map(p=>p.y)),far=Math.max(...polygon.map(p=>p.y));
@@ -280,13 +280,11 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     }
   }
   // Vent portals are flush gratings: enemies emerge here, but the deck stays traversable.
-  const onDeck=(x:number,z:number)=>{
-    const px=x*UNIT,pz=z*UNIT;
-    if(px<0||pz<0||px>template.width||pz>template.height)return false;
-    const inside=(polygon:readonly {x:number;y:number}[])=>{let value=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
-      const a=polygon[i],b=polygon[j];if((a.y>pz)!==(b.y>pz)&&px<(b.x-a.x)*(pz-a.y)/(b.y-a.y)+a.x)value=!value;
-    }return value;};
-    return(!template.boundary||inside(template.boundary))&&!template.voids?.some(inside);
+  const solids=deckSolidRectangles(template);
+  const onDeck=(x:number,z:number,w:number,d:number,angle=0)=>{
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const corners=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>({x:(x+u*c-v*s)*UNIT,y:(z+u*s+v*c)*UNIT}));
+    return deckFootprintSupported(template,corners,solids);
   };
   // The Brood kit replaces the old grate-root strands in these rooms.
   const replacedGrowth=['swarm-junction','infested-workshop','breached-loading-bay'].includes(templateId);
@@ -297,7 +295,7 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     const x=b.x/UNIT,z=b.y/UNIT;
     // The complete grate (including rails) must lie on deck, not just its
     // centre. Omit grates on openings; mounted ingress owns those breaches.
-    if(![-1,0,1].every(sx=>[-1,0,1].every(sz=>deckMarkingSupported(template,x+sx*.70,z+sz*.56))))continue;
+    if(!onDeck(x,z,.70,.56))continue;
     box(dark,x,.012,z,1.28,.012,1.08);
     for(let slat=-4;slat<=4;slat++)box(steel,x+slat*.13,.020,z,.044,.004,.87);
     for(const side of [-1,1]){
@@ -313,7 +311,10 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
           const t=segment/5,r=reach*t,wiggle=Math.sin(segment*1.8+branch)*.12;
           const end=point(x+Math.cos(angle)*r-Math.sin(angle)*wiggle,.038,z+Math.sin(angle)*r+Math.cos(angle)*wiggle);
           // Flat underside-supported veins remain below normal actor silhouettes.
-          const delta=end.clone().sub(a),length=delta.length();if(!onDeck(a.x,a.z)||!onDeck(end.x,end.z)){a=end;continue;}box(branch%2?resin:vein,(a.x+end.x)/2,.014,(a.z+end.z)/2,length,.024,.025+growth*.018,-Math.atan2(delta.z,delta.x));a=end;
+          const delta=end.clone().sub(a),length=delta.length(),yaw=Math.atan2(delta.z,delta.x);
+          const midX=(a.x+end.x)/2,midZ=(a.z+end.z)/2,width=.025+growth*.018;
+          if(onDeck(midX,midZ,length/2,width/2,yaw))box(branch%2?resin:vein,midX,.009,midZ,length,.018,width,-yaw);
+          a=end;
         }
       }
     }

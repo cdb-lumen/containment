@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type {RoomTemplate} from '../game/roguelike/types';
 import {shipDeckGeometry} from './world/ShipDeckGeometry';
 import {act1ShipPresentation} from './world/Act1ShipPresentation';
 import {act4Architecture} from './Act4Architecture';
@@ -6,7 +7,7 @@ import {room8OrganicVoids,room8RepairArchitecture,room8UsesAuthoredLoadingFloor}
 import {relayRacksRoom} from './RelayRacksRoom';
 import {PASSENGER_FINISHES} from './RoomEquipmentPalette';
 import {createAwakeningServiceFinish} from './AwakeningServiceFinish';
-import {AWAKENING_BLOCKOUT,PASSENGER_BLOCKOUT,AUTHORED_ROOM_TOPOLOGIES} from '../game/roguelike/authoredRoomTopologies';
+import {AWAKENING_BLOCKOUT,PASSENGER_BLOCKOUT,AWAKENING_TOPOLOGY} from '../game/roguelike/authoredRoomTopologies';
 import {containmentAnnulusBlockout} from './ContainmentAnnulusBlockout';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -397,7 +398,7 @@ function awakeningEnvelope(f:Fabricator,t:RoomPlan){
  // Two worn parking corners connect the offset trolley to interrupted work.
  for(const x of [1050,1100]){box(x,.12,748,7,.2,1,f.stencil,0);box(x,.12,744,1,.2,8,f.stencil,0);}
 }
-export function createAwakeningEnvelope(){const f=new Fabricator();awakeningEnvelope(f,{width:1200,height:880,...AUTHORED_ROOM_TOPOLOGIES['awakening-bay']!});return f.finish();}
+export function createAwakeningEnvelope(){const f=new Fabricator();awakeningEnvelope(f,AWAKENING_TOPOLOGY);return f.finish();}
 function awakeningBay(f:Fabricator,t:RoomPlan){
  // Role metadata never owns alternate render coordinates.
  const racks=createAwakeningRacks();f.root.add(racks);f.root.userData.serviceRoutes=racks.userData.serviceRoutes;(f.root.userData.localSigns??=[]).push(...racks.userData.localSigns??[]);
@@ -452,7 +453,7 @@ function passengerVault(room:Fabricator,t:RoomPlan){
  if((t.boundary?.length??0)<=8){wall(600,24,34,1132,48,12);wall(600,12,846,1132,24,12);
  wall(34,12,440,12,24,800);wall(1166,12,440,12,24,800);}
 }
-function breachedBay(f:Fabricator,t:RoomPlan){
+function breachedBay(f:Fabricator,t:RoomPlan & Pick<RoomTemplate,'exit'>){
  // R11: torn pressure plating, exposed frames and supported freight assemblies.
  // All apron relief is flush. Raised details remain inside existing solid cover.
  f.deck.color.setHex(0x354246);
@@ -596,7 +597,7 @@ function breachedBay(f:Fabricator,t:RoomPlan){
  // Local cladding on the existing east exit fixture. The shared exit behavior
  // and opening are untouched; pale post sleeves make its dark frame readable.
  const exitTrim=f.edge.clone();exitTrim.name='room8-east-fixture';exitTrim.color.setHex(0x8a9995);
- const exit=AUTHORED_ROOM_TOPOLOGIES['breached-loading-bay']!.exit,ex=exit.x/U,ez=exit.y/U;
+ const ex=t.exit.x/U,ez=t.exit.y/U;
  for(const side of [-1,1]){
   f.box(ex-.069,.7,ez+side*.7,.018,1.36,.18,exitTrim,.005);
   f.box(ex,.1,ez+side*.7,.18,.16,.21,f.bronze,.018);
@@ -672,9 +673,9 @@ function deckServices(f:Fabricator,t:RoomPlan){
   for(let j=0;j<3;j++){const tick=p.clone().addScaledVector(tangent,(j-1)*.23).addScaledVector(out,.22);strip(tick,tick.clone().addScaledVector(out,.14),.06,f.stencil);}
  }
 }
-export function authoredRoom(id:string,t:RoomPlan):T.Group|null{
+export function authoredRoom(id:string,t:RoomTemplate):T.Group|null{
  if(id==='containment-annulus')return containmentAnnulusBlockout(t);
- if(id==='relay-racks')return relayRacksRoom();
+ if(id==='relay-racks')return relayRacksRoom(false,t);
  if(!(AUTHORED_ROOMS as readonly string[]).includes(id))return null;
  const f=new Fabricator();f.root.name=`authored-${id}`;
  const deckPlan=id==='passenger-vault'?{...t,voids:[]}:t;
