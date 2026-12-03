@@ -62,7 +62,7 @@ export async function loadDeckSurfaces(world: T.Group, t: RoomTemplate, active: 
     textures.add(texture); await (texture.image as HTMLImageElement).decode();
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
     texture.colorSpace = name === 'basecolor' || name === 'decals' || name === 'trim-basecolor' ? T.SRGBColorSpace : T.NoColorSpace;
-    texture.anisotropy = 4; loaded.set(`${low}/${family}/${name}`,texture);
+    texture.anisotropy = 8; loaded.set(`${low}/${family}/${name}`,texture);
   }));
   record?.('deckTextures',performance.now()-textureStarted);
   const failure = results.find(r => r.status === 'rejected');

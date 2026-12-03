@@ -240,8 +240,6 @@ ${inkComposite}
   color=mix(color,vec3(.52,.59,.65),combatSilhouette*.88);
   gl_FragColor = vec4(max(color, 0.0), 1.0);
   #include <colorspace_fragment>
-  float dither = noise(gl_FragCoord.yx + 19.0);
-  gl_FragColor.rgb += (dither - 0.5) / 255.0;
   if (lensEnabled > 0.5) {
     float grain = noise(gl_FragCoord.xy + mod(time * 43.0, 4096.0));
     gl_FragColor.rgb += (grain - 0.5) * 0.003;

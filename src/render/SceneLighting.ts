@@ -44,10 +44,10 @@ export class SceneLighting {
  private blastLife=0;private time=0;private tier:GraphicsTier='high';private fixtureCount=0;private dynamicLights=true;private flashIntensity=1;private disposed=false;private shadowQuality:ShadowQuality='high';
  constructor(private readonly publishActorKey=false){
   this.directionalKey.castShadow=true;this.coreKey.visible=false;this.coreKey.castShadow=true;
-  this.coreKey.shadow.mapSize.set(1024,1024);this.coreKey.shadow.camera.near=.3;this.coreKey.shadow.camera.far=75;this.coreKey.shadow.normalBias=.025;this.coreKey.shadow.bias=-.0002;this.coreKey.shadow.radius=3.5;this.coreKey.shadow.intensity=.38;
-  const shadow=this.directionalKey.shadow;shadow.mapSize.set(1024,1024);
+  this.coreKey.shadow.mapSize.set(2048,2048);this.coreKey.shadow.camera.near=.3;this.coreKey.shadow.camera.far=75;this.coreKey.shadow.normalBias=.025;this.coreKey.shadow.bias=-.0002;this.coreKey.shadow.radius=1.8;this.coreKey.shadow.intensity=.38;
+  const shadow=this.directionalKey.shadow;shadow.mapSize.set(2048,2048);
   Object.assign(shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:.5,far:70});
-  shadow.normalBias=.015;shadow.bias=-.0002;shadow.radius=3.5;shadow.intensity=.38;
+  shadow.normalBias=.015;shadow.bias=-.0002;shadow.radius=1.8;shadow.intensity=.38;
   this.root.name='scene-lighting';
   this.root.add(this.ambient,this.directionalKey,this.directionalKey.target,this.coreKey,this.coreKey.target,this.fill,this.fill.target,this.rim,this.rim.target,...this.fixtures,this.blast,this.pool.root,this.lamp.root);
   this.applyMood(0,0);
@@ -56,7 +56,7 @@ export class SceneLighting {
  setQuality(tier:GraphicsTier,dynamicLights=true,atmosphere=true,flashIntensity=1,shadows:ShadowQuality='high',halfPool=false){
   this.tier=tier;this.shadowQuality=shadows;this.dynamicLights=dynamicLights;this.flashIntensity=Math.max(0,Math.min(1,flashIntensity));
   this.pool.setIntensityScale(this.flashIntensity);
-  this.key.castShadow=tier==='high'&&shadows!=='off';const size=shadows==='low'?512:1024;if(this.key.shadow.mapSize.x!==size){this.key.shadow.map?.dispose();this.key.shadow.map=null;this.key.shadow.mapSize.set(size,size);this.key.shadow.needsUpdate=true;}this.pool.setQuality(tier,tier==='high'&&dynamicLights,halfPool);
+  this.key.castShadow=tier==='high'&&shadows!=='off';const size=shadows==='low'?512:2048,radius=shadows==='low'?2.5:1.8;for(const light of [this.directionalKey,this.coreKey]){light.shadow.radius=radius;if(light.shadow.mapSize.x!==size){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(size,size);light.shadow.needsUpdate=true;}}this.pool.setQuality(tier,tier==='high'&&dynamicLights,halfPool);
   this.updateArenaKey();
   this.blast.visible=dynamicLights;this.lamp.setQuality(tier==='high',atmosphere);
   if(!dynamicLights){this.blastLife=0;this.blast.intensity=0;}
@@ -272,7 +272,7 @@ export class SceneLighting {
   if(this.valueProfile){this.ambient.intensity*=this.valueProfile.ambient;this.fill.intensity*=this.valueProfile.ambient;if(this.manualConsole)this.fill.intensity*=.45;}
   if(!reactor){const offset=this.composition===roomComposition()?mood.key.offset:this.composition.keyOffset;this.key.position.set(width/2+offset[0],offset[1],height/2+offset[2]);this.key.intensity*=this.composition.keyGain;this.fill.intensity*=this.composition.fillGain;if(this.interiorPresentation)this.key.position.set(width/2-4,25,height/2-3);}
   if(reactor){
-   this.coreKey.angle=this.bossArena?.58:this.manualConsole?Math.PI*.28:Math.PI*.4;this.coreKey.penumbra=.72;const shadowSize=this.shadowQuality==='low'?512:1024;this.coreKey.shadow.mapSize.set(shadowSize,shadowSize);
+   this.coreKey.angle=this.bossArena?.58:this.manualConsole?Math.PI*.28:Math.PI*.4;this.coreKey.penumbra=.72;const shadowSize=this.shadowQuality==='low'?512:2048;this.coreKey.shadow.radius=this.shadowQuality==='low'?2.5:1.8;this.coreKey.shadow.mapSize.set(shadowSize,shadowSize);
    const core=this.staging;this.coreKey.position.set(core?.coreX??width/2,core?.coreY??3.2,core?.coreZ??height/2);
    this.coreKey.target.position.set(width*.12,0,core?.coreZ??height/2);this.coreKey.intensity=mood.key.intensity*980*this.composition.keyGain;this.coreKey.distance=Math.max(30,Math.hypot(width,height)*1.1);this.fill.intensity*=this.composition.fillGain;
    if(this.manualConsole&&this.staging){this.coreKey.target.position.set(width*.28,0,this.staging.coreZ);}

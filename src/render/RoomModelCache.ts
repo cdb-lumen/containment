@@ -135,6 +135,11 @@ export class RoomModelCache {
             const image = texture.image as {width?:number; height?:number} | undefined;
             return !image?.width || !image.height;
           })) throw Error(`${spec.label} image decode failed`);
+          for (const texture of textures) {
+            if (texture.minFilter === T.LinearMipmapLinearFilter || texture.minFilter === T.LinearMipmapNearestFilter) {
+              texture.anisotropy = Math.max(texture.anisotropy, 8);
+            }
+          }
           asset.scene.traverse(object => {
             if (object instanceof T.SkinnedMesh) throw Error('Room model cache requires static meshes');
             if (!(object instanceof T.Mesh)) return;

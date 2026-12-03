@@ -38,24 +38,24 @@ export class AdaptiveResolution {
   update(frameMs: number): number {
     if (!this.active || !Number.isFinite(frameMs) || frameMs <= 0) return this.currentScale;
 
-    const miss = Number(frameMs > 20);
+    const miss = Number(frameMs > 22);
     this.misses += miss - this.samples[this.cursor];
     this.samples[this.cursor] = miss;
     this.cursor = (this.cursor + 1) % this.samples.length;
 
     const elapsed = Math.min(frameMs / 1000, .05);
     this.holdSeconds = Math.max(0, this.holdSeconds - elapsed);
-    this.cleanSeconds = this.misses > 1 ? 0 : this.cleanSeconds + elapsed;
+    this.cleanSeconds = this.misses > 2 ? 0 : this.cleanSeconds + elapsed;
     if (this.holdSeconds > 0) return this.currentScale;
 
-    if (this.misses >= 2 && this.currentScale > this.minimumScale) {
+    if (this.misses >= 8 && this.currentScale > this.minimumScale) {
       this.currentScale = Math.max(this.minimumScale, Math.round((this.currentScale - .05) * 1000) / 1000);
       this.clearHistory();
-      this.holdSeconds = .25;
-    } else if (this.cleanSeconds >= 6 && this.currentScale < RENDER_BUDGET.adaptiveMaxScale) {
-      this.currentScale = Math.min(RENDER_BUDGET.adaptiveMaxScale, Math.round((this.currentScale + .025) * 1000) / 1000);
+      this.holdSeconds = .5;
+    } else if (this.cleanSeconds >= 3 && this.currentScale < RENDER_BUDGET.adaptiveMaxScale) {
+      this.currentScale = Math.min(RENDER_BUDGET.adaptiveMaxScale, Math.round((this.currentScale + .05) * 1000) / 1000);
       this.clearHistory();
-      this.holdSeconds = .25;
+      this.holdSeconds = .5;
     }
     return this.currentScale;
   }

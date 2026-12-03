@@ -19,8 +19,11 @@ export function addIncidentLightFootprints(root:Group,room:RoomTemplate,world:Gr
   addBakedRoomPracticals(root,room,world);
   // Only these rooms have physical markings in the old receiver draw.
   if(!['transmission-chamber','coolant-plant','overload-floor'].includes(room.id))return;
+  const largest=Math.max(room.width,room.height,1);
+  const scale=Math.min(2,2048/largest);
   const canvas=document.createElement('canvas');
-  canvas.width=768;canvas.height=Math.round(canvas.width*room.height/room.width);
+  canvas.width=Math.max(256,Math.round(room.width*scale));
+  canvas.height=Math.max(256,Math.round(room.height*scale));
   const c=canvas.getContext('2d')!;
   c.scale(canvas.width/room.width,canvas.height/room.height);
   clipFightingDeck(c,room);
@@ -43,7 +46,7 @@ export function addIncidentLightFootprints(root:Group,room:RoomTemplate,world:Gr
     c.stroke(new Path2D('M-32 -18H-75L-80 -23V-54H-32'));
     c.restore();
   }
-  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;
+  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=8;
   const material=new MeshBasicMaterial({map:texture,transparent:true,blending:coolant?NormalBlending:AdditiveBlending,
     opacity:.40,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-7});
   material.onBeforeCompile=shader=>{

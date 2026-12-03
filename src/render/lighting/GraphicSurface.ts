@@ -143,8 +143,6 @@ const minorPointResponse = /* glsl */ `
 #endif
 `;
 const mapResponse = ShaderChunk.map_fragment
-  .replace('texture2D( map, vMapUv )',
-    'texture2D( map, vMapUv, graphicEnabled * graphicSurfaceKind.y * graphicStrength * 2.5 )')
   .replace('diffuseColor *= sampledDiffuseColor;', `
   float graphicMapLuma = dot(sampledDiffuseColor.rgb, vec3(.2126, .7152, .0722));
   float graphicMapValue = graphicSoftValue(graphicMapLuma);

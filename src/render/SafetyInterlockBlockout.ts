@@ -93,7 +93,7 @@ export function safetyInterlockBlockout(footprint:Footprint,index:number):T.Grou
     // Neutral swatch preserves the original ivory color on every non-label face.
     context.fillStyle='#ffffff';context.fillRect(0,0,16,16);
     const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-    texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;
+    texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.anisotropy=8;
     legendMaterial.map=texture;legendMaterial.addEventListener('dispose',()=>texture.dispose());
    }
   }

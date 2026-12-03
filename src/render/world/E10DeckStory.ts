@@ -77,7 +77,7 @@ export function buildDeckStory(t: RoomTemplate, atlas: T.Texture): { high: T.Can
   }
   const make = (image:HTMLCanvasElement) => {
     const texture = new T.CanvasTexture(image); texture.name = 'e10-placed-evacuation-wear'; texture.colorSpace = T.SRGBColorSpace;
-    texture.flipY = false; texture.anisotropy = 2; return texture;
+    texture.flipY = false; texture.anisotropy = 8; return texture;
   };
   const lowCanvas = document.createElement('canvas'); lowCanvas.width = lowCanvas.height = 512;
   lowCanvas.getContext('2d')!.drawImage(canvas,0,0,512,512);

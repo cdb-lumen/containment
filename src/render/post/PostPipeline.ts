@@ -29,6 +29,11 @@ export type AmbientOcclusionAlgorithm = 'contact' | 'gtao';
 // Keep diagonal taps and the full edge search on the accepted path.
 const fxaaDiagonals = /(l\.ne = SampleLuminance[^\n]*\n\s*l\.nw = SampleLuminance[^\n]*\n\s*l\.se = SampleLuminance[^\n]*\n\s*l\.sw = SampleLuminance[^\n]*\n)/;
 const highAntialiasFragment = FXAAShader.fragmentShader
+  .replace('float _ContrastThreshold = 0.0312;', 'float _ContrastThreshold = 0.045;')
+  .replace('float _RelativeThreshold = 0.063;', 'float _RelativeThreshold = 0.125;')
+  .replace('float _SubpixelBlending = 1.0;', 'float _SubpixelBlending = 0.35;')
+  .replace('return dot( Sample( tex2D, uv ).rgb, vec3( 0.3, 0.59, 0.11 ) );',
+    'return sqrt( max( dot( Sample( tex2D, uv ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0 ) );')
   .replace(fxaaDiagonals, '')
   .replace('float pixelBlend = DeterminePixelBlendFactor( luminance );', `
     luminance.ne = SampleLuminance( tex2D, texSize, uv,  1.0,  1.0 );
@@ -36,8 +41,21 @@ const highAntialiasFragment = FXAAShader.fragmentShader
     luminance.se = SampleLuminance( tex2D, texSize, uv,  1.0, -1.0 );
     luminance.sw = SampleLuminance( tex2D, texSize, uv, -1.0, -1.0 );
     float pixelBlend = DeterminePixelBlendFactor( luminance );`)
-  .replace('gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );',
-    'gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );\n#include <colorspace_fragment>');
+  .replace('gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, vUv );', `
+    vec4 aa = ApplyFXAA( tDiffuse, resolution.xy, vUv );
+    vec3 casN = Sample( tDiffuse, vUv + vec2( 0.0, resolution.y ) ).rgb;
+    vec3 casS = Sample( tDiffuse, vUv - vec2( 0.0, resolution.y ) ).rgb;
+    vec3 casE = Sample( tDiffuse, vUv + vec2( resolution.x, 0.0 ) ).rgb;
+    vec3 casW = Sample( tDiffuse, vUv - vec2( resolution.x, 0.0 ) ).rgb;
+    vec3 casMn = min( aa.rgb, min( min( casN, casS ), min( casE, casW ) ) );
+    vec3 casMx = max( aa.rgb, max( max( casN, casS ), max( casE, casW ) ) );
+    vec3 casAmp = sqrt( clamp( min( casMn, 1.0 - casMx ) / max( casMx, vec3( 0.0001 ) ), 0.0, 1.0 ) );
+    vec3 casWgt = casAmp * ( -0.20 * 0.25 );
+    vec3 casRgb = clamp( ( aa.rgb + ( casN + casS + casE + casW ) * casWgt ) / ( 1.0 + 4.0 * casWgt ), casMn, casMx );
+    gl_FragColor = vec4( max( casRgb, vec3( 0.0 ) ), aa.a );
+#include <colorspace_fragment>
+    float finalDither = fract( 52.9829189 * fract( dot( gl_FragCoord.yx + 19.0, vec2( 0.06711056, 0.00583715 ) ) ) );
+    gl_FragColor.rgb += ( finalDither - 0.5 ) / 255.0;`);
 
 type PostResources = {
   scene: WebGLRenderTarget;
@@ -452,7 +470,7 @@ export class PostPipeline {
     r.distortion.setSize(quarterWidth, quarterHeight);
     r.occlusion.uniforms.invSize.value.set(1 / width, 1 / height);
     r.composite.uniforms.invSize.value.set(1 / width, 1 / height);
-    r.composite.uniforms.inkPixel.value.set(1/(this.width*this.pixelRatio),1/(this.height*this.pixelRatio));
+    r.composite.uniforms.inkPixel.value.set(1 / width, 1 / height);
   }
 
   private applyMood(material: ShaderMaterial): void {

@@ -78,7 +78,7 @@ class Fabricator{
   this.box(x,y,z,width,.09,.8,this.dark,.035);
   if(typeof document==='undefined')return;
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#18262b';c.fillRect(0,0,1024,128);c.fillStyle='#edc28a';c.font='600 66px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(text,512,66,990);
-  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
   const material=new T.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0xffffff,emissiveIntensity:.25,roughness:.7});material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
   this.add(new T.PlaneGeometry(width-.1,.7),material,v(x,y+.052,z),new T.Euler(-Math.PI/2,0,0));
  }
@@ -286,7 +286,7 @@ function awakeningKit(f:Fabricator){
    c.strokeStyle='#7edbd5';c.lineWidth=6;c.beginPath();
    for(const [i,y] of [160,160,157,166,115,203,148,160,160,160,160,157,166,115,203,148,160].entries()){const x=22+i*29;if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}c.stroke();
    for(let i=0;i<8;i++){c.fillStyle='#7edbd5';c.fillRect(24+i*60,226,40,10);}
-   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
    const material=new T.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0xffffff,emissiveIntensity:.45,roughness:.65});material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
    f.add(new T.PlaneGeometry(48/U,23/U),material,v(204/U,37.1/U,686/U),new T.Euler(-Math.PI/2,0,0));
   }
@@ -313,7 +313,7 @@ function awakeningKit(f:Fabricator){
  if(typeof document!=='undefined'){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=128;const c=canvas.getContext('2d');
   if(c){c.fillStyle='#18262b';c.fillRect(0,0,256,128);c.fillStyle='#d5dfd7';c.font='bold 100px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('KIT',128,68);
-   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
    const material=new T.MeshStandardMaterial({map:texture,roughness:.7});material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
    f.add(new T.PlaneGeometry(27/U,15/U),material,v(270/U,44.9/U,700/U),new T.Euler(-Math.PI/2,0,0));
   }
@@ -353,7 +353,7 @@ function awakeningPlate(f:Fabricator,text:string,x:number,h:number,z:number,widt
  if(typeof document==='undefined')return;
  const canvas=document.createElement('canvas');canvas.width=Math.round(width*8);canvas.height=Math.round(depth*8);const c=canvas.getContext('2d');if(!c)return;
  c.fillStyle='#18262b';c.fillRect(0,0,canvas.width,canvas.height);c.fillStyle='#d5dfd7';c.font=`600 ${Math.floor(Math.min(depth*5.8,width*12/text.length))}px monospace`;c.textAlign='center';c.textBaseline='middle';c.fillText(text,canvas.width/2,canvas.height/2);
- const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
  const material=new T.MeshStandardMaterial({map:texture,roughness:.7});material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
  f.add(new T.PlaneGeometry(width/U,depth/U),material,v(x/U,(h+.32)/U,z/U),new T.Euler(-Math.PI/2,0,0));
 }

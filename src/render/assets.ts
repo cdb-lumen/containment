@@ -26,7 +26,7 @@ function loadAsset(name:AssetName,loader:GLTFLoader){
 export function registerAsset(name:AssetName,asset:GLTF){
  const finishLOD=extractActorLODs(asset.scene);
  if(['marine','tyrant','brute','marauder','basilisk','dretch','dragoon'].includes(name)){authorActorRegions(asset.scene,name==='marine');prepareFlatActorSkin(asset.scene,name,asset.animations);}
- asset.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.userData.sharedAsset=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m instanceof T.MeshStandardMaterial){for(const map of [m.map,m.normalMap])if(map)map.anisotropy=4;}}});
+ asset.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.userData.sharedAsset=true;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m instanceof T.MeshStandardMaterial){for(const map of [m.map,m.normalMap,m.roughnessMap,m.metalnessMap,m.emissiveMap])if(map)map.anisotropy=8;}}});
  finishLOD();
  templates.set(name,asset);
 }
