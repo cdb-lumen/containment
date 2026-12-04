@@ -49,9 +49,10 @@ export class CameraRig {
 
   /** Recoil follows the shot direction in world space. */
   kick(angle: number, amount: number) {
-    this.recoil.x -= Math.cos(angle) * Math.min(.25, Math.max(0, amount));
-    this.recoil.y -= Math.sin(angle) * Math.min(.25, Math.max(0, amount));
-    this.recoil.clampLength(0, .35);
+    const step = Math.min(.04, Math.max(0, amount) * .35);
+    this.recoil.x -= Math.cos(angle) * step;
+    this.recoil.y -= Math.sin(angle) * step;
+    this.recoil.clampLength(0, .06);
   }
 
   /** A short zoom-out impulse retains space around an explosion. */
@@ -72,12 +73,6 @@ export class CameraRig {
     const alpha = 1 - Math.exp(-7 * step);
     this.aimOffset.x += (targetX - this.aimOffset.x) * alpha;
     this.aimOffset.y += (targetZ - this.aimOffset.y) * alpha;
-  }
-
-  reconcileZoom(zoom:number):void {
-    if (zoom === this.zoom) return;
-    if ((zoom - this.zoom) * this.zoomVelocity < 0) this.zoomVelocity = 0;
-    this.zoom = zoom;
   }
 
   reconcileFocus(dx: number, dz: number): void {

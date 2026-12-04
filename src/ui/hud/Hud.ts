@@ -100,7 +100,7 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
     const placement=createPlacementPreview(),deniedPlacement=createPlacementPreview(),deniedAim={x:0,y:0};
     let fighting = false;
     const refreshInspection = () => {
-        const expanded = !fighting;
+        const expanded = false;
         const narrative = false;
         const reveal = buildReveal > 0;
         if (statusPanel.dataset.buildReveal !== String(reveal)) {statusPanel.dataset.buildReveal=String(reveal);layoutDirty=true;}

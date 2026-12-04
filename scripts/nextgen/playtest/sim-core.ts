@@ -82,7 +82,7 @@ export class CameraObserver {
         if (bossActive) this.hud.selectPrimaryContact(-1, b.x / 32, b.y / 32, 3.4, this.queenHeight);
         this.roomFraming.plan(this.camera, VIEW, this.desired.x, this.desired.z, p.x / 32, p.y / 32, 2.05,
             bounds.width / 32, bounds.height / 32, game.geometry.boundary, this.hud.viewport, HEIGHT,
-            bossActive, delta === 0, delta === 0 && game.elapsed === 0, this.plan, this.hud, game, this.rig);
+            bossActive, delta === 0, delta === 0 && game.elapsed === 0, this.plan);
         if (this.plan.fresh) this.rig.reset(this.plan.x, this.plan.z, this.plan.zoom);
         else this.rig.update(delta, this.plan.x, this.plan.z, 1, false, this.plan.zoom, this.plan.smallX, this.plan.smallZ);
         this.rig.applyClean(this.camera, this.rig.currentZoom, VIEW);

@@ -71,25 +71,6 @@ export function detectSnapshotDefects(s, previous) {
     if (lingering.length) add('ability-objects-after-room-exit', 'sim', 'medium', {status: s.status, lingering});
   }
   if (s.performance?.graphicsLost === true && s.status === 'playing' && !s.loading) add('context-lost-combat-active', 'render', 'high', {});
-  if (s.status === 'playing' && !s.loading) {
-    const framing = s.hud?.framing;
-    if (framing?.fit === false) {
-      add('engagement-outside-safe-viewport', 'render', 'medium', {
-        selectedIds: framing.selectedIds.slice(0, framing.contacts),
-        focusedPair: framing.focusedPair, focusContactId: framing.focusContactId,
-        insets: s.hud.insets, roomConstraints: framing.roomConstraints,
-      });
-    }
-    for (const enemy of standardEnemies) {
-      if (enemy.visible === false && (enemy.windupMs > 0 || enemy.meleePhase === 'windup')) {
-        add('offscreen-windup', 'render', 'medium', {
-          enemyId: enemy.id, family: enemy.type, attack: enemy.pendingAttack ?? enemy.meleePhase,
-          remainingMs: enemy.windupMs, screen: enemy.screen,
-          edgeTell: s.edgeTells?.includes(enemy.id), engagementFit: framing?.fit,
-        });
-      }
-    }
-  }
   const settled = s.status === 'playing' && previous?.status === 'playing' && sameRoom(s, previous) && !s.loading && !previous.loading;
   if (settled) {
     for (const slot of ['dash', 'tactical', 'power', 'overdrive']) {

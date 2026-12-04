@@ -37,6 +37,52 @@ function benchmarkSetup(tier,algorithm='gtao',status=false,nativeRoom=false){
  })();`);
 }
 
+// Select the live Arc pack after the native HUD-aware camera has settled.
+function packLiveArcLane(d,candidates){
+ const g=d.game, families=['brute','crawler','spitter','stalker','crawler','carrier'];
+ const roster=Array.from({length:12},(_,i)=>{
+  const family=families[i%families.length],elite=i%5===0;
+  return {family,elite,radius:d.enemyBodyRadius(family,elite)};
+ });
+ const step=25;
+ for(const lane of candidates.slice(0,24)){
+  const {x,y,angle}=lane,fx=Math.cos(angle),fy=Math.sin(angle);
+  // Reserve a continuous retreat lane and the forward pylon aim point.
+  if(Array.from({length:12},(_,i)=>-110+i*20).some(t=>!d.canStand(x+fx*t,y+fy*t,28)))continue;
+  Object.assign(g.player,{x,y,angle,vx:0,vy:0});
+  d.setInput({x:0,y:0,fire:false,angle,autoAim:false});
+  d.step(600);
+  // Room timers can spawn native contacts while probing the camera.
+  // Start the staged pack with twelve threats, even after a rejected lane.
+  if(g.enemies.activeCount){g.enemies.reset();d.refresh();}
+
+  const points=[];
+  for(let dy=-300;dy<=300;dy+=step)for(let dx=-300;dx<=300;dx+=step){
+   const distance=Math.hypot(dx,dy),forward=dx*fx+dy*fy;
+   if(distance<85||distance>300)continue;
+   const p={x:x+dx,y:y+dy};
+   // Keep room for camera drift and enemy movement near the viewport edges.
+   const visible=d.renderer.visible(p.x,p.y);
+   const inset=visible&&[[-24,0],[24,0],[0,-24],[0,24]].every(([ox,oy])=>d.renderer.visible(p.x+ox,p.y+oy));
+   // Leave the retreat's rifle line and pylon approach clear of the nearest bodies.
+   const lateral=Math.abs(dx*fy-dy*fx);
+   const firingLane=forward>0&&lateral<45;
+   const rank=Math.abs(distance-160)+Math.max(0,-forward)+(firingLane?100:0);
+   if(d.clearShot(p.x,p.y))points.push({...p,visible,inset,rank});
+  }
+  points.sort((a,b)=>Number(b.visible)-Number(a.visible)||Number(b.inset)-Number(a.inset)||a.rank-b.rank);
+  const pack=[];
+  for(const enemy of roster){
+   const point=points.find(p=>d.canStand(p.x,p.y,enemy.radius)&&pack.every(other=>
+    Math.hypot(other.x-p.x,other.y-p.y)>=Math.max(45,other.radius+enemy.radius+4)));
+   if(!point)break;
+   pack.push({...point,...enemy});
+  }
+  if(pack.length===roster.length&&pack.filter(p=>p.visible).length>=10)return {lane,pack};
+ }
+ throw Error('No visible, legal twelve-threat Arc lane');
+}
+
 export async function stageGraphicsKiting(room, options={}){
   const d=window.__containmentDebug,g=d.game;await d.gotoRoom(room,options.live?{rig:'arc'}:{});if(options.tier){d.renderer.setQuality(options.tier);await d.prepare();}d.invulnerable(true);d.measureLuminance=true;g.enemies.reset();
   const bounds=g.geometry.bounds,candidates=[],centers=[];
@@ -51,12 +97,18 @@ export async function stageGraphicsKiting(room, options={}){
   }
   candidates.sort((a,b)=>b.score-a.score);if(!candidates.length)throw Error('No legal kiting lane');
   if(options.live)d.uiFixture({preferences:{radar:true,combatText:true}});
-  const lane=candidates[0];
-  Object.assign(g.player,{x:lane.x,y:lane.y,angle:lane.angle});
-  d.setInput({x:0,y:0,fire:false,angle:lane.angle,autoAim:false});d.step(600);
+  const live=options.live?packLiveArcLane(d,candidates):null;
+  const lane=live?.lane??candidates[0];
+  if(!live){Object.assign(g.player,{x:lane.x,y:lane.y,angle:lane.angle});d.setInput({x:0,y:0,fire:false,angle:lane.angle,autoAim:false});d.step(600);}
   const targetCount=options.count??12, spread=targetCount>12?13:7;
   const enemies=[];
-  for(const range of (targetCount>12?[170,230,290,350,410,470]:[170,230,290,350]))for(let i=0;i<spread&&enemies.length<targetCount;i++){
+  if(live){
+   for(const p of live.pack){
+    const id=d.spawn(p.family,p.x,p.y,p.elite);
+    if(!id)throw Error('Live Arc threat placement denied');
+    enemies.push({...p,id});
+   }
+  }else for(const range of (targetCount>12?[170,230,290,350,410,470]:[170,230,290,350]))for(let i=0;i<spread&&enemies.length<targetCount;i++){
    const angle=lane.angle+(i-(spread-1)/2)*.24,p={x:lane.x+Math.cos(angle)*range,y:lane.y+Math.sin(angle)*range};
    if(!d.canStand(p.x,p.y,28)||!d.clearShot(p.x,p.y)||enemies.some(e=>Math.hypot(e.x-p.x,e.y-p.y )<55))continue;
    const family=['brute','crawler','spitter','stalker','crawler','carrier'][enemies.length%6],elite=enemies.length%5===0,id=d.spawn(family,p.x,p.y,elite);if(id)enemies.push({...p,id,family,elite});
@@ -78,6 +130,7 @@ export async function stageGraphicsKiting(room, options={}){
 function integrationKitingSetup(tier){
  return new Function('room',`return (async()=>{
   const d=window.__containmentDebug,g=d.game;
+  const packLiveArcLane=${packLiveArcLane.toString()};
   await (${stageGraphicsKiting.toString()})(room,{tier:${JSON.stringify(tier)},live:true});
   const gl=d.renderer.renderer.getContext(),createProgram=gl.createProgram,oldPrograms=new Set(d.renderer.renderer.info.programs);let compiled=0;gl.createProgram=function(){compiled++;return createProgram.call(gl);};
   try{
@@ -854,6 +907,7 @@ export async function stageKiting(attempt=0){
  // Choose the reserved firing lane against the real rendered footprint. The old
  // first-legal angle could reserve the only visible floor around the reactor core.
  let shotAngle=null,best=[],initialVisible=0;
+ // Steady 112px camera retires enemy-count pullback; 720p fixed HUD leaves 988x409 safe area in the 11.375m Atrium.
  const compactAtrium=g.node.templateId==='communal-atrium'&&window.innerHeight<=760;
  const viewMinimum=g.node.templateId==='communal-atrium'?(compactAtrium?12:15):18;
  // Preview the same public placement-ready contract used by the HUD. A denser
