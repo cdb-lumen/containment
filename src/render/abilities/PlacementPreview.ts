@@ -3,7 +3,7 @@ import { ABILITY_CATALOG } from '../../game/abilities/catalog';
 import { ELEMENT_COLORS, UNIT } from './types';
 
 export type PlacementAbility = 'glacier' | 'napalm-charge' | 'tesla-pylon' | 'bulwark';
-export type PlacementPreviewPoint = { x: number; y: number; valid: boolean; radius?: number };
+export type PlacementPreviewPoint = { x: number; y: number; valid: boolean; radius?: number; length?: number };
 /** Simulation coordinates; optional points describe the native twin/triplet augment placements. */
 export type PlacementPreviewState = {
   ability: PlacementAbility;
@@ -93,11 +93,12 @@ export class PlacementPreview {
       const point = state.points?.[i] ?? state;
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
       const valid = point.valid;
-      const radius = shape.kind === 'circle' ? (state.ability === 'tesla-pylon' ? 18 : (point as PlacementPreviewPoint).radius ?? shape.radius) / UNIT : 0;
+      const wallHalfLength = shape.kind === 'wall' ? ((point as PlacementPreviewPoint).length ?? shape.length) / UNIT / 2 : 0;
+      const radius = shape.kind === 'circle' ? (state.ability === 'tesla-pylon' ? ((point as PlacementPreviewPoint).radius && (point as PlacementPreviewPoint).radius! <= 18 ? (point as PlacementPreviewPoint).radius! : 18) : (point as PlacementPreviewPoint).radius ?? shape.radius) / UNIT : 0;
       this.dummy.position.set(point.x / UNIT, .042, point.y / UNIT);
       // Walls are centered at the target and perpendicular to the native facing.
       this.dummy.rotation.set(-Math.PI / 2, 0, -state.angle - Math.PI / 2);
-      this.dummy.scale.set(shape.kind === 'wall' ? shape.length / UNIT / 2 : radius,
+      this.dummy.scale.set(shape.kind === 'wall' ? wallHalfLength : radius,
         shape.kind === 'wall' ? shape.thickness / UNIT / 2 : radius, 1);
       this.dummy.updateMatrix();
       const slot = this.mesh.count++;

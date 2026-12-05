@@ -7,7 +7,7 @@ import type {AlertCue} from '../game/audio/alertCues';
 import type {EnemySnapshot} from '../game/enemies/EnemySystem';
 import {BOSS_BODIES} from '../game/enemies/bossDefinitions';
 import {ROCKET_ARM_DISTANCE} from '../game/combat/catalog';
-import {deployableContact} from '../game/abilities/AbilitySystem';
+import {deployableContact, planPowerPlacements} from '../game/abilities/AbilitySystem';
 import type {DepthGame} from '../DepthGame';
 import type {DepthRenderer} from '../render/DepthRenderer';
 import type {AbilitiesSnapshot, AbilitySlot, RigId} from '../game/abilities/contract';
@@ -18,7 +18,6 @@ import {ENEMY_ATTACK_SHAPES} from '../game/enemies/attackShapes';
 import {canTraverseExpedition} from '../game/world/expeditionGeometry';
 import {hasClearExpeditionShot} from '../game/world/expeditionGeometry';
 import {enemyShotRadius} from '../game/combat/enemyContact';
-import {segmentIntersectsRect} from '../game/input/aimAssist';
 import {ABILITY_CATALOG} from '../game/abilities/catalog';
 import type {PlacementPreviewState, PlacementPreviewPoint, PlacementAbility} from '../render/abilities/PlacementPreview';
 import type {ScreenBox} from './hud/weaponInput';
@@ -162,7 +161,7 @@ export type UiPlacementPreview = PlacementPreviewState & {points: PlacementPrevi
 const placementAbilities=new Set<string>(['glacier','napalm-charge','tesla-pylon','bulwark']);
 /** Allocate the bounded UI scratch once; snapshots and gameplay are never mutated. */
 export function createPlacementPreview(): UiPlacementPreview {
-  return {ability:'glacier',x:0,y:0,angle:0,valid:false,points:Array.from({length:3},()=>({x:0,y:0,valid:false,radius:0})),pointCount:1};
+  return {ability:'glacier',x:0,y:0,angle:0,valid:false,points:Array.from({length:3},()=>({x:0,y:0,valid:false,radius:0,length:undefined})),pointCount:1};
 }
 
 /** Read the same native range clamp, wall orientation and augment offsets as the power slot. */
@@ -175,39 +174,37 @@ export function readPlacementPreview(game: DepthGame, aim: {x:number;y:number} |
   if (aim&&(!Number.isFinite(aim.x)||!Number.isFinite(aim.y))) return false;
   const d=ABILITY_CATALOG[slot.id],p=game.player,angle=p.angle;
   if (!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(angle)) return false;
+  const planned=planPowerPlacements(
+    slot.id,
+    p,
+    angle,
+    aim,
+    {
+      iceRoad:game.combat.hasMutation('ice-road'),
+      twinGlacier:game.combat.hasMutation('twin-glacier'),
+      twinPylon:game.combat.hasMutation('twin-pylon'),
+      napalmTriplet:game.combat.hasMutation('napalm-triplet'),
+    },
+    (from,to,radius)=>canTraverseExpedition(game.geometry,from,to,radius),
+  );
   out.ability=slot.id as PlacementAbility;out.angle=angle;
-  const dx=(aim?.x??p.x+Math.cos(angle)*d.range)-p.x,dy=(aim?.y??p.y+Math.sin(angle)*d.range)-p.y;
-  const scale=Math.min(1,d.range/(Math.hypot(dx,dy)||1));
-  out.x=d.targeting==='point'?p.x+dx*scale:p.x+Math.cos(angle)*d.range;
-  out.y=d.targeting==='point'?p.y+dy*scale:p.y+Math.sin(angle)*d.range;
-  const twin=slot.id==='glacier'&&game.combat.hasMutation('twin-glacier')||slot.id==='tesla-pylon'&&game.combat.hasMutation('twin-pylon');
-  const triplet=slot.id==='napalm-charge'&&game.combat.hasMutation('napalm-triplet');
-  out.pointCount=triplet?3:twin?2:1;
-  let any=false;
-  for(let i=0;i<out.pointCount;i++) {
-    const offset=triplet?(i-1)*100:twin?(i?1:-1)*(slot.id==='glacier'?40:50):0;
-    const point=out.points[i],along=slot.id==='glacier'?offset:0,lateral=slot.id==='glacier'?0:offset;
-    point.x=out.x+Math.cos(angle)*along-Math.sin(angle)*lateral;
-    point.y=out.y+Math.sin(angle)*along+Math.cos(angle)*lateral;
-    point.radius=triplet?80:d.shape.kind==='circle'?d.shape.radius:0;
-    point.valid=canTraverseExpedition(game.geometry,p,point,slot.id==='tesla-pylon'?18:4);
-    if(point.valid&&d.shape.kind==='wall') {
-      const dx=-Math.sin(angle)*d.shape.length/2,dy=Math.cos(angle)*d.shape.length/2;
-      warningFrom.x=point.x-dx;warningFrom.y=point.y-dy;warningTo.x=point.x+dx;warningTo.y=point.y+dy;
-      point.valid=canTraverseExpedition(game.geometry,warningFrom,warningTo,d.shape.thickness/2);
-    }
-    any ||= point.valid;
-  }
-  out.valid=any;
-  // A range-clamped press is accepted natively; do not invent an out-of-range rejection.
-  out.reason=any?undefined:'Need clear ground';
-  if(!any) for(const rect of game.geometry.blockers) {
-    if(game.geometry.boundaryWalls.includes(rect)) continue;
+  if(planned.length>0) {
+    out.x=planned[0].x;out.y=planned[0].y;
+    out.pointCount=Math.min(out.points.length,planned.length);
     for(let i=0;i<out.pointCount;i++) {
-      const point=out.points[i];
-      if(segmentIntersectsRect(p,point,rect)||point.x>=rect.x-24&&point.x<=rect.x+rect.width+24&&point.y>=rect.y-24&&point.y<=rect.y+rect.height+24) out.reason='Blocked by machinery';
+      const src=planned[i],point=out.points[i];
+      point.x=src.x;point.y=src.y;point.valid=true;
+      point.radius=slot.id==='tesla-pylon'?(src.bodyRadius??18):(src.radius??(d.shape.kind==='circle'?d.shape.radius:0));
+      point.length=src.length;
     }
+    out.valid=true;out.reason=undefined;
+    return true;
   }
+  out.x=p.x;out.y=p.y;out.pointCount=1;
+  out.points[0].x=p.x;out.points[0].y=p.y;out.points[0].valid=false;
+  out.points[0].length=d.shape.kind==='wall'?d.shape.length:undefined;
+  out.points[0].radius=slot.id==='tesla-pylon'?18:d.shape.kind==='circle'?d.shape.radius:0;
+  out.valid=false;out.reason='Need clear ground';
   return true;
 }
 

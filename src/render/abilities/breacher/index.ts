@@ -474,14 +474,18 @@ export class BreacherPresentation implements AbilityPresentation {
     const fade = Math.min(1, e.remainingMs / 180);
     const flicker = e.remainingMs < 1000 && !k.reducedMotion && !k.low
       ? .86 + Math.sin(k.time * 19 + e.id) * .05 : 1;
-    // Compact physical emitters stand at the exact ends; the center is projected light.
-    for (let side = -1; side <= 1; side += 2) {
-      const along = side * (length * .5 - thickness * .35), px = x + ux * along, pz = z + uz * along;
-      k.draw('solid', px, .09, pz, thickness * .96, .18, thickness * .68, STEEL, fade, -e.angle);
-      k.draw('solid', px, h * .5 + .12, pz, thickness * .70, h * .94, thickness * .52,
+    // Compact physical emitters stand at the exact ends (or one centered post on tight gaps); the center is projected light.
+    const singlePost = e.length < 220 && length <= thickness * .9;
+    const emitterSides = singlePost ? [0] : [-1, 1];
+    const capZ = (scale: number) => singlePost ? Math.min(scale, length * .95) : scale;
+    for (const side of emitterSides) {
+      const along = side === 0 ? 0 : side * (e.length < 220 ? Math.max(thickness * .15, length * .5 - thickness * .35) : length * .5 - thickness * .35);
+      const px = x + ux * along, pz = z + uz * along;
+      k.draw('solid', px, .09, pz, thickness * .96, .18, capZ(thickness * .68), STEEL, fade, -e.angle);
+      k.draw('solid', px, h * .5 + .12, pz, thickness * .70, h * .94, capZ(thickness * .52),
         0x293e4b, fade, -e.angle);
       k.draw('solid', px - nx * thickness * .08, h + .12, pz - nz * thickness * .08,
-        thickness * .65, h * .10, thickness * .54, EDGE, fade * .94, -e.angle);
+        thickness * .65, h * .10, capZ(thickness * .54), EDGE, fade * .94, -e.angle);
       if (growth > 0) {
         k.ribbon(px - nx * thickness * .37, .25, pz - nz * thickness * .37,
           px - nx * thickness * .37, h * .78 + .14, pz - nz * thickness * .37, EDGE, .035, fade * .9, false);
@@ -491,9 +495,10 @@ export class BreacherPresentation implements AbilityPresentation {
     }
     if (growth > 0) {
       const halfLength = Math.max(.01, length * .5 - thickness * .16), yaw = Math.PI / 2 - e.angle;
+      const ribCount = e.length >= 220 ? 7 : Math.max(2, Math.min(7, Math.round(7 * e.length / 220)));
       // Sequential unfolding ribs establish depth without filling the shield silhouette.
-      for (let panel = 0; panel < 7; panel++) {
-        const along = (panel / 6 - .5) * halfLength * 2;
+      for (let panel = 0; panel < ribCount; panel++) {
+        const along = (panel / (ribCount - 1) - .5) * halfLength * 2;
         const unfold = k.reducedMotion ? 1 : Math.max(0, Math.min(1, (age - Math.abs(panel - 3) * .025) / .18));
         if (unfold <= 0) continue;
         k.ribbon(x + ux * along, .12, z + uz * along,

@@ -555,6 +555,17 @@ class PyroPresentation implements AbilityPresentation {
       const pz = z + Math.sin(angle) * reach + .06 * Math.cos(clock * 2.4 + seed);
       // Earlier pools own the shared fuel so overlapping patches do not stack their flames.
       if (zones && this.sharedFuel(zones, zone.id, px, pz)) continue;
+      if (napalm) {
+        const wx = px * UNIT, wz = pz * UNIT;
+        let insideBlocker = false;
+        for (const rect of kit.fx.blockers) {
+          if (wx >= rect.x && wx <= rect.x + rect.width && wz >= rect.y && wz <= rect.y + rect.height) {
+            insideBlocker = true;
+            break;
+          }
+        }
+        if (insideBlocker) continue;
+      }
       let target = 0;
       if (enemies) for (const enemy of enemies) {
         if (enemy.health <= 0 || (enemy.meleePhase === 'approach' && enemy.windupMs <= 0 && enemy.chargeMs <= 0)) continue;

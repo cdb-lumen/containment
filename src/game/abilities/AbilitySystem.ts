@@ -59,7 +59,7 @@ export interface AbilityHost {
   emit: (event: AbilityEvent, x: number, y: number) => void;
 }
 type SlotState = { cooldowns: number[]; cast: number; active: number };
-type Placement = AbilityPoint & { radius?: number };
+type Placement = PowerPlacement;
 type Cast = { id: AbilityId; x: number; y: number; angle: number; target: AbilityPoint; remaining: number; placements?: readonly Placement[]; radius?: number; ground?: AbilityPoint };
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Zone = Mutable<AbilityZoneSnapshot> & { tick: number; pulses: number; damage: number; purpose?: 'fissure' | 'ice-road' | 'core' };
@@ -72,6 +72,229 @@ export function segmentDistance(p: AbilityPoint, a: AbilityPoint, b: AbilityPoin
   const dx = b.x - a.x, dy = b.y - a.y;
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+/** Deterministic placement output shared by simulation, HUD preview and bot aiming. */
+export type PowerPlacement = Readonly<{
+  x: number;
+  y: number;
+  /** Zone or catalog radius (120 / 80 for napalm-charge, 220 for tesla-pylon). */
+  radius?: number;
+  /** Fitted construct collision/preview radius (for tesla-pylon, up to 18). */
+  bodyRadius?: number;
+  /** Fitted wall length (for bulwark / glacier, up to catalog length). */
+  length?: number;
+  /** Clipped strip endpoints (for glacier with ice-road). */
+  start?: AbilityPoint;
+  end?: AbilityPoint;
+}>;
+
+export type PowerPlacementAugments = Readonly<{
+  iceRoad?: boolean;
+  twinGlacier?: boolean;
+  twinPylon?: boolean;
+  napalmTriplet?: boolean;
+}>;
+
+export type TraverseQuery = (from: AbilityPoint, to: AbilityPoint, radius: number) => boolean;
+
+function effectiveClearance(point: AbilityPoint, desiredRadius: number, traverse: TraverseQuery): number {
+  if (traverse(point, point, desiredRadius)) return desiredRadius;
+  if (!traverse(point, point, 0)) return -1;
+  let lo = 0, hi = desiredRadius;
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (traverse(point, point, mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo > 0.2 ? lo - 0.1 : 0;
+}
+
+function clipSegment(from: AbilityPoint, to: AbilityPoint, desiredRadius: number, traverse: TraverseQuery): AbilityPoint {
+  const r = effectiveClearance(from, desiredRadius, traverse);
+  if (r < 0) return { x: from.x, y: from.y };
+  const dx = to.x - from.x, dy = to.y - from.y, dist = Math.hypot(dx, dy);
+  if (dist <= 1e-6) return { x: from.x, y: from.y };
+  if (traverse(from, to, r)) return { x: to.x, y: to.y };
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 12; i++) {
+    const mid = (lo + hi) * 0.5;
+    if (traverse(from, { x: from.x + dx * mid, y: from.y + dy * mid }, r)) lo = mid;
+    else hi = mid;
+  }
+  const safeT = Math.max(0, dist * lo - 0.25) / dist;
+  const candidate = { x: from.x + dx * safeT, y: from.y + dy * safeT };
+  return traverse(from, candidate, r) ? candidate : { x: from.x, y: from.y };
+}
+
+function settleClearance(
+  tip: AbilityPoint,
+  backFrom: AbilityPoint,
+  desiredRadius: number,
+  pathRadius: number,
+  traverse: TraverseQuery,
+): { point: AbilityPoint; clearance: number } {
+  if (desiredRadius <= pathRadius || traverse(tip, tip, desiredRadius)) {
+    return { point: tip, clearance: desiredRadius };
+  }
+  const bx = backFrom.x - tip.x, by = backFrom.y - tip.y, dist = Math.hypot(bx, by);
+  if (dist > 1e-6) {
+    const maxStep = Math.min(dist, desiredRadius + 8);
+    let foundT = 0;
+    for (let i = 1; i <= 4; i++) {
+      const t = (maxStep * (i / 4)) / dist;
+      const probe = { x: tip.x + bx * t, y: tip.y + by * t };
+      if (traverse(probe, probe, desiredRadius)) { foundT = t; break; }
+    }
+    if (!foundT && traverse(backFrom, backFrom, desiredRadius)) foundT = 1;
+    if (foundT > 0) {
+      let lo = 0, hi = foundT;
+      for (let i = 0; i < 10; i++) {
+        const mid = (lo + hi) * 0.5;
+        const probe = { x: tip.x + bx * mid, y: tip.y + by * mid };
+        if (traverse(probe, probe, desiredRadius)) hi = mid;
+        else lo = mid;
+      }
+      const safeT = Math.min(1, hi + 0.25 / dist);
+      const safePoint = { x: tip.x + bx * safeT, y: tip.y + by * safeT };
+      if (traverse(safePoint, safePoint, desiredRadius)) return { point: safePoint, clearance: desiredRadius };
+      const exactPoint = { x: tip.x + bx * hi, y: tip.y + by * hi };
+      if (traverse(exactPoint, exactPoint, desiredRadius)) return { point: exactPoint, clearance: desiredRadius };
+    }
+  }
+  const tipClear = Math.max(0, effectiveClearance(tip, desiredRadius, traverse));
+  const backClear = Math.max(0, effectiveClearance(backFrom, desiredRadius, traverse));
+  return backClear > tipClear
+    ? { point: { x: backFrom.x, y: backFrom.y }, clearance: backClear }
+    : { point: tip, clearance: tipClear };
+}
+
+function fitSpanAlong(
+  anchor: AbilityPoint,
+  dx: number,
+  dy: number,
+  halfSpan: number,
+  maxSpan: number,
+  clearance: number,
+  traverse: TraverseQuery,
+) {
+  const negEnd = clipSegment(anchor, { x: anchor.x - dx * maxSpan, y: anchor.y - dy * maxSpan }, clearance, traverse);
+  const posEnd = clipSegment(anchor, { x: anchor.x + dx * maxSpan, y: anchor.y + dy * maxSpan }, clearance, traverse);
+  const availNeg = Math.hypot(negEnd.x - anchor.x, negEnd.y - anchor.y);
+  const availPos = Math.hypot(posEnd.x - anchor.x, posEnd.y - anchor.y);
+  let neg = Math.min(halfSpan, availNeg), pos = Math.min(halfSpan, availPos);
+  const rem = maxSpan - (neg + pos);
+  if (rem > 0) {
+    if (neg < halfSpan && availPos > pos) pos += Math.min(rem, availPos - pos);
+    else if (pos < halfSpan && availNeg > neg) neg += Math.min(rem, availNeg - neg);
+  }
+  const shift = (pos - neg) * 0.5;
+  return {
+    negEnd: { x: anchor.x - dx * neg, y: anchor.y - dy * neg },
+    posEnd: { x: anchor.x + dx * pos, y: anchor.y + dy * pos },
+    center: { x: anchor.x + dx * shift, y: anchor.y + dy * shift },
+    span: neg + pos,
+  };
+}
+
+/** Plan `power` (`F`) placements clipped and fitted into all obstacle-free space around the aim. */
+export function planPowerPlacements(
+  id: AbilityId,
+  origin: AbilityPoint,
+  angle: number,
+  aimPoint: AbilityPoint | null,
+  augments: PowerPlacementAugments,
+  traverse: TraverseQuery,
+): PowerPlacement[] {
+  if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(angle) || !traverse(origin, origin, 0)) {
+    return [];
+  }
+  const d = ABILITY_CATALOG[id];
+  if (!d || d.slot !== 'power') return [];
+  const fx = Math.cos(angle), fy = Math.sin(angle), ux = -fy, uy = fx;
+  let baseTarget: AbilityPoint;
+  if (d.targeting === 'point') {
+    const desired = aimPoint && Number.isFinite(aimPoint.x) && Number.isFinite(aimPoint.y)
+      ? aimPoint
+      : { x: origin.x + fx * d.range, y: origin.y + fy * d.range };
+    const dx = desired.x - origin.x, dy = desired.y - origin.y;
+    const scale = Math.min(1, d.range / (Math.hypot(dx, dy) || 1));
+    baseTarget = { x: origin.x + dx * scale, y: origin.y + dy * scale };
+  } else {
+    baseTarget = { x: origin.x + fx * d.range, y: origin.y + fy * d.range };
+  }
+  const clippedCenter = clipSegment(origin, baseTarget, 4, traverse);
+  const glacier = id === 'glacier', pylon = id === 'tesla-pylon';
+  const triplet = id === 'napalm-charge' && !!augments.napalmTriplet;
+  const road = glacier && !!augments.iceRoad;
+  const offsets = glacier && augments.twinGlacier ? (road ? [-60, 60] : [-40, 40])
+    : pylon && augments.twinPylon ? [-50, 50]
+    : triplet ? [-100, 0, 100]
+    : [0];
+  const originPathClearance = Math.max(0, effectiveClearance(origin, 4, traverse));
+  const result: PowerPlacement[] = [];
+  for (const offset of offsets) {
+    const along = glacier && !road ? offset : 0;
+    const lateral = glacier && !road ? 0 : offset;
+    const desired = { x: baseTarget.x + fx * along + ux * lateral, y: baseTarget.y + fy * along + uy * lateral };
+    let tip: AbilityPoint, backFrom: AbilityPoint;
+    if (offset === 0) {
+      tip = clippedCenter;
+      backFrom = origin;
+    } else if (traverse(origin, desired, originPathClearance)) {
+      tip = desired;
+      backFrom = origin;
+    } else {
+      const viaOrigin = clipSegment(origin, desired, 4, traverse);
+      const centerOffset = { x: clippedCenter.x + fx * along + ux * lateral, y: clippedCenter.y + fy * along + uy * lateral };
+      const viaCenter = clipSegment(clippedCenter, centerOffset, 4, traverse);
+      const distOrigin = Math.hypot(viaOrigin.x - desired.x, viaOrigin.y - desired.y);
+      const distCenter = Math.hypot(viaCenter.x - desired.x, viaCenter.y - desired.y);
+      if (distCenter < distOrigin) {
+        tip = viaCenter;
+        backFrom = clippedCenter;
+      } else {
+        tip = viaOrigin;
+        backFrom = origin;
+      }
+    }
+    let candidate: PowerPlacement;
+    if (road) {
+      const r = Math.max(0, effectiveClearance(tip, 4, traverse));
+      const fullStart = { x: tip.x - fx * 140, y: tip.y - fy * 140 };
+      const fullEnd = { x: tip.x + fx * 140, y: tip.y + fy * 140 };
+      if (r === 4 && traverse(fullStart, fullEnd, 50)) {
+        candidate = { x: tip.x, y: tip.y, start: fullStart, end: fullEnd };
+      } else {
+        const span = fitSpanAlong(tip, fx, fy, 140, 280, r, traverse);
+        candidate = { x: span.center.x, y: span.center.y, start: span.negEnd, end: span.posEnd };
+      }
+    } else if (d.shape.kind === 'wall') {
+      const maxLength = d.shape.length, thickness = d.shape.thickness;
+      const halfLen = maxLength * 0.5, halfThick = thickness * 0.5;
+      const { point: anchor, clearance: r } = settleClearance(tip, backFrom, halfThick, 4, traverse);
+      const fullA = { x: anchor.x - ux * halfLen, y: anchor.y - uy * halfLen };
+      const fullB = { x: anchor.x + ux * halfLen, y: anchor.y + uy * halfLen };
+      if (r === halfThick && traverse(fullA, fullB, halfThick)) {
+        candidate = { x: anchor.x, y: anchor.y, length: maxLength };
+      } else {
+        const span = fitSpanAlong(anchor, ux, uy, halfLen, maxLength, r, traverse);
+        const minLen = Math.max(12, Math.min(thickness, r * 1.2));
+        const fittedLength = Math.min(maxLength, Math.max(minLen, span.span));
+        candidate = { x: span.center.x, y: span.center.y, length: fittedLength };
+      }
+    } else if (pylon) {
+      const { point: anchor, clearance } = settleClearance(tip, backFrom, 18, 4, traverse);
+      candidate = { x: anchor.x, y: anchor.y, radius: 220, bodyRadius: Math.max(6, Math.min(18, clearance || 18)) };
+    } else {
+      candidate = { x: tip.x, y: tip.y, radius: triplet ? 80 : 120 };
+    }
+    if (offsets.length > 1 && result.some(existing => Math.hypot(existing.x - candidate.x, existing.y - candidate.y) < 16)) {
+      continue;
+    }
+    result.push(candidate);
+  }
+  return result;
 }
 
 /** Deterministic Combat Rig state. Timers use simulation milliseconds, never render time. */
@@ -100,7 +323,7 @@ export class AbilitySystem {
   private hasPreviousMarine = false;
   private cachedLinkX = 0;
   private cachedLinkY = 0;
-  private placementCache: { rig: RigId; x: number; y: number; angle: number; aimX: number | undefined; aimY: number | undefined; augments: number; revision: unknown; result: boolean } | null = null;
+  private placementCache: { rig: RigId; x: number; y: number; revision: unknown; result: boolean } | null = null;
   constructor(private host: AbilityHost) {}
 
   /** Select a rig and reset transient state. Charge is explicitly restored by the run host. */
@@ -184,7 +407,8 @@ export class AbilitySystem {
     for (const preview of cast.placements ?? [target]) this.event(d.id, 'cast', p, {
       angle, targetX: preview.x, targetY: preview.y, durationMs: d.castMs,
       ...(cast.radius === undefined ? {} : { radius: cast.radius }),
-      ...('radius' in preview ? { radius: preview.radius } : {}),
+      ...('radius' in preview && preview.radius !== undefined ? { radius: preview.radius } : {}),
+      ...('length' in preview && preview.length !== undefined ? { length: preview.length } : {}),
     });
     if (cast.ground) this.event(cast.id, 'cast', p, { targetX: cast.ground.x, targetY: cast.ground.y, radius: 120, length: undefined, arcRadians: undefined, durationMs: d.castMs });
     if (!d.castMs) this.resolve(cast);
@@ -257,10 +481,6 @@ export class AbilitySystem {
     this.states[this.zoneSlot(zone)].active = Math.max(this.states[this.zoneSlot(zone)].active, duration);
     this.event(id, 'tick', p, { entityId: zone.id, radius, targetX: zone.x2, targetY: zone.y2, width, durationMs: duration, ...(end ? { length: Math.hypot(end.x - p.x, end.y - p.y) } : id === 'flashfire' ? { length: undefined, arcRadians: undefined } : {}) });
   }
-  private wallFits(p: AbilityPoint, angle: number, length: number, thickness: number): boolean {
-    const dx = -Math.sin(angle) * length / 2, dy = Math.cos(angle) * length / 2;
-    return this.host.traverse({ x: p.x - dx, y: p.y - dy }, { x: p.x + dx, y: p.y + dy }, thickness / 2);
-  }
   private targetFor(d: AbilityDefinition, p: AbilityPoint, angle: number): AbilityPoint {
     const range = d.shape.kind === 'dash' ? d.shape.distance : d.range;
     const desired = this.aimPoint ?? { x: p.x + Math.cos(angle) * range, y: p.y + Math.sin(angle) * range };
@@ -270,42 +490,36 @@ export class AbilitySystem {
   }
   private powerPlacementAvailable(): boolean {
     const p = this.host.player(), rig = this.rig!;
-    const augments = 8 * +this.host.has('ice-road') + +this.host.has('twin-glacier') + 2 * +this.host.has('twin-pylon') + 4 * +this.host.has('napalm-triplet');
     const revision = this.host.placementRevision?.(), cached = this.placementCache;
-    if (cached && cached.rig === rig && cached.x === p.x && cached.y === p.y && cached.angle === p.angle && cached.aimX === this.aimPoint?.x && cached.aimY === this.aimPoint?.y && cached.augments === augments && cached.revision === revision) return cached.result;
-    const d = this.definition('power');
-    const result = this.planPlacements({ id: d.id, x: p.x, y: p.y, angle: p.angle,
-      target: this.targetFor(d, p, p.angle), remaining: d.castMs }).length > 0;
-    this.placementCache = { rig, x: p.x, y: p.y, angle: p.angle, aimX: this.aimPoint?.x, aimY: this.aimPoint?.y, augments, revision, result };
+    if (cached && cached.rig === rig && cached.x === p.x && cached.y === p.y && cached.revision === revision) return cached.result;
+    const result = this.host.traverse(p, p, 0);
+    this.placementCache = { rig, x: p.x, y: p.y, revision, result };
     return result;
   }
   private planPlacements(cast: Cast): Placement[] {
-    const d = ABILITY_CATALOG[cast.id];
-    const glacier = cast.id === 'glacier', pylon = cast.id === 'tesla-pylon';
-    const triplet = cast.id === 'napalm-charge' && this.host.has('napalm-triplet');
-    const road=glacier&&this.host.has('ice-road');
-    const offsets = glacier && this.host.has('twin-glacier') ? road?[-60,60]:[-40, 40]
-      : pylon && this.host.has('twin-pylon') ? [-50, 50] : triplet ? [-100, 0, 100] : [0];
-    const radius = triplet ? 80 : d.shape.kind === 'circle' ? d.shape.radius : undefined;
-    const result: Placement[] = [];
-    for (const offset of offsets) {
-      const along = glacier && !road ? offset : 0, lateral = glacier && !road ? 0 : offset;
-      const p: Placement = { x: cast.target.x + Math.cos(cast.angle) * along - Math.sin(cast.angle) * lateral,
-        y: cast.target.y + Math.sin(cast.angle) * along + Math.cos(cast.angle) * lateral,
-        ...(radius === undefined ? {} : { radius }) };
-      if (this.host.traverse(cast, p, pylon ? 18 : 4) &&
-        (road ? this.host.traverse({x:p.x-Math.cos(cast.angle)*140,y:p.y-Math.sin(cast.angle)*140},{x:p.x+Math.cos(cast.angle)*140,y:p.y+Math.sin(cast.angle)*140},50) : d.shape.kind !== 'wall' || this.wallFits(p, cast.angle, d.shape.length, d.shape.thickness))) result.push(p);
-    }
-    return result;
+    return planPowerPlacements(
+      cast.id,
+      cast,
+      cast.angle,
+      cast.target,
+      {
+        iceRoad: this.host.has('ice-road'),
+        twinGlacier: this.host.has('twin-glacier'),
+        twinPylon: this.host.has('twin-pylon'),
+        napalmTriplet: this.host.has('napalm-triplet'),
+      },
+      (from, to, radius) => this.host.traverse(from, to, radius),
+    );
   }
-  private deploy(cast: Cast, p: AbilityPoint): void {
+  private deploy(cast: Cast, p: Placement): void {
     const d = ABILITY_CATALOG[cast.id], wall = d.shape.kind === 'wall' ? d.shape : null;
     if (this.deployables.length >= ABILITY_LIMITS.deployables) this.removeDeployable(this.deployables[0]);
     const reinforced = cast.id === 'bulwark' && this.host.has('reinforced-bulwark' as MutationId);
     const duration = d.durationMs + (reinforced ? 2000 : 0), health = (cast.id === 'glacier' ? 160 : cast.id === 'bulwark' ? 240 : 100) * (reinforced ? 2 : 1);
-    const entity: Deployable = { id: ++this.serial, ability: cast.id, element: d.element, kind: cast.id === 'glacier' ? 'ice-wall' : cast.id === 'bulwark' ? 'barrier' : 'pylon', x: p.x, y: p.y, angle: cast.angle, length: wall?.length ?? 0, thickness: wall?.thickness ?? 0, radius: cast.id === 'tesla-pylon' ? 18 : 0, remainingMs: duration, durationMs: duration, health, maxHealth: health, tick: 500, assault: 250, linkCooldowns: new Map() };
+    const length = wall ? (p.length ?? wall.length) : 0;
+    const entity: Deployable = { id: ++this.serial, ability: cast.id, element: d.element, kind: cast.id === 'glacier' ? 'ice-wall' : cast.id === 'bulwark' ? 'barrier' : 'pylon', x: p.x, y: p.y, angle: cast.angle, length, thickness: wall?.thickness ?? 0, radius: cast.id === 'tesla-pylon' ? (p.bodyRadius ?? 18) : 0, remainingMs: duration, durationMs: duration, health, maxHealth: health, tick: 500, assault: 250, linkCooldowns: new Map() };
     this.deployables.push(entity); this.states[d.slot].active = Math.max(this.states[d.slot].active, duration);
-    this.event(cast.id, 'tick', p, { entityId: entity.id, durationMs: duration, angle: cast.angle });
+    this.event(cast.id, 'tick', p, { entityId: entity.id, durationMs: duration, angle: cast.angle, ...(wall ? { length } : {}) });
   }
   private wallDistance(target: MutationTarget, dx: number, dy: number): number {
     const maximum = 1600; // Beyond the longest authored room dimension; bounded binary search.
@@ -370,11 +584,13 @@ export class AbilitySystem {
       case 'bulwark': case 'glacier': case 'tesla-pylon': {
         for (const p of cast.placements ?? this.planPlacements(cast)) {
           if(cast.id==='glacier'&&this.host.has('ice-road')){
-            this.addZone('frost-trail',{x:p.x-Math.cos(cast.angle)*140,y:p.y-Math.sin(cast.angle)*140},0,this.upgraded('ice-road')?8000:5000,0,false,{x:p.x+Math.cos(cast.angle)*140,y:p.y+Math.sin(cast.angle)*140},100,'ice-road');
+            const start = p.start ?? {x:p.x-Math.cos(cast.angle)*140,y:p.y-Math.sin(cast.angle)*140};
+            const end = p.end ?? {x:p.x+Math.cos(cast.angle)*140,y:p.y+Math.sin(cast.angle)*140};
+            this.addZone('frost-trail',start,0,this.upgraded('ice-road')?8000:5000,0,false,end,100,'ice-road');
             continue;
           }
           this.deploy(cast, p);
-          this.event(cast.id, 'impact', cast, { angle: cast.angle, targetX: p.x, targetY: p.y, ...(p.radius === undefined ? {} : { radius: p.radius }), durationMs: d.durationMs });
+          this.event(cast.id, 'impact', cast, { angle: cast.angle, targetX: p.x, targetY: p.y, ...(p.radius === undefined ? {} : { radius: p.radius }), ...(p.length === undefined ? {} : { length: p.length }), durationMs: d.durationMs });
         }
         return;
       }

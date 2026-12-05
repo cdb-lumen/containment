@@ -1,4 +1,5 @@
 import {ABILITY_CATALOG, RIG_CATALOG} from '../../../src/game/abilities/catalog';
+import {planPowerPlacements, segmentDistance, type PowerPlacement} from '../../../src/game/abilities/AbilitySystem';
 import type {AbilityDefinition, AbilitySlot} from '../../../src/game/abilities/contract';
 import type {DepthGame} from '../../../src/DepthGame';
 import {canTraverseExpedition, hasClearExpeditionShot} from '../../../src/game/world/expeditionGeometry';
@@ -103,21 +104,14 @@ export function chooseAbilityAim(definition: AbilityDefinition, player: Point, o
     if (definition.targeting === 'point' && distance(player, point) > range) point = pointAt(player, angleTo(player,point),range);
     if (definition.targeting === 'point' && distance(player, point) > range + epsilon) continue;
     const angle = angleTo(player, point);
-    let placements = [point];
+    let placements: PowerPlacement[] = [{x: point.x, y: point.y}];
     if (definition.slot === 'power') {
-      // Directional deployment uses the catalog offset, even when pointer picking snaps to an actor.
-      const center=definition.targeting==='direction'?pointAt(player,angle,definition.range):point;
-      const glacier = definition.id === 'glacier', pylon = definition.id === 'tesla-pylon';
-      const triplet = definition.id === 'napalm-charge' && queries.has?.('napalm-triplet');
-      const offsets = glacier && queries.has?.('twin-glacier') ? road?[-60,60]:[-40, 40] : pylon && queries.has?.('twin-pylon') ? [-50, 50] : triplet ? [-100, 0, 100] : [0];
-      placements = offsets.map(offset => ({x: center.x + (glacier&&!road ? Math.cos(angle) : -Math.sin(angle)) * offset, y: center.y + (glacier&&!road ? Math.sin(angle) : Math.cos(angle)) * offset})).filter(p => {
-        if (!queries.traverse(player, p, pylon ? 18 : 4)) return false;
-        if (shape.kind !== 'wall') return true;
-        if(road)return queries.traverse({x:p.x-Math.cos(angle)*140,y:p.y-Math.sin(angle)*140},{x:p.x+Math.cos(angle)*140,y:p.y+Math.sin(angle)*140},50);
-        const start = {x: p.x + Math.sin(angle) * shape.length / 2, y: p.y - Math.cos(angle) * shape.length / 2};
-        const end = {x: p.x - Math.sin(angle) * shape.length / 2, y: p.y + Math.cos(angle) * shape.length / 2};
-        return queries.traverse(start, end, shape.thickness / 2);
-      });
+      placements = planPowerPlacements(definition.id, player, angle, point, {
+        iceRoad: road,
+        twinGlacier: !!queries.has?.('twin-glacier'),
+        twinPylon: !!queries.has?.('twin-pylon'),
+        napalmTriplet: !!queries.has?.('napalm-triplet'),
+      }, queries.traverse);
       if (!placements.length) continue;
     }
     let hits: AimEnemy[];
@@ -132,7 +126,7 @@ export function chooseAbilityAim(definition: AbilityDefinition, player: Point, o
         next = enemies.filter(e => !hits.includes(e) && distance(origin, e) <= shape.hopRange + epsilon && queries.visible(origin, e)).sort((a, b) => distance(origin, a) - distance(origin, b) || a.id - b.id)[0];
       }
     } else hits = enemies.filter(enemy => placements.some(p => {
-      if (shape.kind === 'circle') return distance(p, enemy) <= (definition.id === 'napalm-charge' && queries.has?.('napalm-triplet') ? 80 : shape.radius) && queries.visible(p, enemy);
+      if (shape.kind === 'circle') return distance(p, enemy) <= (p.radius ?? (definition.id === 'napalm-charge' && queries.has?.('napalm-triplet') ? 80 : shape.radius)) && queries.visible(p, enemy);
       const dx = enemy.x - player.x, dy = enemy.y - player.y;
       if (shape.kind === 'cone') {
         if(Math.hypot(dx,dy)<=shape.range && Math.abs(delta(angleTo(player,enemy),angle))<=shape.arcRadians/2)return true;
@@ -145,23 +139,24 @@ export function chooseAbilityAim(definition: AbilityDefinition, player: Point, o
       const along = dx * Math.cos(angle) + dy * Math.sin(angle), across = -dx * Math.sin(angle) + dy * Math.cos(angle);
       if (shape.kind === 'line' || shape.kind === 'dash') return along >= 0 && along <= (shape.kind === 'line' ? shape.length : shape.distance) && Math.abs(across) <= shape.width / 2;
       if (shape.kind === 'wall') {
+        const wallLen = p.length ?? shape.length;
         const wx = enemy.x - p.x, wy = enemy.y - p.y;
         if (bulwark) {
           const forward = wx * Math.cos(angle) + wy * Math.sin(angle);
           const lateral = Math.abs(-wx * Math.sin(angle) + wy * Math.cos(angle));
           // A barrier intercepts approaches and firing lanes beyond its thin footprint.
           const reach = plow ? 230 : 340;
-          return forward >= -shape.thickness / 2 && forward <= reach && lateral <= shape.length / 2 &&
+          return forward >= -shape.thickness / 2 && forward <= reach && lateral <= wallLen / 2 &&
             (plow
               ? queries.traverse(p, pointAt(p, angle, Math.max(0, forward - 20)), shape.thickness / 2)
               : queries.visible(p, enemy));
         }
-        if(road)return Math.abs(wx*Math.cos(angle)+wy*Math.sin(angle))<=140&&Math.abs(-wx*Math.sin(angle)+wy*Math.cos(angle))<=50&&queries.visible(p,enemy);
-        return Math.abs(wx * Math.cos(angle) + wy * Math.sin(angle)) <= shape.thickness / 2 && Math.abs(-wx * Math.sin(angle) + wy * Math.cos(angle)) <= shape.length / 2 && queries.visible(p, enemy);
+        if(road)return (p.start&&p.end?segmentDistance(enemy,p.start,p.end)<=50:Math.abs(wx*Math.cos(angle)+wy*Math.sin(angle))<=140&&Math.abs(-wx*Math.sin(angle)+wy*Math.cos(angle))<=50)&&queries.visible(p,enemy);
+        return Math.abs(wx * Math.cos(angle) + wy * Math.sin(angle)) <= shape.thickness / 2 && Math.abs(-wx * Math.sin(angle) + wy * Math.cos(angle)) <= wallLen / 2 && queries.visible(p, enemy);
       }
       return false;
     }));
-    const riding=road&&placements.some(p=>Math.abs((player.x-p.x)*Math.cos(angle)+(player.y-p.y)*Math.sin(angle))<=140&&Math.abs(-(player.x-p.x)*Math.sin(angle)+(player.y-p.y)*Math.cos(angle))<=50);
+    const riding=road&&placements.some(p=>p.start&&p.end?segmentDistance(player,p.start,p.end)<=50:Math.abs((player.x-p.x)*Math.cos(angle)+(player.y-p.y)*Math.sin(angle))<=140&&Math.abs(-(player.x-p.x)*Math.sin(angle)+(player.y-p.y)*Math.cos(angle))<=50);
     const burning = definition.id === 'flashfire' ? hits.filter(enemy =>
       queries.isBurning?.(enemy.id) && distance(player, enemy) <= range &&
       shape.kind === 'cone' && Math.abs(delta(angleTo(player, enemy), angle)) <= shape.arcRadians / 2

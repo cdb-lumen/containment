@@ -232,8 +232,9 @@ try{
      assert(proof.bridge&&proof.meshCount>0,`${name}: native cursor lacks a prepared world footprint`);
      assert.equal(proof.usesAfter,proof.usesBefore,`${name}: placement inspection changed gameplay`);
      assert(proof.charges>0,`${name}: placement inspection consumed its charge`);
-     if(proof.blocked){assert.equal(proof.nativeFKey,1,`${name}: missing trusted native F press`);assert.equal(proof.nativeDenied,1,`${name}: missing native blocked denial`);assert(proof.valid.every(value=>!value),`${name}: denied footprint remains valid`);assert(['Blocked by machinery','Need clear ground'].includes(proof.label),`${name}: cursor denial reason absent`);assert.equal(proof.slot,'REPOSITION',`${name}: slot lost its availability cue`);}
-     else assert(proof.valid.some(Boolean),`${name}: legal native placement has no valid outline`);
+     assert(proof.valid.every(Boolean),`${name}: native placement has an invalid outline`);
+     assert.equal(proof.slot,'READY',`${name}: power slot is not ready`);
+     if(proof.blocked)assert(proof.clamped,`${name}: obstacle-constrained placement did not fit available space`);
     }
     if(scenario.nativeReload){assert(await page.evaluate(()=>window.__containmentDebug.game.combat.snapshot.reloading),`${name}: native reload is absent`);assert.equal(await page.locator('#reload-label').innerText(),'RELOADING');}
     if(scenario.titleArtTimeline){

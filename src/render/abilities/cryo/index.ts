@@ -371,16 +371,18 @@ class CryoPresentation implements AbilityPresentation {
     k.draw('shard', x, .30 * baseRise, z, thickness * .46, .30 * baseRise, length * .5,
       0x3c809d, fade * .96, -wall.angle, 0, 3.7);
     k.sprite('frost', x, .036, z, length * .51, thickness * .74, ICE, fade * .42, wall.id, 'ground', 0, -wall.angle - Math.PI / 2);
-    const sections = k.low ? LOW_WALL_SECTIONS : WALL_SECTIONS, count = sections.length - 1;
+    const baseSections = k.low ? LOW_WALL_SECTIONS : WALL_SECTIONS, baseCount = baseSections.length - 1;
+    const count = wall.length >= 200 ? baseCount : Math.max(1, Math.min(baseCount, Math.round(baseCount * wall.length / 200)));
     for (let i = 0; i < count; i++) {
       const seed = wall.id * .73 + i * 2.731, variation = authoredVariation(seed, 2);
-      const lo = sections[i] * length - length * .5, hi = sections[i + 1] * length - length * .5;
+      const lo = count === baseCount ? baseSections[i] * length - length * .5 : (i / count - .5) * length;
+      const hi = count === baseCount ? baseSections[i + 1] * length - length * .5 : ((i + 1) / count - .5) * length;
       const offset = (lo + hi) * .5, column = hi - lo;
       const rise = k.reducedMotion ? 1 : Math.min(1, Math.max(.02, (age - i * .012) / .095));
       const height = (1.45 + variation * 1.5 + (i % 3 === 1 ? .38 : 0)) * rise;
       const yaw = -wall.angle + (variation - .5) * .075;
       const px = x + alongX * offset, pz = z + alongZ * offset;
-      const width = Math.min(column * .58, length * .5 - Math.abs(offset) - thickness * .06);
+      const width = Math.max(.04, Math.min(column * .58, length * .5 - Math.abs(offset) - Math.min(thickness * .06, column * .2)));
       const depth = thickness * (.37 - Math.abs(Math.sin(yaw + wall.angle)) * .4);
       // Unequal tapered crystal teeth share the same exact native blocking strip.
       k.draw('shard', px, height * .5, pz, depth, height * .5, width,
@@ -388,7 +390,7 @@ class CryoPresentation implements AbilityPresentation {
       if (i === 0 || i === count - 1 || !k.low && i === 2) {
         const ankle = .22 + variation * .14;
         k.draw('shard', px, ankle, pz, thickness * .39, ankle,
-          Math.min(width, length * .5 - Math.abs(offset)), 0x4e8baf, fade * .68, -wall.angle, 0, 8 + variation);
+          Math.max(.04, Math.min(width, length * .5 - Math.abs(offset))), 0x4e8baf, fade * .68, -wall.angle, 0, 8 + variation);
       }
       if (!k.low && this.emitMist && i % 3 === 0) {
         k.mote('smoke', px, .12, pz, faceX * .1, .04, faceZ * .1, .3, .8, 0x8eafc0);
