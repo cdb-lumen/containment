@@ -1,0 +1,151 @@
+import type { AudioEnvironment, UiCue } from '../contract';
+import type { SfxClipSpec } from '../sfxCatalogTypes';
+
+const uiEnding = ', isolated UI sound effect, no music, no voice';
+const ambienceEnding = ', seamless steady background room tone, no music, no speech';
+
+function stinger(
+  cue: UiCue, durationSeconds: number, dsp: SfxClipSpec['dsp'],
+  targetPeak: number, rmsCap: number, prompt: string,
+): SfxClipSpec {
+  return {
+    id: 'ui-' + cue, tier: 2, bus: 'ui', durationSeconds, dsp, targetPeak, rmsCap,
+    promptInfluence: 0.75, prompt: prompt + uiEnding,
+  };
+}
+
+function ambience(environment: AudioEnvironment, prompt: string): SfxClipSpec {
+  return {
+    id: 'ambience-' + environment, tier: 3, bus: 'ambience', durationSeconds: 4.5,
+    loop: true, dsp: 'ambience', targetPeak: 0.35, rmsCap: 0.08,
+    promptInfluence: 0.75, prompt: prompt + ambienceEnding,
+  };
+}
+
+function micro(
+  cue: UiCue, maxDurationSec: number, targetPeak: number, rmsCap: number, prompt: string,
+): SfxClipSpec {
+  return {
+    id: 'ui-' + cue, tier: 4, bus: 'ui', durationSeconds: 0.5, maxDurationSec,
+    dsp: 'ui', targetPeak, rmsCap, promptInfluence: 0.8, prompt: prompt + uiEnding,
+  };
+}
+
+export const ENVIRONMENT_UI_SFX_CLIPS: readonly SfxClipSpec[] = [
+  stinger('room-enter', 0.9, 'ui', 0.66, 0.15,
+    'Ship compartment access annunciator, a low magnetic bolt clack opening into a hollow two-tone terminal resonance and a brief pressure wash'),
+  stinger('room-clear', 1.3, 'ui', 0.74, 0.18,
+    'Ship security all-clear, two firm interlock relays settle into a rising open-fifth terminal resonance with a clean metallic decay'),
+  stinger('boss-intro', 1.7, 'heavy-impact', 0.82, 0.22,
+    'Emergency quarantine bulkhead slam, one massive low steel impact followed by a tense descending structural groan and a short alarm-like harmonic'),
+  stinger('overdrive-ready', 0.95, 'energy', 0.78, 0.19,
+    'Suit capacitor reaches full charge, a focused electrical rise cuts sharply into a bright relay lock and a short clean coil ring'),
+  stinger('draft-reveal', 0.8, 'ui', 0.68, 0.15,
+    'Encrypted ship terminal unseals a selection panel, a brief air sweep uncovers staggered relay contacts and a suspended glass-metal ring'),
+  stinger('boon-acquired', 0.8, 'ui', 0.72, 0.17,
+    'Upgrade module accepted, positive magnetic snap and a warm rising pair of resonant metal tones, controlled decay'),
+  stinger('rig-equip', 0.8, 'mechanical', 0.73, 0.18,
+    'Exosuit hardware mounts, close pneumatic seat, two chunky ratchet teeth and one definitive steel latch with a short chassis ring'),
+  stinger('death', 1.6, 'heavy-impact', 0.79, 0.19,
+    'Life-support power collapse, a blunt chassis impact and a descending electrical sag that falls into silence, no flatline tone'),
+  stinger('victory', 1.8, 'ui', 0.80, 0.20,
+    'Final ship protocol accepted, a decisive paired relay and broad luminous open steel harmonics that resolve once and fade'),
+  stinger('checkpoint', 0.65, 'ui', 0.62, 0.14,
+    'Ship terminal commits a checkpoint, compact storage relay snap and a restrained two-tone metallic acknowledgement'),
+  {
+    id: 'system-heartbeat', tier: 2, bus: 'ambience', durationSeconds: 1.3,
+    loop: true, dsp: 'loop-effect', targetPeak: 0.34, rmsCap: 0.06, promptInfluence: 0.8,
+    prompt: 'One soft low-passed heartbeat pair heard through a sealed suit, heavy first thud and softer second thud, leave the rest of the loop quiet with no breath or monitor tone, seamless steady background room tone, no music, no speech',
+  },
+
+  ambience('cryogenics',
+    'Cold cryogenic vent air, thin continuous frost-pipe hiss and faint distant ice creaks buried in the airflow'),
+  ambience('habitation',
+    'Quiet empty crew deck, soft low HVAC circulation over a warm even drone and subtle hull resonance'),
+  ambience('security',
+    'Armored security bunker stillness, subdued machinery hum and a muted monitor pulse behind thick bulkheads'),
+  ambience('cargo',
+    'Vast hollow industrial cargo bay, deep cavernous air moving through the steel structure with faint distant metal groan'),
+  ambience('communications',
+    'Quiet communications server racks, even fan hum with faint encrypted telemetry static and sparse recessed relay clicks'),
+  ambience('engineering',
+    'Heavy turbine machinery thrum, steady generator rumble and soft rhythmic steam valve hiss set back in the engine room'),
+  ambience('maintenance',
+    'Narrow service shaft ventilation rumble, quiet sump pump hum and occasional soft water-pipe drips in the distance'),
+  ambience('infested',
+    'Damp organic cave air, muffled wet squelches in a diffuse spore haze above a low unsettling bio-drone'),
+  ambience('containment',
+    'Sealed stasis chamber, taut magnetic field hum with a faint narrow electrical buzz and no sharp arcs'),
+  ambience('reactor',
+    'Deep resonant fusion reactor roar, dense steady low machinery resonance with a pressurized plasma conduit thrum'),
+
+  micro('hover', 0.08, 0.37, 0.08,
+    'One light dry relay tick, immediate attack and near-instant decay'),
+  micro('select', 0.14, 0.46, 0.10,
+    'Compact spring-loaded selector snaps into a detent with a tiny secondary metal contact'),
+  micro('confirm', 0.28, 0.51, 0.12,
+    'Decisive magnetic latch closing into one short rising dark-terminal resonance'),
+  micro('back', 0.20, 0.43, 0.09,
+    'Latch releases with a soft pin click, a short descending metal tone and a dry finish'),
+  micro('denied', 0.16, 0.47, 0.11,
+    'Blocked lock gives a short low double knock with rough dissonant coil texture, sharply cut off'),
+  micro('tab', 0.13, 0.42, 0.09,
+    'Flat contact shuttle slides to the next terminal bank with two closely spaced dry clicks'),
+  micro('toggle', 0.18, 0.45, 0.10,
+    'Guarded rocker switch throws once, a weighted snap followed by a small relay contact'),
+  micro('slider', 0.07, 0.36, 0.08,
+    'Single tiny precision rotary encoder detent, barely resonant and cleanly damped'),
+  micro('reroll', 0.36, 0.49, 0.11,
+    'Quick irregular ratchet shuffle resolving to one firm indexing stop and a faint air release'),
+  micro('purchase', 0.42, 0.52, 0.12,
+    'Ship requisition terminal stamps a transaction, crisp relay then a warm metallic confirmation pair, no coin jingle'),
+  micro('ability-ready', 0.14, 0.40, 0.08,
+    'Suit circuit comes ready with one quiet contact snap and a short focused coil ping'),
+  micro('low-health', 0.42, 0.48, 0.11,
+    'Muted suit warning, two low filter-softened annunciator pulses with the second slightly lower, no siren'),
+];
+
+type UiSfxRoute = { clipId: string; level: number; priority: number; interval: number };
+
+// Keep the existing priority and retrigger cadence. Levels trim the clip before the UI bus.
+function route(cue: UiCue, level: number, priority = 75, interval = 0.07): UiSfxRoute {
+  return { clipId: 'ui-' + cue, level, priority, interval };
+}
+
+export const UI_SFX_MAP: Readonly<Record<UiCue, UiSfxRoute>> = {
+  hover: route('hover', 0.40, 75, 0.09),
+  select: route('select', 0.65),
+  confirm: route('confirm', 0.72),
+  back: route('back', 0.57),
+  denied: route('denied', 0.62, 75, 0.15),
+  tab: route('tab', 0.55),
+  toggle: route('toggle', 0.62),
+  slider: route('slider', 0.38, 75, 0.045),
+  'draft-reveal': route('draft-reveal', 0.78, 95, 0.45),
+  'boon-acquired': route('boon-acquired', 0.82, 95, 0.45),
+  'rig-equip': route('rig-equip', 0.76, 95, 0.45),
+  reroll: route('reroll', 0.67, 75, 0.2),
+  purchase: route('purchase', 0.72, 75, 0.2),
+  'room-enter': route('room-enter', 0.70, 95, 0.45),
+  'room-clear': route('room-clear', 0.82, 95, 0.45),
+  'boss-intro': route('boss-intro', 0.95, 100, 1.2),
+  'overdrive-ready': route('overdrive-ready', 0.85, 100, 0.45),
+  'ability-ready': route('ability-ready', 0.46, 75, 0.18),
+  'low-health': route('low-health', 0.57, 75, 2.5),
+  death: route('death', 0.84, 100, 1.5),
+  victory: route('victory', 0.90, 100, 1.5),
+  checkpoint: route('checkpoint', 0.61, 75, 0.6),
+};
+
+export const ENVIRONMENT_SFX_MAP: Readonly<Record<AudioEnvironment, string>> = {
+  cryogenics: 'ambience-cryogenics',
+  habitation: 'ambience-habitation',
+  security: 'ambience-security',
+  cargo: 'ambience-cargo',
+  communications: 'ambience-communications',
+  engineering: 'ambience-engineering',
+  maintenance: 'ambience-maintenance',
+  infested: 'ambience-infested',
+  containment: 'ambience-containment',
+  reactor: 'ambience-reactor',
+};

@@ -1,74 +1,542 @@
 {
-  "shotgun-3.wav": {
-    "duration": 2.334,
-    "bytes": 149462
-  },
-  "alien-impact.wav": {
-    "duration": 0.278,
-    "bytes": 17838
-  },
-  "pistol-1.wav": {
-    "duration": 0.562,
-    "bytes": 36044
-  },
-  "pistol-2.wav": {
-    "duration": 0.604,
-    "bytes": 38752
-  },
-  "reload.wav": {
-    "duration": 1.591,
-    "bytes": 101876
-  },
-  "rocket.wav": {
-    "duration": 1.398,
-    "bytes": 89546
-  },
   "ambient.mp3": {
-    "duration": 59.004,
+    "duration": 58.933,
     "bytes": 708807
   },
-  "rifle-1.wav": {
-    "duration": 0.519,
-    "bytes": 33288
-  },
-  "rifle-2.wav": {
-    "duration": 0.415,
-    "bytes": 26638
-  },
-  "shotgun-1.wav": {
-    "duration": 2.332,
-    "bytes": 149338
-  },
   "tension.mp3": {
-    "duration": 47.7,
+    "duration": 47.647,
     "bytes": 573159
   },
-  "click.wav": {
-    "duration": 0.233,
-    "bytes": 14978
+  "sfx/weapon-pistol-blast.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
   },
-  "pistol-3.wav": {
-    "duration": 0.672,
-    "bytes": 43092
+  "sfx/weapon-rifle-blast.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
   },
-  "plasma.wav": {
-    "duration": 1.719,
-    "bytes": 110080
+  "sfx/weapon-shotgun-blast.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
   },
-  "switch.wav": {
-    "duration": 0.338,
-    "bytes": 21722
+  "sfx/weapon-shotgun-pump.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
   },
-  "explosion.wav": {
-    "duration": 1.395,
-    "bytes": 89358
+  "sfx/weapon-shotgun-shell.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
   },
-  "shotgun-2.wav": {
-    "duration": 2.334,
-    "bytes": 149464
+  "sfx/weapon-brass-casing.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
   },
-  "rifle-3.wav": {
-    "duration": 0.499,
-    "bytes": 32004
+  "sfx/weapon-plasma-discharge.mp3": {
+    "duration": 0.68,
+    "bytes": 12163
+  },
+  "sfx/weapon-rocket-launch.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/reload-mag-out.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/reload-mag-in.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/reload-bolt-rack.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/weapon-vent.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/weapon-dry.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/weapon-switch.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/weapon-grenade.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/impact-flesh.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/impact-armor.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/impact-blocked.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/impact-kill.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/impact-plasma-hit.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/impact-body.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/impact-wall.mp3": {
+    "duration": 0.72,
+    "bytes": 12581
+  },
+  "sfx/impact-hurt.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/explosion-small.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/explosion-medium.mp3": {
+    "duration": 1.28,
+    "bytes": 21358
+  },
+  "sfx/explosion-large.mp3": {
+    "duration": 1.48,
+    "bytes": 24702
+  },
+  "sfx/elemental-freeze.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/elemental-shatter.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/elemental-reactor.mp3": {
+    "duration": 0.8,
+    "bytes": 13835
+  },
+  "sfx/ability-ram-impact.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/ability-seismic-slam-impact.mp3": {
+    "duration": 1.08,
+    "bytes": 18433
+  },
+  "sfx/ability-bulwark-impact.mp3": {
+    "duration": 0.72,
+    "bytes": 12581
+  },
+  "sfx/ability-railbreaker-impact.mp3": {
+    "duration": 1.48,
+    "bytes": 24702
+  },
+  "sfx/ability-frost-trail-impact.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/ability-cryo-nova-impact.mp3": {
+    "duration": 1.2,
+    "bytes": 20105
+  },
+  "sfx/ability-glacier-impact.mp3": {
+    "duration": 1.08,
+    "bytes": 18433
+  },
+  "sfx/ability-whiteout-impact.mp3": {
+    "duration": 1.2,
+    "bytes": 20105
+  },
+  "sfx/ability-afterburn-impact.mp3": {
+    "duration": 0.68,
+    "bytes": 12163
+  },
+  "sfx/ability-flashfire-impact.mp3": {
+    "duration": 0.84,
+    "bytes": 14671
+  },
+  "sfx/ability-napalm-charge-impact.mp3": {
+    "duration": 0.92,
+    "bytes": 15925
+  },
+  "sfx/ability-meltdown-impact.mp3": {
+    "duration": 1.24,
+    "bytes": 20941
+  },
+  "sfx/ability-static-step-impact.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/ability-overload-impact.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/ability-tesla-pylon-impact.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/ability-overclock-impact.mp3": {
+    "duration": 1.2,
+    "bytes": 20105
+  },
+  "sfx/ability-bulwark-loop.mp3": {
+    "duration": 2.82,
+    "bytes": 46018
+  },
+  "sfx/ability-frost-trail-loop.mp3": {
+    "duration": 2.82,
+    "bytes": 46018
+  },
+  "sfx/ability-glacier-loop.mp3": {
+    "duration": 2.82,
+    "bytes": 46018
+  },
+  "sfx/ability-whiteout-loop.mp3": {
+    "duration": 3.2,
+    "bytes": 52287
+  },
+  "sfx/ability-afterburn-loop.mp3": {
+    "duration": 2.82,
+    "bytes": 46018
+  },
+  "sfx/ability-napalm-charge-loop.mp3": {
+    "duration": 2.82,
+    "bytes": 46018
+  },
+  "sfx/ability-meltdown-loop.mp3": {
+    "duration": 3,
+    "bytes": 48944
+  },
+  "sfx/ability-tesla-pylon-loop.mp3": {
+    "duration": 2.82,
+    "bytes": 46018
+  },
+  "sfx/ability-overclock-loop.mp3": {
+    "duration": 2.61,
+    "bytes": 42674
+  },
+  "sfx/ability-railbreaker-cast.mp3": {
+    "duration": 0.68,
+    "bytes": 12163
+  },
+  "sfx/ability-seismic-slam-cast.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-napalm-charge-cast.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-overclock-cast.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/ability-cast-kinetic.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-cast-cryo.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-cast-pyro.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-cast-arc.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-pulse-kinetic.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-pulse-cryo.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-pulse-pyro.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-pulse-arc.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ability-tail-kinetic.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/ability-tail-cryo.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/ability-tail-pyro.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/ability-tail-arc.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/enemy-crawler-warning.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/enemy-stalker-warning.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/enemy-spitter-warning.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/enemy-brute-warning.mp3": {
+    "duration": 1,
+    "bytes": 17179
+  },
+  "sfx/enemy-carrier-warning.mp3": {
+    "duration": 0.72,
+    "bytes": 12581
+  },
+  "sfx/enemy-boss-warning.mp3": {
+    "duration": 1,
+    "bytes": 17179
+  },
+  "sfx/enemy-crawler-attack.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/enemy-stalker-attack.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/enemy-spitter-attack.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/enemy-brute-attack.mp3": {
+    "duration": 0.72,
+    "bytes": 12581
+  },
+  "sfx/enemy-carrier-attack.mp3": {
+    "duration": 0.68,
+    "bytes": 12163
+  },
+  "sfx/enemy-boss-attack.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/enemy-crawler-death.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/enemy-stalker-death.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/enemy-spitter-death.mp3": {
+    "duration": 0.68,
+    "bytes": 12163
+  },
+  "sfx/enemy-brute-death.mp3": {
+    "duration": 0.92,
+    "bytes": 15925
+  },
+  "sfx/enemy-carrier-death.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/enemy-boss-death.mp3": {
+    "duration": 1.2,
+    "bytes": 20105
+  },
+  "sfx/alert-pickup.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/alert-armor-break.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/alert-critical.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/alert-flank.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/alert-ambush.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/alert-resolved.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/alert-exposed.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/alert-elite.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/alert-hazard-steam.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/alert-hazard-arc.mp3": {
+    "duration": 0.52,
+    "bytes": 9238
+  },
+  "sfx/alert-hazard-coolant.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/alert-hazard-hatch.mp3": {
+    "duration": 0.6,
+    "bytes": 10492
+  },
+  "sfx/ui-room-enter.mp3": {
+    "duration": 0.88,
+    "bytes": 15089
+  },
+  "sfx/ui-room-clear.mp3": {
+    "duration": 1.28,
+    "bytes": 21358
+  },
+  "sfx/ui-boss-intro.mp3": {
+    "duration": 1.68,
+    "bytes": 28046
+  },
+  "sfx/ui-overdrive-ready.mp3": {
+    "duration": 0.92,
+    "bytes": 15925
+  },
+  "sfx/ui-draft-reveal.mp3": {
+    "duration": 0.8,
+    "bytes": 13835
+  },
+  "sfx/ui-boon-acquired.mp3": {
+    "duration": 0.8,
+    "bytes": 13835
+  },
+  "sfx/ui-rig-equip.mp3": {
+    "duration": 0.8,
+    "bytes": 13835
+  },
+  "sfx/ui-death.mp3": {
+    "duration": 1.6,
+    "bytes": 26792
+  },
+  "sfx/ui-victory.mp3": {
+    "duration": 1.76,
+    "bytes": 29300
+  },
+  "sfx/ui-checkpoint.mp3": {
+    "duration": 0.64,
+    "bytes": 11327
+  },
+  "sfx/system-heartbeat.mp3": {
+    "duration": 1.71,
+    "bytes": 28464
+  },
+  "sfx/ambience-cryogenics.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-habitation.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-security.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-cargo.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-communications.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-engineering.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-maintenance.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-infested.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-containment.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ambience-reactor.mp3": {
+    "duration": 4.48,
+    "bytes": 72767
+  },
+  "sfx/ui-hover.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-select.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-confirm.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-back.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-denied.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-tab.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-toggle.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-slider.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-reroll.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-purchase.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-ability-ready.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
+  },
+  "sfx/ui-low-health.mp3": {
+    "duration": 0.48,
+    "bytes": 8820
   }
 }
