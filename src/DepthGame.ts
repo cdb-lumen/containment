@@ -191,7 +191,7 @@ export class DepthGame {
  private weaponLesson:{weapon:'plasma'|'rocket';target:number;until:number}|undefined;
  private coverLesson:CoverLesson|undefined;
  private readonly stagedCover=new Set<CoverLesson['cover']>();
- private departures=new Map<number,{flinchMs:number;elapsedMs:number;approach?:{x:number;y:number};waypoint?:{x:number;y:number};escort:boolean;guardian?:true;breach:{x:number;y:number}}>();
+ private departures=new Map<number,{flinchMs:number;elapsedMs:number;stalledMs?:number;bestDistance?:number;approach?:{x:number;y:number};waypoint?:{x:number;y:number};escort:boolean;guardian?:true;breach:{x:number;y:number}}>();
  private cleanupElapsed=0;
  private breakAnnounced=false;
  private broodPodsDestroyed=0;
@@ -1361,7 +1361,7 @@ export class DepthGame {
    if(!points.every(point=>canOccupyExpedition(this.geometry,point,28)&&hasClearExpeditionShot(this.geometry,this.player,point)))continue;
    for(const point of points){
     const result=this.enemies.spawn(next.augment==='shard-harvest'?'crawler':'brute',point.x,point.y,false);
-    if(result.spawned){ids.push(result.enemy.id);this.enemies.stagger(result.enemy.id,12000);}
+    if(result.spawned){ids.push(result.enemy.id);this.enemies.stagger(result.enemy.id,650);}
    }
    break;
   }
@@ -1387,7 +1387,7 @@ export class DepthGame {
 
  private finishRigDrill(){
   const drill=this.rigDrill;
-  for(const id of drill?.ids??[])this.enemies.remove(id);
+  for(const id of drill?.ids??[])this.enemies.releaseStagger(id);
   if(drill?.priorCharge!==undefined)this.abilities.setRig('pyro',drill.priorCharge);
   this.rigDrill=null;
  }
@@ -1505,12 +1505,22 @@ export class DepthGame {
   reserve.heldAt=this.elapsed;
   this.presentation.push({type:'guardian-reserve-held',x:reserve.breach.x,y:reserve.breach.y,durationMs:1600});
  }
+ private releaseGuardianReserveIntoCombat(reserve=this.guardianReserve){
+  if(!reserve)return;
+  if(this.guardianReserve===reserve)this.guardianReserve=undefined;
+  for(const id of reserve.ids){
+   this.enemies.cancelWithdrawal(id);
+   this.departures.delete(id);
+   this.enemies.beginRush(id);
+  }
+  this.director.consumeGuardianReserve(this.director.guardianReserveBeat,reserve.ids.length);
+ }
  private guardianGround(id:number,beat:number|undefined){
   const reserve=this.guardianReserve;
   const earned=reserve?.guardian===id&&reserve.heldAt!==undefined;
   const queued=this.director.reportFeaturedGuardianDefeated(beat,earned);
   if(!earned||!queued?.length){
-   if(reserve?.guardian===id)this.guardianReserve=undefined;
+   if(reserve?.guardian===id)this.releaseGuardianReserveIntoCombat(reserve);
    return;
   }
   this.guardianReserve=undefined;
@@ -1811,10 +1821,11 @@ export class DepthGame {
   const retreat=this.getEnemyRetreat(id);
   return retreat?.escort?retreat:undefined;
  }
- private withdrawalBreach(enemy:EnemySnapshot){
+ private withdrawalBreach(enemy:EnemySnapshot):{breach:{x:number;y:number};approach?:{x:number;y:number}}|undefined{
   const nav=this.navigation.forRadius(enemy.radius);
   nav.prepare(enemy,1);
-  const breaches=this.openBreaches.sort((a,b)=>Math.hypot(a.x-enemy.x,a.y-enemy.y)-Math.hypot(b.x-enemy.x,b.y-enemy.y));
+  const pool=this.openBreaches.length?this.openBreaches:this.geometry.breaches;
+  const breaches=[...pool].sort((a,b)=>Math.hypot(a.x-enemy.x,a.y-enemy.y)-Math.hypot(b.x-enemy.x,b.y-enemy.y));
   for(const breach of breaches){
    if(nav.reachable(breach,enemy.radius))return {breach};
    // A hatch on the hull can be entered from its floor-facing rim.
@@ -1824,7 +1835,7 @@ export class DepthGame {
     if(nav.reachable(point,enemy.radius))return {breach,approach:point};
    }
   }
-  return {breach:breaches[0]??{x:enemy.x,y:enemy.y}};
+  return undefined;
  }
 
  private updateCleanup(ms:number){
@@ -1857,12 +1868,18 @@ export class DepthGame {
    if(!departure){
     if(mode==='rush'&&live.length>1&&this.cleanupElapsed<300){this.enemies.beginRush(enemy.id);continue;}
     if(enemy.pod)continue;
+    const route=this.withdrawalBreach(enemy);
+    if(!route){this.enemies.beginRush(enemy.id);continue;}
     if(!this.enemies.beginWithdrawal(enemy.id))continue;
-    departure={...this.withdrawalBreach(enemy),elapsedMs:0,flinchMs:escort?250:0,escort};this.departures.set(enemy.id,departure);
+    departure={...route,elapsedMs:0,stalledMs:0,bestDistance:Math.hypot(route.breach.x-enemy.x,route.breach.y-enemy.y),flinchMs:escort?250:0,escort};this.departures.set(enemy.id,departure);
     if(escort)this.enemies.releaseChildReservation(enemy.id);
    }
    const reserve=this.guardianReserve;
    if(reserve?.ids.includes(enemy.id)){
+    if(reserve.heldAt===undefined&&this.elapsed-reserve.committedAt>=6){
+     this.releaseGuardianReserveIntoCombat(reserve);
+     continue;
+    }
     const distance=Math.hypot(enemy.x-reserve.breach.x,enemy.y-reserve.breach.y);
     const stop=enemy.radius+4;
     if(reserve.heldAt===undefined&&this.elapsed-reserve.committedAt<.65&&distance>stop){
@@ -1871,23 +1888,49 @@ export class DepthGame {
     }
     continue;
    }
+   if(this.mutations.statuses(enemy.id).frozen)continue;
    departure.elapsedMs+=ms;
    departure.flinchMs=Math.max(0,departure.flinchMs-ms);
    if(departure.flinchMs>0)continue;
-   const distance=Math.hypot(departure.breach.x-enemy.x,departure.breach.y-enemy.y);
    const exitRadius=departure.guardian?8:BREACH_EXIT_RADIUS;
-   if(distance>exitRadius&&departure.elapsedMs<6000){
+   let distance=Math.hypot(departure.breach.x-enemy.x,departure.breach.y-enemy.y);
+   let departed=enemy;
+   if(distance>exitRadius){
     const goal=departure.approach??departure.breach;
     const target=this.navigation.waypoint(enemy,goal,1)??goal;
     departure.waypoint=target;
     const dx=target.x-enemy.x,dy=target.y-enemy.y,length=Math.hypot(dx,dy);
     if(length>0){
      const step=Math.min(1,enemy.baseSpeed*2.4*ms/(1000*length));
-     this.enemies.moveBy(enemy.id,dx*step,dy*step,false);
+     const sx=dx*step,sy=dy*step;
+     if(this.enemies.moveBy(enemy.id,sx,sy,false).blocked){
+      if(Math.abs(sx)>=Math.abs(sy)){
+       if(this.enemies.moveBy(enemy.id,sx,0,false).blocked)this.enemies.moveBy(enemy.id,0,sy,false);
+      }else{
+       if(this.enemies.moveBy(enemy.id,0,sy,false).blocked)this.enemies.moveBy(enemy.id,sx,0,false);
+      }
+     }
     }
-   }else if(this.enemies.remove(enemy.id)){
+    departed=this.enemies.getSnapshot(enemy.id)??enemy;
+    distance=Math.hypot(departure.breach.x-departed.x,departure.breach.y-departed.y);
+    if(distance<=(departure.bestDistance??Infinity)-1){
+     departure.bestDistance=distance;departure.stalledMs=0;
+    }else{
+     departure.stalledMs=(departure.stalledMs??0)+ms;
+    }
+    if(distance>exitRadius){
+     const limitMs=departure.guardian?2500:9000;
+     if(!departure.guardian&&((departure.stalledMs??0)>=1200||departure.elapsedMs>=limitMs)||departure.guardian&&departure.elapsedMs>=limitMs){
+      this.enemies.cancelWithdrawal(enemy.id);
+      this.departures.delete(enemy.id);
+      this.enemies.beginRush(enemy.id);
+     }
+     continue;
+    }
+   }
+   if(this.enemies.remove(enemy.id)){
     this.departures.delete(enemy.id);
-    this.presentation.push({type:'breach-departure',planReaction:true,id:enemy.id,x:enemy.x,y:enemy.y,
+    this.presentation.push({type:'breach-departure',planReaction:true,id:enemy.id,x:departed.x,y:departed.y,
      targetX:departure.breach.x,targetY:departure.breach.y});
     if(departure.escort)continue;
     const credits=Math.floor(Math.max(1,Math.round(enemy.creditReward*.15))/2);

@@ -90,7 +90,7 @@ export class PincerPresentation {
         velocity.y=Math.sin(direction)*movement.speed;
         return {angle:direction,stride:1};
       }
-      return {angle,stride:.12};
+      return {angle,stride:.32};
     }
     const retreat = game.getEnemyRetreat(enemy.id);
     if (!retreat) return {angle, stride};

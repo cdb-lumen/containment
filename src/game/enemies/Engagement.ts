@@ -10,6 +10,7 @@ export type AttackSlot = Readonly<{
 export type EngagementBody = {
     id: number;
     type: string;
+    champion?: string;
     x: number;
     y: number;
     radius: number;
@@ -133,10 +134,10 @@ export class Engagement {
             // these berths while the former owner holds the outer ring.
             if ((body.contactCooldownRemainingMs ?? 0) > 0 || body.speed === 0) {
                 body.attackSlot = undefined;
-                body.engagement = body.type === 'spitter' || body.type === 'carrier' ? 'ranged' : 'waiting';
+                body.engagement = body.type === 'spitter' || body.champion === 'matron' ? 'ranged' : 'waiting';
                 continue;
             }
-            const ranged = (body.type === 'spitter' || body.type === 'carrier')&&
+            const ranged = (body.type === 'spitter' || body.champion === 'matron')&&
                 Math.hypot(body.x-player.x,body.y-player.y)>pr+body.radius+20&&
                 (!body.meleePhase||body.meleePhase==='approach');
             if (ranged) {
@@ -199,13 +200,17 @@ export class Engagement {
         const slot = body.attackSlot;
         if (slot)
             return { x: player.x + Math.cos(slot.angle) * slot.radius, y: player.y + Math.sin(slot.angle) * slot.radius };
-        if (body.type === 'spitter' || Math.hypot(body.x - player.x, body.y - player.y) > 240)
+        if (body.type === 'spitter' || body.champion === 'matron' || Math.hypot(body.x - player.x, body.y - player.y) > 240)
             return undefined;
-        const radius = body.type === 'carrier' ? 170 : 100 + body.radius;
+        const radius = 100 + body.radius;
         const current = Math.atan2(body.y - player.y, body.x - player.x);
+        const distance = Math.hypot(body.x - player.x, body.y - player.y);
         // Waiting enemies hold a second ring instead of seeking the marine's center.
         const offset = Math.atan2(Math.sin(current - this.#escape), Math.cos(current - this.#escape));
-        const angle = this.#escape + (offset < 0 ? -1 : 1) * Math.max(Math.PI / 3 + .15, Math.abs(offset));
+        const orbit = Math.abs(distance - radius) < 14
+            ? (offset < 0 ? -1 : 1) * (Math.abs(offset) < Math.PI / 3 + .25 ? .22 : (body.id % 2 ? 1 : -1) * .22)
+            : 0;
+        const angle = this.#escape + (offset < 0 ? -1 : 1) * Math.max(Math.PI / 3 + .15, Math.abs(offset)) + orbit;
         return { x: player.x + Math.cos(angle) * radius, y: player.y + Math.sin(angle) * radius };
     }
 }

@@ -158,12 +158,23 @@ export class FacilityNavigation {
     this.commitments.delete(enemy);
     const sweep=enemy.radius;
     let current=this.closest(enemy,false,sweep);
-    if(current<0)return enemy;
+    const unsweptRecovery=current<0;
+    if(unsweptRecovery)current=this.closest(enemy,false,0);
+    if(current<0)return null;
     if(this.distance[current]<0){
       const closest=this.nearestCell(player,this.component[current]);
       this.flood(closest);
     }
     let target=point(current);
+    if(unsweptRecovery){
+      let best=this.distance[current];
+      for(const candidate of this.links[current]){
+        const d=this.distance[candidate];
+        if(d>=0&&d<best){best=d;target=point(candidate);}
+      }
+      if(Math.hypot(target.x-enemy.x,target.y-enemy.y)<1&&this.distance[current]===0)return null;
+      return {x:target.x,y:target.y};
+    }
     for(let n=0;n<7;n++){
       let next:number|undefined,best=this.distance[current];for(const candidate of this.links[current]){const d=this.distance[candidate];if(d>=0&&d<best){next=candidate;best=d;}}
       if(next===undefined)break;

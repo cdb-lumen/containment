@@ -613,6 +613,12 @@ export class EncounterDirector {
     let slots = Math.max(0, this.plan.concurrentCap - occupiedCount);
     while (slots>0 && this.dispatched < this.plan.totalSpawns) {
       const request = this.plan.schedule[this.dispatched];
+      const releasedReserve=this.releasedGuardianReserve.get(this.beatIndex)??0;
+      if(request.guardianReserveAtMs!==undefined&&releasedReserve>0){
+        this.releasedGuardianReserve.set(this.beatIndex,releasedReserve-1);
+        this.dispatched+=1;
+        continue;
+      }
       if(request.guardianReserveAtMs!==undefined&&this.guardianReserveBeat===this.beatIndex&&
         this.defeatedGuardianBeat!==this.beatIndex)break;
       const cost=request.enemyId==='carrier'?4:1;
@@ -699,6 +705,10 @@ export class EncounterDirector {
   private guardianRetreat?:{beat:number;group:number};
   guardianReserveBeat?:number;
   private defeatedGuardianBeat?:number;
+  private releasedGuardianReserve=new Map<number,number>();
+  consumeGuardianReserve(beat:number|undefined,count:number):void {
+    if(beat!==undefined&&count>0)this.releasedGuardianReserve.set(beat,(this.releasedGuardianReserve.get(beat)??0)+count);
+  }
   reportFeaturedGuardianDefeated(beat:number|undefined,earned:boolean){
     if(beat===undefined||beat!==this.beatIndex)return;
     this.defeatedGuardianBeat=beat;
@@ -739,6 +749,12 @@ export class EncounterDirector {
     const batch:EncounterEvent[]=[];let slots=Math.max(0,this.plan.concurrentCap-occupiedCount);
     while(this.dispatched<beat.end){
       const request=this.plan.schedule[this.dispatched];
+      const releasedReserve=this.releasedGuardianReserve.get(this.beatIndex)??0;
+      if(request.guardianReserveAtMs!==undefined&&releasedReserve>0){
+        this.releasedGuardianReserve.set(this.beatIndex,releasedReserve-1);
+        this.dispatched++;
+        continue;
+      }
       if(this.guardianRetreat?.beat===this.beatIndex&&request.authoredGroup===this.guardianRetreat.group){
         this.dispatched++;this.canceledReinforcements++;continue;
       }
@@ -811,6 +827,6 @@ export class EncounterDirector {
     this.currentPhase = 'dead';
     return events({ type: 'defeat' });
   }
-  reset(): void { this.closedRecoveryGrilleBeat=-1;this.delayRecoveryEscort=false;this.guardianRetreat=undefined;this.guardianReserveBeat=undefined;this.defeatedGuardianBeat=undefined;this.meleeLockDelays=0;this.delayedLocks.clear();this.coolantEntry=undefined;this.workshopRelief=undefined;this.interruptedBrood=false;this.rehearsalReleaseMs=undefined;this.currentPhase = 'idle'; this.closedFlankId=undefined; this.elapsedMs = 0; this.dispatched = 0;this.beatIndex=0;this.beatElapsedMs=this.lullRemainingMs=0;this.clearingBeat=false;this.broken=false;this.defusedBeats.clear();this.usedFlankerBreaches.clear();this.canceledReinforcements=0; }
+  reset(): void { this.closedRecoveryGrilleBeat=-1;this.delayRecoveryEscort=false;this.guardianRetreat=undefined;this.guardianReserveBeat=undefined;this.defeatedGuardianBeat=undefined;this.releasedGuardianReserve.clear();this.meleeLockDelays=0;this.delayedLocks.clear();this.coolantEntry=undefined;this.workshopRelief=undefined;this.interruptedBrood=false;this.rehearsalReleaseMs=undefined;this.currentPhase = 'idle'; this.closedFlankId=undefined; this.elapsedMs = 0; this.dispatched = 0;this.beatIndex=0;this.beatElapsedMs=this.lullRemainingMs=0;this.clearingBeat=false;this.broken=false;this.defusedBeats.clear();this.usedFlankerBreaches.clear();this.canceledReinforcements=0; }
   private clearEvent(): EncounterEvent { return { type: 'room-clear', nodeId: this.plan.nodeId, wave: this.plan.wave }; }
 }
