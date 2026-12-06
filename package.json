@@ -13,7 +13,9 @@
     "bench": "node scripts/nextgen/bench.mjs",
     "bench:rooms": "node scripts/nextgen/bench-rooms.mjs",
     "verify": "npm run build",
-    "studio": "npm run build && node scripts/nextgen/studio.mjs"
+    "studio": "npm run build && node scripts/nextgen/studio.mjs",
+    "lint:commits": "node scripts/check-commit-msg.mjs",
+    "prepare": "node scripts/setup-hooks.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.20.0",

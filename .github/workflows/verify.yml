@@ -1,23 +1,27 @@
 name: Verify
 
 on:
+  push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.event.pull_request.number }}
+  group: verify-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    # Desktop browser checks run serially.
-    timeout-minutes: 70
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -25,9 +29,19 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Validate Conventional Commits
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node scripts/check-commit-msg.mjs --title "$PR_TITLE"
+          node scripts/check-commit-msg.mjs --range "$BASE_SHA..$HEAD_SHA"
+
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Verify TypeScript and production build
         timeout-minutes: 15
-        run: npm run build
+        run: npm run verify

@@ -1,0 +1,69 @@
+name: Bug Report
+description: Report a gameplay, rendering, UI, audio, or tooling defect on desktop browsers.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Containment targets desktop browsers with keyboard and mouse.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start a run with ...
+        2. Enter room ...
+        3. Press ...
+    validations:
+      required: true
+  - type: dropdown
+    id: rig
+    attributes:
+      label: Combat Rig
+      options:
+        - Breacher
+        - Cryo
+        - Pyro
+        - Arc
+        - N/A (Menu / Tooling)
+    validations:
+      required: true
+  - type: input
+    id: room
+    attributes:
+      label: Room / Screen
+      placeholder: e.g. awakening-bay, relay-racks, title, settings
+  - type: input
+    id: seed
+    attributes:
+      label: Run Seed (if known)
+      placeholder: e.g. 1729
+  - type: dropdown
+    id: quality
+    attributes:
+      label: Graphics Quality Tier
+      options:
+        - High (Default)
+        - Low
+        - Custom
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser & OS
+      placeholder: e.g. Chrome 131 on macOS 15.2 (1920x1080)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors or screenshots
+      description: Paste any browser console errors, WebGL messages, or drag screenshots here.

@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a gameplay, UI, rendering, audio, or tooling improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or goal
+      description: What player experience or contributor workflow gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the desired behavior, controls, or visual/audio direction.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints & compatibility
+      description: Note any determinism, save compatibility, High/Low graphics tier, or HUD considerations.

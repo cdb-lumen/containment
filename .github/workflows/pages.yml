@@ -13,8 +13,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    # Build and desktop browser checks have separate serial budgets.
-    timeout-minutes: 70
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
