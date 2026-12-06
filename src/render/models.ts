@@ -8,7 +8,7 @@ import {weaponTopEdge} from './lighting/WeaponTopEdge';
 import * as T from 'three';
 import {AuthoredMotionPlayer,AuthoredMarineMotion,AuthoredEnemyMotion} from './motion/AuthoredMotion';
 import {AnatomicalFrost} from './motion/AnatomicalFrost';
-import {originalCreatureFrost,originalCreatureHeight,originalCreatureFootprints,originalCreatureRankScale,originalCreatureRankHeight,originalCreatureStandingBounds,spitterDeckLift,wardenDeckOffset,originalCreatureEmission,type CreatureEmissionRegion} from './OriginalCreatureAnatomy';
+import {originalCreatureFrost,originalCreatureHeight,originalCreatureFootprints,originalCreatureRankScale,originalCreatureRankHeight,originalCreatureStandingBounds,posedFootLift,wardenDeckOffset,originalCreatureEmission,type CreatureEmissionRegion} from './OriginalCreatureAnatomy';
 import {EnemyMotion,type EnemyAttackPhase,type EnemyStrikeShape} from './motion/EnemyMotion';
 import {MarineMotion} from './motion/MarineMotion';
 import {MarineActionMotion} from './motion/MotionEvents';
@@ -389,8 +389,11 @@ export function alien(kind:string,elite=false):ActorModel{
    const runSpeed=authoredShape&&travel!==undefined&&stride>0?travel/32*authored.player.duration('m10-run')/stride:speed;
    if(!authored.update(visualTime,moving,aim,windup>0,windup>0?1-Math.min(1,windup/windupDuration):0,!!status.frozen,status.burning,!!status.shocked,speed,runSpeed)&&!status.frozen)r.step(visualTime,windup>0?0:moving,false,speed);motion.apply(time,aim,moving,windup>0?1-Math.min(1,windup/windupDuration):0,windup>0,!!status.frozen,status.burning,!!status.shocked);
    if(kind==='crawler')surface.load(status.frozen?0:motion.biteEdgeLight);
+   if(kind==='stalker' && authoredShape && motion.inMeleePose && !status.frozen){
+    r.body.position.y+=posedFootLift(r.root);
+   }
    if(kind==='spitter' && !status.frozen && (threatKind==='spit' || spitFollowThrough>0)){
-    if(authoredShape)r.body.position.y+=spitterDeckLift(r.root);
+    if(authoredShape)r.body.position.y+=posedFootLift(r.root);
     motion.aimMuzzle(aim);
    }
    if(champion==='matron' && (brood>0 || broodRelease>0)){

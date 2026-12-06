@@ -64,6 +64,9 @@ export class EnemyMotion {
   private restored = true;
   private readonly restY: number;
   private seed = 0;
+  get inMeleePose(): boolean {
+    return this.nativePhase !== undefined && this.nativePhase !== 'approach';
+  }
   private nativePhase: EnemyAttackPhase | undefined;
   private nativeProgress = 0;
   private recoveryAge = 0;

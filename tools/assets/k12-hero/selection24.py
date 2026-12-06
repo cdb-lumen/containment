@@ -49,14 +49,6 @@ for rig in (['breacher'] if args.title else args.rig):
     weapon, view = SHOTS[rig]
     path = hero.ROOT / 'artifacts/nextgen/title32-studio' / (rig+'-carry.json')
     objects, meshes, arm = hero.stage_hero(rig, weapon, brace=False, carry=json.loads(path.read_text()))
-    if rig=='breacher':
-        # The high-detail glove has longer armoured digits than the play hand.
-        # Close them inside the knuckle bow so they clear the solid strike face.
-        arm.pose.bones['hand.L'].scale *= .76
-        for bone in arm.pose.bones:
-            if bone.name.endswith('.L') and (bone.name.startswith('finger_') or bone.name.startswith('thumb.')):
-                bone.scale *= .68
-        bpy.context.view_layer.update()
     if args.title:
         view = (.47, 1.19, .63)
     forward = Vector(view).normalized()

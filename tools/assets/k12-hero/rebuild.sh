@@ -1,8 +1,11 @@
 #!/bin/sh
-# K12 hero marine: game GLB + close-up source + rig portraits + title hero layer. Blender 5.3, no other deps.
+# V5 salvage marine: packed game skins, close-up source and optional K12 art.
 set -eu
 cd "$(dirname "$0")/../../.."
-B="blender -b -t 4"
-$B -P tools/assets/k12-hero/marine.py -- --bake --hero      # public/assets/models/marine.glb, artifacts/.../hero/marine-hero.glb
-$B -P tools/assets/k12-hero/portraits.py                     # public/assets/portraits/u10/{rig}-bust.png + webp
-$B -P tools/assets/k12-hero/portraits.py -- --title          # artifacts/nextgen/k12-final/hero-layer-2560.png
+export K11_THREADS=3 PYTHONDONTWRITEBYTECODE=1
+B="blender -b -t 3 --python-exit-code 1"
+$B -P tools/assets/k12-hero/marine.py -- --bake --export --hero
+if [ "${1:-}" = "--legacy-art" ]; then
+    $B -P tools/assets/k12-hero/portraits.py
+    $B -P tools/assets/k12-hero/portraits.py -- --title
+fi

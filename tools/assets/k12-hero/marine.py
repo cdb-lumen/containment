@@ -1,12 +1,10 @@
-"""K12 second-generation marine: build, review, bake and export. Original MIT.
+"""V5 Salvage Marine on the untouched K10 skeleton. Original MIT.
 
-  blender -b -t 4 -P tools/assets/k12-hero/marine.py -- --review        # both LODs, review contact sheet
-  blender -b -t 4 -P tools/assets/k12-hero/marine.py -- --bake --export # atlas bake + public/assets/models/marine.glb
-  blender -b -t 4 -P tools/assets/k12-hero/marine.py -- --hero          # close-up rigged .blend for portraits/key art
+  blender -b -t 3 -P tools/assets/k12-hero/marine.py -- --preview
+  blender -b -t 3 -P tools/assets/k12-hero/marine.py -- --bake --export
+  blender -b -t 3 -P tools/assets/k12-hero/marine.py -- --hero --portrait-kit
 
-The skeleton, bind matrices and clips come untouched from
-tools/assets/k10-marine/marine-contract.glb (separate CC BY-SA attribution);
-contract.export_marine appends the new meshes by bone name.
+All authored skins use metres until D places them back in source coordinates.
 """
 import json
 import math
@@ -16,16 +14,18 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector as V
 
+sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(ROOT / 'tools/assets/k10-marine'))
 import kit
-import materials as M
-from body import Suit, RIGS
-from helmet import Helmet, SELECTED
+from body import RIGS
+from helmet import SELECTED
+from salvage import Salvage, SalvageHelmet
 
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 WORK = ROOT / 'artifacts/nextgen/k12-work'
+PREVIEW = ROOT / 'artifacts/v5-marine-preview'
 S = 6.8
 D = Matrix(((0, -S, 0, 0), (S, 0, 0, 0), (0, 0, S, 0), (0, 0, 0, 1)))
 
@@ -50,53 +50,31 @@ def load_contract():
 def build(joints, tails, high):
     col = bpy.data.collections.new('k12 ' + ('high' if high else 'low'))
     bpy.context.scene.collection.children.link(col)
-    suit = Suit(joints, tails, high, col)
+    suit = Salvage(joints, tails, high, col)
     suit.build_body()
-    helmet = Helmet(SELECTED, high, col)
-    for part in helmet.build():
-        suit.groups['body'].append(part)
-    if high and '--portrait-kit' in ARGS:
-        suit.groups['body'].extend(helmet.crown_chevron())
+    helmet = SalvageHelmet(SELECTED, high, col)
+    suit.groups['body'].extend(helmet.build())
     for rig in RIGS:
         suit.build_rig(rig)
-        if high and '--portrait-kit' in ARGS:
-            from selection_kit import extend
-            extend(suit, rig)
-        elif '--portrait-kit' not in ARGS:   # HERO24: game-scale selector kit on the play model
-            import game_kit
-            game_kit.extend(suit, rig)
-        # HERO14: rig-coloured crown stripes either side of the keel (top-down identity).
-        for side in ((-1, 1) if high and '--portrait-kit' not in ARGS else ()):   # HERO19: no crown stripes in the game LOD (read as a gold headband)
-            stripe = [(side * 10.0, 36), (side * 28, 30), (side * 30, -62), (side * 10.5, -72)]   # SHADE15: wider crown stripes
-            obj = helmet.plate(f'{rig} crown stripe {side}', stripe, M.RIG_COLOUR[rig], helmet.top, .0262, .004, .002, 'plain', 2.5)
-            helmet.parts.remove(obj); suit.groups[rig].append(obj)
     result = []
     for key, objects in suit.groups.items():
+        seen = {}
         for obj in objects:
             kit.apply_all(obj)
             name = obj.name.split('.')[0]
-            big_side = 'R' if key == 'pyro' else 'L'
-            cap = name.endswith('pauldron cap ' + big_side)
-            lames = ' pauldron lame ' in name and name.endswith(' ' + big_side)
-            painted = cap or lames or ' crown stripe ' in name or name.startswith('kit24 paint')
-            module = name in ('breacher accumulator', 'cryo dewar', 'pyro fuel cell', 'arc capacitor bank')
+            seen[name] = seen.get(name, 0) + 1
+            # Semantic names survive differences in source tessellation. The
+            # ordinal separates repeated cast parts such as belt pouches.
+            part = zlib.crc32(f'{name}:{seen[name]}'.encode()) & 0x7fffffff
             if not high:
-                if not cap and ' crown stripe ' not in name and not module and not name.startswith('kit24 paint'):
-                    for slot in obj.material_slots:
-                        if slot.material.get('k12Role') in (*M.RIG_COLOUR.values(), 'hazard'):
-                            slot.material = M.get('ceramic')
                 mask = obj.data.attributes.new('rig_paint', 'FLOAT', 'FACE')
-                up = obj.matrix_world.to_3x3().inverted().transposed()
-                for face in obj.data.polygons:
-                    mask.data[face.index].value = 3.0 if name == 'ram shoe' else float(
-                        painted or (module and (up @ face.normal).normalized().z > .35)
-                    )
-            part = zlib.crc32(name.encode()) & 0x7fffffff
-            a = obj.data.attributes.get('k10_part') or obj.data.attributes.new('k10_part', 'INT', 'FACE')
-            for e in a.data:
+                for e in mask.data:
+                    e.value = obj.get('v5Paint', 0.)
+            attr = obj.data.attributes.new('v5_part', 'INT', 'FACE')
+            for e in attr.data:
                 e.value = part
-        joined = kit.join(objects, ('k10-body' if key == 'body' else 'k10-rig-' + key) + ('-high' if high else ''))
-        result.append(joined)
+        name = 'k10-body' if key == 'body' else 'k10-rig-' + key
+        result.append(kit.join(objects, name + ('-high' if high else '')))
     for obj in list(col.objects):
         if obj not in result:
             bpy.data.objects.remove(obj, do_unlink=True)
@@ -172,6 +150,42 @@ def review(low, high):
     print('K12 REVIEW', out, flush=True)
 
 
+def preview(objects):
+    """Fast bind-pose silhouette pass with no bakes, posing or textures."""
+    out = PREVIEW / ('silhouette-' + arg('round', '1'))
+    out.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+    scene.render.engine = 'BLENDER_WORKBENCH'
+    scene.view_settings.view_transform = 'Standard'
+    shade = scene.display.shading
+    shade.light = 'STUDIO'
+    shade.color_type = 'MATERIAL'
+    shade.show_cavity = True
+    shade.cavity_type = 'BOTH'
+    shade.background_type = 'WORLD'
+    scene.world.color = (.042, .054, .069)
+    cam = bpy.data.objects.new('V5 silhouette camera', bpy.data.cameras.new('V5 silhouette camera'))
+    scene.collection.objects.link(cam)
+    cam.data.type = 'ORTHO'
+    scene.camera = cam
+    scene.render.resolution_x, scene.render.resolution_y = 600, 720
+    scene.render.image_settings.file_format = 'PNG'
+    for rig in RIGS:
+        for obj in objects:
+            obj.hide_render = obj.name not in ('k10-body', 'k10-rig-' + rig)
+        for tag, direction, height, size in (
+            ('front', (.52, 1, .10), 1.04, 2.45),
+            ('back', (-.59, -1, .27), 1.08, 2.45),
+            ('high', (.48, -.64, 1), 1.14, 2.26),
+        ):
+            target = V((0, -.02, height))
+            cam.location = target + V(direction).normalized() * 5
+            cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+            cam.data.ortho_scale = size
+            scene.render.filepath = str(out / f'{rig}-{tag}.png')
+            bpy.ops.render.render(write_still=True)
+
+
 def stats(objs):
     return {o.name: kit.triangles(o) for o in objs}
 
@@ -179,20 +193,28 @@ def stats(objs):
 def main():
     arm, joints, tails = load_contract()
     arm.hide_render = True
-    low = build(joints, tails, False)
-    high = build(joints, tails, True) if ('--review' in ARGS or '--bake' in ARGS or '--hero' in ARGS) else []
-    s = stats(low)
-    print('K12 TRIANGLES', json.dumps(s), 'body+rig max', s['k10-body'] + max(v for k, v in s.items() if k.startswith('k10-rig')), flush=True)
+    if '--hero' in ARGS and not any(flag in ARGS for flag in ('--bake', '--review', '--preview')):
+        low = []
+    else:
+        low = build(joints, tails, False)
+        print('V5 MARINE full game meshes', json.dumps(stats(low)), flush=True)
+    if '--preview' in ARGS:
+        preview(low)
+        return
+    high = build(joints, tails, True) if any(flag in ARGS for flag in ('--review', '--bake', '--hero')) else []
+    if high:
+        print('V5 MARINE high sources', json.dumps(stats(high)), flush=True)
     if '--review' in ARGS:
         review(low, high)
     if '--bake' in ARGS:
         from bake import bake_and_export
-        bake_and_export(arm, low, high, D)
+        bake_and_export(low, high, D, pack='--export' in ARGS, samples=int(arg('samples', '24')))
     if '--hero' in ARGS:
         import hero
-        if "--portrait-kit" in ARGS:
-            hero.HERO_GLB = hero.HERO_GLB.with_name("marine-selection.glb")
+        if '--portrait-kit' in ARGS:
+            hero.HERO_GLB = hero.HERO_GLB.with_name('marine-selection.glb')
         hero.save_hero(arm, high, D)
 
 
-main()
+if __name__ == '__main__':
+    main()

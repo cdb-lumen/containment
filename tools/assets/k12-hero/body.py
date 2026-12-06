@@ -24,9 +24,10 @@ class Suit:
         self.bvh = {}
 
     # ------------------------------------------------------------- utilities
-    def add(self, obj, role, bone=None, weights_from=None):
+    def add(self, obj, role, bone=None, weights_from=None, keep_materials=False):
         obj['k12Role'] = role
-        obj.data.materials.clear(); obj.data.materials.append(M.get(role))
+        if not keep_materials:
+            obj.data.materials.clear(); obj.data.materials.append(M.get(role))
         if weights_from is not None:
             kit.transfer_weights(obj, self.lofts[weights_from])
         elif bone:
@@ -96,11 +97,13 @@ class Suit:
         pts = [(-sign * d, v * unit) for d, v in outline]
         pts = kit.fillet(pts, fil, 3 if self.high else 2)
         proj = kit.Isotropic(proj, unit)
-        prof = profile or [(0, 0), (.0025, .0014), (.006, .0016), (.0085, .0002), (.0105, .0002), (.011, .0014)]
+        prof = profile or [(0, 0), (.004, .0032)]
         lift = 0 if self.high else .009   # HERO19: game plates clear the faceted cage (no undersuit poke-through)
+        finishes = (M.get('ceramic'), M.get('gunmetal')) if role == 'ceramic' else None
         obj = kit.plate(name, pts, proj, self.bvh[loft], standoff + lift, thickness, prof, crown, self.high,
-                        count=60 if self.high else 14, unit=unit, aniso=None if self.high else (.36, 2.4))
-        return self.add(obj, role, bone)
+                        count=60 if self.high else 14, unit=unit, aniso=None if self.high else (.36, 2.4),
+                        finishes=finishes)
+        return self.add(obj, role, bone, keep_materials=finishes is not None)
 
     def torso_plate(self, name, outline, role='ceramic', bone='ribs', standoff=.014, thickness=.011, crown=.010,
                     profile=None, fil=6, loft='torso', mirror=False):
@@ -108,11 +111,13 @@ class Suit:
         proj = kit.Isotropic(kit.Cylindrical((0, .01, 0), (0, 0, 1), (0, 1, 0)), unit)
         pts = [(-d if mirror else d, v * unit) for d, v in outline]
         pts = kit.fillet(pts, fil, 3 if self.high else 2)
-        prof = profile or [(0, 0), (.0028, .0015), (.0065, .0018), (.0095, .0003), (.0118, .0003), (.0124, .0016)]
+        prof = profile or [(0, 0), (.005, .0037)]
         lift = 0 if self.high else .005   # HERO19: see limb_plate
+        finishes = (M.get('ceramic'), M.get('gunmetal')) if role == 'ceramic' else None
         obj = kit.plate(name, pts, proj, self.bvh[loft], standoff + lift, thickness, prof, crown, self.high,
-                        count=72 if self.high else 16, unit=unit, aniso=None if self.high else (.5, 2.0))
-        return self.add(obj, role, bone)
+                        count=72 if self.high else 16, unit=unit, aniso=None if self.high else (.5, 2.0),
+                        finishes=finishes)
+        return self.add(obj, role, bone, keep_materials=finishes is not None)
 
     def ring(self, name, centre, axis, radius, width, role='gunmetal', bone=None, profile=None, weights_from=None):
         w = width / 2
@@ -229,21 +234,29 @@ class Suit:
                 (b.lerp(c, .75), .076, .075, {sh: 1}), (b.lerp(c, .95), .066, .066, {sh: 1})]
         name = 'leg ' + side
         self.loft(name, sec)
-        L = (b - a).length; S = (c - b).length
-        # Thigh: front plate with a split side plate (overlapping layers).
+        # Stop the hard shell at the side of the leg. The rear knee and
+        # hamstring are one uninterrupted, deforming pressure surface.
         self.limb_plate('thigh front plate ' + side, name, a, b, side,
-                        [(30, .10), (190, .10), (196, .25), (188, .40), (40, .40), (20, .25)], bone=th, radius=.12, crown=.008)   # HERO19: wraps the inner side
+                        [(30, .10), (154, .10), (171, .22), (145, .395), (50, .395), (20, .25)],
+                        bone=th, radius=.12, crown=.0025, fil=4)
         self.limb_plate('thigh side plate ' + side, name, a, b, side,
-                        [(-45, .06), (40, .07), (30, .30), (-35, .32), (-55, .18)], bone=th, radius=.12, standoff=.018, crown=.006)
-        # Knee cap with hinge, shin greave and calf plate.
+                        [(-17, .06), (40, .076), (40, .292), (-5, .354), (-28, .23)],
+                        bone=th, radius=.12, standoff=.018, crown=.0015, fil=4)
+        # Keep the forward knee cap and greave, but open the upper calf.
         self.limb_plate('knee cop ' + side, name, b, c, side,
-                        [(45, -.075), (135, -.075), (150, .0), (125, .055), (55, .055), (30, .0)], bone=sh, radius=.09, standoff=.020, crown=.012)
+                        [(55, -.067), (125, -.067), (140, .0), (120, .053), (60, .053), (35, .0)],
+                        bone=sh, radius=.09, standoff=.020, crown=.004, fil=4)
         self.limb_plate('shin greave ' + side, name, b, c, side,
-                        [(-12, .07), (192, .07), (198, .22), (190, .40), (-10, .40), (-18, .22)], bone=sh, radius=.10, crown=.007)   # HERO19: wraps both sides
-        self.limb_plate('hamstring plate ' + side, name, a, b, side,
-                        [(-172, .08), (-12, .08), (-8, .38), (-172, .38)], bone=th, radius=.12, standoff=.012, crown=.006)
-        self.limb_plate('calf plate ' + side, name, b, c, side,
-                        [(-176, .06), (4, .06), (6, .36), (-176, .36)], bone=sh, radius=.10, standoff=.010, crown=.005)
+                        [(24, .083), (156, .083), (181, .205), (138, .405), (44, .405), (0, .22)],
+                        bone=sh, radius=.10, crown=.0025, fil=4)
+        for i, z in enumerate((.17, .305)):
+            self.limb_plate(f'greave retention strap {side} {i}', name, b, c, side,
+                            [(-171, z), (13, z), (10, z+.030), (-169, z+.030)],
+                            'webbing', sh, radius=.10, standoff=.004, thickness=.005, crown=0,
+                            profile=[(0, 0)], fil=1.5)
+        self.limb_plate('lower lateral calf skid ' + side, name, b, c, side,
+                        [(-71,.285),(-20,.265),(5,.296),(-6,.377),(-54,.392),(-79,.351)],
+                        bone=sh, radius=.095, standoff=.011, thickness=.009, crown=.0015, fil=3)
         proj, _ = self.limb(b, c, side)
         p, n = kit.cast(self.bvh[name], proj, 0, .0)
         hinge = kit.lathe('knee hinge ' + side, [(0, 0), (.030, 0), (.030, .009), (.022, .014), (.011, .014), (.011, .019), (0, .019)], p, n, 24 if self.high else 10, collection=self.col)
@@ -337,11 +350,11 @@ class Suit:
 
     def torso_armour(self):
         # Chest: two pectoral plates with the keel channel between (echo of the helmet).
-        pec = [(5, 1.36), (40, 1.34), (78, 1.40), (84, 1.52), (66, 1.615), (30, 1.635), (5, 1.60)]
+        pec = [(7, 1.36), (39, 1.34), (76, 1.40), (82, 1.52), (63, 1.615), (30, 1.635), (7, 1.60)]
         pecs = {}
         for mirror, bone in ((False, 'ribs'), (True, 'ribs')):
             side = 'L' if not mirror else 'R'
-            pecs[side] = self.torso_plate('pectoral plate ' + side, pec, mirror=mirror, crown=.012)   # HERO19: ceramic chest (title)
+            pecs[side] = self.torso_plate('pectoral plate ' + side, pec, mirror=mirror, crown=.0035, fil=4)
         # Pectoral intake vents: three gunmetal slats on a dark bed, lower outer corner.
         for mirror in ((False, True) if self.high else ()):
             sgn = -1 if mirror else 1
@@ -365,14 +378,17 @@ class Suit:
         for i, (z0, z1) in enumerate([(1.255, 1.335), (1.175, 1.255)]):
             self.torso_plate(f'abdominal band {i}', [(-34 + i * 3, z0), (34 - i * 3, z0), (36 - i * 3, z1), (-36 + i * 3, z1)], bone='spine', standoff=.012 + i * .002, crown=.006, fil=4)
         # Back plate: rigs mount their modules on it.
-        # Dorsal carapace: what the gameplay camera sees most. Upper back, shoulder
-        # blades and lumbar are light ceramic so the read from above-behind matches the front.
-        self.torso_plate('back plate', [(118, 1.30), (242, 1.30), (258, 1.47), (246, 1.645), (114, 1.645), (102, 1.47)], 'ceramic', standoff=.014, crown=.008)
+        # Keep a bright upper yoke behind the pack. The waist stays flexible
+        # charcoal with only a short dark lower mount at the spine.
+        self.torso_plate('back plate', [(129, 1.347), (231, 1.347), (253, 1.47), (240, 1.640),
+                         (120, 1.640), (107, 1.47)], 'ceramic', standoff=.014, crown=.003)
         for mirror in (False, True):
             side = 'L' if not mirror else 'R'
             self.torso_plate('shoulder blade plate ' + side, [(112, 1.47), (158, 1.50), (160, 1.655), (108, 1.655)], mirror=mirror,
-                             standoff=.026, crown=.008, fil=5)
-        self.torso_plate('lumbar plate', [(132, 1.10), (228, 1.10), (238, 1.29), (122, 1.29)], 'ceramic', bone='spine', standoff=.016, crown=.006, fil=5)
+                             standoff=.023, crown=.0025, fil=4)
+        self.torso_plate('lumbar latch', [(166, 1.145), (194, 1.145), (201, 1.184), (194, 1.232),
+                         (166, 1.232), (159, 1.184)], 'gunmetal', bone='spine',
+                         standoff=.009, thickness=.010, crown=.002, fil=2)
         # Collar ring and belt with buckle and side pouches.
         self.ring('gorget collar', V((0, -.004, 1.648)), (0, 0, 1), .168, .040, role='ceramic', profile=[(.10, -.02), (.172, -.02), (.178, -.01), (.172, .016), (.15, .022), (.10, .022)], bone='ribs')
         self.ring('utility belt', V((0, .004, 1.07)), (0, 0, 1), .186, .050, role='graphite',
@@ -390,8 +406,8 @@ class Suit:
         self.torso_plate('codpiece', [(-16, .93), (16, .93), (24, 1.03), (-24, 1.03)], standoff=.012, crown=.008, bone='hips', fil=4)
         for mirror in (False, True):
             side = 'L' if not mirror else 'R'
-            self.torso_plate('hip tasset ' + side, [(62, .90), (110, .90), (112, 1.04), (60, 1.04)], mirror=mirror,
-                             bone='thigh.' + side, standoff=.026, crown=.006, fil=5)
+            self.torso_plate('hip tasset ' + side, [(53, .911), (92, .911), (99, 1.038), (61, 1.037)], mirror=mirror,
+                             bone='thigh.' + side, standoff=.022, crown=.003, fil=4)
         if self.high:
             for s in (1, -1):
                 # Unit marking on the left pectoral, small serial on the right.

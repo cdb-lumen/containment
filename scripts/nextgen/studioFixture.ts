@@ -33,7 +33,7 @@ export type StudioShot = {
   exportCarry?:boolean; width:number; height:number; subjects:Subject[]; view?:'product'|'gameplay'; span:number;
   focus?:[number,number,number]; key?:[number,number,number]; rim?:[number,number,number];
   cameraDirection?:[number,number,number]; breachLight?:boolean;
-  roomLighting?:boolean; card?:boolean; subjectHeight?:number; frameSubject?:boolean; webpQuality?:number;
+  roomLighting?:boolean; card?:boolean; subjectHeight?:number; frameSubject?:boolean; webpQuality?:number; format?:'png'|'webp';
   framePortrait?:boolean; rimColor?:number; transparent?:boolean; room?:string; origin?:[number,number]; lesson?:boolean|'blocked-shot'; effect?:AbilityEvent; effectFrames?:number;
   deployables?:AbilitiesSnapshot['deployables']; zones?:AbilitiesSnapshot['zones']; links?:AbilitiesSnapshot['links'];
   extraEffects?:{x:number;z:number;event:AbilityEvent}[];
@@ -575,7 +575,7 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         ctx.restore();
       }
     }
-    return output.toDataURL(shot.transparent?'image/png':'image/webp',shot.webpQuality??.88);
+    return output.toDataURL(shot.transparent||shot.format==='png'?'image/png':'image/webp',shot.webpQuality??.88);
   } finally {
     abilities.clear();
     if(shot.boonEffects?.length)effects.clear();

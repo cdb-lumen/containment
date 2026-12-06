@@ -1,14 +1,14 @@
 {
-  "name": "Lacuna brood pod",
+  "name": "V5 brood pod",
   "author": "Containment contributors",
   "license": "MIT",
-  "source": "tools/assets/actor-remodel/astra-roster/pod.py",
-  "rebuild": "blender -b --python-exit-code 1 -P tools/assets/actor-remodel/astra-roster/pod.py",
+  "source": "tools/assets/actor-remodel/v5-arachnids-astra/pod.py",
+  "rebuild": "K11_THREADS=3 blender -b -t 3 --python-exit-code 1 -P tools/assets/actor-remodel/v5-arachnids-astra/pod.py",
   "coordinateSystem": "glTF metres, +Y up, +Z forward, root centred on the planted adhesion pads",
   "models": [
     {
       "name": "brood-pod",
-      "triangles": 7106,
+      "triangles": 15526,
       "joints": 7,
       "draws": 1,
       "sealedBounds": {
@@ -26,7 +26,10 @@
       "footRadius": 0.546875,
       "action": "brood-hatch",
       "durationSeconds": 2.4,
-      "placement": "Five shell leaves open around a recessed siphon. Native podProgress starts the swelling phase at 65% remaining. The last 500 ms opens the shell."
+      "placement": "Five shell leaves open around a recessed siphon. Native podProgress starts the swelling phase at 65% remaining. The last 500 ms opens the shell.",
+      "aliases": [
+        "open"
+      ]
     }
   ]
 }

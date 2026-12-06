@@ -262,7 +262,7 @@ def export_creature(meshes, path, material=None, images=None, contract=None, ext
                 attributes["_HEAVYZONE"] = add_accessor(zone_ids, "SCALAR")
             if colors:
                 attributes["COLOR_0"] = add_accessor(colors, "VEC4")
-            if regions and any(max(r) > 0 for r in regions):
+            if regions:
                 # Named emission masks (x = warden-ram, y = matron-vents); loader maps _K11REGION.
                 attributes["_K11REGION"] = add_accessor(regions, "VEC2")
             index = len(document["meshes"])

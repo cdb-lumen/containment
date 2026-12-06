@@ -1,151 +1,47 @@
 {
   "portrait-breacher": {
     "file": "portrait-breacher.png",
-    "bytes": 288433,
+    "bytes": 205232,
     "shot": {
+      "source": "selection24",
+      "rig": "breacher",
       "width": 640,
-      "height": 640,
-      "span": 2.8,
-      "subjects": [
-        {
-          "kind": "marine",
-          "rig": "breacher",
-          "weapon": "shotgun",
-          "pose": "idle",
-          "aim": 1.12
-        }
-      ],
-      "framePortrait": true,
-      "transparent": true,
-      "card": true,
-      "cameraDirection": [
-        -0.46,
-        0.47,
-        1
-      ],
-      "key": [
-        -3,
-        6,
-        4
-      ],
-      "rim": [
-        4,
-        3,
-        -5
-      ]
+      "height": 640
     }
   },
   "portrait-cryo": {
     "file": "portrait-cryo.png",
-    "bytes": 268836,
+    "bytes": 140114,
     "shot": {
+      "source": "selection24",
+      "rig": "cryo",
       "width": 640,
-      "height": 640,
-      "span": 2.8,
-      "subjects": [
-        {
-          "kind": "marine",
-          "rig": "cryo",
-          "weapon": "rifle",
-          "pose": "idle",
-          "aim": 1.12
-        }
-      ],
-      "framePortrait": true,
-      "transparent": true,
-      "card": true,
-      "cameraDirection": [
-        -0.46,
-        0.47,
-        1
-      ],
-      "key": [
-        -3,
-        6,
-        4
-      ],
-      "rim": [
-        4,
-        3,
-        -5
-      ]
+      "height": 640
     }
   },
   "portrait-pyro": {
     "file": "portrait-pyro.png",
-    "bytes": 295451,
+    "bytes": 178276,
     "shot": {
+      "source": "selection24",
+      "rig": "pyro",
       "width": 640,
-      "height": 640,
-      "span": 2.8,
-      "subjects": [
-        {
-          "kind": "marine",
-          "rig": "pyro",
-          "weapon": "rocket",
-          "pose": "idle",
-          "aim": 1.12
-        }
-      ],
-      "framePortrait": true,
-      "transparent": true,
-      "card": true,
-      "cameraDirection": [
-        -0.46,
-        0.47,
-        1
-      ],
-      "key": [
-        -3,
-        6,
-        4
-      ],
-      "rim": [
-        4,
-        3,
-        -5
-      ]
+      "height": 640
     }
   },
   "portrait-arc": {
     "file": "portrait-arc.png",
-    "bytes": 251886,
+    "bytes": 144343,
     "shot": {
+      "source": "selection24",
+      "rig": "arc",
       "width": 640,
-      "height": 640,
-      "span": 2.8,
-      "subjects": [
-        {
-          "kind": "marine",
-          "rig": "arc",
-          "weapon": "plasma",
-          "pose": "idle",
-          "aim": 1.12
-        }
-      ],
-      "framePortrait": true,
-      "transparent": true,
-      "card": true,
-      "cameraDirection": [
-        -0.46,
-        0.47,
-        1
-      ],
-      "key": [
-        -3,
-        6,
-        4
-      ],
-      "rim": [
-        4,
-        3,
-        -5
-      ]
+      "height": 640
     }
   },
   "reward-reserve-thruster": {
     "file": "reward-reserve-thruster.webp",
-    "bytes": 10736,
+    "bytes": 10786,
     "shot": {
       "width": 640,
       "height": 360,
@@ -201,7 +97,7 @@
   },
   "reward-slide-loader": {
     "file": "reward-slide-loader.webp",
-    "bytes": 10736,
+    "bytes": 10786,
     "shot": {
       "width": 640,
       "height": 360,
@@ -257,7 +153,7 @@
   },
   "reward-tactical-salvage": {
     "file": "reward-tactical-salvage.webp",
-    "bytes": 20276,
+    "bytes": 20390,
     "shot": {
       "width": 640,
       "height": 360,
@@ -313,7 +209,7 @@
   },
   "reward-drive-dynamo": {
     "file": "reward-drive-dynamo.webp",
-    "bytes": 26118,
+    "bytes": 25762,
     "shot": {
       "width": 640,
       "height": 360,
@@ -369,7 +265,7 @@
   },
   "reward-afterquake": {
     "file": "reward-afterquake.webp",
-    "bytes": 11564,
+    "bytes": 11686,
     "shot": {
       "width": 640,
       "height": 360,
@@ -425,7 +321,7 @@
   },
   "reward-reinforced-bulwark": {
     "file": "reward-reinforced-bulwark.webp",
-    "bytes": 12258,
+    "bytes": 12220,
     "shot": {
       "width": 640,
       "height": 360,
@@ -498,7 +394,7 @@
   },
   "reward-spreading-nova": {
     "file": "reward-spreading-nova.webp",
-    "bytes": 20304,
+    "bytes": 20404,
     "shot": {
       "width": 640,
       "height": 360,
@@ -554,7 +450,7 @@
   },
   "reward-twin-glacier": {
     "file": "reward-twin-glacier.webp",
-    "bytes": 14798,
+    "bytes": 13282,
     "shot": {
       "width": 640,
       "height": 360,
@@ -643,7 +539,7 @@
   },
   "reward-scorched-fan": {
     "file": "reward-scorched-fan.webp",
-    "bytes": 12086,
+    "bytes": 11722,
     "shot": {
       "width": 640,
       "height": 360,
@@ -700,7 +596,7 @@
   },
   "reward-napalm-triplet": {
     "file": "reward-napalm-triplet.webp",
-    "bytes": 13096,
+    "bytes": 13060,
     "shot": {
       "width": 640,
       "height": 360,
@@ -802,7 +698,7 @@
   },
   "reward-forked-overload": {
     "file": "reward-forked-overload.webp",
-    "bytes": 12296,
+    "bytes": 11942,
     "shot": {
       "width": 640,
       "height": 360,
@@ -858,7 +754,7 @@
   },
   "reward-twin-pylon": {
     "file": "reward-twin-pylon.webp",
-    "bytes": 16054,
+    "bytes": 15758,
     "shot": {
       "width": 640,
       "height": 360,
@@ -947,7 +843,7 @@
   },
   "reward-siege-plow": {
     "file": "reward-siege-plow.webp",
-    "bytes": 12248,
+    "bytes": 12156,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1020,7 +916,7 @@
   },
   "reward-fault-line": {
     "file": "reward-fault-line.webp",
-    "bytes": 12266,
+    "bytes": 12366,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1092,7 +988,7 @@
   },
   "reward-shard-harvest": {
     "file": "reward-shard-harvest.webp",
-    "bytes": 11538,
+    "bytes": 11716,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1181,7 +1077,7 @@
   },
   "reward-ice-road": {
     "file": "reward-ice-road.webp",
-    "bytes": 14446,
+    "bytes": 14394,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1253,7 +1149,7 @@
   },
   "reward-ember-relay": {
     "file": "reward-ember-relay.webp",
-    "bytes": 11728,
+    "bytes": 11616,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1310,7 +1206,7 @@
   },
   "reward-meltdown-core": {
     "file": "reward-meltdown-core.webp",
-    "bytes": 14448,
+    "bytes": 14282,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1382,7 +1278,7 @@
   },
   "reward-pilgrim-pylon": {
     "file": "reward-pilgrim-pylon.webp",
-    "bytes": 13962,
+    "bytes": 13558,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1455,7 +1351,7 @@
   },
   "reward-live-wire": {
     "file": "reward-live-wire.webp",
-    "bytes": 13182,
+    "bytes": 12752,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1522,7 +1418,7 @@
   },
   "reward-kinetic": {
     "file": "reward-kinetic.webp",
-    "bytes": 11476,
+    "bytes": 11648,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1578,7 +1474,7 @@
   },
   "reward-cryo": {
     "file": "reward-cryo.webp",
-    "bytes": 20346,
+    "bytes": 20272,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1634,7 +1530,7 @@
   },
   "reward-pyro": {
     "file": "reward-pyro.webp",
-    "bytes": 11462,
+    "bytes": 11362,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1691,7 +1587,7 @@
   },
   "reward-arc": {
     "file": "reward-arc.webp",
-    "bytes": 12372,
+    "bytes": 11966,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1747,7 +1643,7 @@
   },
   "reward-acid": {
     "file": "reward-acid.webp",
-    "bytes": 12258,
+    "bytes": 11916,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1803,7 +1699,7 @@
   },
   "reward-universal": {
     "file": "reward-universal.webp",
-    "bytes": 10736,
+    "bytes": 10786,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1859,7 +1755,7 @@
   },
   "reward-recovery": {
     "file": "reward-recovery.webp",
-    "bytes": 20204,
+    "bytes": 20316,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1915,7 +1811,7 @@
   },
   "reward-demolition": {
     "file": "reward-demolition.webp",
-    "bytes": 11470,
+    "bytes": 11628,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1971,7 +1867,7 @@
   },
   "reward-executioner": {
     "file": "reward-executioner.webp",
-    "bytes": 20192,
+    "bytes": 20312,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2027,7 +1923,7 @@
   },
   "reward-wildfire": {
     "file": "reward-wildfire.webp",
-    "bytes": 11842,
+    "bytes": 11748,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2084,7 +1980,7 @@
   },
   "reward-cycling": {
     "file": "reward-cycling.webp",
-    "bytes": 12304,
+    "bytes": 11880,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2235,7 +2131,7 @@
   },
   "service-reroll": {
     "file": "service-reroll.webp",
-    "bytes": 4710,
+    "bytes": 4702,
     "shot": {
       "width": 560,
       "height": 224,
@@ -2292,7 +2188,7 @@
   },
   "weapon-pistol": {
     "file": "weapon-pistol.webp",
-    "bytes": 9462,
+    "bytes": 9490,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2310,7 +2206,7 @@
   },
   "weapon-rifle": {
     "file": "weapon-rifle.webp",
-    "bytes": 12336,
+    "bytes": 12314,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2328,7 +2224,7 @@
   },
   "weapon-shotgun": {
     "file": "weapon-shotgun.webp",
-    "bytes": 12492,
+    "bytes": 12488,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2346,7 +2242,7 @@
   },
   "weapon-plasma": {
     "file": "weapon-plasma.webp",
-    "bytes": 13402,
+    "bytes": 13394,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2364,7 +2260,7 @@
   },
   "weapon-rocket": {
     "file": "weapon-rocket.webp",
-    "bytes": 13022,
+    "bytes": 13020,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2382,7 +2278,7 @@
   },
   "lesson-crawler": {
     "file": "lesson-crawler.webp",
-    "bytes": 8050,
+    "bytes": 8160,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2414,7 +2310,7 @@
   },
   "lesson-stalker": {
     "file": "lesson-stalker.webp",
-    "bytes": 6378,
+    "bytes": 6608,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2451,7 +2347,7 @@
   },
   "lesson-spitter": {
     "file": "lesson-spitter.webp",
-    "bytes": 9478,
+    "bytes": 9282,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2489,7 +2385,7 @@
   },
   "lesson-brute": {
     "file": "lesson-brute.webp",
-    "bytes": 9992,
+    "bytes": 11280,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2521,7 +2417,7 @@
   },
   "lesson-carrier": {
     "file": "lesson-carrier.webp",
-    "bytes": 9668,
+    "bytes": 10490,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2553,7 +2449,7 @@
   },
   "lesson-warden": {
     "file": "lesson-warden.webp",
-    "bytes": 9064,
+    "bytes": 10828,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2586,7 +2482,7 @@
   },
   "lesson-matron": {
     "file": "lesson-matron.webp",
-    "bytes": 8608,
+    "bytes": 9400,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2619,7 +2515,7 @@
   },
   "route-legacy-queen": {
     "file": "route-legacy-queen.webp",
-    "bytes": 10292,
+    "bytes": 10290,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2639,7 +2535,7 @@
   },
   "route-threat-crawler": {
     "file": "route-threat-crawler.webp",
-    "bytes": 9670,
+    "bytes": 12556,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2659,7 +2555,7 @@
   },
   "route-threat-stalker": {
     "file": "route-threat-stalker.webp",
-    "bytes": 8642,
+    "bytes": 10344,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2679,7 +2575,7 @@
   },
   "route-threat-spitter": {
     "file": "route-threat-spitter.webp",
-    "bytes": 9380,
+    "bytes": 10884,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2699,7 +2595,7 @@
   },
   "route-threat-brute": {
     "file": "route-threat-brute.webp",
-    "bytes": 9926,
+    "bytes": 11938,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2719,7 +2615,7 @@
   },
   "route-threat-carrier": {
     "file": "route-threat-carrier.webp",
-    "bytes": 10854,
+    "bytes": 14868,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2739,7 +2635,7 @@
   },
   "route-threat-warden": {
     "file": "route-threat-warden.webp",
-    "bytes": 10032,
+    "bytes": 12328,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2760,7 +2656,7 @@
   },
   "route-threat-matron": {
     "file": "route-threat-matron.webp",
-    "bytes": 13408,
+    "bytes": 16722,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2781,7 +2677,7 @@
   },
   "route-awakening-bay": {
     "file": "route-awakening-bay.webp",
-    "bytes": 15664,
+    "bytes": 15742,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2812,7 +2708,7 @@
   },
   "route-passenger-vault": {
     "file": "route-passenger-vault.webp",
-    "bytes": 12302,
+    "bytes": 13074,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2842,7 +2738,7 @@
   },
   "route-residential-gallery": {
     "file": "route-residential-gallery.webp",
-    "bytes": 13206,
+    "bytes": 13316,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2873,7 +2769,7 @@
   },
   "route-communal-atrium": {
     "file": "route-communal-atrium.webp",
-    "bytes": 21614,
+    "bytes": 21456,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2905,7 +2801,7 @@
   },
   "route-crew-checkpoint": {
     "file": "route-crew-checkpoint.webp",
-    "bytes": 9574,
+    "bytes": 9912,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2937,7 +2833,7 @@
   },
   "route-armory": {
     "file": "route-armory.webp",
-    "bytes": 30454,
+    "bytes": 31388,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2970,7 +2866,7 @@
   },
   "route-freight-hold": {
     "file": "route-freight-hold.webp",
-    "bytes": 17948,
+    "bytes": 18270,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3022,7 +2918,7 @@
   },
   "route-breached-loading-bay": {
     "file": "route-breached-loading-bay.webp",
-    "bytes": 17846,
+    "bytes": 18156,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3091,7 +2987,7 @@
   },
   "route-relay-racks": {
     "file": "route-relay-racks.webp",
-    "bytes": 19198,
+    "bytes": 21664,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3124,7 +3020,7 @@
   },
   "route-transmission-chamber": {
     "file": "route-transmission-chamber.webp",
-    "bytes": 14548,
+    "bytes": 14910,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3156,7 +3052,7 @@
   },
   "route-diagnostic-gallery": {
     "file": "route-diagnostic-gallery.webp",
-    "bytes": 11808,
+    "bytes": 12228,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3188,7 +3084,7 @@
   },
   "route-safety-interlock-station": {
     "file": "route-safety-interlock-station.webp",
-    "bytes": 10236,
+    "bytes": 10406,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3219,7 +3115,7 @@
   },
   "route-coolant-plant": {
     "file": "route-coolant-plant.webp",
-    "bytes": 14522,
+    "bytes": 14694,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3251,7 +3147,7 @@
   },
   "route-service-shaft-landing": {
     "file": "route-service-shaft-landing.webp",
-    "bytes": 16770,
+    "bytes": 16720,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3281,7 +3177,7 @@
   },
   "route-infested-workshop": {
     "file": "route-infested-workshop.webp",
-    "bytes": 15604,
+    "bytes": 15512,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3333,7 +3229,7 @@
   },
   "route-swarm-junction": {
     "file": "route-swarm-junction.webp",
-    "bytes": 14978,
+    "bytes": 15884,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3376,7 +3272,7 @@
   },
   "route-shielding-gate": {
     "file": "route-shielding-gate.webp",
-    "bytes": 10858,
+    "bytes": 11314,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3408,7 +3304,7 @@
   },
   "route-containment-annulus": {
     "file": "route-containment-annulus.webp",
-    "bytes": 10062,
+    "bytes": 10074,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3439,7 +3335,7 @@
   },
   "route-manual-control-chamber": {
     "file": "route-manual-control-chamber.webp",
-    "bytes": 17324,
+    "bytes": 18174,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3471,7 +3367,7 @@
   },
   "route-overload-floor": {
     "file": "route-overload-floor.webp",
-    "bytes": 13496,
+    "bytes": 13584,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3503,7 +3399,7 @@
   },
   "route-plate-breaker": {
     "file": "route-plate-breaker.webp",
-    "bytes": 23400,
+    "bytes": 26030,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3566,7 +3462,7 @@
   },
   "route-brood": {
     "file": "route-brood.webp",
-    "bytes": 20292,
+    "bytes": 22958,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3747,7 +3643,7 @@
   },
   "route-warden-cache": {
     "file": "route-warden-cache.webp",
-    "bytes": 16142,
+    "bytes": 18286,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3788,7 +3684,7 @@
   },
   "route-protected-passage": {
     "file": "route-protected-passage.webp",
-    "bytes": 9904,
+    "bytes": 11956,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3856,7 +3752,7 @@
   },
   "route-workshop-siege-plow": {
     "file": "route-workshop-siege-plow.webp",
-    "bytes": 14440,
+    "bytes": 14450,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3933,7 +3829,7 @@
   },
   "route-workshop-fault-line": {
     "file": "route-workshop-fault-line.webp",
-    "bytes": 17756,
+    "bytes": 17528,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4009,7 +3905,7 @@
   },
   "route-workshop-shard-harvest": {
     "file": "route-workshop-shard-harvest.webp",
-    "bytes": 17028,
+    "bytes": 17508,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4102,7 +3998,7 @@
   },
   "route-workshop-ice-road": {
     "file": "route-workshop-ice-road.webp",
-    "bytes": 25366,
+    "bytes": 25630,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4178,7 +4074,7 @@
   },
   "route-workshop-ember-relay": {
     "file": "route-workshop-ember-relay.webp",
-    "bytes": 17566,
+    "bytes": 17898,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4239,7 +4135,7 @@
   },
   "route-workshop-meltdown-core": {
     "file": "route-workshop-meltdown-core.webp",
-    "bytes": 16112,
+    "bytes": 16308,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4315,7 +4211,7 @@
   },
   "route-workshop-pilgrim-pylon": {
     "file": "route-workshop-pilgrim-pylon.webp",
-    "bytes": 19708,
+    "bytes": 19716,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4392,7 +4288,7 @@
   },
   "route-workshop-live-wire": {
     "file": "route-workshop-live-wire.webp",
-    "bytes": 18100,
+    "bytes": 17490,
     "shot": {
       "width": 1120,
       "height": 476,

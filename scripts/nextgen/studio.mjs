@@ -59,7 +59,7 @@ try{
       await browser.close();
       browser=undefined;
     }
-    const blender=(script,args)=>execFileSync('blender',['-b','-t','6','--python-exit-code','1','-P','tools/assets/k12-hero/'+script,'--',...args],{stdio:'inherit'});
+    const blender=(script,args)=>execFileSync('blender',['-b','-t','3','--python-exit-code','1','-P','tools/assets/k12-hero/'+script,'--',...args],{stdio:'inherit'});
     blender('marine.py',['--hero','--portrait-kit']);
     blender('selection24.py',['--out',out,'--rig',...portraits.map(([,shot])=>shot.rig)]);
     execFileSync('python3',['tools/assets/u10-keyart/ink_contour.py',
@@ -79,7 +79,7 @@ try{
     }
     const data=await page.evaluate(input=>window.__containmentDebug.studio(input),shot);
     const bytes=Buffer.from(data.split(',')[1],'base64');
-    const file=name+(shot.transparent?'.png':'.webp');
+    const file=name+(data.startsWith('data:image/png;')?'.png':'.webp');
     await writeFile(resolve(out,file),bytes);
     manifest[name]={file,bytes:bytes.length,shot};
     console.log(`${file} (${bytes.length} bytes)`);

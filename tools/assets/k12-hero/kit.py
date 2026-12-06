@@ -274,7 +274,7 @@ def cast(bvh, projection, u, v):
 
 def plate(name, outline, projection, target_bvh, standoff=.012, thickness=.012,
           profile=None, crown=.006, high=False, count=None, chamfer=None,
-          inner_rings=2, collection=None, unit=1.0, spacing=None, aniso=None):
+          inner_rings=2, collection=None, unit=1.0, spacing=None, aniso=None, finishes=None):
     """Conform a designed 2D outline onto a target and give it a real wall.
 
     ``outline``: (u, v) points in projection units (already filleted); any
@@ -366,16 +366,22 @@ def plate(name, outline, projection, target_bvh, standoff=.012, thickness=.012,
     if total.dot(outward) < 0:
         bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(obj.data); bm.free()
-    finish_shell(obj, thickness, high, chamfer)
+    if finishes:
+        for material in finishes:
+            obj.data.materials.append(material)
+    finish_shell(obj, thickness, high, chamfer, rim_finish=1 if finishes else None)
     return obj
 
 
-def finish_shell(obj, thickness, high, chamfer=None, angle=40):
+def finish_shell(obj, thickness, high, chamfer=None, angle=40, rim_finish=None):
     solid = obj.modifiers.new('k12 wall', 'SOLIDIFY')
     solid.thickness = thickness
     solid.offset = -1
     solid.use_rim = True
     solid.use_even_offset = False
+    if rim_finish is not None:
+        solid.material_offset = rim_finish
+        solid.material_offset_rim = rim_finish
     bevel = obj.modifiers.new('k12 rim chamfer', 'BEVEL')
     bevel.width = chamfer if chamfer is not None else min(.0035, thickness * .35) if high else min(.0025, thickness * .3)
     bevel.segments = 3 if high else 1
@@ -383,6 +389,8 @@ def finish_shell(obj, thickness, high, chamfer=None, angle=40):
     bevel.angle_limit = math.radians(angle)
     bevel.harden_normals = high
     bevel.profile = .7 if high else .5
+    if rim_finish is not None:
+        bevel.material = rim_finish
     apply_all(obj)
     weighted(obj)
     return obj

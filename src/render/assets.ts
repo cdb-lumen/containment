@@ -24,8 +24,13 @@ function loadAsset(name:AssetName,loader:GLTFLoader){
  pending.set(name,work);return work;
 }
 export function registerAsset(name:AssetName,asset:GLTF){
+ if(name==='matron')asset.scene.traverse(node=>{
+  if(!(node instanceof T.Mesh))return;
+  const mask=node.geometry.getAttribute('_k11region');
+  if(mask)node.geometry.setAttribute('k11EmissionRegion',mask);
+ });
  const finishLOD=extractActorLODs(asset.scene);
- if(name==='matron')authorActorRegions(asset.scene,false);
+ if(name==='matron'||name==='brood-pod')authorActorRegions(asset.scene,false);
  if(['pistol','rifle','shotgun','plasma','rocket'].includes(name)){
   asset.scene.traverse(node=>{
    if(node instanceof T.Mesh){

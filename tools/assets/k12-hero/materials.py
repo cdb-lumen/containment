@@ -6,17 +6,23 @@ scratches, micro-roughness, fabric weave) and, with ``mode='albedo'``, an emissi
 shader that outputs the same colour signal for selected-to-active atlas baking.
 Game albedo keeps flat readable value zones: wear and grime are reduced there.
 """
+from pathlib import Path
 import bpy
+
+HEXWEAVE = Path(__file__).resolve().parents[1] / 'v5-pbr-kit/maps/salvage-hexweave-relief.png'
 
 PALETTE = {
     # linear RGB
-    'ceramic': (.50, .52, .54),        # HERO14: cool off-white (close-up)       # warm ivory paint over composite
-    'ceramic_game': (.80, .84, .88),   # HERO14: neutral-cool white, never cream
-    'amber_game': (.95, .60, .04),     # HERO14: yellow-amber, apart from hostile orange
-    'amber': (.86, .34, .02),
-    'ice': (.07, .36, .74),
-    'fire': (.74, .09, .02),
-    'violet': (.28, .07, .62),
+    'ceramic': (.66, .64, .59),
+    'ceramic_game': (.73, .71, .66),
+    'amber_game': (.98, .51, .012),
+    'amber': (.92, .48, .010),
+    'ice': (.012, .54, .79),
+    'fire': (.90, .107, .008),
+    'violet': (.24, .034, .72),
+    'fuel': (.86, .16, .010),
+    'copper': (.66, .29, .094),
+    'webbing': (.046, .055, .061),
     'gunmetal': (.055, .065, .072),
     'steel': (.42, .44, .45),
     'graphite': (.03, .035, .04),
@@ -27,26 +33,29 @@ PALETTE = {
     'visor_edge': (.001, .24, .37),
     'visor': (.004, .012, .016),
     'glow': (.20, .85, 1.0),
-    'amber_glow': (1.0, .52, .05),
-    'ice_glow': (.25, .78, 1.0),
-    'fire_glow': (1.0, .30, .04),
-    'arc_glow': (.70, .52, 1.0),
+    'amber_glow': (1.0, .42, .032),
+    'ice_glow': (.035, .67, 1.0),
+    'fire_glow': (1.0, .23, .017),
+    'arc_glow': (.51, .175, 1.0),
     'primer': (.25, .26, .25),
-    'fabric_game': (.12, .14, .16),
-    'graphite_game': (.11, .12, .135),
-    'gunmetal_game': (.20, .22, .24),
-    'rubber_game': (.06, .065, .07),
+    'fabric_game': (.041, .050, .061),
+    'graphite_game': (.067, .076, .084),
+    'gunmetal_game': (.16, .18, .19),
+    'rubber_game': (.050, .056, .064),
 }
 RIG_COLOUR = {'breacher': 'amber', 'cryo': 'ice', 'pyro': 'fire', 'arc': 'violet'}
 RIG_GLOW = {'breacher': 'amber_glow', 'cryo': 'ice_glow', 'pyro': 'fire_glow', 'arc': 'arc_glow'}
 
 # role -> (kind, palette key, roughness, metallic, wear, grime)
 ROLES = {
-    'ceramic': ('paint', 'ceramic', .42, .0, 1.0, 1.0),
+    'ceramic': ('paint', 'ceramic', .31, .0, .72, .68),
     'amber': ('paint', 'amber', .40, .0, 1.0, 1.0),
     'ice': ('paint', 'ice', .40, .0, .9, .9),
     'fire': ('paint', 'fire', .45, .0, 1.1, 1.1),
     'violet': ('paint', 'violet', .38, .0, .9, .9),
+    'fuel': ('paint', 'fuel', .33, 0., .46, .74),
+    'copper': ('metal', 'copper', .31, .76, .4, .65),
+    'webbing': ('fabric', 'webbing', .82, .0, .0, .5),
     'hazard': ('hazard', 'amber', .42, .0, 1.2, 1.0),
     'gunmetal': ('metal', 'gunmetal', .36, .9, .6, 1.0),
     'steel': ('metal', 'steel', .28, 1.0, .3, .8),
@@ -198,6 +207,29 @@ def masks(nodes, links, wear_amount, grime_amount, game=False):
     return {'wear': wear, 'grime': grime, 'scratch': scratch, 'micro': micro.outputs['Fac'], 'object': obj, 'edge': edge}
 
 
+def hexweave(nodes, links, coords):
+    """Box map the tiled relief in design metres (also on curved belting)."""
+    scale = nodes.new('ShaderNodeVectorMath')
+    scale.operation = 'SCALE'
+    scale.inputs['Scale'].default_value = 4.0
+    links.new(coords, scale.inputs[0])
+    image = nodes.new('ShaderNodeTexImage')
+    image.image = bpy.data.images.load(str(HEXWEAVE), check_existing=True)
+    image.image.colorspace_settings.name = 'Non-Color'
+    image.projection = 'BOX'
+    image.projection_blend = .32
+    links.new(scale.outputs[0], image.inputs['Vector'])
+    return image.outputs['Color']
+
+
+def weave_normal(nodes, links, weave):
+    bump = nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = .64
+    bump.inputs['Distance'].default_value = .0015
+    links.new(weave, bump.inputs['Height'])
+    return bump.outputs['Normal']
+
+
 def build(role, mode='render'):
     kind, key, rough, metal, wear_amt, grime_amt = ROLES[role]
     game = mode != 'render'
@@ -216,17 +248,6 @@ def build(role, mode='render'):
         if kind == 'glow':
             em.inputs['Color'].default_value = PALETTE[key] + (1,)
             em.inputs['Strength'].default_value = 1.0
-        elif kind == 'visor':
-            height = _n(nodes, 'ShaderNodeSeparateXYZ', (0, 0))
-            position = _n(nodes, 'ShaderNodeNewGeometry', (-200, 0))
-            links.new(position.outputs['Position'], height.inputs[0])
-            lower = _math(nodes, links, 'GREATER_THAN', height.outputs['Z'], 1.876)
-            upper = _math(nodes, links, 'LESS_THAN', height.outputs['Z'], 1.882)
-            # HERO19: the whole lens is the marine's one cool accent (title cyan), the HUD strip a step brighter.
-            strip = _math(nodes, links, 'MULTIPLY', lower, upper)
-            gain = _math(nodes, links, 'MULTIPLY_ADD', strip, 1.6); gain.node.inputs[2].default_value = 1.0
-            links.new(gain, em.inputs['Strength'])
-            em.inputs['Color'].default_value = (.016, .115, .150, 1)
         else:
             em.inputs['Color'].default_value = (0, 0, 0, 1)
         links.new(em.outputs[0], out.inputs['Surface'])
@@ -245,11 +266,10 @@ def build(role, mode='render'):
         return mat
     if kind == 'visor':
         if mode == 'albedo':
-            em = _n(nodes, 'ShaderNodeEmission', (600, 0)); em.inputs['Color'].default_value = (.035, .26, .34, 1)   # HERO19: cyan lens
+            em = _n(nodes, 'ShaderNodeEmission', (600, 0)); em.inputs['Color'].default_value = (.013, .023, .030, 1)
             links.new(em.outputs[0], out.inputs['Surface'])
             return mat
-        # Smoked glass over a luminous HUD layer: a glossy coat with emission that
-        # brightens toward the lower lens and carries faint horizontal scanlines.
+        # Smoked glass reads as one dark field around the separate brow lamp.
         p = _n(nodes, 'ShaderNodeBsdfPrincipled', (500, 0))
         p.inputs['Base Color'].default_value = (.004, .015, .02, 1)
         p.inputs['Roughness'].default_value = .05
@@ -262,15 +282,21 @@ def build(role, mode='render'):
         lines = _ramp(nodes, links, wave.outputs['Fac'], [(0, .78), (1, 1)])
         grad = nodes.new('ShaderNodeTexNoise'); grad.inputs['Scale'].default_value = 2.5
         links.new(tex.outputs['Object'], grad.inputs['Vector'])
-        glow = _mix(nodes, links, grad.outputs['Fac'], (.01, .12, .22, 1), (.05, .45, .70, 1))
+        glow = _mix(nodes, links, grad.outputs['Fac'], (.002, .008, .015, 1), (.012, .032, .046, 1))
         glow = _mix(nodes, links, 1.0, glow, lines, 'MULTIPLY')
         links.new(glow, p.inputs['Emission Color'])
-        p.inputs['Emission Strength'].default_value = 1.4
+        p.inputs['Emission Strength'].default_value = .42
         links.new(p.outputs[0], out.inputs['Surface'])
         return mat
 
     m = masks(nodes, links, wear_amt, grime_amt, game)
     paint = base
+    weave = None
+    if kind == 'fabric':
+        weave = hexweave(nodes, links, m['object'])
+        shade = tuple(c * .86 for c in base[:3]) + (1,)
+        thread = tuple(c * 1.14 for c in base[:3]) + (1,)
+        paint = _mix(nodes, links, weave, shade, thread)
     if kind == 'hazard':
         # Diagonal hazard bands in object space, painted then worn like everything else.
         wave = nodes.new('ShaderNodeTexWave'); wave.wave_type = 'BANDS'; wave.bands_direction = 'DIAGONAL'
@@ -312,11 +338,12 @@ def build(role, mode='render'):
     p = _n(nodes, 'ShaderNodeBsdfPrincipled', (600, 0))
     links.new(grimed, p.inputs['Base Color'])
     # Roughness: base with micro variation; worn metal is shinier, grime is matte.
-    r = _math(nodes, links, 'MULTIPLY_ADD', m['micro'], .12)
-    r.node.inputs[2].default_value = rough - .06
-    r = _math(nodes, links, 'ADD', r, _math(nodes, links, 'MULTIPLY', m['grime'], .25))
+    spread = .056 if role == 'ceramic' else .12
+    r = _math(nodes, links, 'MULTIPLY_ADD', m['micro'], spread)
+    r.node.inputs[2].default_value = rough - spread * .5
+    r = _math(nodes, links, 'ADD', r, _math(nodes, links, 'MULTIPLY', m['grime'], .12 if role == 'ceramic' else .25))
     if kind in ('paint', 'hazard'):
-        r = _math(nodes, links, 'SUBTRACT', r, _math(nodes, links, 'MULTIPLY', m['wear'], .2))
+        r = _math(nodes, links, 'SUBTRACT', r, _math(nodes, links, 'MULTIPLY', m['wear'], .08 if role == 'ceramic' else .2))
         metal_v = _math(nodes, links, 'MULTIPLY', _math(nodes, links, 'MULTIPLY', m['wear'], m['wear']), .9)
         links.new(metal_v, p.inputs['Metallic'])
         p.inputs['Coat Weight'].default_value = .15
@@ -324,15 +351,8 @@ def build(role, mode='render'):
     else:
         p.inputs['Metallic'].default_value = metal
     links.new(r, p.inputs['Roughness'])
-    if kind == 'fabric':
-        # Woven undersuit: two crossed band textures as bump, plus sheen.
-        bump = nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = .35; bump.inputs['Distance'].default_value = .0006
-        w1 = nodes.new('ShaderNodeTexWave'); w1.wave_type = 'BANDS'; w1.bands_direction = 'X'; w1.inputs['Scale'].default_value = 900
-        w2 = nodes.new('ShaderNodeTexWave'); w2.wave_type = 'BANDS'; w2.bands_direction = 'Y'; w2.inputs['Scale'].default_value = 900
-        links.new(m['object'], w1.inputs['Vector']); links.new(m['object'], w2.inputs['Vector'])
-        weave = _math(nodes, links, 'MULTIPLY', w1.outputs['Fac'], w2.outputs['Fac'])
-        links.new(weave, bump.inputs['Height'])
-        links.new(bump.outputs[0], p.inputs['Normal'])
+    if weave is not None:
+        links.new(weave_normal(nodes, links, weave), p.inputs['Normal'])
         p.inputs['Sheen Weight'].default_value = .35
         p.inputs['Sheen Tint'].default_value = (.35, .45, .5, 1)
     else:
@@ -340,4 +360,24 @@ def build(role, mode='render'):
         links.new(m['micro'], bump.inputs['Height'])
         links.new(bump.outputs[0], p.inputs['Normal'])
     links.new(p.outputs[0], out.inputs['Surface'])
+    return mat
+
+
+def orm(role):
+    """Emit roughness and metalness from the same material that lights the hero."""
+    mat = get(role).copy()
+    mat.name = f'v5-{role}-orm'
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    principled = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
+    combined = nodes.new('ShaderNodeCombineColor')
+    combined.inputs['Red'].default_value = 1.
+    for channel, socket in (('Green', 'Roughness'), ('Blue', 'Metallic')):
+        source = principled.inputs[socket]
+        if source.is_linked:
+            links.new(source.links[0].from_socket, combined.inputs[channel])
+        else:
+            combined.inputs[channel].default_value = source.default_value
+    emission = nodes.new('ShaderNodeEmission')
+    links.new(combined.outputs[0], emission.inputs[0])
+    links.new(emission.outputs[0], next(n for n in nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     return mat

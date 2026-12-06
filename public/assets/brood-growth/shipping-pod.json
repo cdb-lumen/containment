@@ -1,8 +1,8 @@
 {
   "source": "brood-pod.glb",
   "alternate": "brood-pod-ktx.glb",
-  "encoding": "Meshopt-compressed skin and motion, embedded PNG material palette on both loader paths",
-  "bytesPerFile": 101832,
-  "sha256": "34e10d916d1e6ddcf4fae256191d09de722d387747c07423b0d555d4b1489250",
-  "rebuild": "node tools/assets/i11-models/optimize.mjs --actor=brood-pod --input=tools/assets/actor-remodel/astra-roster/pod.glb"
+  "encoding": "Meshopt skin and animation with embedded base color, tangent normal, ORM and emissive maps",
+  "bytesPerFile": 1276556,
+  "sha256": "fa41dbab8f9a006b288e26fa1351520a5d7ca252a2d9a2c550edff7c72cbe594",
+  "rebuild": "K11_THREADS=3 blender -b -t 3 --python-exit-code 1 -P tools/assets/actor-remodel/v5-arachnids-astra/pod.py"
 }

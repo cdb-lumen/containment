@@ -331,18 +331,18 @@ export function originalPalmSole(root: T.Object3D, joint: number) {
 }
 const wardenSoles = new WeakMap<T.BufferGeometry, number[]>();
 const solePoint = new T.Vector3(), wardenBindPoint = new T.Vector3(), wardenInfluence = new T.Vector3();
-const spitterPads = new WeakMap<T.BufferGeometry, {joint: number; point: T.Vector3}[]>();
+const footPads = new WeakMap<T.BufferGeometry, {joint: number; point: T.Vector3}[]>();
 
-/** The winding-up Spitter folds its legs. Keep its lowest toe against the deck. */
-export function spitterDeckLift(root: T.Object3D): number {
+/** World-space clearance of the rigid foot pads after the native pose and body pitch. */
+export function posedFootLift(root: T.Object3D): number {
   const skin = skins.get(root);
-  const pads = skin && spitterPads.get(skin.variants[skin.rank]!);
+  const pads = skin && footPads.get(skin.variants[skin.rank]!);
   if (!skin || !pads?.length) return 0;
   root.updateMatrixWorld(true);
   let lowest = Infinity;
   for (const {joint, point} of pads) {
-    solePoint.copy(point).applyMatrix4(skin.mesh.skeleton.bones[joint].matrixWorld);
-    lowest = Math.min(lowest, solePoint.y);
+    const m = skin.mesh.skeleton.bones[joint].matrixWorld.elements;
+    lowest = Math.min(lowest, m[1]*point.x + m[5]*point.y + m[9]*point.z + m[13]);
   }
   return Math.max(0, root.matrixWorld.elements[13] - lowest);
 }
@@ -417,6 +417,8 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
       // Sloped directions cover the heel and toes through charge recoil.
       const soles = material.userData.authoredActorFinish && (family === 'brute' || family === 'spitter')
         ? new Map<number, {score: number; index: number}[]>() : undefined;
+      const talons = family === 'stalker' && material.userData.authoredActorFinish
+        ? new Map<number, number[]>() : undefined;
       const directions = family === 'spitter' ? [soleDirections[0]] : soleDirections;
       const joints = object.geometry.getAttribute('skinIndex'), weights = object.geometry.getAttribute('skinWeight');
       for(let i=0;i<positions.count;i++) {
@@ -424,6 +426,14 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
         radial = Math.max(radial,Math.hypot(point.x,point.z));
         top = Math.max(top, point.y);
         floor = Math.min(floor, point.y);
+        if (talons && weights.getX(i) > .9999) {
+          const joint = joints.getX(i);
+          if (/^leg_(back|front)_lo/.test(object.skeleton.bones[joint].name)) {
+            let vertices = talons.get(joint);
+            if (!vertices) { vertices = []; talons.set(joint, vertices); }
+            vertices.push(i);
+          }
+        }
         if (soles) {
           let channel = 0;
           for (let c = 1; c < 4; c++) if (weights.getComponent(i,c) > weights.getComponent(i,channel)) channel = c;
@@ -439,14 +449,26 @@ export function originalCreatureFootprints(root: T.Group, asset: T.Object3D, cli
           }
         }
       }
-      if (soles && family === 'spitter') {
+      if (talons) {
+        const pads = [];
+        for (const [joint, vertices] of talons) {
+          const local = object.skeleton.boneInverses[joint].clone().multiply(object.bindMatrix);
+          const unique = new Set<string>();
+          for (const i of vertices) {
+            const point = new T.Vector3().fromBufferAttribute(positions, i).applyMatrix4(local);
+            const key = point.toArray().join(',');
+            if (!unique.has(key)) { unique.add(key); pads.push({joint, point}); }
+          }
+        }
+        footPads.set(object.geometry, pads);
+      } else if (soles && family === 'spitter') {
         const pads = [];
         for (const [joint, samples] of soles) {
           const local = object.skeleton.boneInverses[joint].clone().multiply(object.bindMatrix);
           const index = samples[0].index;
           pads.push({joint, point: new T.Vector3().fromBufferAttribute(positions, index).applyMatrix4(local)});
         }
-        spitterPads.set(object.geometry, pads);
+        footPads.set(object.geometry, pads);
       } else if (soles && rank === 'boss') {
         wardenSoles.set(object.geometry, [...new Set([...soles.values()].flatMap(samples => samples.map(p => p.index)))]);
       } else if (soles) {

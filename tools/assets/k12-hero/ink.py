@@ -14,6 +14,8 @@ PAINT = {
     'visor': ('10212a','213b46','37525d'), 'visor_edge': INK,
     'marking': ('151921','20252c','31353c'), 'brass': ('685439','a08b67','c4b389'),
     'hazard': GRAPHITE, 'graphite': GRAPHITE,
+    'fuel': ('592d24','ad593a','e39b52'), 'copper': ('573222','9b5b40','d79160'),
+    'webbing': ('172029','39424b','566371'),
 }
 LIGHT = {'glow':'a9f6ff','arc_glow':'d4c0ef','fire_glow':'ffa34d',
          'amber_glow':'edbe74','ice_glow':'a9dfea'}

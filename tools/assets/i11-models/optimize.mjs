@@ -23,8 +23,9 @@ for(const name of target?[target]:legacy) {
  const original=await readFile(candidate??path);
  const doc=await io.readBinary(original);
  if (candidate) {
-  if (!pod) bakeActorRegions(doc);
-  await doc.transform(resample({tolerance:1e-5,cleanup:false}));
+  bakeActorRegions(doc);
+  // Keep the pod's authored 72-frame hatch samples on both named actions.
+  if (!pod) await doc.transform(resample({tolerance:1e-5,cleanup:false}));
   for (const material of doc.getRoot().listMaterials()) {
    material.setExtras({...material.getExtras(),authoredActorFinish:true});
   }

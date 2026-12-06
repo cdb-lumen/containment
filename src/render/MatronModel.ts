@@ -3,6 +3,7 @@ import type { AbilityElement } from '../game/abilities/contract';
 import { BOSS_BODIES } from '../game/enemies/bossDefinitions';
 import { ENEMIES } from '../game/enemies/catalog';
 import { afflictionEffects, NO_AFFLICTION } from './afflictions';
+import { originalCreatureEmission } from './OriginalCreatureAnatomy';
 import { instantiateAsset } from './assets';
 import { colliderDebug, type ActorModel } from './models';
 import { AuthoredMotionPlayer } from './motion/AuthoredMotion';
@@ -64,6 +65,7 @@ export function matronModel(): ActorModel {
   });
   const setColliderDebug = colliderDebug(root, radius);
   const surface = actorSurface(materials);
+  const vents = originalCreatureEmission(materials);
   const effects = afflictionEffects(root, radius * 2, fit.height);
   const broodSocket = skin.getObjectByName('socket_brood') ?? skin.getObjectByName('brood_socket');
   const jawSocket = skin.getObjectByName('socket_attack') ?? skin.getObjectByName('jaw_socket');
@@ -95,6 +97,7 @@ export function matronModel(): ActorModel {
     phase = 'approach';
     effects.reset();
     surface.reset();
+    vents.reset();
     setColliderDebug(false);
     player.sample('idle', 0, 0);
   };
@@ -116,9 +119,12 @@ export function matronModel(): ActorModel {
       if (broodMs > 0 && remaining === 0) castTail = cooldown > 4000 ? castDuration - castRelease : 0;
       broodMs = remaining;
       marineBearing = bearing;
-      surface.prime(remaining > 0 ? 1 - remaining / 1000 : 0);
+      const load = remaining > 0 ? 1 - remaining / 1000 : 0;
+      // Keep vessel contrast as the valve lamps intensify through the cast.
+      surface.prime(.22 * load);
+      vents.set('matron-vents', 1.5 * load);
     },
-    setEmissionRegion(region, strength) { if (region === 'matron-vents') surface.prime(strength); },
+    setEmissionRegion(region, strength) { if (region === 'matron-vents') vents.set(region, strength); },
     setAttackState(next, fraction) { phase = next; progress = fraction; },
     setMotionOptions(strength, reduced) { effectStrength = reduced ? 0 : strength; },
     setMotionSeed(seed) { gait = idle = (seed * .618034) % 1; },
