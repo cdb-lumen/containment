@@ -35,13 +35,22 @@ ${GRAPHIC_COMBUSTION_GLSL}
 uniform vec4 warningOrigin[57];uniform vec4 warningSize[57];uniform vec4 warningTime[57];
 uniform vec2 warningMarine;uniform int warningCount;uniform int primaryWarning;uniform float warningFillScale;varying vec2 warningWorld;
 void main(){vec2 p=vUv*2.0-1.0;float d=length(p);float alpha=vAlpha;vec3 color=vColor;
-#ifdef LOCAL_WARNING_EDGE
- gl_FragDepth=gl_FragCoord.z;
-#endif
 if(style>6.5){
- if(d>1.0)discard;
- if(vFrame<-.5){color=vec3(.006,.008,.009);alpha*=.88*(1.0-smoothstep(.75,1.0,d));}
- else{float edge=1.0-smoothstep(.74,.91,d),core=1.0-smoothstep(.04,.14,abs(d-.32));color=mix(vec3(.008,.006,.009),vec3(1.65,.018,.044),edge);color=mix(color,vec3(2.3,2.1,1.95),core);alpha*=1.0-smoothstep(.92,1.0,d);}
+ if(vFrame<-.5){
+  if(d>1.0)discard;
+  color=vec3(.008,.012,.007);alpha*=.36*(1.0-smoothstep(.20,1.0,d));
+ }else{
+  float tailT=clamp((p.x+.95)/1.17,0.0,1.0);
+  float ripple=1.0+.06*sin(vShape.x*18.0-p.x*5.0)*(1.0-tailT);
+  float tailW=.68*smoothstep(0.0,1.0,tailT)*ripple;
+  float dist=p.x>=.22?length(vec2((p.x-.22)/.62,p.y/.68)):(p.x<-.95?2.0:abs(p.y)/max(.02,tailW));
+  if(dist>1.0)discard;
+  float body=1.0-smoothstep(.68,.92,dist);
+  float nucleus=1.0-smoothstep(.08,.58,length(vec2((p.x-.30)/.34,(p.y-.10)/.28)));
+  color=mix(vec3(.022,.032,.015),mix(vec3(.24,.38,.09),vec3(.62,.84,.22),(.35+.65*tailT)*body),body);
+  color=mix(color,vec3(1.12,1.28,.52),nucleus*.78);
+  alpha*=smoothstep(0.0,.18,tailT)*(1.0-smoothstep(.86,1.0,dist));
+ }
 }
 else if(style>5.5 && vFrame>2.5){
  // Exposed recovery: four thin corner brackets, so it cannot be mistaken for the elite's full gold ring.
@@ -51,16 +60,10 @@ else if(style>5.5 && vFrame>2.5){
  alpha*=ring*corners;
 }
 else if(style>5.5 && vFrame>.5){
- float shaft=(1.-smoothstep(.12,.43,abs(p.y)))*(1.-smoothstep(.77,1.,vUv.x));
- float organ=1.-smoothstep(.55,1.,length(vec2((vUv.x-.10)*9.,p.y)));
- float pulse=.72+.28*sin(vShape.x*7.85);
- color=vec3(1.65,.018,.044);
- if(vFrame>1.5){
-  float crossLine=abs(p.y)/mix(1.,.72,vUv.x);
-  float core=1.-smoothstep(.32,.55,crossLine);
-  color=mix(vec3(.012,.009,.011),mix(vec3(1.85,.20,.09),vec3(1.65,.018,.044),vUv.x),core);
-  alpha*=(1.-smoothstep(.73,1.,crossLine));
- }else alpha*=max(shaft*.78,organ*pulse);
+ float shaft=(1.-smoothstep(.06,.24,abs(p.y)))*(1.-smoothstep(.65,1.,vUv.x))*smoothstep(0.,.12,vUv.x);
+ float organ=1.-smoothstep(.42,.95,length(vec2((vUv.x-.08)*8.,p.y*1.25)));
+ color=mix(vec3(.42,.50,.18),vec3(.76,.54,.22),vShape.x);
+ alpha*=max(shaft*.26,organ*(.22+.20*vShape.x));
 }
 else if(style>5.5){
  // Merge the capsule footprints before inking their perimeter. A group
@@ -74,18 +77,18 @@ else if(style>5.5){
   bool lane=sz.w>.5&&sz.w<1.5;
   float radial=length(lane?vec2(q.x-clamp(q.x,0.,sz.y),q.y):q);
   float boundary=radial-sz.x;
-  if(boundary>.14)continue;
+  if(boundary>.08)continue;
   if(sz.w>1.5){
    float angle=abs(atan(q.y,q.x))-sz.z;
    boundary=max(boundary,sin(clamp(angle,-1.5708,1.5708))*radial);
   }
-  if(boundary>.14)continue;
-  if(tm.z<0.){queuedInk=max(queuedInk,.52*(1.-smoothstep(.012,.042,abs(boundary))));continue;}
+  if(boundary>.08)continue;
+  if(tm.z<0.){queuedInk=max(queuedInk,.18*(1.-smoothstep(.008,.028,abs(boundary))));continue;}
   int leader=int(tm.w);
   bool primary=leader==primaryWarning || i==primaryWarning;
   float pulse=primary ? sin(3.14159*clamp(warningTime[max(0,primaryWarning)].y/.2,0.,1.))*flashScale : 0.;
   float advance=lane?smoothstep(0.,max(.08,sz.y+sz.x),q.x):smoothstep(0.,sz.x,radial);
-  if(boundary<=0.)fill=max(fill,.18*advance*warningFillScale);
+  if(boundary<=0.)fill=max(fill,.042*advance*warningFillScale);
 
   if(lane){
    laneBoundary=min(laneBoundary,boundary);
@@ -93,35 +96,30 @@ else if(style>5.5){
    float along=dot(warningWorld-lead.xy,lead.zw);
    float front=mix(0.,extent.y+extent.x,clamp(warningTime[leader].x,.12,1.));
    float edge=abs(along-front);
-   float hull=1.-smoothstep(-.02,.062,boundary);
-   key=max(key,hull*(1.-smoothstep(.075,.122,edge)));
-   float stroke=hull*(1.-smoothstep(.026+.010*pulse,.054+.010*pulse,edge));
-   core=max(core,stroke*(primary?.95:.75));
+   float hull=1.-smoothstep(-.015,.035,boundary);
+   float stroke=hull*(1.-smoothstep(.014+.005*pulse,.036+.005*pulse,edge));
+   core=max(core,stroke*(primary?.28:.15));
    pulseInk=max(pulseInk,stroke*pulse);
   }else{
    float edge=abs(radial-sz.x);
-   float limit=1.-smoothstep(.005,.055,boundary);
-   key=max(key,max(.62*(1.-smoothstep(.055,.11,abs(boundary))),limit*(1.-smoothstep(.082,.13,edge))));
-   float stroke=limit*(1.-smoothstep(.026+.012*pulse,.065+.012*pulse,edge));
-   core=max(core,stroke*(primary?.98:.79));
+   float limit=1.-smoothstep(.003,.032,boundary);
+   key=max(key,.16*(1.-smoothstep(.020,.052,abs(boundary))));
+   float stroke=limit*(1.-smoothstep(.008+.005*pulse,.028+.006*pulse,edge));
+   core=max(core,stroke*(primary?.40+.10*pulse:.25));
    pulseInk=max(pulseInk,stroke*pulse);
   }
  }
- // The union's muted perimeter survives even when the traveling front
- // passes under the marine. Internal capsule edges are absent.
  float hullDistance=abs(laneBoundary);
- float hullInk=.54*(1.-smoothstep(.014,.039,hullDistance));
- key=max(key,.88*(1.-smoothstep(.049,.098,hullDistance)));
- float ink=max(fill,key*.94);
- color=mix(vec3(.016,.005,.009),vec3(.78,.025,.041),fill/max(.001,fill+key));
- color=mix(color,vec3(1.65,.018,.044),hullInk);
- color=mix(color,vec3(1.65,.018,.044)*(1.+.35*pulseInk),core);
- alpha=max(ink,core);
- #ifdef LOCAL_WARNING_EDGE
- // Only the printed stroke is lifted. The interior retains its floor depth.
- if(max(max(hullInk,core),queuedInk)>.14 && distance(warningWorld,warningMarine)<1.5)gl_FragDepth=0.;
- #endif
- if(queuedInk>alpha){color=vec3(.68,.072,.092);alpha=queuedInk;}
+ float hullInk=.24*(1.-smoothstep(.008,.026,hullDistance));
+ key=max(key,.18*(1.-smoothstep(.022,.055,hullDistance)));
+ vec3 ember=vec3(.58,.15,.10);
+ vec3 primaryEmber=vec3(.76,.22,.13);
+ float ink=max(fill,key);
+ color=mix(vec3(.012,.008,.009),vec3(.36,.09,.06),fill/max(.001,fill+key));
+ color=mix(color,ember,clamp(hullInk*2.2,0.,1.));
+ color=mix(color,mix(ember,primaryEmber,clamp(pulseInk+.35,0.,1.)),clamp(core*1.8,0.,1.));
+ alpha=max(max(ink,hullInk),core);
+ if(queuedInk>alpha){color=vec3(.38,.13,.10);alpha=queuedInk;}
 
 }
 else if(style>4.5){
@@ -156,6 +154,7 @@ else if(style>3.5){
 else if(vFrame<0.0){float drop=length(vec2(p.x/(.76-.18*p.y),p.y));alpha*=1.0-smoothstep(.82,1.0,drop);color*=.72+.28*max(0.0,1.0-drop);color=mix(color,mix(color,vec3(1.0),.35),.35*(1.0-smoothstep(.08,.30,length(p-vec2(-.22,.28)))));}
 else if(style<0.5){alpha*=pow(max(0.0,1.0-d),1.8);color*=1.0+2.0*pow(max(0.0,1.0-d),5.0);}
 else if(style<1.5){float n=.86+.09*sin(p.x*13.0+p.y*7.0)+.05*sin(p.y*19.0-p.x*4.0);alpha*=(1.0-smoothstep(.15,1.0,d/n))*.48;}
+else if(style>2.1&&style<2.4){if(vFrame>.5)alpha*=smoothstep(0.0,0.85,vUv.y)*(0.35+0.65*vUv.y);}
 if(textured>.5&&vFrame>=0.0){float frame=floor(vFrame);vec2 cell=vec2(mod(frame,grid),grid-1.0-floor(frame/grid));vec4 tex=texture2D(map,(cell+clamp(vUv,inset,1.0-inset))/grid,1.5);alpha=vAlpha*graphicCoverage(tex.a)*(style>2.5?.9*smoothstep(.0,.12,vUv.y):.42);color=style>2.5?graphicCombustion(tex):graphicSmoke(tex,vColor);}
 if(style<.5||style>2.5&&style<3.5)alpha*=flashScale;
 if(alpha<.003)discard;gl_FragColor=vec4(color,alpha);
@@ -260,13 +259,12 @@ export class AttackEffects {
   this.decalMesh=pool(scene,new T.PlaneGeometry(1,1),EFFECT_LIMITS.decals,5);this.decalMesh.name='contact-decals';
   this.pulseMesh=pool(scene,new T.RingGeometry(.955,1,48),EFFECT_LIMITS.pulses,2,true);this.pulseMesh.renderOrder=20;
   this.slashMesh=pool(scene,new T.RingGeometry(.72,1,16,1,-.65,1.3),EFFECT_LIMITS.pulses,2,true);
-  this.beamMesh=pool(scene,new T.CylinderGeometry(.16,1,1,5),EFFECT_LIMITS.beams,2,true);this.beamMesh.name='weapon-tracers';
+  this.beamMesh=pool(scene,new T.CylinderGeometry(.55,.10,1,8,1,true),EFFECT_LIMITS.beams,2.2,true);this.beamMesh.name='weapon-tracers';
   // Keep the existing pool order stable for renderer diagnostics.
   scene.remove(this.fireMesh);scene.add(this.fireMesh);
   this.fieldMesh=pool(scene,new T.PlaneGeometry(1,1),4,4);this.fieldMesh.name='frost-fields';
   this.hostileMesh=pool(scene,new T.PlaneGeometry(2,2),320,7);this.hostileMesh.name='hostile-projectiles';this.hostileMesh.renderOrder=40;(this.hostileMesh.material as T.Material).depthTest=false;
   this.hostileWarningMesh=pool(scene,new T.PlaneGeometry(2,2),2+64,6);this.hostileWarningMesh.name='hostile-warning-union';this.hostileWarningMesh.renderOrder=30;(this.hostileWarningMesh.material as T.Material).depthTest=true;(this.hostileWarningMesh.material as T.Material).forceSinglePass=true;
-  (this.hostileWarningMesh.material as T.ShaderMaterial).defines.LOCAL_WARNING_EDGE=1;
   Object.assign((this.hostileWarningMesh.material as T.ShaderMaterial).uniforms,{warningMarine:{value:new T.Vector2()},warningOrigin:{value:this.warningOrigins},warningSize:{value:this.warningSizes},warningTime:{value:this.warningTimes},warningCount:this.unionCount,primaryWarning:this.primaryWarning,warningFillScale:this.unionFillScale});
   this.emptyPriorityTexture.needsUpdate=true;
   for (const mesh of [this.decalMesh,this.fieldMesh,this.pulseMesh,this.slashMesh,this.beamMesh,this.fireMesh,this.smokeMesh]) {
@@ -315,7 +313,7 @@ export class AttackEffects {
   if(this.priorityCamera){let l=1,r=-1,t=1,b=-1;for(let k=0;k<4;k++){const p=this.priorityPoint.set(k&1?maxX:minX,.04,k&2?maxZ:minZ).project(this.priorityCamera);l=Math.min(l,p.x);r=Math.max(r,p.x);t=Math.min(t,p.y);b=Math.max(b,p.y);}
    const area=Math.max(0,Math.min(1,r)-Math.max(-1,l))*Math.max(0,Math.min(1,b)-Math.max(-1,t))*.25;
    const urgency=1-T.MathUtils.smoothstep(Math.max(0,remaining)/1000,.055,.30);
-   this.warningCoverage+=area*T.MathUtils.lerp(.025,heavy?.30:.24,urgency);
+   this.warningCoverage+=area*T.MathUtils.lerp(.012,heavy?.08:.06,urgency);
   }
  }
  private warningRoot(i:number):number{while(this.warningParents[i]!==i)i=this.warningParents[i];return i;}
@@ -561,8 +559,8 @@ export class AttackEffects {
    }
    p.y=.035;const life=(e.durationMs??650)/1000;
    // A warning always shows its complete hit radius, never an expanding approximation.
-   this.pulse(p,0xff2340,(e.radius??38)/32,life,0,false,true,true);
-   if(e.targetX!==undefined&&e.targetY!==undefined){const target=new T.Vector3(e.targetX/32,.04,e.targetY/32);this.pulse(target,0xff2340,.8,life,0,false,true);const direction=target.clone().sub(p);for(let i=0;i<12;i++)this.particle(this.glow,EFFECT_LIMITS.glow,p.clone().addScaledVector(direction,i/12),0xff2340,.07,life);}
+   this.pulse(p,0xb84a32,(e.radius??38)/32,life,0,false,true,true);
+   if(e.targetX!==undefined&&e.targetY!==undefined){const target=new T.Vector3(e.targetX/32,.04,e.targetY/32);this.pulse(target,0xb84a32,.8,life,0,false,true);const direction=target.clone().sub(p);for(let i=0;i<12;i++)this.particle(this.glow,EFFECT_LIMITS.glow,p.clone().addScaledVector(direction,i/12),0xb84a32,.045,life);}
    return;
   }
   if(e.type==='boon'){
@@ -816,7 +814,7 @@ export class AttackEffects {
  private arcBeam(start:T.Vector3,end:T.Vector3,width:number,color:number,alpha:number,index:number){
   this.forward.subVectors(end,start);const length=this.forward.length();if(length<.001)return index;
   this.dummy.position.copy(start).add(end).multiplyScalar(.5);this.dummy.quaternion.setFromUnitVectors(UP,this.forward.multiplyScalar(1/length));this.dummy.scale.set(width,length,width);this.dummy.updateMatrix();
-  this.beamMesh.setMatrixAt(index,this.dummy.matrix);this.beamMesh.setColorAt(index,this.beamColor.setHex(color).multiplyScalar(width<.05?3:1.4));(this.beamMesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(index,alpha);return index+1;
+  this.beamMesh.setMatrixAt(index,this.dummy.matrix);this.beamMesh.setColorAt(index,this.beamColor.setHex(color).multiplyScalar(width<.05?3:1.4));(this.beamMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(index,0);(this.beamMesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(index,alpha);return index+1;
  }
  // A deck skip marks a segment that has already passed beside a visible
  // hostile. It never predicts whether the projectile will hit a later target.
@@ -854,24 +852,26 @@ export class AttackEffects {
    const id=b.request.weaponId,grenade=b.kind==='grenade',hazard=b.kind==='hazard';
    const p=this.bulletPosition.set(b.x/32,grenade?1+Math.sin((1-b.life/1.1)*Math.PI)*1.4:b.visualMuzzle?.y??.99,b.y/32);
    if(hazard&&hostile<318){
-    // One normal-blended batch contains a broad dark silhouette, saturated ring
-    // and dark core. A second instance is its floor contact/shadow dot.
-    this.dummy.position.copy(p);this.dummy.quaternion.copy(camera.quaternion);this.dummy.scale.set(.18,.18,.18);this.dummy.updateMatrix();this.hostileMesh.setMatrixAt(hostile,this.dummy.matrix);this.hostileMesh.setColorAt(hostile,WHITE);(this.hostileMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(hostile,0);(this.hostileMesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(hostile++,1);
-    this.dummy.position.set(p.x,.035,p.z);this.dummy.rotation.set(-Math.PI/2,0,0);this.dummy.scale.set(.16,.16,.16);this.dummy.updateMatrix();this.hostileMesh.setMatrixAt(hostile,this.dummy.matrix);this.hostileMesh.setColorAt(hostile,WHITE);(this.hostileMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(hostile,-1);(this.hostileMesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(hostile++,1);
+    // Flight-aligned caustic bio-acid bolus plus soft grounded deck shadow.
+    this.dummy.position.copy(p);this.dummy.quaternion.copy(camera.quaternion);
+    this.forward.set(Math.cos(b.request.angle),0,Math.sin(b.request.angle)).applyQuaternion(this.dummy.quaternion.invert());
+    this.dummy.quaternion.copy(camera.quaternion);this.dummy.rotateZ(Math.atan2(this.forward.y,this.forward.x));
+    this.dummy.scale.set(.21,.095,1);this.dummy.updateMatrix();this.hostileMesh.setMatrixAt(hostile,this.dummy.matrix);this.hostileMesh.setColorAt(hostile,WHITE);(this.hostileMesh.geometry.getAttribute('effectShape') as T.InstancedBufferAttribute).setXYZW(hostile,b.life,b.request.angle,0,0);(this.hostileMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(hostile,0);(this.hostileMesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(hostile++,1);
+    this.dummy.position.set(p.x,.035,p.z);this.dummy.rotation.set(-Math.PI/2,0,-b.request.angle);this.dummy.scale.set(.16,.08,1);this.dummy.updateMatrix();this.hostileMesh.setMatrixAt(hostile,this.dummy.matrix);this.hostileMesh.setColorAt(hostile,WHITE);(this.hostileMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(hostile,-1);(this.hostileMesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(hostile++,1);
    }
    let old=this.previous.get(b);
    if(!old){old=this.bulletPrevious;if(b.visualMuzzle)old.set(b.visualMuzzle.x,b.visualMuzzle.y,b.visualMuzzle.z);else old.copy(p).addScaledVector(this.forward.set(Math.cos(b.request.angle),0,Math.sin(b.request.angle)),-b.request.speed/32*dt);}
    if(!grenade&&beam<beamLimit){
     this.forward.copy(p).sub(old);const distance=this.forward.length();
     if(distance>.002){
-     const width=hazard?.065:id==='plasma'?.065:id==='rocket'?.032:id==='shotgun'?.019:id==='rifle'?.016:.021;
-     this.dummy.position.copy(p).add(old).multiplyScalar(.5);this.dummy.quaternion.setFromUnitVectors(UP,this.forward.normalize());this.dummy.scale.set(width,distance,width);this.dummy.updateMatrix();this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,this.beamColor.setHex(hazard?0xff2340:WEAPON_APPEARANCE[id].color).multiplyScalar(id==='plasma'?3.5:2.4));alpha.setX(beam,.85);beam++;
+     const width=hazard?.030:id==='plasma'?.052:id==='rocket'?.034:id==='shotgun'?.016:id==='rifle'?.014:.018;
+     this.dummy.position.copy(p).add(old).multiplyScalar(.5);this.dummy.quaternion.setFromUnitVectors(UP,this.forward.normalize());this.dummy.scale.set(width,distance,width);this.dummy.updateMatrix();this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,this.beamColor.setHex(hazard?0x8ab83e:WEAPON_APPEARANCE[id].color).multiplyScalar(hazard?1.15:id==='plasma'?2.4:1.65));(this.beamMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(beam,1);alpha.setX(beam,hazard?.42:id==='plasma'?.72:.58);beam++;
     }
    }
    if(targets && id==='rifle' && b.kind==='player')this.deckSkip(b,old,p,targets);
    if(old===this.bulletPrevious)this.previous.set(b,p.clone());else old.copy(p);
    if(trail&&(id==='plasma'||id==='rocket'||hazard)&&!grenade){
-    this.particle(this.glow,EFFECT_LIMITS.glow,p,hazard?0xff2340:WEAPON_APPEARANCE[id].color,hazard?.2:id==='rocket'?.22:.19,.16);
+    this.particle(this.glow,EFFECT_LIMITS.glow,p,hazard?0x8ebc42:WEAPON_APPEARANCE[id].color,hazard?.09:id==='rocket'?.22:.19,hazard?.14:.16);
     if(id==='rocket')this.particle(this.smoke,EFFECT_LIMITS.smoke,p,0x77817d,.25,.6,this.forward.set(0,.2,0));
    }
   }
@@ -883,7 +883,7 @@ export class AttackEffects {
    for(let layer=0;layer<(link.frost?2:1)&&beam<beamLimit;layer++){
     this.dummy.position.copy(link.start).add(link.end).multiplyScalar(.5);this.dummy.quaternion.setFromUnitVectors(UP,this.forward.normalize());
     const width=link.frost?(layer?.018:.065):.018;this.dummy.scale.set(width,length,width);this.dummy.updateMatrix();
-    this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,this.beamColor.setHex(link.frost?(layer?0xe4fbff:0x8cdeed):0xf5dab0).multiplyScalar(layer?2.8:1.5));alpha.setX(beam++,fade*(layer||!link.frost?.85:.35));
+    this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,this.beamColor.setHex(link.frost?(layer?0xe4fbff:0x8cdeed):0xf5dab0).multiplyScalar(layer?2.8:1.5));(this.beamMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(beam,0);alpha.setX(beam++,fade*(layer||!link.frost?.85:.35));
    }
   }
   let write=0;for(const link of this.links)if(link.age<(link.frost?.24:.12))this.links[write++]=link;this.links.length=write;
@@ -919,7 +919,7 @@ export class AttackEffects {
    const length=Math.min(.28,speed*.035);
    this.forward.copy(spark.v).normalize();this.dummy.position.copy(spark.p).addScaledVector(this.forward,-length*.5);
    this.dummy.quaternion.setFromUnitVectors(UP,this.forward);this.dummy.scale.set(.009,length,.009);this.dummy.updateMatrix();
-   this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,spark.color);alpha.setX(beam++,(1-spark.age/spark.life)*.55*(this.warningNear(spark.p.x,spark.p.z,.25)?.24:1));
+   this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,spark.color);(this.beamMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(beam,0);alpha.setX(beam++,(1-spark.age/spark.life)*.55*(this.warningNear(spark.p.x,spark.p.z,.25)?.24:1));
   }
   this.finish(this.beamMesh,beam);this.finish(this.hostileMesh,hostile);
   this.drawParticles(this.fire,this.fireMesh,dt,camera,'fire');
@@ -951,7 +951,7 @@ export class AttackEffects {
   if(this.bossWarning){const w=this.bossWarning;if(this.warningVisible(w.x,w.z,w.radius))this.queueWarning(w.x,w.z,w.radius,0,0,0,0,w.progress,(1-w.progress)*1000,true,marineX,marineZ,marineRadius);}
   this.groupWarnings();
   (this.hostileWarningMesh.material as T.ShaderMaterial).uniforms.warningMarine.value.set(marineX,marineZ);
-  this.unionFillScale.value=Math.min(1,.07/Math.max(.07,this.warningCoverage));
+  this.unionFillScale.value=Math.min(1,.028/Math.max(.028,this.warningCoverage));
   if(this.unionCount.value){this.dummy.position.set((this.warningMinX+this.warningMaxX)*.5,.04,(this.warningMinZ+this.warningMaxZ)*.5);this.dummy.rotation.set(-Math.PI/2,0,0);this.dummy.scale.set((this.warningMaxX-this.warningMinX)*.5,(this.warningMaxZ-this.warningMinZ)*.5,1);this.dummy.updateMatrix();this.hostileWarningMesh.setMatrixAt(0,this.dummy.matrix);this.hostileWarningMesh.setColorAt(0,WHITE);}
   write=0;for(const p of this.pulses)if(p.age<p.life)this.pulses[write++]=p;this.pulses.length=write;this.finish(this.pulseMesh,ring);this.finish(this.slashMesh,slash);this.finish(this.hostileWarningMesh,this.drawRecovery(this.drawFirstLimb(this.drawShooterCues(this.unionCount.value?1:0,dt,camera,viewport),targets,strikePosition),targets,actorPosition));
 
@@ -977,7 +977,7 @@ export class AttackEffects {
  private releaseStrength=0;
  get strikeOwner(){return this.primaryWarning.value>=0?this.warningOwners[this.primaryWarning.value]:this.lastStrikeOwner;}
  get strikeStrength(){return this.primaryWarning.value>=0?.32+.68*this.warningTimes[this.primaryWarning.value].x:this.releaseStrength;}
- private drawFirstLimb(count:number,targets:readonly EnemySnapshot[]|undefined,socket?: (id:number)=>T.Vector3|undefined):number {
+ private drawFirstLimb(count:number,targets:readonly EnemySnapshot[]|undefined,_socket?: (id:number)=>T.Vector3|undefined):number {
   const primary=this.primaryWarning.value;
   const id=primary>=0?this.warningOwners[primary]:this.lastStrikeOwner;
   const first=targets?.find(e=>e.id===id);
@@ -985,39 +985,7 @@ export class AttackEffects {
   this.releaseStrength=recoil||1;
   if(!first || (primary<0 && first.meleePhase!=='strike' && !recoil)){this.lastStrikeOwner=-1;return count;}
   this.lastStrikeOwner=id;
-  if(primary<0 && recoil)return count;
-  const point=socket?.(id);
-  if(!point||count>=this.hostileWarningMesh.instanceMatrix.count)return count;
-  const mesh=this.hostileWarningMesh;
-  let angle=first.meleeAngle,originX=first.meleeOriginX/32,originZ=first.meleeOriginY/32;
-  if(primary>=0){
-   const axis=this.warningOrigins[primary];
-   angle=Math.atan2(axis.w,axis.z);originX=axis.x;originZ=axis.y;
-   if(this.warningSizes[primary].w===0){
-    angle=Math.atan2(originZ-point.z,originX-point.x);
-    originX=point.x;originZ=point.z;
-   }
-  }
-  // Join the posed tip to the native centre line on the deck. Keep the
-  // outer warning perimeter in its authoritative simulation coordinates.
-  const dx=Math.cos(angle),dz=Math.sin(angle);
-  const reach=Math.max(.35,first.radius/32*.72)+(point.x-originX)*dx+(point.z-originZ)*dz;
-  const along=this.strikeAlong.set(originX+reach*dx-point.x,.07-point.y,originZ+reach*dz-point.z);
-  const length=along.length();
-  if(length<.001)return count;
-  along.divideScalar(length);
-  const right=this.strikeRight.set(-dz,0,dx);
-  const normal=this.strikeNormal.crossVectors(along,right).normalize();
-  right.crossVectors(normal,along);
-  this.dummy.quaternion.setFromRotationMatrix(this.strikeBasis.makeBasis(along,right,normal));
-  this.dummy.position.copy(point).addScaledVector(along,length*.5);
-  this.dummy.scale.set(length*.5,.17,1);
-  this.dummy.updateMatrix();
-  mesh.setMatrixAt(count,this.dummy.matrix);
-  (mesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(count,2);
-  (mesh.geometry.getAttribute('effectShape') as T.InstancedBufferAttribute).setX(count,1);
-  (mesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(count,1);
-  return count+1;
+  return count;
  }
  private readonly shooterRayEnd=new T.Vector3();
  private drawShooterCues(count:number,dt:number,camera:T.Camera,viewport:CombatViewport):number {
@@ -1045,7 +1013,7 @@ export class AttackEffects {
     if(Math.abs(ray.y)>.0001)start.addScaledVector(ray,(cue.y-start.y)/ray.y);
    }
    this.dummy.rotation.set(-Math.PI/2,0,-cue.angle);
-   this.dummy.scale.set(.8,.16,1);
+   this.dummy.scale.set(.46,.085,1);
    this.dummy.updateMatrix();
    mesh.setMatrixAt(count,this.dummy.matrix);
    mesh.setColorAt(count,WHITE);

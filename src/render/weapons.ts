@@ -27,4 +27,43 @@ export function weaponModel(id:WeaponId):GunModel{
  const ejection=asset.root.getObjectByName('ejection')??undefined;
  return{root,slide,muzzle,ejection,id};
 }
+/** Tapered ballistic/ordnance dart along +Z with dark rear jacket and bright nose vertex colors. */
+export function createProjectileGeometry():T.BufferGeometry{
+ const segments=8;
+ const rings:readonly (readonly [number,number,number,number,number])[]=[
+  [-1.0,.50,.24,.22,.20],
+  [-.65,.92,.36,.33,.30],
+  [.05,1.0,.62,.58,.54],
+  [.48,.78,.94,.92,.90],
+ ];
+ const positions:number[]=[],colors:number[]=[],indices:number[]=[];
+ for(const [z,radius,r,g,b] of rings){
+  for(let s=0;s<segments;s++){
+   const angle=(s/segments)*Math.PI*2;
+   positions.push(Math.cos(angle)*radius,Math.sin(angle)*radius,z);
+   colors.push(r,g,b);
+  }
+ }
+ const tailIndex=rings.length*segments,noseIndex=tailIndex+1;
+ positions.push(0,0,-1.0,0,0,1.0);
+ colors.push(.22,.20,.18,1,1,1);
+ for(let r=0;r<rings.length-1;r++){
+  const base=r*segments,nextBase=(r+1)*segments;
+  for(let s=0;s<segments;s++){
+   const n=(s+1)%segments;
+   indices.push(base+s,base+n,nextBase+s,base+n,nextBase+n,nextBase+s);
+  }
+ }
+ const lastBase=(rings.length-1)*segments;
+ for(let s=0;s<segments;s++){
+  const n=(s+1)%segments;
+  indices.push(tailIndex,n,s,lastBase+s,lastBase+n,noseIndex);
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geometry.setIndex(indices);
+ geometry.computeVertexNormals();
+ return geometry;
+}
 function objectMaterials(material:T.Material|T.Material[]):T.Material[]{return Array.isArray(material)?material:[material];}

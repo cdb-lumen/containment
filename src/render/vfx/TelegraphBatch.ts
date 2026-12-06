@@ -32,9 +32,9 @@ if(data.x<1.5){
 }else if(phase>1.0)discard;
 float urgency=smoothstep(.45,.9,data.y);
 float sweep=1.0-smoothstep(.012,.045,abs(phase-data.y));
-float a=max(mix(.025,.26,urgency),sweep*urgency*.82)*data.w*ink.a;
+float a=max(mix(.012,.075,urgency),sweep*urgency*.34)*data.w*ink.a;
 if(a<.005)discard;
-gl_FragColor=vec4(ink.rgb*(1.0+sweep*.55),a);
+gl_FragColor=vec4(ink.rgb*(.82+sweep*.18),a);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`;
@@ -91,7 +91,7 @@ export class TelegraphBatch {
     this.dummy.updateMatrix();
     this.mesh.setMatrixAt(slot, this.dummy.matrix);
     this.shapes.setXYZW(slot, SHAPES[effect.shape], T.MathUtils.clamp(effect.progress ?? 0, 0, 1), T.MathUtils.clamp(effect.arc ?? Math.PI / 2, 0, Math.PI * 2), 1);
-    this.color.set(effect.color ?? 0xff2340);
+    this.color.set(effect.color ?? 0xb84a32);
     this.inks.setXYZW(slot, this.color.r, this.color.g, this.color.b, effect.opacity ?? 1);
     this.mesh.count = Math.max(this.mesh.count, slot + 1);
     this.flush();

@@ -48,7 +48,7 @@ export class AcidPoolMaterial extends T.MeshBasicMaterial {
     float acidSegment=fract(acidAngle*18.0);
     float acidTeeth=step(abs(acidSegment-.5),.36*(length(acidP)-.77)/.19);
     float acidWarning=acidTeeth*smoothstep(.79,.84,length(acidP))*(1.0-smoothstep(.95,.985,length(acidP)));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.35,.12,.025),acidWarning);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.22,.08),acidWarning);
     diffuseColor.a=max(diffuseColor.a,acidRim*min(1.0,diffuseColor.a*3.2));
    `);
   };

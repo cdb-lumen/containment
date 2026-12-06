@@ -314,9 +314,9 @@ export class ContactShadows {
     alpha=.16*(1.0-smoothstep(.04,.99,radius));
     if(ink>2.5){
       float pixelDistance=abs(radius-.87)/max(length(vec2(dFdx(radius),dFdy(radius))),.0001);
-      float warning=(1.0-smoothstep(1.0,2.0,pixelDistance))*.68;
+      float warning=(1.0-smoothstep(1.0,2.0,pixelDistance))*.32;
       float total=warning+alpha*(1.0-warning);
-      color=mix(color,vec3(.88,.09,.14),warning/max(total,.001));
+      color=mix(color,vec3(.62,.18,.12),warning/max(total,.001));
       alpha=total;
     }
   }
