@@ -49,12 +49,23 @@ export class HitConfirmation {
         // A closed aim silhouette remains a stable screen-space anchor. The
         // outer continuous ring conveys weapon spread without cutting its edge.
         const core = svg('reticle-core');
+        // Four CAD cardinal notches cross the ring. Both keylines paint first so
+        // the dark notch keyline never cuts the lit ring.
+        const notch = (className: string): SVGPathElement => {
+            const path = document.createElementNS(svgNamespace, 'path');
+            path.setAttribute('d', 'M20 6.5V11M20 29V33.5M6.5 20H11M29 20H33.5');
+            path.setAttribute('class', className);
+            path.setAttribute('vector-effect', 'non-scaling-stroke');
+            return path;
+        };
+        core.append(notch('reticle-outline reticle-notch-outline'));
         for (const layer of ['reticle-outline', 'reticle-arc']) {
             const ring = document.createElementNS(svgNamespace, 'circle');
             for (const [key, value] of Object.entries({cx: '20', cy: '20', r: '11', class: layer})) ring.setAttribute(key, value);
             ring.setAttribute('vector-effect', 'non-scaling-stroke');
             core.append(ring);
         }
+        core.append(notch('reticle-notch'));
         const spread = svg('reticle-spread');
         for (const layer of ['reticle-outline', 'reticle-spread-ring']) {
             const ring = document.createElementNS(svgNamespace, 'circle');
@@ -77,7 +88,8 @@ export class HitConfirmation {
         const contact = svg('reticle-contact');
         for (const layer of ['reticle-outline', 'reticle-contact-ticks']) {
             const ticks = document.createElementNS(svgNamespace, 'path');
-            ticks.setAttribute('d', 'M8 8L13 13M27 27L32 32M8 32L13 27M27 13L32 8');
+            // Tapered hit blades: closed wedges aimed at the aim point.
+            ticks.setAttribute('d', 'M6.6 9.2L9.2 6.6L13.4 13.4ZM33.4 9.2L30.8 6.6L26.6 13.4ZM6.6 30.8L9.2 33.4L13.4 26.6ZM33.4 30.8L30.8 33.4L26.6 26.6Z');
             ticks.setAttribute('class', layer);
             ticks.setAttribute('vector-effect', 'non-scaling-stroke');
             contact.append(ticks);

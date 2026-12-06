@@ -97,19 +97,28 @@
 #overlay .route-option-terms svg { width: 16px; height: 16px; flex: 0 0 16px; }
 #overlay .route-option-terms[data-route-term='reward'] { color: var(--neutral-accent); }
 #overlay .route-option-terms[data-route-term='risk'] { color: #ffb19b; }
-#overlay .route-option-subtitle { color: var(--muted); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; }
+#overlay .route-option-subtitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+}
 #overlay .route-option-subtitle + .route-option-subtitle { padding-top: 6px; border-top: 1px solid var(--hairline); }
-#overlay .route-option-subtitle .condition-chip {
+#overlay .route-option-copy > .condition-chip {
   display: inline-flex;
-  margin-left: 4px;
-  padding: 1px 6px;
+  justify-self: start;
+  max-width: 100%;
+  padding: 1px 7px;
   border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--warning) 7%, transparent);
   color: var(--warning);
-  font: 500 var(--text-xs)/1.35 var(--font-body);
+  font: 600 var(--text-xs)/1.45 var(--font-body);
   white-space: normal;
-  vertical-align: middle;
 }
 #overlay .route-condition { display: grid; gap: 3px; margin-block: 4px; line-height: 1.25; }
 #overlay .route-booked-guardian { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-sm); }
@@ -150,7 +159,21 @@
 #overlay .repair-forecast h3 { margin: 0 0 4px; font-size: var(--heading-sm); }
 #overlay .repair-forecast p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 #overlay .repair-forecast b { color: var(--recovery); font-variant-numeric: tabular-nums; }
-#overlay .repair-forecast svg { width: 100%; max-height: 66px; }
+#overlay .repair-forecast svg { width: 100%; max-height: 72px; }
+
+/* Blueprint sketches (sector-order junctions, infirmary forecast). */
+#overlay .route-sketch { display: block; width: 100%; color: var(--route-tone, var(--accent)); }
+#overlay .route-sketch .sketch-plate { fill: rgba(5, 11, 16, 0.55); stroke: rgba(159, 232, 255, 0.16); stroke-width: 0.75; }
+#overlay .route-sketch .sketch-datum { fill: none; stroke: rgba(159, 232, 255, 0.08); stroke-width: 0.65; }
+#overlay .route-sketch .sketch-corners { fill: none; stroke: rgba(159, 232, 255, 0.42); stroke-width: 1.1; }
+#overlay .route-sketch .sketch-room { fill: rgba(159, 232, 255, 0.05); stroke: rgba(159, 232, 255, 0.4); stroke-width: 1; }
+#overlay .route-sketch .sketch-axis { fill: none; stroke: rgba(159, 232, 255, 0.28); stroke-width: 1; stroke-dasharray: 4 4; }
+#overlay .route-sketch .sketch-pillar { fill: none; stroke: rgba(174, 201, 212, 0.7); stroke-width: 4; stroke-linecap: round; }
+#overlay .route-sketch .sketch-lane { fill: none; stroke: #ffb06f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(255, 176, 111, 0.45)); }
+#overlay .route-sketch .sketch-cargo { fill: rgba(255, 176, 111, 0.22); stroke: #ffb06f; stroke-width: 1.4; }
+#overlay .route-sketch .sketch-actor { fill: #e8fbff; stroke: #0a151a; stroke-width: 1.5; }
+#overlay .route-sketch .sketch-target { fill: rgba(152, 224, 216, 0.12); stroke: #98e0d8; stroke-width: 1.6; }
+#overlay .route-sketch .sketch-target-core { fill: #98e0d8; }
 
 @media (max-height: 800px) {
   #overlay .route-briefing .panel-intro { margin-bottom: 12px; }

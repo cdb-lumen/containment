@@ -60,9 +60,16 @@
 #overlay .fatal-details .result-actions { width: 100%; margin: 0; padding-top: 16px; }
 #overlay .fatal-details .result-actions .primary { flex-basis: auto; }
 
-/* Last exchange diagram */
+/* Last exchange: tactical replay radar (rings, axes, safe ring) on a dark plate. */
 #overlay .last-exchange { display: block; min-width: 0; margin: 0; }
-#overlay .last-exchange svg { display: block; width: 100%; height: clamp(200px, 26vh, 300px); }
+#overlay .last-exchange svg {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 26vh, 300px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: radial-gradient(circle at 50% 50%, rgba(24, 54, 68, 0.35), rgba(5, 11, 16, 0.6) 70%);
+}
 #overlay .last-exchange figcaption { margin-top: 6px; color: var(--text); font-size: var(--text-sm); }
 #overlay .exchange-key { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 4px; font-size: var(--text-sm); }
 #overlay .exchange-key b { color: #ffac98; font-weight: 600; }
@@ -71,6 +78,9 @@
 #overlay .exchange-facts p { margin: 0 0 6px; color: var(--muted); font-size: var(--text-sm); }
 #overlay .depleted-arrival { min-width: 0; }
 #overlay .depleted-arrival > p { margin: 8px 0 0; color: #ffca9f; font-size: var(--text-sm); }
+.exchange-grid { fill: none; pointer-events: none; }
+.exchange-ring { fill: none; stroke: rgba(159, 232, 255, 0.1); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.exchange-axis { stroke: rgba(159, 232, 255, 0.08); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
 .exchange-cover { fill: #26363f; stroke: #80949f; stroke-width: 4; }
 .exchange-attack { color: #e9bd75; }
 .exchange-attack[data-fatal=true] { color: #ff826b; }
@@ -162,7 +172,6 @@
 #overlay .debrief-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; }
 #overlay .telemetry-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #overlay .telemetry-heading > span:last-child:not(.eyebrow) { color: var(--muted); font-size: var(--text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
-#overlay .damage-source-note { margin: 4px 0 0; color: var(--muted); font-size: var(--text-sm); }
 
 /* Damage composition: neutral accounting, textures distinguish sources. */
 #overlay .damage-source-bar { display: flex; gap: 2px; height: 8px; margin: 12px 0 12px; overflow: hidden; border-radius: 2px; background: rgba(159, 232, 255, 0.1); }

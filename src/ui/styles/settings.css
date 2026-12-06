@@ -1,6 +1,8 @@
-/* Settings console — shared by the title Configuration drawer and the pause Settings tab.
-   Owner: Worker 2. Selects, sliders and buttons inherit components.css primitives; only
-   layout, density and the checkbox-backed pill switch are defined here. */
+/* Settings console — shared by the title Settings drawer and the pause Settings tab.
+   Four primary controls are always visible; every renderer and HUD option lives in
+   one native disclosure (.settings-advanced). Selects, sliders and buttons inherit
+   components.css primitives; only layout, density and the pill switch live here.
+   Fit contract: with .settings-advanced open the pause panel fits 1280×720. */
 .system-settings {
   width: 100%;
   min-width: 0;
@@ -9,51 +11,26 @@
   line-height: 1.4;
   container-type: inline-size;
 }
-.settings-layout { display: block; }
-.settings-section + .settings-section,
-.settings-secondary { margin-top: 18px; }
 
-/* Section heading: 15px Barlow title, 11px eyebrow caption on the right. */
-.settings-section__heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--hairline-strong);
+/* ---------- Primary: quality, master, music, effects ---------- */
+.settings-primary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
 }
-.settings-section__heading h3,
-#overlay .settings-section__heading h3 {
-  margin: 0;
-  color: var(--text-strong);
-  font: 600 var(--heading-sm) / 1.3 var(--font-body);
-  letter-spacing: 0;
-  text-transform: none;
+@container (min-width: 900px) {
+  .settings-primary-grid { grid-template-columns: minmax(150px, 0.7fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
 }
-.settings-section__heading > span {
-  color: var(--subtle);
+.settings-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.settings-field > label,
+#overlay .settings-field > label {
+  color: var(--muted);
   font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-align: right;
+  letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
 }
-
-/* Rows */
-.settings-control {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  min-height: 52px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--hairline);
-}
-.settings-control__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.settings-control__copy > :first-child { color: var(--text); font-size: var(--text-sm); font-weight: 600; }
-.settings-control__copy > :last-child:not(:first-child) { max-width: 36ch; color: var(--muted); font-size: 11px; line-height: 1.35; }
+.settings-field > select { width: 100%; }
 
 /* Select: the components.css primitive, sized for a dense console. */
 .system-settings select {
@@ -67,9 +44,8 @@
 }
 
 /* Range: the components.css track and thumb; only width and readout here. */
-.settings-control--range { display: block; }
-.settings-range { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.system-settings input[type='range'] { flex: 1 1 auto; width: 100%; min-width: 40px; height: 34px; }
+.settings-range { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.system-settings input[type='range'] { flex: 1 1 auto; width: 100%; min-width: 40px; height: 34px; margin: 0; }
 .settings-range output {
   flex: 0 0 38px;
   color: var(--accent);
@@ -78,16 +54,13 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-
-.settings-master { display: flex; align-items: center; gap: 12px; }
-.settings-master > .settings-control { flex: 1; min-width: 0; }
 .system-settings .settings-mute {
   flex: 0 0 auto;
   justify-content: center;
-  min-width: 76px;
+  min-width: 70px;
   min-height: 34px;
   margin: 0;
-  padding: 6px 12px;
+  padding: 6px 10px;
   font-size: var(--text-sm);
 }
 .system-settings .settings-mute[aria-pressed='true'] {
@@ -96,9 +69,94 @@
   border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
+/* ---------- Advanced disclosure ---------- */
+.settings-advanced { margin-top: 14px; border-top: 1px solid var(--hairline); }
+.settings-advanced > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 34px;
+  margin-top: 6px;
+  padding: 4px 10px 4px 4px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+  transition: color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
+}
+.settings-advanced > summary::-webkit-details-marker { display: none; }
+.settings-advanced > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  rotate: -45deg;
+  transition: rotate var(--motion) var(--ease-out);
+}
+.settings-advanced[open] > summary::before { rotate: 45deg; }
+.settings-advanced > summary:hover { color: var(--text-strong); background: var(--accent-wash); }
+.settings-advanced[open] > summary { color: var(--text); }
+.settings-advanced > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.settings-advanced-body { display: grid; gap: 10px; padding-top: 6px; }
+
+/* Zone 1: compact labelled sliders and selects, label left / control right. */
+.settings-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 20px;
+}
+@container (min-width: 900px) {
+  .settings-compact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  border-bottom: 1px solid var(--hairline);
+}
+.settings-row > label { flex: 0 0 auto; color: var(--text); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.settings-row > .settings-range { flex: 1 1 auto; max-width: 220px; }
+.settings-row > select { min-width: 112px; min-height: 30px; padding-block: 4px; }
+.settings-row input[type='range'] { height: 30px; }
+
+/* Zone 2: dense pill switches. */
+.settings-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+@container (min-width: 900px) {
+  .settings-switch-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.settings-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 4px 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+}
+.settings-switch > span:first-child { min-width: 0; overflow: hidden; color: var(--text); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.settings-switch:hover { background: var(--surface-raised); border-color: var(--hairline-strong); }
+.settings-switch:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+
 /* Pill switch (36×20 track, 12px knob) drawn behind a native checkbox. */
-.settings-control--toggle { cursor: pointer; }
-.settings-toggle { position: relative; flex: 0 0 40px; width: 40px; height: 34px; }
+.settings-toggle { position: relative; flex: 0 0 40px; width: 40px; height: 30px; }
 .settings-toggle input {
   appearance: none;
   position: absolute;
@@ -114,7 +172,7 @@
 }
 .settings-toggle__track {
   position: absolute;
-  top: 7px;
+  top: 5px;
   left: 2px;
   width: 36px;
   height: 20px;
@@ -136,15 +194,15 @@
 }
 .settings-toggle input:checked + .settings-toggle__track { background: rgba(140, 226, 255, 0.18); border-color: var(--accent); }
 .settings-toggle input:checked + .settings-toggle__track::before { background: var(--accent-bright); transform: translateX(16px); }
-.settings-control--toggle:hover .settings-toggle__track { border-color: var(--accent); }
 .settings-toggle input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
+/* Zone 3: footer row. */
+.settings-advanced-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 24px; }
 .settings-motion-note,
 #overlay .settings-motion-note {
-  margin: 8px 0;
-  padding: 8px 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  margin: 0 auto 0 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
   background: var(--accent-wash);
   box-shadow: inset 2px 0 0 var(--accent);
   color: var(--text);
@@ -152,13 +210,11 @@
   line-height: 1.4;
 }
 .settings-motion-note[hidden] { display: none; }
-
 .system-settings .settings-credits {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
-  margin-top: 8px;
+  min-height: 24px;
   color: var(--muted);
   font-size: 11px;
   font-weight: 600;
@@ -167,48 +223,20 @@
 .system-settings .settings-credits:hover { color: var(--text-strong); }
 .system-settings :is(button, select, input):disabled { opacity: 0.45; cursor: default; filter: saturate(0.4); }
 
-/* Two-up grids inside sections. */
-.effects-controls,
-.comfort-toggles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
-.effects-controls .settings-control__copy > :last-child:not(:first-child),
-.comfort-toggles .settings-control__copy > :last-child:not(:first-child) { display: block; font-size: 10.5px; line-height: 1.3; }
-.effects-controls .settings-control { min-height: 56px; }
-/* A select needs room for its reason: it takes the full row, after the switches. */
-:is(.effects-controls, .comfort-toggles) > .settings-control:has(select) { grid-column: 1 / -1; }
-:is(.effects-controls, .comfort-toggles) > .settings-control:has(select) .settings-control__copy > :last-child:not(:first-child) { max-width: 48ch; }
-.audio-channels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
-
-/* Balanced two-column console once the container is wide enough. */
-@container (min-width: 650px) {
-  .settings-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  .settings-secondary { margin-top: 0; }
-  .settings-control--range { display: flex; }
-  .settings-control--range > .settings-control__copy { width: 50%; }
-  .settings-control--range > .settings-range { width: 48%; }
-  .audio-channels .settings-control--range { display: block; }
-  .audio-channels .settings-control--range > :is(.settings-control__copy, .settings-range) { width: 100%; }
-  .audio-channels .settings-control__copy > :last-child:not(:first-child) { display: none; }
-  .quality-controls .settings-control { min-height: 52px; }
-  .settings-master .settings-control__copy { width: 40%; }
-  .settings-master .settings-range { width: 58%; }
-}
-
-/* Short desktop consoles (1280×720): every hint and native control stays, rows tighten. */
+/* Short desktop windows (1280×720): rows tighten so the open console fits the pause panel. */
 @media (max-height: 820px) {
-  #overlay .system-settings .settings-control { min-height: 42px; padding: 2px 0; }
-  #overlay .system-settings .effects-controls .settings-control { min-height: 46px; }
-  #overlay .system-settings .settings-section + .settings-section { margin-top: 10px; }
-  #overlay .system-settings .settings-section__heading { padding-bottom: 6px; }
-  #overlay .system-settings :is(.effects-controls, .comfort-toggles) .settings-control__copy > :last-child:not(:first-child) { font-size: 10px; line-height: 1.25; }
+  #overlay .system-settings .settings-primary-grid { gap: 8px 16px; }
+  #overlay .system-settings .settings-field { gap: 4px; }
   #overlay .system-settings input[type='range'] { height: 28px; }
   #overlay .system-settings select,
-  #overlay .system-settings .settings-mute { min-height: 32px; }
-  #overlay .system-settings .settings-credits { min-height: 22px; margin-top: 4px; }
-  /* Pause carries tabs, difficulty and footer: drop secondary hint lines there. */
-  #overlay .pause-panel .system-settings :is(.effects-controls, .comfort-toggles, .quality-controls) .settings-control__copy > :last-child:not(:first-child) { display: none; }
-  #overlay .pause-panel .system-settings .settings-control,
-  #overlay .pause-panel .system-settings .effects-controls .settings-control { min-height: 36px; padding: 1px 0; }
-  #overlay .pause-panel .system-settings .settings-credits { min-height: 20px; margin-top: 2px; }
+  #overlay .system-settings .settings-mute { min-height: 30px; }
+  #overlay .system-settings .settings-advanced { margin-top: 10px; }
+  #overlay .system-settings .settings-advanced > summary { min-height: 30px; margin-top: 4px; }
+  #overlay .system-settings .settings-advanced-body { gap: 8px; padding-top: 4px; }
+  #overlay .system-settings .settings-row { min-height: 32px; }
+  #overlay .system-settings .settings-switch { min-height: 30px; }
+  #overlay .system-settings .settings-toggle { height: 28px; }
+  #overlay .system-settings .settings-toggle__track { top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

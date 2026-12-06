@@ -46,9 +46,9 @@ export function incomingDamageReport(game: DepthGame, stats: RunStatsSnapshot, a
     : repair?.offer === 'infirmary' ? 'Chose Exposed workshop'
     : repair?.offer === 'locker' ? 'Chose Early salvage' : 'Passed repair';
   const arrival = trace && earlier
-    ? `<p>Entered with ${Math.round(trace.entrySuit)} suit · ${escapeHtml(ROOM_TEMPLATES[earlier.templateId].name)} cost ${Math.round(trace.total)} suit, led by ${escapeHtml(incomingDamageLabel(trace.leadingHit))}.</p>` : '';
+    ? `<p>Entered at ${Math.round(trace.entrySuit)} suit · ${escapeHtml(ROOM_TEMPLATES[earlier.templateId].name)} cost ${Math.round(trace.total)}, mostly ${escapeHtml(incomingDamageLabel(trace.leadingHit))}.</p>` : '';
   const decision = repair && repairRoom
-    ? `<p><strong>${escapeHtml(repairOffer!)} · ${escapeHtml(ROOM_TEMPLATES[repairRoom.templateId].name)}</strong><br>${repairChoice} · ${Math.round(repair.hp)} HP ${repair.choice === 'took' ? 'gained' : 'forgone'}</p>` : '';
+    ? `<p><strong>${escapeHtml(repairOffer!)}</strong> · ${escapeHtml(ROOM_TEMPLATES[repairRoom.templateId].name)}<br>${repairChoice} (${repair.choice === 'took' ? `+${Math.round(repair.hp)} HP` : `${Math.round(repair.hp)} HP forgone`})</p>` : '';
   const exchange = lastExchangeDiagram(game);
   const diagram = arrival || decision ? `<div class="depleted-arrival">${exchange}${arrival}${decision}</div>` : exchange;
   const ready=game.deathReadyAbility;
@@ -68,8 +68,8 @@ export function incomingDamageReport(game: DepthGame, stats: RunStatsSnapshot, a
   const roomDominates = leading && leading[1] > last.amount && leading[1] > total / 2;
   const headline = roomDominates ? leading[0] : fatalLabel;
   const summary = roomDominates
-    ? `${format(leading[1])} HP + armor lost in the room · Final hit ${escapeHtml(fatalLabel)} (${format(last.amount)})`
-    : `${format(last.amount)} HP + armor lost on final hit`;
+    ? `${format(leading[1])} dmg · final ${escapeHtml(fatalLabel)} (${format(last.amount)})`
+    : `${format(last.amount)} dmg on fatal hit`;
   return `<section class="incoming-report" aria-label="Failure analysis"><div class="fatal-details"><div class="fatal-source"><span class="eyebrow">${roomDominates ? 'LARGEST ROOM LOSS' : 'FATAL HIT'}</span><h3>${escapeHtml(headline)}</h3><p>${escapeHtml(room)} · ${summary}</p>${escape}</div>${actions}</div>${diagram}</section><section class="incoming-breakdown" aria-label="Cumulative room loss"><div class="telemetry-heading"><span class="eyebrow">CUMULATIVE ROOM LOSS BY SOURCE</span></div>${grouped.length ? `<ol>${grouped.map(([label, amount]) => `<li><span>${escapeHtml(label)}</span><i aria-hidden="true" style="--incoming-share:${total ? amount / total * 100 : 0}%"></i><strong>${format(amount)}</strong></li>`).join('')}</ol>` : '<p>No room damage totals recorded.</p>'}</section>`;
 }
 
@@ -102,7 +102,7 @@ function attackGuide(receipt: RunStatsSnapshot['lastDamage']): LastExchange {
 export function lastExchangeDiagram(game: DepthGame): string {
   const receipt = game.stats.lastDamage;
   if (!receipt || receipt.source === 'scripted' || receipt.source === 'unknown') {
-    return `<div class="exchange-facts"><h3>Recorded damage</h3><p>${receipt ? `${incomingDamageLabel(receipt)} · ${Math.round(receipt.amount)} HP + armor lost` : 'No damage receipt available.'}</p><p>Attack position and direction unavailable.</p></div>`;
+    return `<div class="exchange-facts"><h3>Recorded damage</h3><p>${receipt ? `${escapeHtml(incomingDamageLabel(receipt))} · ${Math.round(receipt.amount)} dmg` : 'No damage receipt available.'}</p><p>Attack position unavailable.</p></div>`;
   }
   const recorded = !!game.deathExchange?.fatal;
   const exchange = recorded ? game.deathExchange! : attackGuide(game.stats.lastDamage);
@@ -155,7 +155,11 @@ export function lastExchangeDiagram(game: DepthGame): string {
     const body = shape.kind === 'circle' ? `<circle cx="${x}" cy="${y}" r="${shape.range}"/>`
       : shape.kind === 'line' ? `<path d="M${xy(x,y)} L${point(angle)}" stroke-width="${shape.width}" stroke-linecap="round"/>`
       : `<path d="M${xy(x,y)} L${point(angle-shape.halfAngle)} A${shape.range} ${shape.range} 0 0 1 ${point(angle+shape.halfAngle)} Z"/>`;
-    return `<g class="exchange-attack" data-fatal="${attack === fatal}">${body}</g>`;
+    // A crisp perimeter keeps the footprint legible over the translucent wash.
+    const edge = shape.kind === 'circle' ? `<circle class="exchange-attack-edge" style="fill:none;opacity:0.9" stroke-width="1.4" vector-effect="non-scaling-stroke" cx="${x}" cy="${y}" r="${shape.range}"/>`
+      : shape.kind === 'line' ? ''
+      : `<path class="exchange-attack-edge" style="fill:none;opacity:0.9" stroke-width="1.4" vector-effect="non-scaling-stroke" d="M${xy(x,y)} L${point(angle-shape.halfAngle)} A${shape.range} ${shape.range} 0 0 1 ${point(angle+shape.halfAngle)} Z"/>`;
+    return `<g class="exchange-attack" data-fatal="${attack === fatal}">${body}${edge}</g>`;
   };
   const pose = (p: typeof marine, ghost = false) => exchangeMarine(p.x,p.y,p.angle,ghost,glyphScale*(ghost?.76:1));
   const movement = earlier ? Math.hypot(earlier.x-marine.x,earlier.y-marine.y) : 0;
@@ -165,7 +169,29 @@ export function lastExchangeDiagram(game: DepthGame): string {
   const path = held
     ? movement > 1 ? `<path class="exchange-trail" d="M${tracePoint(23)} L${tracePoint(14)}"/>` : ''
     : earlier ? `<path class="exchange-trail" d="M${xy(earlier.x,earlier.y)} L${xy(marine.x,marine.y)}"/>${pose(earlier,true)}` : '';
-  const exit = step ? `<path class="exchange-exit" marker-end="url(#exchange-arrow)" d="M${xy(marine.x,marine.y)} L${xy(step.x,step.y)}"/>` : '';
+  // The escape vector stops at a hollow landing ring so the arrowhead never hides the safe spot.
+  const safeRadius = marine.radius*glyphScale*1.05;
+  const exit = step ? (() => {
+    const length = Math.hypot(step.x-marine.x, step.y-marine.y) || 1;
+    const end = {x: step.x-(step.x-marine.x)/length*(safeRadius+3), y: step.y-(step.y-marine.y)/length*(safeRadius+3)};
+    return `<path class="exchange-exit" marker-end="url(#exchange-arrow)" d="M${xy(marine.x,marine.y)} L${xy(end.x,end.y)}"/>`
+      + `<circle class="exchange-safe-ring" cx="${step.x.toFixed(1)}" cy="${step.y.toFixed(1)}" r="${safeRadius.toFixed(1)}" fill="rgba(188,255,207,0.08)" stroke="#bcffcf" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`
+      + `<circle class="exchange-safe-ring" cx="${step.x.toFixed(1)}" cy="${step.y.toFixed(1)}" r="${(safeRadius*.28).toFixed(1)}" fill="#bcffcf" stroke="none"/>`;
+  })() : '';
+  // Radar underlay: range rings every 2 m around the final pose, plus crosshair axes.
+  const width = right-left, height = bottom-top;
+  const farthest = Math.max(...[[left,top],[right,top],[left,bottom],[right,bottom]].map(([cx,cy]) => Math.hypot(cx-marine.x, cy-marine.y)));
+  const ringStep = 64;
+  const rings: string[] = [];
+  for (let radius = ringStep; radius < farthest && rings.length < 12; radius += ringStep) {
+    rings.push(`<circle class="exchange-ring" cx="${marine.x.toFixed(1)}" cy="${marine.y.toFixed(1)}" r="${radius}"${radius % (ringStep*2) ? ' stroke-dasharray="2 6"' : ''}/>`);
+  }
+  const radar = `<g class="exchange-radar" clip-path="url(#exchange-scope-clip)" fill="none" stroke="#7fd6ec" stroke-opacity="0.16" stroke-width="1" vector-effect="non-scaling-stroke" aria-hidden="true">
+      <rect class="exchange-scope" x="${left}" y="${top}" width="${width}" height="${height}" fill="rgba(6,15,21,0.42)" stroke="none"/>
+      ${rings.join('')}
+      <path class="exchange-axis" stroke-opacity="0.22" d="M${xy(left,marine.y)} L${xy(right,marine.y)} M${xy(marine.x,top)} L${xy(marine.x,bottom)}"/>
+    </g>`;
+  const hatch = 9*glyphScale;
   const coverEdge = (blocker: typeof blockers[number]) => {
     if (!fatal || !step || fatal.shape.kind === 'circle') return '';
     const dx = step.x-fatal.x, dy = step.y-fatal.y;
@@ -183,14 +209,19 @@ export function lastExchangeDiagram(game: DepthGame): string {
       return `<path d="M${xy(x,y)} L${xy(endX,endY)}" stroke="#d4e7ef" stroke-width="5" vector-effect="non-scaling-stroke"/>`;
     }).join('');
   };
-  const advice = !fatal ? 'Move toward clear ground when the danger cue appears.' : step ? 'Take the marked step before the attack lands.' : 'Reposition earlier, before the attack lanes close.';
+  const advice = !fatal ? 'Move to clear ground on the danger cue.' : step ? 'Take the marked step before impact.' : 'Reposition before the lanes close.';
   const family = game.stats.lastDamage?.source === 'self-blast' ? 'Your blast' : fatal ? ENEMIES[fatal.family].label : 'Unrecorded attack';
   const reachLabel = fatal ? `${recorded&&receipt.source==='enemy-projectile'?'Shot travelled':'Reach'} ${(fatal.shape.range/32).toFixed(1)} m` : '';
   return `<figure class="last-exchange" aria-label="Last exchange">
     <div class="exchange-key"><b>${family} · ${recorded?'fatal attack':'attack guide'}</b></div>
     <svg role="img" aria-label="${recorded?'Recorded fatal footprint, nearby attacks, marine poses and clearing step when available.':'Illustrated attack guide and clearing step.'}" viewBox="${left} ${top} ${right-left} ${bottom-top}">
-      <defs><marker id="exchange-arrow" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path fill="#b5ffcb" d="M0 0 5 2.5 0 5Z"/></marker></defs>
-      ${blockers.map(b=>`<rect class="exchange-cover" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}"/>`).join('')}
+      <defs>
+        <marker id="exchange-arrow" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto"><path fill="#b5ffcb" d="M0 0 5 2.5 0 5Z"/></marker>
+        <clipPath id="exchange-scope-clip"><rect x="${left}" y="${top}" width="${width}" height="${height}"/></clipPath>
+        <pattern id="exchange-cover-hatch" width="${hatch.toFixed(1)}" height="${hatch.toFixed(1)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${hatch.toFixed(1)}" height="${hatch.toFixed(1)}" fill="#1f2e36"/><path d="M0 0V${hatch.toFixed(1)}" stroke="#5f7884" stroke-width="${(hatch*.28).toFixed(1)}"/></pattern>
+      </defs>
+      ${radar}
+      ${blockers.map(b=>`<rect class="exchange-cover" style="fill:url(#exchange-cover-hatch)" x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}"/>`).join('')}
             ${shapes.map(mapAttack).join('')}
       ${shapes.filter(attack=>attack.shape.kind!=='circle').map(attack=>exchangeEnemy(attack.family,attack.x,attack.y,attack.angle,glyphScale)).join('')}${blockers.map(coverEdge).join('')}${path}${exit}${pose(marine)}
     </svg><figcaption>${advice} ${reachLabel?`<span class="exchange-reach-label"> · ${reachLabel}</span>`: ''}</figcaption></figure>`;

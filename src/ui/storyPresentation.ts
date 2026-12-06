@@ -31,11 +31,11 @@ export function combatStoryWarning(room: StoryRoom | undefined): string {
 const escape = (text: string) => text.replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]!));
 const recordText = (room: StoryRoom) => `<p class="record-objective">${escape(room.objective)}</p>${room.story ? `<p class="record-story">${escape(room.story)}</p>` : ''}`;
 
-/** Native clear boundaries expose the complete record without delaying any action. */
+/** Native clear boundaries show a one-line banner; the full record is one disclosure away. */
 export function clearRoomRecord(game: DepthGame): string {
   const room = game.storyRoom;
   if (!room || !['reward', 'route'].includes(game.status) || !game.expedition.run.completedNodeIds.includes(game.node.id)) return '';
-  return `<aside class="room-record" aria-label="Room clear record"><div class="record-heading"><span>ROOM CLEAR · ${escape(room.name)}</span><button id="skip-clear-record" class="quiet">Skip record</button></div>${room.story ? `<p class="record-story">${escape(room.story)}</p>` : ''}<details class="record-context"><summary>Objective &amp; situation</summary><p class="record-objective">${escape(room.objective)}</p><p class="record-status">${escape(game.storyStatus)}</p></details><small>Saved in Pause · Room records.</small></aside>`;
+  return `<aside class="room-record" aria-label="Room clear record"><span class="record-title"><b>Clear</b> · ${escape(room.name)}</span><details class="record-context"><summary>Log</summary><div class="record-log">${room.story ? `<p class="record-story">${escape(room.story)}</p>` : ''}<p class="record-objective">${escape(room.objective)}</p><p class="record-status">${escape(game.storyStatus)}</p></div></details><button id="skip-clear-record" class="quiet" aria-label="Dismiss room record">Dismiss</button></aside>`;
 }
 
 /** Skipping a beat never removes it from the pause archive, including on Continue. */
@@ -45,6 +45,6 @@ export function pauseRoomRecords(game: DepthGame): string {
   const records = ROOM_STORY_ROUTE.filter(room => visited.has(room.templateId));
   const current = records.find(room => room.templateId === game.node.templateId);
   const earlier = records.filter(room => room !== current);
-  const entry = (room: StoryRoom, open = false) => `<details ${open ? 'open' : ''}><summary>${escape(room.name)}</summary>${recordText(room)}</details>`;
-  return `<section class="room-record-archive" aria-label="Room records"><h3>Room records</h3>${current ? entry(current,true) : ''}${earlier.length ? `<details class="earlier-records"><summary>Earlier records · ${earlier.length}</summary>${earlier.map(room => entry(room)).join('')}</details>` : ''}</section>`;
+  const entry = (room: StoryRoom) => `<details><summary>${escape(room.name)}</summary>${recordText(room)}</details>`;
+  return `<section class="room-record-archive" aria-label="Room records"><h3>Room records</h3>${current ? entry(current) : ''}${earlier.length ? `<details class="earlier-records"><summary>Earlier records · ${earlier.length}</summary>${earlier.map(room => entry(room)).join('')}</details>` : ''}</section>`;
 }

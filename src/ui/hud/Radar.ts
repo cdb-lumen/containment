@@ -68,10 +68,11 @@ export class Radar {
       enemyLayer.append(dot);
       this.enemies.push(dot);
     }
-    this.objective.setAttribute('d', 'M0-5 5 0 0 5-5 0ZM-2 0H2M0-2V2');
+    // Diamond beacon with an inner lock diamond and four cardinal range ticks.
+    this.objective.setAttribute('d', 'M0-5 5 0 0 5-5 0ZM0-2 2 0 0 2-2 0ZM0-8.2V-6.4M0 8.2V6.4M-8.2 0H-6.4M8.2 0H6.4');
     this.objective.setAttribute('visibility', 'hidden');
-    // The simulation angle is measured clockwise from +X, as on this north-up map.
-    this.player.setAttribute('d', 'M5 0-3.5-3.2-1.8 0-3.5 3.2Z');
+    // Sharp notched dart. The simulation angle is measured clockwise from +X, as on this north-up map.
+    this.player.setAttribute('d', 'M7 0-4-4-1.5 0-4 4Z');
     this.map.replaceChildren(defs, this.geometry, this.footprint, enemyLayer, this.objective, this.player);
   }
 

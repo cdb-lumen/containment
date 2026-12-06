@@ -73,13 +73,18 @@ type Attack = {
     ranged: boolean;
 };
 const NS = 'http://www.w3.org/2000/svg';
+// Crisp telemetry marks: hex pip, gapped reticle diamond, ranked diamonds, fanged crown.
 const shapePaths: Record<ThreatKind, string> = {
-    standard: 'M16 12a4 4 0 1 1 0 8a4 4 0 1 1 0-8',
-    ranged: 'M9 16l7-7 7 7-7 7zM12 16h8M16 12v8',
-    elite: 'M16 7l9 9-9 9-9-9zM12 16h8',
-    champion: 'M16 5l11 11-11 11L5 16zM16 11l5 5-5 5-5-5z',
-    boss: 'M7 10l5 5 4-9 4 9 5-5-3 15H10zM12 21h8',
+    standard: 'M16 11.4l4 2.3v4.6L16 20.6l-4-2.3v-4.6z',
+    ranged: 'M8.5 16L16 8.5 23.5 16 16 23.5zM11.8 16h2.6M17.6 16h2.6M16 11.8v2.6M16 17.6v2.6',
+    elite: 'M16 6.5l9.5 9.5-9.5 9.5L6.5 16zM11.5 18.5l4.5-4 4.5 4',
+    champion: 'M16 5l11 11-11 11L5 16zM11 16.5l5-4.5 5 4.5M11 21l5-4.5 5 4.5',
+    boss: 'M6 9l5.5 5.5L16 5l4.5 9.5L26 9l-3 16H9zM12 20l4 2.6 4-2.6',
 };
+/** Notched stealth arrowhead shared by the dark backing and the lit chevron. */
+const CHEVRON_PATH = 'M5 4l22 12L5 28l7-12z';
+/** Inner core notch near the tip keeps the bearing legible behind the type mark. */
+const CHEVRON_CORE_PATH = 'M18.5 13.4L23.6 16l-5.1 2.6 1.3-2.6z';
 const rank: Record<ThreatKind, number> = { standard: 0, ranged: 1, elite: 2, champion: 3, boss: 4 };
 // Fixed sectors prevent a changing representative from chaining unrelated bearings.
 const bearingSector = (angle: number) => (Math.round(angle / (Math.PI / 8)) + 16) % 16;
@@ -131,12 +136,18 @@ export class ThreatIndicators {
             chevron.setAttribute('viewBox', '0 0 32 32');
             chevron.setAttribute('class', 'threat-chevron');
             const arrow = document.createElementNS(NS, 'path');
-            arrow.setAttribute('d', 'M6 5l20 11L6 27l6-11z');
+            arrow.setAttribute('d', CHEVRON_PATH);
             const backing = document.createElementNS(NS, 'path');
-            backing.setAttribute('d', 'M6 5l20 11L6 27l6-11z');
+            backing.setAttribute('d', CHEVRON_PATH);
             backing.setAttribute('class','threat-chevron-backing');
+            const core = document.createElementNS(NS, 'path');
+            core.setAttribute('d', CHEVRON_CORE_PATH);
+            core.setAttribute('class', 'threat-chevron-core');
+            // Inline so the notch survives every chevron palette without a sibling stylesheet.
+            core.setAttribute('style', 'fill:var(--void);stroke:none;opacity:.62');
             chevron.append(backing);
             chevron.append(arrow);
+            chevron.append(core);
             const type = document.createElementNS(NS, 'svg');
             type.setAttribute('viewBox', '0 0 32 32');
             type.setAttribute('class', 'threat-type');

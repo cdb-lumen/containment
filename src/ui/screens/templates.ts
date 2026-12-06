@@ -32,7 +32,7 @@ import {boonBenefit, boonNumbers} from '../boonBenefits';
 import {rewardArt} from '../rewardArt';
 import {formatDistance, playerFacingText, playerFacingStat} from '../units';
 import {serviceArt} from './serviceArt';
-import {abilityVignette, transformationPreview, supplyTransformation} from './abilityVignettes';
+import {abilityVignette, transformationPreview, supplyTransformation, boonSchematic} from './abilityVignettes';
 import {completionEnding, incomingDamageReport} from './damageReport';
 import {pauseRoomRecords} from '../storyPresentation';
 import {rigPortrait, marinePortrait, RIG_FANTASIES} from './rigPortraits';
@@ -76,25 +76,33 @@ export function abilityPreview(rig: RigId, owned?: readonly string[]): string {
         <span class="ability-rules" role="tooltip">${playerFacingText(ability.description)}<br>${stats}</span>
       </article>`;
     }
-    return `<article class="ability-detail" tabindex="0" data-element="${ability.element}" aria-label="${escapeHtml(`${ability.name}. ${playerFacingText(ability.description)}`)}"><header><kbd>${ABILITY_KEYS[slot]}</kbd><span>${slot==='overdrive'?'OVERDRIVE':slot.toUpperCase()}</span>${augments.length?`<span class="ability-augment-badge">${augments.length} AUGMENT${augments.length>1?'S':''}</span>`:''}${icon(ability.id,'ability-detail-icon')}</header>${abilityVignette(ability)}<h3>${ability.name}</h3><p>${ability.summary}</p>${augments.length?`<p class="ability-changed-value">${augments.map(id=>augmentChange(id,rig)).join(' · ')}</p>`:''}<dl>${ability.stats.map(stat=>`<div><dt>${stat.label}</dt><dd>${statValue(stat.label,stat.value)}</dd></div>`).join('')}</dl><span class="ability-rules" role="tooltip">${playerFacingText(ability.description)}</span></article>`;
+    return `<article class="ability-detail" tabindex="0" data-element="${ability.element}" aria-label="${escapeHtml(`${ability.name}. ${playerFacingText(ability.description)}`)}"><header>${icon(ability.id,'ability-detail-icon')}<h3>${ability.name}</h3><kbd>${ABILITY_KEYS[slot]}</kbd></header><span class="ability-blueprint">${abilityVignette(ability)}</span><p>${ability.summary}</p>${augments.length?`<p class="ability-changed-value">${augments.map(id=>augmentChange(id,rig)).join(' · ')}</p>`:''}<dl>${ability.stats.map(stat=>`<div><dt>${stat.label}</dt><dd>${statValue(stat.label,stat.value)}</dd></div>`).join('')}</dl><span class="ability-rules" role="tooltip">${playerFacingText(ability.description)}</span></article>`;
   }).join('')}</div>`;
 }
 
-const RIG_EXAMPLES = {
-  breacher: ['dash', 'Ram a pursuer into your barricade.'],
-  cryo: ['tactical', 'Freeze a pack with Cryo Nova and shoot while it is still.'],
-  pyro: ['tactical', 'Sweep Flashfire across a crowded approach.'],
-  arc: ['tactical', 'Chain Overload through a cluster of pursuers.'],
-} as const;
+const RIG_EXAMPLES: Readonly<Record<RigId, string>> = {
+  breacher: 'Ram a pursuer into your barricade.',
+  cryo: 'Freeze a pack, then shoot it apart.',
+  pyro: 'Sweep Flashfire across a crowded approach.',
+  arc: 'Chain Overload through a tight cluster.',
+};
+
+/** One glanceable row: every ability with its icon, short name and key. */
+function rigKitStrip(id: RigId): string {
+  const rig = RIG_CATALOG[id];
+  return `<ul class="rig-kit-strip" aria-label="Ability kit">${ABILITY_SLOTS.map(slot => {
+    const ability = ABILITY_CATALOG[rig.abilities[slot]];
+    return `<li>${icon(ability.id, 'rig-kit-icon')}<span>${ability.name}</span><kbd>${ABILITY_KEYS[slot]}</kbd></li>`;
+  }).join('')}</ul>`;
+}
 
 export function rigScreen(selected: RigId, previous?: RigId): string {
   const rig = RIG_CATALOG[selected];
-  const quick = previous ? `<button id="recommended-loadout" class="secondary">Repeat last rig · ${RIG_CATALOG[previous].name} ${arrow()}</button>` : '';
-  const [exampleSlot,example]=RIG_EXAMPLES[selected];
+  const quick = previous ? `<button id="recommended-loadout" class="secondary">Repeat ${RIG_CATALOG[previous].name} ${arrow()}</button>` : '';
   const equip = `<button id="equip-rig" class="primary">Equip ${rig.name} ${arrow()}</button>`;
-  return `<section class="panel rig-panel screen-enter" data-element="${rig.element}" aria-labelledby="rig-title">${tag('COMBAT SYSTEMS / 01')}<div class="screen-heading"><div><h2 id="rig-title">Choose Combat Rig</h2><p class="panel-intro">Four systems. One way through.</p></div><span class="keyboard-guide"><kbd>←</kbd><kbd>→</kbd> browse · <kbd>1–4</kbd> select · <kbd>Enter</kbd> confirm</span></div>
+  return `<section class="panel rig-panel screen-enter" data-element="${rig.element}" aria-labelledby="rig-title"><div class="screen-heading"><h2 id="rig-title">Choose Combat Rig</h2><span class="keyboard-guide"><kbd>←→</kbd> Browse · <kbd>1–4</kbd> Select · <kbd>Enter</kbd> Confirm</span></div>
     <div class="rig-grid" role="group" aria-label="Combat rigs">${RIG_IDS.map((id,index)=>`<button class="rig-card ${id===selected?'selected':''}" data-rig="${id}" data-element="${RIG_CATALOG[id].element}" aria-pressed="${id===selected}"><span class="rig-number"><kbd>${index+1}</kbd></span>${icon(id,'rig-emblem')}<h3>${RIG_CATALOG[id].name}</h3><p>${RIG_CATALOG[id].tagline}</p>${rigProfile(id)}<span class="rig-path sr-only">${RIG_CATALOG[id].boonPath}</span></button>`).join('')}</div>
-    <div class="rig-identity" data-element="${rig.element}">${rigPortrait(selected)}<div class="rig-identity-copy"><span class="eyebrow">${rig.name.toUpperCase()} / ${rig.boonPath}</span><h3>${RIG_FANTASIES[selected]}</h3><p>${example}</p><div class="rig-example">${abilityVignette(ABILITY_CATALOG[rig.abilities[exampleSlot]])}</div>${equip}${quick}</div></div><details class="rig-inspect"><summary>Inspect all abilities</summary>${abilityPreview(selected)}<p class="screen-footnote rig-footnote">White marks the marine. Red marks enemies.</p></details></section>`;
+    <div class="rig-identity" data-element="${rig.element}">${rigPortrait(selected)}<div class="rig-identity-copy"><span class="eyebrow">${rig.name.toUpperCase()} · ${rig.element.toUpperCase()}</span><h3>${RIG_FANTASIES[selected]}</h3><p>${RIG_EXAMPLES[selected]}</p>${rigKitStrip(selected)}<div class="rig-actions">${equip}${quick}</div></div></div><details class="rig-inspect"><summary>Ability details</summary>${abilityPreview(selected)}</details></section>`;
 }
 
 const augmentSlots: Record<string, 'dash'|'tactical'|'power'|'overdrive'> = {'reserve-thruster':'dash','slide-loader':'dash','tactical-salvage':'tactical','drive-dynamo':'overdrive',afterquake:'tactical','reinforced-bulwark':'power','spreading-nova':'tactical','twin-glacier':'power','scorched-fan':'tactical','napalm-triplet':'power','forked-overload':'tactical','twin-pylon':'power','siege-plow':'power','fault-line':'tactical','ice-road':'power','meltdown-core':'overdrive','pilgrim-pylon':'power','live-wire':'tactical'};
@@ -128,52 +136,6 @@ function augmentTarget(mutation: MutationDefinition, rig?: RigId): string {
   return `<span class="augment-target">${icon(ability?.id??'loadout')}<span>MODIFIES <b>${ability?.name??slot.toUpperCase()}</b></span><kbd>${ABILITY_KEYS[slot]}</kbd></span>`;
 }
 
-/** Existing tactical diagram provides context; the change label states the authored delta. */
-function augmentDiagram(mutation: MutationDefinition, rig?: RigId): string {
-  const transformation = transformationPreview(mutation.id);
-  if (transformation) return transformation;
-  const slot=augmentSlots[mutation.id], selected=mutation.rig??rig;
-  if(!mutation.abilityOnly||!slot||!selected)return '';
-  const ability=ABILITY_CATALOG[RIG_CATALOG[selected].abilities[slot]];
-  return `<span class="reward-diagram"><small>BASE / ${ability.name}</small>${abilityVignette(ability)}<small>AFTER / ${boonBenefit(mutation)}</small></span>`;
-}
-
-const starterDiagrams: Partial<Record<MutationId,string>> = {
-  incendiary: 'M87 31c-8-9-1-17 1-22 1 9 12 12 10 21-1 8-13 10-15 0',
-  cryogenic: 'M90 11v30m-13-23 26 16m-26 0 26-16M109 20h14m-14 12h8',
-  breacher: 'M88 26h31m-9-6 9 6-9 6m18-21v30m-8-5 4-6m-4-14 5 6',
-  'hot-reload': 'M83 28a13 13 0 1 1 25 4m-25-4-4-6m4 6 6-4m7 3h7l-6 10',
-};
-
-/** Only changes that can be represented faithfully reuse the tactical geometry. */
-function augmentCombatPreview(mutation: MutationDefinition, rig?: RigId): string {
-  const transformation = transformationPreview(mutation.id);
-  if (transformation) return transformation;
-  const slot=augmentSlots[mutation.id], selected=mutation.rig??rig;
-  if(!mutation.abilityOnly){
-    const diagram=starterDiagrams[mutation.id];
-    return diagram?`<span class="starter-diagram" aria-hidden="true"><svg viewBox="0 0 142 50" fill="none" stroke="currentColor" stroke-width="2"><circle cx="31" cy="26" r="7"/><path d="M40 26h26m-7-5 7 5-7 5"/><path d="${diagram}"/></svg></span>`:'';
-  }
-  if(!mutation.abilityOnly||!slot||!selected)return '';
-  const ability=ABILITY_CATALOG[RIG_CATALOG[selected].abilities[slot]];
-  const before=abilityVignette(ability);
-  let after=before;
-  if(mutation.id==='spreading-nova')after=before.replace('r="27"','r="35"');
-  else if(mutation.id==='forked-overload')after=before.replace('</g></svg>','<path d="m171 52 13-17-9-14"/><circle class="vignette-enemy" cx="184" cy="35" r="4"/><circle class="vignette-enemy" cx="175" cy="21" r="4"/></g></svg>');
-  else if(mutation.id==='scorched-fan')after=before.replace('</g></svg>','<ellipse class="shape-fill" cx="108" cy="57" rx="35" ry="15"/></g></svg>');
-  else if(mutation.id==='napalm-triplet')after=before.replace('<ellipse cx="134" cy="49" rx="34" ry="20" class="shape-fill"/>','<ellipse cx="116" cy="45" rx="19" ry="13" class="shape-fill"/><ellipse cx="145" cy="32" rx="19" ry="13" class="shape-fill"/><ellipse cx="148" cy="62" rx="19" ry="13" class="shape-fill"/>');
-  else if(mutation.id==='afterquake')after=before.replace('</g></svg>','<circle cx="99" cy="42" r="34" stroke-dasharray="3 3"/></g></svg>');
-  else if(mutation.id==='twin-glacier')after=before.replace('<path class="shape-fill" d="m88 42 9-12 9 8 8-11 11 12 11-9 10 12v9H88Z"/>','<path class="shape-fill" transform="translate(0 -13)" d="m88 42 9-12 9 8 8-11 11 12 11-9 10 12v9H88Z"/><path class="shape-fill" transform="translate(0 13)" d="m88 42 9-12 9 8 8-11 11 12 11-9 10 12v9H88Z"/>');
-  else if(mutation.id==='twin-pylon')after=before.replace('</g></svg>','<path class="shape-fill" d="m90 55 8-13 8 13-8 13Z"/><path d="M98 63v8m-9 0h18M50 52l21 7 19-4"/></g></svg>');
-  else {
-    const badges:Record<string,string>={'reinforced-bulwark':'+100% HP','reserve-thruster':'+1 CHARGE','tactical-salvage':'KILL: −0.35s','drive-dynamo':'+30% CHARGE','slide-loader':'DASH: RELOAD'};
-    const badge=badges[mutation.id];
-    if(!badge)return '';
-    after=before.replace('</g></svg>',`<rect x="46" y="57" width="143" height="18" fill="#102330" stroke="none"/><text x="117" y="70" text-anchor="middle" font-size="11" fill="currentColor" stroke="none">${badge}</text></g></svg>`);
-  }
-  return `<span class="reward-combat-preview" aria-label="${escapeHtml(boonBenefit(mutation))}"><span><small>BEFORE</small>${before}</span><b aria-hidden="true">→</b><span><small>AFTER</small>${after}</span></span>`;
-}
-
 function contractPayout(game: DepthGame) {
   const run=game.expedition.run;
   if(!run.contract||!CONTRACT_ENDS.some(depth=>depth===game.node.depth))return '';
@@ -182,15 +144,27 @@ function contractPayout(game: DepthGame) {
   return `<p class="panel-intro">${escapeHtml(contract.name)} · ${escapeHtml(detail)}</p>`;
 }
 
+/** Card eyebrow: element set for boons, owning rig for augments. */
+function boonType(mutation: MutationDefinition, rig?: RigId): string {
+  if (!mutation.abilityOnly) return `${mutation.family} Boon`;
+  const owner = mutation.rig ?? rig;
+  return owner ? `${RIG_CATALOG[owner].name} Augment` : 'Ability Augment';
+}
+
 export function draftScreen(game: DepthGame): string {
   const offers = expeditionRewardOffers(game.expedition);
-  const rig = getAbilities(game)?.rig;
-  const starting = game.expedition.run.phase==='starting-boon';
+  const rig = getAbilities(game)?.rig ?? undefined;
   const cost = rerollCost(game.expedition);
   const exhausted = (game.expedition.run.draftRoll??0)>=2;
-  return `<section class="panel choice-panel draft-panel screen-enter" data-draft-kind="${offers.filter(offer=>offer.abilityOnly).length>offers.length/2?'augment':'boon'}">${tag(`SECTOR ${serial(game.node.depth+1)} / ${total(game)} · ${starting?'BEFORE COMBAT':'CLEAR'}`)}<div class="screen-heading"><div><h2>Select Boon</h2><p class="panel-intro">Choose one. Keep it for this descent.</p>${contractPayout(game)}</div><span class="draft-signal" data-draft-rig="${rig??''}">${icon(rig??'boon-reactor')} ${rig?`${RIG_CATALOG[rig].name.toUpperCase()} RIG · `:''}SUIT REWRITE AVAILABLE</span></div>
-    <div class="choice-grid">${offers.map((mutation,index)=>`<button class="choice-card ${mutation.rarity}" data-family="${mutation.family}" data-element="${boonElement(mutation)}" data-path="${pathFor(mutation.id)?.name??mutation.family}" data-mutation="${mutation.id}" data-risk="${mutation.risk===true}" data-augment="${mutation.abilityOnly===true}" data-augment-rig="${mutation.rig??'universal'}" aria-describedby="benefit-${mutation.id} numbers-${mutation.id}" style="--reveal-order:${index}">${rewardArt(mutation)}<span class="boon-card-top">${icon(boonIcon(mutation),'boon-emblem')}<span class="boon-rarity ui-chip">${icon(mutation.rarity==='rare'?'rarity-rare':'rarity-common')} ${mutation.rarity.toUpperCase()}</span><kbd>${index+1}</kbd></span><span class="boon-path">${mutation.rig?icon(mutation.rig):mutation.abilityOnly?icon('loadout'):''}${boonPath(mutation)}</span><span class="reward-taxonomy">${mutation.abilityOnly?'ABILITY AUGMENT':'WEAPON BOON'} · ${mutation.family.toUpperCase()} SET</span><h3>${mutation.name}</h3><p class="boon-benefit" id="benefit-${mutation.id}">${boonBenefit(mutation)}</p><p class="boon-numbers" id="numbers-${mutation.id}">${boonNumbers(mutation)}</p>${augmentCombatPreview(mutation,rig??undefined)}<span class="boon-inspect-hint">Focus + <kbd>I</kbd> for rules</span><span class="boon-inspect-detail" role="tooltip"><span class="eyebrow">EXACT VALUES / ${mutation.name}</span>${mutation.abilityOnly?augmentTarget(mutation,rig??undefined):''}${augmentDiagram(mutation,rig??undefined)}<p>${playerFacingText(mutation.description)}</p>${boonChips(mutation,familyCount(game.expedition.build,mutation.family))}<span class="boon-condition"><span>${boonRuleLabel(mutation)}</span>${playerFacingText(mutation.tradeoff)}</span><span class="boon-hint">${icon('check')}${boonHint(mutation,game.expedition.build)}</span><small>Release inspection key or press I / Esc to close.</small></span><span class="boon-select">Install boon ${arrow()}</span></button>`).join('')}</div>
-    <div class="reward-footer"><span class="credit-balance">${icon('credits')} <b>${game.combat.snapshot.credits}</b> CREDITS <small><kbd>1–3</kbd> install · <kbd>R</kbd> reroll</small></span><button id="reroll" class="secondary" ${game.expedition.run.version===1||exhausted||game.combat.snapshot.credits<cost?'disabled':''}>${exhausted?'No rerolls left':`Reroll · ${cost} credits`}</button></div></section>`;
+  const card = (mutation: MutationDefinition, index: number) => `<button class="choice-card ${mutation.rarity}" data-family="${mutation.family}" data-element="${boonElement(mutation)}" data-path="${pathFor(mutation.id)?.name??mutation.family}" data-mutation="${mutation.id}" data-risk="${mutation.risk===true}" data-augment="${mutation.abilityOnly===true}" data-augment-rig="${mutation.rig??'universal'}" aria-describedby="benefit-${mutation.id} numbers-${mutation.id}" style="--reveal-order:${index}">
+      ${rewardArt(mutation)}<span class="boon-card-top">${icon(boonIcon(mutation),'boon-emblem')}<span class="boon-rarity ui-chip">${mutation.rarity}</span><kbd>${index+1}</kbd></span>
+      <span class="boon-card-body"><span class="reward-taxonomy">${escapeHtml(boonType(mutation,rig))}</span><h3>${mutation.name}</h3><p class="boon-benefit" id="benefit-${mutation.id}">${boonBenefit(mutation)}</p><p class="boon-numbers" id="numbers-${mutation.id}">${boonNumbers(mutation)}</p></span>
+      <span class="boon-schematic">${boonSchematic(mutation.id, rig)}</span>
+      <span class="boon-inspect-detail" role="tooltip"><span class="eyebrow">EXACT VALUES / ${mutation.name}</span>${mutation.abilityOnly?augmentTarget(mutation,rig):''}${transformationPreview(mutation.id)}<p>${playerFacingText(mutation.description)}</p>${boonChips(mutation,familyCount(game.expedition.build,mutation.family))}<span class="boon-condition"><span>${boonRuleLabel(mutation)}</span>${playerFacingText(mutation.tradeoff)}</span><span class="boon-hint">${icon('check')}${boonHint(mutation,game.expedition.build)}</span><small>Press I or Esc to close.</small></span>
+    </button>`;
+  return `<section class="panel choice-panel draft-panel screen-enter" data-draft-kind="${offers.filter(offer=>offer.abilityOnly).length>offers.length/2?'augment':'boon'}"><div class="screen-heading"><div>${tag(`SECTOR ${serial(game.node.depth+1)} / ${total(game)}`)}<h2>Select Boon</h2>${contractPayout(game)}</div><span class="credit-balance" role="status" aria-label="${game.combat.snapshot.credits} credits">${icon('credits')}<b>${game.combat.snapshot.credits}</b> CR</span></div>
+    <div class="choice-grid">${offers.map(card).join('')}</div>
+    <div class="reward-footer"><span class="footer-shortcuts"><kbd>1–3</kbd> Choose · <kbd>I</kbd> Details · <kbd>R</kbd> Reroll</span><button id="reroll" class="secondary" ${game.expedition.run.version===1||exhausted||game.combat.snapshot.credits<cost?'disabled':''}>${exhausted?'No rerolls left':`Reroll · ${cost} CR`}</button></div></section>`;
 }
 
 export function shopScreen(game: DepthGame): string {
@@ -215,9 +189,13 @@ export function shopScreen(game: DepthGame): string {
     'rig-return':SERVICE_CATALOG['rig-return'].description,
     'route-ammo':SERVICE_CATALOG['route-ammo'].description,
   };
-  const amounts = {heal: [gain('health','heal'), 'HP'], armor: [gain('armor','armor'), 'armor'], ammo: [ammo.reduce((sum,n)=>sum+n,0), 'rounds'],
-    medkit: [1, 'medkit'], grenade: [Math.min(2,6-projection.resources.find(row=>row.id==='grenades')!.free), 'grenades'], reroll: [1, 'reroll'], upgrade: [1, 'upgrade'],
-    revive: [1, 'revive'], 'route-ammo': [0, ''], 'rig-return': [0, '']} as const;
+  const plural = (count: number, one: string, many = `${one}s`) => count === 1 ? one : many;
+  const grenades = Math.min(2,6-projection.resources.find(row=>row.id==='grenades')!.free);
+  const gains: Record<(typeof SERVICE_IDS)[number], string> = {
+    heal: `+${gain('health','heal')} HP`, armor: `+${gain('armor','armor')} Armor`, ammo: `+${ammo.reduce((sum,n)=>sum+n,0)} Rounds`,
+    medkit: '+1 Medkit', grenade: `+${grenades} ${plural(grenades,'Grenade')}`, reroll: '+1 Reroll', upgrade: '+1 Upgrade',
+    revive: '+1 Revive', 'route-ammo': '', 'rig-return': '',
+  };
   const pair=game.returningRigAugments;
   const rig=game.expedition.build.rig??'breacher';
   const chosen=run.service?.nodeId===run.currentNodeId&&run.service.purchases.includes('rig-return')
@@ -228,29 +206,24 @@ export function shopScreen(game: DepthGame): string {
   const cards=(items:ReturnType<typeof services>)=>items.map(({id,upgrade})=>{
     const cost=serviceCost(id,game.node.depth), stock=serviceStock(run,id), enabled=game.canPurchaseService(id,upgrade);
     const name=id==='upgrade'&&upgrade?`Upgrade ${MUTATION_CATALOG[upgrade].name}`:SERVICE_CATALOG[id].name;
-    let status=`${stock} in stock`;
+    // Only states the credit counter cannot explain earn a pill.
+    let status='';
     if(!stock) status='Sold out';
-    else if(!enabled) {
-      if(id==='upgrade'&&!upgrade) status='Requires an eligible augment';
-      else if(id==='reroll'&&run.version===1) status='Rerolls unavailable';
-      else if(resources.credits<cost) status=`Need ${cost-resources.credits} more credits`;
-      else if(id==='reroll') status='Reroll bank full';
-      else status='Full after allocation';
-    }
-    const [gain, unit]=amounts[id];
-    const medicalLabel=id==='heal'?'Immediate':id==='medkit'?'Inventory':undefined;
-    return `<button id="purchase-${upgrade??id}" class="requisition-item" data-purchase="${id}" ${upgrade?`data-augment="${upgrade}"`: ''} ${enabled?'':'disabled'}>
-      ${medicalLabel?`<span class="requisition-medical-art">${serviceArt(id)}<span class="requisition-medical-label ui-chip">${medicalLabel}</span></span>`:serviceArt(id)}
-      <span class="requisition-title-row"><span class="requisition-terms"><b class="requisition-amount">+${gain} <small>${unit}</small></b><span class="requisition-price">${cost} <small>CR</small></span></span><strong class="requisition-name">${escapeHtml(name)}</strong></span>
-      <span class="requisition-outcome">${escapeHtml(upgrade?playerFacingText(AUGMENT_UPGRADE_RULES[upgrade]??''):outcomes[id])}</span>
-      <span class="requisition-item-footer"><span class="requisition-status">${status}</span></span>
+    else if(!enabled&&resources.credits>=cost) status=id==='upgrade'&&!upgrade?'No augment':id==='reroll'&&run.version===1?'Unavailable':'Full';
+    const outcome=upgrade?playerFacingText(AUGMENT_UPGRADE_RULES[upgrade]??''):outcomes[id];
+    const gainText=upgrade?outcome.replace(/\.$/,''):gains[id];
+    return `<button id="purchase-${upgrade??id}" class="requisition-item" data-purchase="${id}" ${upgrade?`data-augment="${upgrade}"`: ''} title="${escapeHtml(outcome)}" ${enabled?'':'disabled'}>
+      ${serviceArt(id)}
+      <strong class="requisition-name">${escapeHtml(name)}</strong>
+      ${status?`<span class="requisition-status">${status}${upgrade?` · ${escapeHtml(gainText)}`:''}</span>`:`<span class="requisition-gain">${escapeHtml(gainText)}</span>`}
+      <span class="requisition-price">${cost} <small>CR</small></span>
     </button>`;
   }).join('');
   const stockGroup=(name:string, upgradesOnly:boolean)=>{
     const items=services(upgradesOnly);
     const hasReserveAmmo=!upgradesOnly&&!!routeSupply;
     const cheapest=Math.min(...items.map(({id})=>serviceCost(id,game.node.depth)),hasReserveAmmo?supplyCost:Infinity);
-    const summary=pair.length===2||chosen?`<span class="stock-summary"> · ${items.length+Number(hasReserveAmmo)} · from ${cheapest} CR</span>`:'';
+    const summary=pair.length===2||chosen?`<span class="stock-summary"> · from ${cheapest} CR</span>`:'';
     return `<section class="${upgradesOnly?'requisition-upgrades':''}" aria-label="${name}"><h3>${name}${summary}</h3><div class="requisition-grid">${cards(items)}</div></section>`;
   };
   const pairOption=(id:AugmentId)=>`<button id="purchase-${id}" class="supply-doctrine-option" data-purchase="rig-return" data-augment="${id}" ${game.canPurchaseService('rig-return',id)?'':'disabled'}>
@@ -269,21 +242,21 @@ export function shopScreen(game: DepthGame): string {
   const supplyCost=serviceCost('route-ammo',game.node.depth);
   const supplyStock=serviceStock(run,'route-ammo');
   const supplyEnabled=game.canPurchaseService('route-ammo');
-  const supplyStatus=!supplyStock?'Sold out':resources.credits<supplyCost?`Need ${supplyCost-resources.credits} more credits`:supplyEnabled?'Reserve ammunition':'Ammunition full';
+  const supplyStatus=!supplyStock?'Sold out':supplyEnabled||resources.credits<supplyCost?'':'Full';
   const routeSupply=route&&supply?`<section class="route-supply">
     <div class="route-supply-heading">${studioImage(`route-threat-${route==='brood'?'matron':'warden'}`,'route-supply-guardian',160,90)}
       <div><strong>Coolant Plant · ${GUARDIAN_ROUTES[route].fight}</strong><p>${supply.guidance}</p></div>
     </div>
     <button id="purchase-route-ammo" data-purchase="route-ammo" class="secondary" ${supplyEnabled?'':'disabled'}>
-      ${serviceArt("route-ammo")} ${supply.name} <span class="requisition-terms"><b class="requisition-amount">+${supply.rounds}</b><span class="requisition-price">${supplyCost} CR</span></span><small>${supplyStatus}</small>
+      ${serviceArt("route-ammo")} ${supply.name} <span class="requisition-gain">+${supply.rounds}</span><span class="requisition-price">${supplyCost} <small>CR</small></span>${supplyStatus?`<span class="requisition-status">${supplyStatus}</span>`:''}
     </button>
   </section>`:'';
+  const badge=(name:string,value:number,label:string)=>`<span class="resource-badge" data-resource="${name}" title="${label}" aria-label="${value} ${label}">${icon(name)}<b>${value}</b></span>`;
   return `<section class="panel requisition-panel screen-enter" aria-labelledby="requisition-title">
     <header class="requisition-header">
       <div>${tag(`SECTOR ${serial(game.node.depth+1)}`)}<h2 id="requisition-title">Supply Requisition</h2>${contractPayout(game)}</div>
-      <span class="requisition-credits" role="status">${icon('credits')} <b>${resources.credits}</b> credits available</span>
+      <div class="requisition-resources" role="status">${badge('health',resources.health,'health')}${badge('armor',resources.armor,'armor')}${badge('medkit',resources.medkits,'medkits')}${badge('grenade',resources.grenades,'grenades')}<span class="resource-badge requisition-credits" aria-label="${resources.credits} credits">${icon('credits')}<b>${resources.credits}</b> CR</span></div>
     </header>
-    <p class="requisition-inventory" role="status">${resources.health} health · ${resources.armor} armor · ${resources.medkits} medkits · ${resources.grenades} grenades</p>
     ${pairRow}
     <div class="service-shop requisition-groups" data-pair-pending="${pair.length===2||!!chosen}">
       ${stockGroup('Consumables',false)}
@@ -291,7 +264,6 @@ export function shopScreen(game: DepthGame): string {
       ${routeSupply}
     </div>
     <footer class="requisition-footer">
-      <p>${allocated?'Free allocation collected.':'Free supplies come with your first purchase or when you leave.'}</p>
       <button id="claim" class="${pairRow?'secondary':'primary'}" ${pairRow?'disabled':''}>
         ${pairRow?'Choose one to continue':chosen?`Install ${escapeHtml(MUTATION_CATALOG[chosen].name)} and leave ${augmentTarget(MUTATION_CATALOG[chosen],rig)}`:allocated?'Leave supply stop':'Collect allocation and leave'} ${arrow()}
       </button>
@@ -299,21 +271,30 @@ export function shopScreen(game: DepthGame): string {
   </section>`;
 }
 
+/** Blueprint plate shared by the junction sketches and the infirmary forecast. */
+const blueprint = (width: number, height: number, body: string, label?: string) => `<svg class="route-sketch" viewBox="0 0 ${width} ${height}" ${label ? `role="img" aria-label="${escapeHtml(label)}"` : 'aria-hidden="true"'}>
+  <rect class="sketch-plate" x=".5" y=".5" width="${width-1}" height="${height-1}" rx="3"/>
+  <path class="sketch-datum" d="${[1,2,3].map(i=>`M0 ${(height*i/4).toFixed(1)}H${width}`).join('')}${[1,2,3,4,5].map(i=>`M${(width*i/6).toFixed(1)} 0V${height}`).join('')}"/>
+  <path class="sketch-corners" d="M5 13V5h8M${width-13} 5h8v8M${width-5} ${height-13}v8h-8M13 ${height-5}H5v-8"/>
+  ${body}
+</svg>`;
+
 function orderConsequenceSketch(scene:'loader'|'perch'|'inspection'|'sterilization') {
   if(scene==='inspection'||scene==='sterilization'){
-    const lane=scene==='inspection'?'M174 15H137L117 41m-2-10 2 10 11-2':'M59 77H102L121 53m2 11-2-11-11 2';
-    return `<svg viewBox="0 0 240 92" aria-hidden="true" style="width:100%;height:100%;background:#10222c">
-      <path d="M16 35h208v23H16zM61 9h137v21H61zM38 63h128v21H38z" fill="#2d4e5b"/>
-      <path d="M16 46h208" stroke="#648692" stroke-dasharray="5 4"/>
-      <path d="${lane}" fill="none" stroke="#ffb06f" stroke-width="3"/>
-    </svg>`;
+    const lane=scene==='inspection'?'M174 20H137L117 46':'M59 72H102L121 46';
+    const head=scene==='inspection'?'m112 37 5 9 9-4':'m126 55-5-9-9 4';
+    return blueprint(240,92,`<path class="sketch-room" d="M18 36h204v20H18zM62 12h134v18H62zM40 62h126v18H40z"/>
+      <path class="sketch-axis" d="M18 46h204"/>
+      <path class="sketch-lane" d="${lane}"/><path class="sketch-lane" d="${head}"/>
+      <circle class="sketch-actor" cx="${scene==='inspection'?174:59}" cy="${scene==='inspection'?20:72}" r="4"/>`);
   }
-  return `<svg viewBox="0 0 240 92" aria-hidden="true" style="width:100%;height:100%;background:#10222c">
-    <g fill="#2d4e5b"><path d="M28 10h62v24H28zm112 0h70v24h-70zM28 62h62v20H28zm112 0h70v20h-70z"/></g>
-    <path d="M12 48h216" stroke="#648692" stroke-dasharray="5 4"/>
-    <path d="M120 13v66" stroke="#91a8ad" stroke-width="5"/>
-    ${scene==='loader'?'<path d="M82 75V31m-7 8 7-8 7 8" stroke="#ffb06f" stroke-width="3" fill="none"/><rect x="73" y="48" width="18" height="16" rx="4" fill="#ffb06f"/>':'<path d="M163 47H43m9-5-9 5 9 5" fill="none" stroke="#ffb06f" stroke-width="2"/><circle cx="163" cy="47" r="7" fill="#ffb06f"/>'}
-  </svg>`;
+  const lane=scene==='loader'
+    ?'<path class="sketch-lane" d="M82 74V32m-7 8 7-8 7 8"/><rect class="sketch-cargo" x="74" y="49" width="16" height="14" rx="2"/>'
+    :'<path class="sketch-lane" d="M160 46H46m8-6-8 6 8 6"/><circle class="sketch-actor" cx="164" cy="46" r="5"/>';
+  return blueprint(240,92,`<path class="sketch-room" d="M28 12h62v22H28zm112 0h70v22h-70zM28 60h62v20H28zm112 0h70v20h-70z"/>
+    <path class="sketch-axis" d="M12 46h216"/>
+    <path class="sketch-pillar" d="M120 14v64"/>
+    ${lane}`);
 }
 
 /** Compact sectional map: environment decks descend, actual graph edges remain intact. */
@@ -371,15 +352,11 @@ export function routeScreen(game: DepthGame, selected = game.node.next[0]): stri
   const repaired=Math.ceil(Math.min(100,game.combat.snapshot.health+fieldInfirmaryHealth));
   const repairForecast=workshop?`<section class="repair-forecast" aria-label="Safety Interlock entry forecast">
     <div><h3>Next hold · Safety Interlock</h3>
-      <p><b>${health} HP</b> current entry · <b>${repaired} HP</b> after infirmary repair</p>
-      <p>Watch the recorder and battery approaches.</p>
+      <p><b>${health} HP</b> now · <b>${repaired} HP</b> after repair</p>
     </div>
-    <svg viewBox="0 0 230 76" role="img" aria-label="Recorder approach from above and battery approach from below converge on the interlock hold.">
-      <path d="M6 20h60V6h164v64H66V56H6Z" fill="#18303b" stroke="#54737c"/>
-      <path d="M68 16h64l40 19m-12-1 12 1-7-9M68 60h64l40-19m-7 9 7-9-12 1" fill="none" stroke="#ffb06f" stroke-width="2"/>
-      <circle cx="187" cy="38" r="11" fill="#21434b" stroke="#98e0d8" stroke-width="2"/>
-      <circle cx="187" cy="38" r="3" fill="#98e0d8"/>
-    </svg>
+    ${blueprint(230,76,`<path class="sketch-room" d="M8 22h58V8h156v60H66V54H8Z"/>
+      <path class="sketch-lane" d="M70 18h62l38 18m-12-1 12 1-7-9M70 58h62l38-18m-7 9 7-9-12 1"/>
+      <circle class="sketch-target" cx="187" cy="38" r="11"/><circle class="sketch-target-core" cx="187" cy="38" r="3"/>`,'Recorder approach from above and battery approach from below converge on the interlock hold.')}
   </section>`:'';
 
   const options=offers.length
@@ -400,7 +377,6 @@ export function routeScreen(game: DepthGame, selected = game.node.next[0]): stri
     ${runHeader(run)?`<p>${escapeHtml(runHeader(run)!)}</p>`:''}
     <h2 id="route-title">${workshop?'Field infirmary':offers.length?nextName:'Select Next Sector'}</h2>
     ${repairForecast}
-    ${offers.length&&!run.runStructure?'<p class="panel-intro">Both approaches enter the same sector.</p>':''}
     ${run.runStructure&&next.depth===3?`<p>45 CR now · 35 CR after Breached Loading Bay · 35 HP and 25 armor after Coolant Plant</p>`:''}
     ${contract?`<aside><strong>Optional contract · ${escapeHtml(contract.name)}</strong><p>${escapeHtml(contract.objective)} Each sector pays ${escapeHtml(contract.reward.toLowerCase())}.</p><button id="accept-contract" class="secondary">Accept contract</button></aside>`:run.contract?`<p>Contract · ${escapeHtml(contractFor(run.seed).name)} · ${run.contract.earned}/3 payouts earned</p>`:''}
     <div class="route-briefing-grid">
@@ -434,7 +410,7 @@ export function routeScreen(game: DepthGame, selected = game.node.next[0]): stri
           sealed: 'Known breaches / − timed exit',
         }[condition.id];
         const outcome = disabled ? (credits < 0 ? `Need ${-credits} CR` : 'Requires eligible augment')
-          : `${Math.ceil(health)} HP · ${Math.ceil(armor)} armor · ${credits} CR${grenades !== inventory.grenades ? ` · ${grenades} grenades` : ''}`;
+          : `${Math.ceil(health)} HP · ${Math.ceil(armor)} Armor · ${credits} CR${grenades !== inventory.grenades ? ` · ${grenades} Grenades` : ''}`;
         return `<div class="route-choice"><button id="route-option-${index}" class="route-option" data-route="${destination.id}" ${disabled?'aria-disabled="true"':''} ${augment?`data-augment="${augment}"`:''} ${detour?`data-detour="${detour}"`:`data-inspected="${destination.id===selected}"`}>
           <span class="route-option-visual">${routeVignette(destination.templateId,routeArt,threat)}<kbd aria-hidden="true">${index+1}</kbd></span>
           <span class="route-option-copy">
@@ -442,7 +418,8 @@ export function routeScreen(game: DepthGame, selected = game.node.next[0]): stri
             ${guardian}
             <span class="route-title-row"><strong class="route-option-title">${escapeHtml(title)}</strong>${cost ? `<span class="route-option-price">${cost} CR</span>` : ''}</span>
             <span class="route-option-terms" data-route-term="reward">${firstJunction?escapeHtml(deal??''):outcome}</span>
-            <span class="route-option-subtitle">${escapeHtml((firstJunction?risk:variant ?? risk) ?? ROOM_KIND_LABELS[destination.kind])}${condition&&!firstJunction ? ` <small class="condition-chip" title="${condition.name}">+ ${conditionTerms}</small>` : ''}</span>
+            <span class="route-option-subtitle">${escapeHtml((firstJunction?risk:variant ?? risk) ?? ROOM_KIND_LABELS[destination.kind])}</span>
+            ${condition&&!firstJunction ? `<small class="condition-chip" title="${escapeHtml(condition.name)}">${conditionTerms}</small>` : ''}
           </span>
         </button>${later ? `<details class="route-later"><summary>Later</summary><p>${escapeHtml(later)}</p></details>` : ''}</div>`;
       }).join('')}
@@ -467,13 +444,6 @@ export function buildIcons(game: DepthGame): string {
 
 function pauseWeapons(game: DepthGame): string {
   const {weapon, ammo} = getWeaponInventory(game);
-  const targets: Record<WeaponId, string> = {
-    pistol: 'Best against isolated light enemies.',
-    rifle: 'Best against spread-out, unarmored enemies.',
-    shotgun: 'Best against enemies at close range.',
-    plasma: 'Best against plated enemies.',
-    rocket: 'Best against packs. Your blast can hurt you.',
-  };
   const ids = Object.keys(WEAPON_JOBS) as WeaponId[];
   return `<section class="pause-weapons">
     <div class="pause-weapon-picker" aria-label="Inspect weapons">${ids.map((id, index) =>
@@ -481,8 +451,8 @@ function pauseWeapons(game: DepthGame): string {
     ).join('')}</div>
     ${ids.map(id => `<article class="pause-weapon-detail" id="pause-weapon-${id}" ${id === weapon ? '' : 'hidden'}>
       ${studioImage(`weapon-${id}`, 'pause-weapon-art')}
-      <div><h3>${WEAPONS[id].label}</h3><p>${WEAPON_JOBS[id]}</p><p>${targets[id]}</p>
-      <p><strong>${ammo[id].magazine} / ${ammo[id].reserve === -1 ? '∞' : ammo[id].reserve}</strong> loaded / reserve</p></div>
+      <div><h3>${WEAPONS[id].label}</h3><p>${WEAPON_JOBS[id]}</p>
+      <p class="weapon-ammo" aria-label="${ammo[id].magazine} loaded, ${ammo[id].reserve === -1 ? 'unlimited' : ammo[id].reserve} reserve"><strong>${ammo[id].magazine}</strong><span>/ ${ammo[id].reserve === -1 ? '∞' : ammo[id].reserve}</span></p></div>
     </article>`).join('')}
   </section>`;
 }
@@ -494,7 +464,11 @@ export function buildRecap(game: DepthGame): string {
 
 export type PauseTab = 'resume'|'loadout'|'weapons'|'settings'|'controls';
 export function pauseScreen(game: DepthGame, active: PauseTab, settings: string, graphicsLost: boolean): string {
-  return `<section class="panel pause-panel screen-enter">${tag(ROOM_TEMPLATES[game.node.templateId].name)}<div class="screen-heading"><h2>${graphicsLost?'Restoring graphics…':'Expedition Paused'}</h2><span class="paused-indicator">${icon('pause')} SIMULATION HELD</span></div><div class="pause-tabs" role="tablist" aria-label="Pause menu">${(['resume','loadout','weapons','settings','controls'] as const).map(tab=>`<button id="tab-${tab}" role="tab" data-tab="${tab}" data-pause-tab="${tab}" aria-selected="${active===tab}" aria-controls="pause-tabpanel" tabindex="${active===tab?'0':'-1'}">${tab}</button>`).join('')}</div><div id="pause-tabpanel" role="tabpanel" aria-labelledby="tab-${active}" tabindex="0">${active==='resume'?`<div class="resume-content">${marinePortrait(getAbilities(game)?.rig??'breacher','pause-marine')}<div class="resume-coordinate">${serial(game.node.depth+1)}<span>/ ${total(game)}<small>SECTORS</small></span></div><div><h3>${ROOM_TEMPLATES[game.node.templateId].name}</h3><p class="resume-run-state">${game.combat.snapshot.health} health · ${game.combat.snapshot.credits} credits · ${game.expedition.build.mutations.length} boons</p><p>${escapeHtml(game.storyRoom?game.storyStatus:'Return when you are ready.')}</p><p>${escapeHtml(game.storyRoom?.objective??'')}</p></div></div>${pauseRoomRecords(game)}`:active==='loadout'?buildRecap(game):active==='weapons'?pauseWeapons(game):active==='settings'?settings:controlsScreen()}</div><footer class="pause-footer"><button id="resume" class="primary" ${graphicsLost?'disabled':''}>Back to the fight ${arrow()}</button>${graphicsLost?'<button id="recover" class="secondary">Reload game</button>':''}<button id="menu" class="quiet">Return to title ${arrow()}</button><p class="save-note" role="status">${escapeHtml(game.checkpointNote)}</p></footer></section>`;
+  const room = ROOM_TEMPLATES[game.node.templateId].name;
+  const note = game.checkpointWarning || (game.checkpointNote.startsWith('Checkpoint saved') ? 'Checkpoint saved · leaving resumes last room boundary' : 'No checkpoint yet · clear this room to save');
+  const resume = `<div class="resume-content">${marinePortrait(getAbilities(game)?.rig??'breacher','pause-marine')}<div class="resume-coordinate">${serial(game.node.depth+1)}<span>/ ${total(game)}<small>SECTORS</small></span></div><div><h3>${room}</h3><p class="resume-run-state">${game.combat.snapshot.health} health · ${game.combat.snapshot.credits} credits · ${game.expedition.build.mutations.length} boons</p><p>${escapeHtml(game.storyRoom?game.storyStatus:'')}</p><p>${escapeHtml(game.storyRoom?.objective??'')}</p></div></div>${pauseRoomRecords(game)}`;
+  const panel = active==='resume'?resume:active==='loadout'?buildRecap(game):active==='weapons'?pauseWeapons(game):active==='settings'?settings:controlsScreen();
+  return `<section class="panel pause-panel screen-enter"><div class="screen-heading"><h2>${graphicsLost?'Restoring graphics…':'Paused'}</h2><span class="pause-location">${icon('pause')} ${serial(game.node.depth+1)} / ${total(game)} · ${room}</span></div><div class="pause-tabs" role="tablist" aria-label="Pause menu">${(['resume','loadout','weapons','settings','controls'] as const).map(tab=>`<button id="tab-${tab}" role="tab" data-tab="${tab}" data-pause-tab="${tab}" aria-selected="${active===tab}" aria-controls="pause-tabpanel" tabindex="${active===tab?'0':'-1'}">${tab}</button>`).join('')}</div><div id="pause-tabpanel" role="tabpanel" aria-labelledby="tab-${active}" tabindex="0">${panel}</div><footer class="pause-footer"><button id="resume" class="primary" ${graphicsLost?'disabled':''}>Resume ${arrow()}</button>${graphicsLost?'<button id="recover" class="secondary">Reload game</button>':''}<button id="menu" class="quiet">Return to title ${arrow()}</button><p class="save-note" role="status" title="${escapeHtml(game.checkpointNote)}">${escapeHtml(note)}</p></footer></section>`;
 }
 
 /** Destruction is only ever dispatched from the visible, explicit consent button. */
@@ -531,7 +505,7 @@ export function resultsScreen(game: DepthGame): string {
   const damage=Object.values(stats.damageDealt).reduce((sum,value)=>sum+value,0);
   const cell=(id:string,value:string,label:string,detail='')=>`<div data-stat="${id}"><b>${value}</b><span>${label}</span>${detail?`<small class="stat-detail">${detail}</small>`:''}</div>`;
   const actions=`<div class="result-actions">${complete?'':'<button id="retry-rig" class="primary">Retry — same rig</button>'}<button id="start" class="${complete?'primary':'secondary'}">${complete?'Play again':'Choose new loadout'} ${arrow()}</button><button id="menu" class="quiet">Return to title</button></div>`;
-  return `<section class="panel result-panel debrief-panel screen-enter" data-outcome="${complete?'complete':'dead'}">${complete?completionEnding(game):`<header class="debrief-heading"><div>${tag(`SIGNAL LOST · SECTOR ${serial(game.node.depth+1)}`)}<h2>Expedition Lost</h2></div><div class="debrief-rig" data-element="${rig?RIG_CATALOG[rig].element:'kinetic'}">${marinePortrait(rig??'breacher')}<span>${rig?RIG_CATALOG[rig].name:'MARINE'}<small>COMBAT RECORD</small></span></div></header>${incomingDamageReport(game,stats,actions)}`}${resultsRunRecord(game)}<details class="result-details"><summary>${complete?'View expedition statistics':'Damage dealt & expedition build'}</summary><div class="result-stats hero-stats">${cell('rooms',`${game.expedition.run.completedNodeIds.length}<small>/${total(game)}</small>`,'SECTORS CLEARED')}${cell('kills',format(stats.kills.total),'HOSTILES ELIMINATED')}${cell('time',time,'COMBAT TIME')}${cell('damage',format(damage),'DAMAGE DEALT')}</div><div class="debrief-body"><div class="debrief-telemetry"><section class="damage-summary"><div class="telemetry-heading">${tag('DAMAGE COMPOSITION')}<span>${format(damage)} TOTAL</span></div><p class="damage-source-note">Totals by source · statuses and boons may mix elements.</p><div class="damage-source-bar" role="img" aria-label="${Object.entries(stats.damageDealt).map(([source,value])=>`${source} ${format(value)}`).join(', ')}">${Object.entries(stats.damageDealt).filter(([,value])=>value>0).map(([source,value])=>`<i data-damage-source="${source}" style="flex:${value/damage};min-width:3%"></i>`).join('')}</div><div class="damage-source-legend">${Object.entries(stats.damageDealt).map(([source,value])=>cell(source,format(value),source.toUpperCase())).join('')}</div></section><details class="combat-ledger"><summary>Combat and economy details</summary><div class="secondary-stat-groups"><section><h3>Combat</h3><div class="result-secondary">${cell('accuracy',stats.shotsFired?`${Math.round(stats.shotsHit/stats.shotsFired*100)}%`:'—','ACCURACY')}${cell('shots',format(stats.shotsFired),'SHOTS FIRED',`${format(stats.shotsHit)} confirmed hits`)}${cell('taken',format(stats.damageTaken),'DAMAGE TAKEN',stats.selfBlastDamage?`${format(stats.selfBlastDamage)} from your own blast`:'')}${cell('multi-kill',format(stats.highestMultiKill),'BEST MULTI-KILL')}</div></section><section><h3>Rig & economy</h3><div class="result-secondary">${cell('uses',format(uses),'ABILITY USES',ABILITY_SLOTS.map(slot=>`${ABILITY_KEYS[slot]} ${stats.abilityUses[slot]}`).join(' · '))}${cell('overdrives',format(stats.overdrivesUsed),'OVERDRIVES')}${cell('credits',format(stats.creditsEarned),'CREDITS EARNED')}${cell('boons',String(game.expedition.build.mutations.length),'BOONS')}</div></section></div></details></div><aside class="debrief-build">${marinePortrait(rig??'breacher','record-marine')}<div class="telemetry-heading">${tag('EXPEDITION BUILD')}<span>${game.expedition.build.mutations.length} INSTALLED</span></div>${rig?`<div class="result-ability-icons" aria-label="Equipped abilities">${ABILITY_SLOTS.map(slot=>{const a=ABILITY_CATALOG[RIG_CATALOG[rig].abilities[slot]];return `<span tabindex="0" title="${escapeHtml(`${a.name}. ${playerFacingText(a.description)}`)}" aria-label="${escapeHtml(`${a.name}. ${playerFacingText(a.description)}`)}">${icon(a.id)}<kbd>${ABILITY_KEYS[slot]}</kbd></span>`;}).join('')}</div>`:''}${buildIcons(game)}</aside></div></details>${complete?actions:''}</section>`;
+  return `<section class="panel result-panel debrief-panel screen-enter" data-outcome="${complete?'complete':'dead'}">${complete?completionEnding(game):`<header class="debrief-heading"><div>${tag(`SIGNAL LOST · SECTOR ${serial(game.node.depth+1)}`)}<h2>Expedition Lost</h2></div><div class="debrief-rig" data-element="${rig?RIG_CATALOG[rig].element:'kinetic'}">${marinePortrait(rig??'breacher')}<span>${rig?RIG_CATALOG[rig].name:'MARINE'}<small>COMBAT RECORD</small></span></div></header>${incomingDamageReport(game,stats,actions)}`}${resultsRunRecord(game)}<details class="result-details"><summary>${complete?'View expedition statistics':'Damage dealt & expedition build'}</summary><div class="result-stats hero-stats">${cell('rooms',`${game.expedition.run.completedNodeIds.length}<small>/${total(game)}</small>`,'SECTORS CLEARED')}${cell('kills',format(stats.kills.total),'HOSTILES ELIMINATED')}${cell('time',time,'COMBAT TIME')}${cell('damage',format(damage),'DAMAGE DEALT')}</div><div class="debrief-body"><div class="debrief-telemetry"><section class="damage-summary"><div class="telemetry-heading">${tag('DAMAGE COMPOSITION')}<span>${format(damage)} TOTAL</span></div><div class="damage-source-bar" role="img" aria-label="${Object.entries(stats.damageDealt).map(([source,value])=>`${source} ${format(value)}`).join(', ')}">${Object.entries(stats.damageDealt).filter(([,value])=>value>0).map(([source,value])=>`<i data-damage-source="${source}" style="flex:${value/damage};min-width:3%"></i>`).join('')}</div><div class="damage-source-legend">${Object.entries(stats.damageDealt).map(([source,value])=>cell(source,format(value),source.toUpperCase())).join('')}</div></section><details class="combat-ledger"><summary>Combat and economy details</summary><div class="secondary-stat-groups"><section><h3>Combat</h3><div class="result-secondary">${cell('accuracy',stats.shotsFired?`${Math.round(stats.shotsHit/stats.shotsFired*100)}%`:'—','ACCURACY')}${cell('shots',format(stats.shotsFired),'SHOTS FIRED',`${format(stats.shotsHit)} confirmed hits`)}${cell('taken',format(stats.damageTaken),'DAMAGE TAKEN',stats.selfBlastDamage?`${format(stats.selfBlastDamage)} from your own blast`:'')}${cell('multi-kill',format(stats.highestMultiKill),'BEST MULTI-KILL')}</div></section><section><h3>Rig & economy</h3><div class="result-secondary">${cell('uses',format(uses),'ABILITY USES',ABILITY_SLOTS.map(slot=>`${ABILITY_KEYS[slot]} ${stats.abilityUses[slot]}`).join(' · '))}${cell('overdrives',format(stats.overdrivesUsed),'OVERDRIVES')}${cell('credits',format(stats.creditsEarned),'CREDITS EARNED')}${cell('boons',String(game.expedition.build.mutations.length),'BOONS')}</div></section></div></details></div><aside class="debrief-build">${marinePortrait(rig??'breacher','record-marine')}<div class="telemetry-heading">${tag('EXPEDITION BUILD')}<span>${game.expedition.build.mutations.length} INSTALLED</span></div>${rig?`<div class="result-ability-icons" aria-label="Equipped abilities">${ABILITY_SLOTS.map(slot=>{const a=ABILITY_CATALOG[RIG_CATALOG[rig].abilities[slot]];return `<span tabindex="0" title="${escapeHtml(`${a.name}. ${playerFacingText(a.description)}`)}" aria-label="${escapeHtml(`${a.name}. ${playerFacingText(a.description)}`)}">${icon(a.id)}<kbd>${ABILITY_KEYS[slot]}</kbd></span>`;}).join('')}</div>`:''}${buildIcons(game)}</aside></div></details>${complete?actions:''}</section>`;
 }
 
 /** Recovery templates keep system messaging consistent when the bootstrap needs them. */

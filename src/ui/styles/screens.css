@@ -97,9 +97,7 @@
   #overlay .panel { max-height: calc(100dvh - 24px); padding: 16px 20px; }
 }
 
-/* ---------- Room record (clear record + pause archive) ---------- */
-#overlay .clear-record-details { margin: -4px 0 8px; }
-#overlay .clear-record-details > summary,
+/* ---------- Room record (clear banner + pause archive) ---------- */
 #overlay .record-context > summary,
 #overlay .room-record-archive summary,
 #overlay .result-details > summary,
@@ -112,8 +110,8 @@
   border-radius: var(--radius-sm);
   transition: color var(--motion-fast) var(--ease-out);
 }
-#overlay :is(.clear-record-details, .record-context, .room-record-archive details, .result-details, .combat-ledger) > summary::-webkit-details-marker { display: none; }
-#overlay :is(.clear-record-details, .record-context, .room-record-archive details, .result-details, .combat-ledger) > summary::before {
+#overlay :is(.record-context, .room-record-archive details, .result-details, .combat-ledger) > summary::-webkit-details-marker { display: none; }
+#overlay :is(.record-context, .room-record-archive details, .result-details, .combat-ledger) > summary::before {
   content: '';
   width: 6px;
   height: 6px;
@@ -124,34 +122,43 @@
   rotate: -45deg;
   opacity: 0.8;
 }
-#overlay :is(.clear-record-details, .record-context, .room-record-archive details, .result-details, .combat-ledger)[open] > summary::before { rotate: 45deg; margin-bottom: 4px; }
-#overlay .clear-record-details > summary { min-height: 24px; color: var(--muted); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; }
-#overlay .clear-record-details > summary:hover { color: var(--text-strong); }
+#overlay :is(.record-context, .room-record-archive details, .result-details, .combat-ledger)[open] > summary::before { rotate: 45deg; margin-bottom: 4px; }
 
+/* Clear banner: one slim line — status, optional log, dismiss. */
 #overlay .room-record {
-  padding: 12px 14px;
-  margin: 6px 0 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 14px;
+  min-height: 36px;
+  margin: 0 0 14px;
+  padding: 3px 4px 3px 12px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--surface-card);
+  box-shadow: inset 2px 0 0 var(--recovery);
   color: var(--text);
   text-align: left;
 }
-#overlay .record-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--muted);
-  font-size: var(--text-2xs);
+#overlay .room-record .record-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: var(--tracking-eyebrow);
+  line-height: 28px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-#overlay .record-heading button { min-height: 28px; padding: 4px 10px; flex-shrink: 0; font-size: var(--text-xs); letter-spacing: 0; }
-#overlay .panel .room-record p { margin: 6px 0; font-size: var(--text-sm); line-height: 1.45; color: var(--text); }
-#overlay .room-record .record-status, #overlay .room-record small { font-size: var(--text-xs); color: var(--muted); }
-#overlay .record-context { margin: 6px 0; font-size: var(--text-xs); color: var(--muted); }
-#overlay .record-context > summary:hover { color: var(--text-strong); }
+#overlay .room-record .record-title b { color: var(--recovery); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: var(--text-2xs); }
+#overlay .room-record .record-context { min-width: 0; }
+#overlay .room-record .record-context > summary { min-height: 28px; padding: 0 6px; color: var(--muted); font-size: var(--text-xs); font-weight: 600; }
+#overlay .room-record .record-context > summary:hover { color: var(--text-strong); }
+#overlay .room-record #skip-clear-record { min-height: 28px; padding: 4px 10px; flex-shrink: 0; font-size: var(--text-xs); }
+#overlay .room-record .record-log { margin: 4px 0 4px; padding: 6px 6px 0; border-top: 1px solid var(--hairline); }
+#overlay .panel .room-record .record-log p { margin: 0 0 4px; color: var(--text); font-size: var(--text-sm); line-height: 1.45; }
+#overlay .panel .room-record .record-log .record-status { color: var(--muted); font-size: var(--text-xs); }
+
 #overlay .room-record-archive { margin-top: 20px; border-top: 1px solid var(--hairline); padding-top: 14px; }
 #overlay .room-record-archive h3 { font-size: var(--heading-sm); }
 #overlay .room-record-archive details {
@@ -164,10 +171,7 @@
 #overlay .room-record-archive summary { color: var(--text); font-size: var(--text-sm); font-weight: 600; }
 #overlay .room-record-archive p { font-size: var(--text-sm); line-height: 1.5; margin: 8px 0; color: var(--muted); }
 @media (max-height: 800px) {
-  #overlay .room-record { padding: 6px 12px; margin-bottom: 10px; }
-  #overlay .panel .room-record p { font-size: var(--text-xs); line-height: 1.35; margin: 4px 0; }
-  #overlay .panel .room-record small { display: none; }
-  #overlay .record-context { margin: 3px 0; }
+  #overlay .room-record { min-height: 32px; margin-bottom: 10px; }
   #overlay .room-record-archive { margin-top: 8px; padding-top: 8px; }
   #overlay .room-record-archive details { margin-top: 6px; padding: 6px 10px; }
 }
@@ -240,17 +244,23 @@
 #overlay .boon-tooltip small { display: block; color: var(--muted); font-size: var(--text-xs); line-height: 1.4; }
 #overlay .boon-tooltip .boon-chips { margin-top: 10px; }
 
-/* ---------- Tactical miniatures (ability vignettes) ---------- */
+/* ---------- Tactical blueprints (ability vignettes, boon schematics) ----------
+   Shared with abilityVignettes.ts: plate, corner ticks, datum grid and badge. */
 #overlay .ability-vignette { height: 74px; margin: 6px 0 8px; }
 #overlay .shape-fill { fill: color-mix(in srgb, currentColor 14%, transparent); }
 #overlay .vignette-arena { stroke: rgba(159, 232, 255, 0.14); stroke-width: 0.7; fill: rgba(5, 11, 16, 0.4); }
-#overlay .vignette-marine { fill: #e8fbff; stroke: #e8fbff; stroke-width: 1.5; }
-#overlay .vignette-enemy { fill: #ff8063; stroke: #240c08; stroke-width: 1.5; }
-#overlay .vignette-freeze { stroke: #d8f5ff; stroke-width: 1.4; }
-#overlay .vignette-wall { stroke-width: 6; stroke: #aec9d4; }
-#overlay .vignette-ghost { opacity: 0.4; }
-#overlay .vignette-hostile { stroke: #ff8063; }
-#overlay .ability-vignette text { font: 600 11px var(--font-body); fill: #e8fbff; stroke: none; }
+#overlay .vignette-plate { fill: rgba(5, 11, 16, 0.55); stroke: rgba(159, 232, 255, 0.16); stroke-width: 0.75; }
+#overlay .vignette-corners { stroke: rgba(159, 232, 255, 0.42); stroke-width: 1.1; fill: none; }
+#overlay .vignette-datum { stroke: rgba(159, 232, 255, 0.14); stroke-width: 0.65; fill: none; }
+#overlay .vignette-badge-bg { fill: rgba(9, 19, 27, 0.92); stroke: color-mix(in srgb, currentColor 45%, transparent); stroke-width: 0.8; }
+#overlay .vignette-marine { fill: #e8fbff; }
+#overlay .vignette-enemy { fill: #ff6f57; stroke: #2a0b07; stroke-width: 0.7; }
+#overlay .vignette-freeze { stroke: #cdefff; }
+#overlay .vignette-wall { stroke-width: 5.5; stroke: #aec9d4; }
+#overlay .vignette-ghost { opacity: 0.38; }
+#overlay .vignette-hostile { stroke: #ff6f57; }
+#overlay .ability-vignette text { font: 600 8.5px/1 var(--font-body); fill: currentColor; stroke: none; }
+#overlay .ability-vignette text.vignette-badge { font: 700 9px/1 var(--font-body); letter-spacing: 0.04em; fill: currentColor; stroke: none; }
 @media (max-height: 800px) {
   #overlay .ability-vignette { height: 56px; margin: 4px 0 6px; }
 }

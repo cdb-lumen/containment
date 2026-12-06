@@ -52,7 +52,7 @@ export function createScreens(context: ScreenContext) {
   const modes = ['story','standard','veteran'] as const;
   let selectedDifficulty: typeof modes[number] = 'standard';
   try { const saved = storage?.getItem('containment.difficulty.v1'); if (modes.includes(saved as typeof modes[number])) selectedDifficulty = saved as typeof modes[number]; } catch {}
-  const difficultyCards = () => `<section class="panel difficulty-panel" aria-labelledby="difficulty-title"><span class="eyebrow">BEFORE YOU WAKE</span><h2 id="difficulty-title">Mission Profile</h2><p class="panel-intro">Ability rules are the same in every mode.</p><div class="difficulty-cards">${modes.map((mode,index)=>`<button id="difficulty-${mode}" data-difficulty="${mode}" aria-pressed="${selectedDifficulty===mode}"><small class="difficulty-index" aria-hidden="true">Mode ${String(index+1).padStart(2,'0')}</small><b>${['Story','Standard','Veteran'][index]}</b><span>${['More breathing room, healing and fewer threats.','The original expedition. Every choice counts.','Fiercer attacks and scarce breathing room.'][index]}</span></button>`).join('')}</div><div class="difficulty-actions"><button id="difficulty-back" class="quiet">Back</button><button id="difficulty-begin" class="primary">Begin expedition ${icon('arrow','screen-arrow')}</button></div></section>`;
+  const difficultyCards = () => `<section class="panel difficulty-panel" aria-labelledby="difficulty-title"><h2 id="difficulty-title">Mission Profile</h2><div class="difficulty-cards">${modes.map((mode,index)=>`<button id="difficulty-${mode}" data-difficulty="${mode}" aria-pressed="${selectedDifficulty===mode}"><b>${['Story','Standard','Veteran'][index]}</b><span>${['More healing, gentler enemy pressure.','The balanced, intended expedition challenge.','Fiercer attacks, scarce breathing room.'][index]}</span></button>`).join('')}</div><div class="difficulty-actions"><button id="difficulty-back" class="quiet">Back</button><button id="difficulty-begin" class="primary">Begin expedition ${icon('arrow','screen-arrow')}</button></div></section>`;
   let settingsOpen = false;
   let creditsOpen = false;
   let controlsOpen = false;
@@ -313,7 +313,7 @@ export function createScreens(context: ScreenContext) {
     else if(status==='reward') html=expeditionRewardOffers(game.expedition).length?secondary!.draftScreen(game):secondary!.shopScreen(game);
     else if(status==='route') html=game.node.templateId==='manual-control-chamber'?secondary!.destroyScreen():secondary!.routeScreen(game,selectedRoute);
     else html=secondary!.resultsScreen(game);
-    if (status === 'paused' && !graphicsBlocked) {
+    if (status === 'paused' && pauseTab === 'settings' && !graphicsBlocked) {
       const index=modes.indexOf(game.difficulty);
       const controls=`<aside class="pause-difficulty"><b>Difficulty: ${game.difficulty}</b>${pendingDifficulty?`<p>Change to ${pendingDifficulty==='story'?'Story':'Standard'}? You cannot raise difficulty during this expedition.</p><button id="difficulty-confirm" class="secondary">Confirm easier mode</button><button id="difficulty-cancel" class="secondary">Cancel</button>`:modes.slice(0,index).map(mode=>`<button class="secondary" data-easier="${mode}">Change to ${mode==='story'?'Story':'Standard'}</button>`).join('')}</aside>`;
       html=html.replace('<footer class="pause-footer">',controls+'<footer class="pause-footer">');
@@ -323,7 +323,7 @@ export function createScreens(context: ScreenContext) {
     }
     if (dismissedRecord !== `${run.seed}:${game.roomRevision}` && !graphicsBlocked) {
       const record = clearRoomRecord(game);
-      if (record) html = html.replace(/(<section[^>]*>)/, '$1' + `<details class="clear-record-details"><summary>Room record</summary>${record}</details>`);
+      if (record) html = html.replace(/(<section[^>]*>)/, '$1' + record);
     }
     if(game.checkpointWarning&&status!=='paused') html=html.replace(/<\/(main|section)>$/,`<p class="save-note" role="status">${escapeHtml(game.checkpointWarning)}</p></$1>`);
     const active=document.activeElement as HTMLElement|null;

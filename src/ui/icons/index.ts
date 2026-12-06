@@ -1,86 +1,333 @@
-/** Original 32 px ship-system glyphs, drawn for Containment. */
+/**
+ * Original 32 px "Precision Deep-Space Telemetry" glyphs, drawn for Containment.
+ *
+ * Every glyph is three layers that inherit `currentColor` only, so buttons, the
+ * ability dock and contrast enforcement keep owning the colour:
+ *  1. backplate  – a 22% tint of the silhouette for weight at 16 px,
+ *  2. geometry   – crisp 1.8 px structural contours inside the 2..30 safe zone,
+ *  3. focal core – solid accents (visor slits, cores, pips, pins, sparks).
+ */
+
+/** Layer 1: silhouette backplate. */
+const F = (d: string) => `<path fill="currentColor" fill-opacity="0.22" stroke="none" d="${d}"/>`;
+/** Layer 2: structural contour. */
+const S = (d: string) => `<path d="${d}"/>`;
+/** Layer 3: solid focal accent. */
+const A = (d: string) => `<path fill="currentColor" stroke="none" d="${d}"/>`;
+const disc = (cx: number, cy: number, r: number) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" fill-opacity="0.22" stroke="none"/>`;
+const ring = (cx: number, cy: number, r: number, dash = '') => `<circle cx="${cx}" cy="${cy}" r="${r}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+const dot = (cx: number, cy: number, r: number) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" stroke="none"/>`;
+const ellipse = (cx: number, cy: number, rx: number, ry: number, rotate = 0) =>
+  `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"${rotate ? ` transform="rotate(${rotate} ${cx} ${cy})"` : ''}/>`;
+const spin = (markup: string, degrees: number) => `<g transform="rotate(${degrees} 16 16)">${markup}</g>`;
+
+const HEX = 'M16 2l12 7v14l-12 7-12-7V9z';
+const TREFOIL_BLADE = 'M10.5 6.5A11 11 0 0 1 21.5 6.5L18 12.5A4 4 0 0 0 14 12.5z';
+const BURN_FLAME = 'M16 3c1 6 9 9 9 16a9 9 0 0 1-18 0c0-4 2-7 5-9l1.5 5C14 12 16 8 16 3z';
+const SHIELD = 'M16 3l11 4.5V16c0 6-5 11-11 13.5C10 27 5 22 5 16V7.5z';
+
 const glyphs = {
-  pistol: '<path d="M5 11h18v6H13l-3 9H5l3-12H5zM23 12h4v3h-4M13 18h5v4h-7"/>',
-  rifle: '<path d="M3 13h7l3-4h8v4h8v4H16l-3 8H8l2-8H3zM18 8V5h5M21 10v7M18 19l2 6h4l-3-8"/>',
-  shotgun: '<path d="M3 12h23v4H12l-5 8H3l5-11M14 17h10v3H14M26 11h3v6h-3M5 10h16"/>',
-  plasma: '<path d="M4 11h7l3-4h10l4 5v7H13l-3 7H5l3-11H4zM16 11l-3 4h10l-4-4M26 10v10M16 22h7"/>',
-  rocket: '<path d="M3 10h19l7 6-7 6H3zM8 10V7h6v3M9 22l-2 5h6l2-5M20 10v12M25 13v6M6 14h9"/>',
-  grenade: '<path d="M12 4h8v5h-8zM19 5h5v7M10 10l-3 5v10l4 4h10l4-4V15l-3-5zM12 15h8M12 20h8M16 11v17"/>',
-  medkit: '<path d="M5 9h22v18H5zM11 9V5h10v4M13 13h6v4h4v6h-4v4h-6v-4H9v-6h4z"/>',
-  credits: '<path d="M16 3l11 6v14l-11 6-11-6V9zM21 11l-5-3-5 3v10l5 3 5-3M8 7l16 18"/>',
-  health: '<path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z"/>',
-  armor: '<path d="M16 3l11 5v8c0 6-5 11-11 14C10 27 5 22 5 16V8zM16 8l6 3v6l-6 7-6-7v-6z"/>',
-  ram: '<path d="M4 10l8 6-8 6M13 7l11 9-11 9M27 7v18M3 5h7M3 27h7"/>',
-  'seismic-slam': '<path d="M12 4h8v9h-8zM16 13v9M11 18l5 5 5-5M5 17l-3 6 6 5M27 17l3 6-6 5M10 28h12M2 13h5M25 13h5"/>',
-  bulwark: '<path d="M5 24V9l11-5 11 5v15M10 23V12l6-3 6 3v11M3 28h26M16 10v12M12 25h8"/>',
-  railbreaker: '<path d="M2 13h18V8l10 8-10 8v-5H2M7 8v3M7 21v3M13 5v6M13 21v6"/>',
-  'frost-trail': '<path d="M3 7l10 9L3 25M12 5l11 11-11 11M26 5v6M23 8h6M26 22v7M23 25h6M18 13l3-3M18 19l3 3"/>',
-  'cryo-nova': '<path d="M16 7v18M8 11l16 10M8 21l16-10M13 9l3 3 3-3M13 23l3-3 3 3M5 7l-2 9 2 9M27 7l2 9-2 9M11 3h10M11 29h10"/>',
-  glacier: '<path d="M3 27l5-17 6 5 5-12 10 24zM8 10l4 17M19 3l2 24M14 15l-2 12M22 15l4 3M17 24l-3-4"/>',
-  whiteout: '<path d="M5 8c5-5 17-6 22 1M3 16h23l-4-4M5 24c5 5 17 6 22-1M16 5v5M13 7l6 2M16 22v5M13 24l6 2M2 11l3-3 4 1M23 23l4 1 3-3"/>',
-  afterburn: '<path d="M18 4l10 12-10 12M12 10l6 6-6 6M8 11c1 5-6 5-5 11 6 1 10-3 8-8M4 5l4 2"/>',
-  flashfire: '<path d="M4 16L27 4v24zM9 16h8M18 12l6-3M18 20l6 3M19 16h8"/>',
-  'napalm-charge': '<path d="M12 4h8v4h-8zM10 8h12v10l-6 5-6-5zM14 11v6M5 23l-2 4h26l-3-4M10 28l-2 2M22 28l2 2M3 18l3 2M29 18l-3 2"/>',
-  meltdown: '<path d="M16 3c2 7 9 9 10 16a10 10 0 0 1-20 0c0-4 3-8 6-10l1 6zM16 15c-1 5-5 6-4 10 2 4 8 3 8-1 0-3-3-5-4-9M3 5l3 4M29 5l-3 4"/>',
-  'static-step': '<path d="M3 9l9 7-9 7M12 7l10 9-10 9M25 3l-6 10h9l-5 7M27 24l-3 5M7 4H3M7 28H3"/>',
-  overload: '<path d="M15 3L8 15h9l-3 14 11-17h-9l4-9M4 6v5h4M25 23h4v5M2 21h5M26 5h4"/>',
-  'tesla-pylon': '<path d="M16 3l6 5-6 5-6-5zM16 13v13M11 17h10M7 29l4-5h10l4 5M5 8H2l3 6-3 4h6M27 8h3l-3 6 3 4h-6"/>',
-  overclock: '<path d="M25 9a12 12 0 1 0 3 10M25 3v6h-6M16 8v8l-5 5M24 14l-4 6h5l-3 7M7 7l2 2M4 16h3M8 25l2-2"/>',
-  afterquake: '<path d="M12 3h8v8h-8zM16 11v7M11 15l5 5 5-5M4 20l-2 5 6 4M28 20l2 5-6 4M9 25h14M11 29h10"/>',
-  'reinforced-bulwark': '<path d="M4 25V8l12-5 12 5v17M9 24V12l7-3 7 3v12M16 13v12M12 19h8M2 29h28"/>',
-  'spreading-nova': '<path d="M16 9v14M10 12l12 8M10 20l12-8M10 4l6-2 6 2M4 10l-2 6 2 6M22 28l-6 2-6-2M28 22l2-6-2-6M8 8l3 3M24 24l-3-3"/>',
-  'twin-glacier': '<path d="M2 28l5-15 5 5 4-12 6 22zM17 18l5-15 8 25h-4M7 13l2 15M16 6l2 22M22 3l3 17"/>',
-  'scorched-fan': '<path d="M3 16L27 4v16M8 16h8M18 12l6-3M18 17h8M9 24c3-1 3-5 5-7 0 5 6 6 5 10M4 29h25M25 22l3 5"/>',
-  'napalm-triplet': '<path d="M12 2h8v4h-8zM10 6h12v9l-6 4-6-4zM16 10v4M3 26l4-5 4 5-4 4zM12 26l4-5 4 5-4 4zM21 26l4-5 4 5-4 4z"/>',
-  'forked-overload': '<path d="M17 2L9 15h9l-3 14 10-16h-8l4-11M9 15H3v8M3 23l-2-3M3 23l3-3M23 9h6V3M29 3l-3 3"/>',
-  'twin-pylon': '<path d="M9 3l5 5-5 5-5-5zM23 3l5 5-5 5-5-5zM9 13v13M23 13v13M4 29l5-5 5 5M18 29l5-5 5 5M14 17h4M16 14v6"/>',
-  'reserve-thruster': '<path d="M3 8l9 8-9 8M12 8l9 8-9 8M24 5v8M20 9h8M24 20v8M20 24h8"/>',
-  'tactical-salvage': '<path d="M7 8a11 11 0 1 1-2 12M7 3v5H2M14 9h6v6h6v6h-6v6h-6v-6H8v-6h6z"/>',
-  'drive-dynamo': '<path d="M16 2l12 7v14l-12 7-12-7V9zM18 7l-8 11h7l-3 8 9-12h-7M2 5h6M24 27h6"/>',
-  'slide-loader': '<path d="M2 7l8 7-8 7M11 7l8 7-8 7M22 3h7v17h-7zM22 9h7M15 24h14M24 20l5 4-5 5M4 27h8"/>',
-  breacher: '<path d="M4 5h24v22H4zM10 10l7 6-7 6M20 10v12M4 10H1M4 22H1M28 10h3M28 22h3"/>',
-  cryo: '<path d="M16 2l12 7v14l-12 7-12-7V9zM16 8v16M9 12l14 8M9 20l14-8M13 10l3 3 3-3M13 22l3-3 3 3"/>',
-  pyro: '<path d="M16 2l12 7v14l-12 7-12-7V9zM17 8c0 5 6 6 5 12-1 7-12 7-12 0 0-3 3-6 3-6l1 4z"/>',
-  arc: '<path d="M16 2l12 7v14l-12 7-12-7V9zM18 7l-8 11h7l-3 8 9-12h-7z"/>',
-  'family-kinetic': '<path d="M4 6h9v8H4zM19 18h9v8h-9zM17 4l6 6-6 6M15 16l-6 6 6 6M13 10h10M9 22h10"/>',
-  'family-cryo': '<path d="M16 3v26M5 9l22 14M5 23L27 9M12 5l4 4 4-4M12 27l4-4 4 4M5 14l5-2-1-5M27 18l-5 2 1 5M5 18l5 2-1 5M27 14l-5-2 1-5"/>',
-  'family-pyro': '<path d="M17 3c1 7 10 10 9 17-1 12-20 12-20 0 0-5 3-9 7-12l1 7zM17 16c-1 5-6 7-4 11M23 3v5M4 7l3 3"/>',
-  'family-reactor': '<path d="M16 5c6 0 14 15 10 19S5 22 3 16 12 5 16 5zM16 5c-6 0-14 15-10 19s21-2 23-8S20 5 16 5zM13 14h6v5h-6z"/>',
-  'family-recovery': '<path d="M8 8a11 11 0 1 1-3 10M8 3v5H3M13 11h6v3h3v6h-3v3h-6v-3h-3v-6h3z"/>',
-  'rarity-common': '<path d="M16 8l8 8-8 8-8-8z"/>',
-  'rarity-uncommon': '<path d="M16 5l11 11-11 11L5 16zM16 12l4 4-4 4-4-4z"/>',
-  'rarity-rare': '<path d="M16 3l12 13-12 13L4 16zM16 9l6 7-6 7-6-7zM1 10v12M31 10v12"/>',
-  'rarity-legendary': '<path d="M16 2l5 9 9 5-9 5-5 9-5-9-9-5 9-5zM16 11l5 5-5 5-5-5zM5 4l3 3M27 4l-3 3M5 28l3-3M27 28l-3-3"/>',
-  burn: '<path d="M18 3c1 7 9 10 8 17-1 12-20 12-20 0 0-5 3-9 7-12l1 7zM16 16c-1 5-5 7-3 11 2 3 6 1 6-2 0-3-3-4-3-9"/>',
-  chill: '<path d="M16 3v26M5 9l22 14M5 23L27 9M12 5l4 4 4-4M12 27l4-4 4 4M5 14l5-2-1-5M27 18l-5 2 1 5"/>',
-  freeze: '<path d="M16 2l12 8v14l-12 6-12-6V10zM4 10l12 7 12-7M16 17v13M11 7l5 4 5-4M9 16v6M23 16v6"/>',
-  shock: '<path d="M18 2L6 18h9l-2 12 13-18h-9z"/>',
-  acid: '<path d="M16 3C13 9 6 15 6 20a10 10 0 0 0 20 0c0-5-7-11-10-17zM11 22l3-3M18 25l3-3M18 17l3 3M11 14h2"/>',
-  combat: '<path d="M5 4l23 23M4 9l5-5M21 28l7-7M27 4L4 27M23 4l5 5M4 21l7 7M12 12l8 8M12 20l8-8"/>',
-  elite: '<path d="M16 2l13 14-13 14L3 16zM9 12l4 8h6l4-8-7 4zM12 23h8"/>',
-  medical: '<path d="M7 4h18v24H7zM12 2h8v5h-8M13 11h6v4h4v5h-4v4h-6v-4H9v-5h4z"/>',
-  armory: '<path d="M3 5h26v24H3zM3 10h26M8 14v10M12 14v10M19 14h6v3h-6zM19 21h6v3h-6zM8 2v5M24 2v5"/>',
-  boss: '<path d="M6 6l5 5 5-8 5 8 5-5 3 12-8 11H11L3 18zM9 15l5 4M23 15l-5 4M12 25v-3M20 25v-3M16 24v5"/>',
-  pause: '<path d="M8 5h5v22H8zM19 5h5v22h-5z"/>',
-  settings: '<path d="M12 3h8l1 5 4 2 4 3v6l-4 3-4 2-1 5h-8l-1-5-4-2-4-3v-6l4-3 4-2z"/><circle cx="16" cy="16" r="5"/>',
-  sound: '<path d="M4 12h6l7-7v22l-7-7H4zM22 10c4 3 4 9 0 12M26 6c7 6 7 14 0 20"/>',
-  mute: '<path d="M4 12h6l7-7v22l-7-7H4zM22 12l8 8M30 12l-8 8"/>',
-  keyboard: '<path d="M3 7h26v19H3zM7 12h2M13 12h2M19 12h2M25 12h1M7 17h2M13 17h2M19 17h2M25 17h1M9 22h14"/>',
-  arrow: '<path d="M4 16h24M19 7l9 9-9 9"/>',
-  'arrow-left': '<path d="M28 16H4M13 7l-9 9 9 9"/>',
-  'arrow-up': '<path d="M16 28V4M7 13l9-9 9 9"/>',
-  check: '<path d="M5 16l7 7L27 8"/>',
-  lock: '<path d="M6 14h20v15H6zM10 14V8a6 6 0 0 1 12 0v6M16 20v4"/>',
-  warning: '<path d="M16 3l14 25H2zM16 11v8M16 23v1"/>',
-  close: '<path d="M7 7l18 18M25 7L7 25"/>',
-  reload: '<path d="M26 11A11 11 0 0 0 7 7L3 12M3 5v7h7M6 21a11 11 0 0 0 19 4l4-5M29 27v-7h-7"/>',
-  dash: '<path d="M4 8l10 8L4 24M15 8l10 8-10 8M3 4h7M3 28h7"/>',
-  overdrive: '<path d="M9 4h14l7 12-7 12H9L2 16zM18 7l-8 11h7l-2 7 8-12h-7z"/>',
-  target: '<circle cx="16" cy="16" r="9"/><circle cx="16" cy="16" r="3"/><path d="M16 2v6M16 24v6M2 16h6M24 16h6"/>',
-  ship: '<path d="M16 2l8 9v15l-8 4-8-4V11zM8 15l-5 5v6h5M24 15l5 5v6h-5M13 12h6v8h-6zM13 25h6"/>',
-  save: '<path d="M5 3h19l4 4v22H4V3zM10 3v9h12V3M9 29V18h14v11M17 5v4"/>',
-  loadout: '<path d="M11 3h10l3 6 5 4-4 15H7L3 13l5-4zM11 3v7h10V3M9 16h14M16 10v18M8 22h16"/>',
-  controls: '<path d="M11 3h10v8H11zM2 20h8v9H2zM12 20h8v9h-8zM22 20h8v9h-8zM16 11v9M6 20v-5h20v5"/>',
+  // Weapons: side elevations, muzzle right.
+  pistol: F('M4 10h20l3 3v3H14l-1.5 4H10l-1.8 7H4l2.5-11H4z')
+    + S('M4 10h20l3 3v3H14l-1.5 4H10l-1.8 7H4l2.5-11H4zM7 10V8h9v2M13 16v3.5h3')
+    + dot(21, 13, 1.4) + A('M6.5 12h5v1.4h-5z'),
+  rifle: F('M2 12h9l2-2h10v2h6v3h-6v2H15l-2 3h-2l-1.5 6H6l1.5-7H2z')
+    + S('M2 12h9l2-2h10v2h6v3h-6v2H15l-2 3h-2l-1.5 6H6l1.5-7H2zM13 10V7h7v3M16 17l1.5 5h3l-1-5')
+    + dot(16.5, 8.5, 1.1) + A('M23 12.8h5.5v1.4H23z'),
+  shotgun: F('M3 11h24v3H11l-4 9H3l3-8H3zM15 14h8v5h-8z')
+    + S('M3 11h24v3H11l-4 9H3l3-8H3zM11 14h17v2.6H11M15 14v5h8v-5')
+    + A('M25.5 11.6h2.8v1.8h-2.8zM12 12h3.5v1.2H12z') + dot(5.5, 13.5, 1),
+  plasma: F('M3 11h8l3-4h9l5 5v4l-5 5h-9l-3-4H3z')
+    + S('M3 11h8l3-4h9l5 5v4l-5 5h-9l-3-4H3zM28 12.5h2M28 15.5h2M7 17l-2 8h4l2-6M13 7.5v13M21.5 7.5v13')
+    + dot(17.2, 14, 2.4) + dot(29, 14, 0.9),
+  rocket: F('M3 11h18l3 .5 5 3-5 3-3 .5H3z')
+    + S('M3 11h18v7H3zM21 11.5h3l5 3-5 3h-3M3 11l-1-3h4l2 3M3 18l-1 3h4l2-3M10 18l-1 6h3l1-6M13 11V8h4v3')
+    + A('M24.5 12.6l3.6 1.9-3.6 1.9z') + dot(5, 14.5, 1.2),
+  grenade: disc(16, 19, 9)
+    + ring(16, 19, 9) + ring(9.5, 5.5, 2.4) + S('M19 7h5l2 5M8 17h16M8 21h16M12 7.5L13 10')
+    + A('M13 6h6v4h-6z') + dot(16, 24.6, 1.3),
+  medkit: F('M4 9h24v18H4z')
+    + S('M4 9h24v18H4zM11 9V5h10v4M4 13h3M25 13h3')
+    + A('M14 12h4v4h4v4h-4v4h-4v-4h-4v-4h4z'),
+  credits: F('M16 3l11 6.5v13L16 29 5 22.5v-13z')
+    + S('M16 3l11 6.5v13L16 29 5 22.5v-13zM16 8l6 3.5v9L16 24l-6-3.5v-9z')
+    + A('M16 12l3.5 4-3.5 4-3.5-4z'),
+  'credits-info': disc(16, 16, 12)
+    + ring(16, 16, 12) + S('M16 2v2.4M16 27.6V30M2 16h2.4M27.6 16H30M13 23.5h6')
+    + dot(16, 10.4, 1.7) + A('M14.6 14h2.8v9.5h-2.8z'),
+  health: F('M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z')
+    + S('M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z')
+    + A('M14 14h4v4h-4z'),
+  armor: F(SHIELD)
+    + S(`${SHIELD}M16 8l6 2.5V16c0 3.5-2.5 6.5-6 8.5-3.5-2-6-5-6-8.5v-5.5z`)
+    + A('M12.5 14l3.5-2 3.5 2v2.4l-3.5-2-3.5 2z'),
+
+  // Breacher.
+  ram: F('M12 6h8l8 10-8 10h-8l4-10z')
+    + S('M12 6h8l8 10-8 10h-8l4-10zM3 10h7M2 16h10M3 22h7')
+    + A('M21 9.5l5.2 6.5-5.2 6.5 2-6.5z'),
+  'seismic-slam': F('M11 3h10v6H11zM8 24a8 5.5 0 0 1 16 0z')
+    + S('M11 3h10v6H11zM3 24h26M4 24a12 9 0 0 1 6-7M28 24a12 9 0 0 0-6-7M8 24a8 5.5 0 0 1 4-4.3M24 24a8 5.5 0 0 0-4-4.3M10 24l-1.5 4M16 24v4.5M22 24l1.5 4')
+    + A('M14.8 9h2.4v10h-2.4zM13 5h6v2h-6zM16 18.5l1.4 2.6 2.6.9-2.6.9L16 25.5l-1.4-2.6-2.6-.9 2.6-.9z'),
+  bulwark: F('M6 5h20v15l-10 8-10-8z')
+    + S('M6 5h20v15l-10 8-10-8zM6 15.5h20M10 16v4M22 16v4M16 16v7M3 28l5-4M29 28l-5-4')
+    + A('M10 9.5h12v3H10z'),
+  railbreaker: F('M18 4h4v24h-4zM2 11.5h15v9H2z')
+    + S('M2 11.5h15M2 20.5h15M18 4h4v24h-4zM24 9l4-4M24 23l4 4M19 10l2 2M21 20l-2 2')
+    + A('M4 14.6h22l3 1.4-3 1.4H4z'),
+
+  // Cryo.
+  'frost-trail': F('M19 11h6l4 5-4 5h-6l-3-2v-6zM2 20c5 0 8-5 14-5v2c-5 1-8 9-14 9z')
+    + S('M19 11h6l4 5-4 5h-6zM19 11l-3 2v6l3 2M2 20c5 0 8-5 14-5M2 26c6 0 9-8 14-9')
+    + dot(24, 16, 1.5) + A('M6 8.5l1.3 2-1.3 2-1.3-2zM11 4.5l1 1.6-1 1.6-1-1.6zM3.5 13l.9 1.4-.9 1.4-.9-1.4z'),
+  'cryo-nova': disc(16, 16, 10.5)
+    + ring(16, 16, 10.5) + S('M16 8v5M16 19v5M9.1 12l4.3 2.5M18.6 17.5l4.3 2.5M9.1 20l4.3-2.5M18.6 14.5l4.3-2.5M16 4V2M26.4 10l1.7-1M26.4 22l1.7 1M5.6 10L3.9 9M5.6 22l-1.7 1M16 28v2')
+    + A('M16 13.2l2.4 1.4v2.8L16 18.8l-2.4-1.4v-2.8z'),
+  glacier: F('M4 27l3-13 5-4 3-7 5 6 4-2 4 20z')
+    + S('M4 27l3-13 5-4 3-7 5 6 4-2 4 20zM2 27h28M15 3l1 24M12 10l4 6M7 14l5 3M24 7l-3 9 3 11')
+    + A('M15 3l5 6-4 7z'),
+  whiteout: F('M16 16C16 10 20 5 27 5c-3 2-5 5-5 9-2 1-4 2-6 2z') + spin(F('M16 16C16 10 20 5 27 5c-3 2-5 5-5 9-2 1-4 2-6 2z'), 180)
+    + S('M16 16C16 10 20 5 27 5c-3 2-5 5-5 9-2 1-4 2-6 2z') + spin(S('M16 16C16 10 20 5 27 5c-3 2-5 5-5 9-2 1-4 2-6 2z'), 180)
+    + S('M4.5 13a12 12 0 0 1 3.5-6.5M27.5 19a12 12 0 0 1-3.5 6.5')
+    + dot(16, 16, 2.2) + A('M6 2.8l1.4 2.2-1.4 2.2-1.4-2.2zM26 24.8l1.4 2.2-1.4 2.2-1.4-2.2z'),
+
+  // Pyro.
+  afterburn: F('M14 6l14 10-14 10 4-10zM14 12c-4 0-6-3-11-2 3 2 4 4 6 4zM14 20c-4 0-6 3-11 2 3-2 4-4 6-4z')
+    + S('M14 6l14 10-14 10 4-10zM14 12c-4 0-6-3-11-2 3 2 4 4 6 4M14 20c-4 0-6 3-11 2 3-2 4-4 6-4M12 16H7')
+    + dot(21, 16, 1.8) + dot(4, 16, 1.1),
+  flashfire: F('M8 14l16-9a18 18 0 0 1 0 22L8 18z')
+    + S('M8 14l16-9M8 18l16 9M24 5a18 18 0 0 1 0 22M11 16c3-1 5-3 8-3.5M11 16h9M11 16c3 1 5 3 8 3.5')
+    + A('M3 13h5v6H3z') + dot(22, 10, 1.1) + dot(22.5, 22, 1.1) + dot(25.5, 16, 1.3),
+  'napalm-charge': F('M11 6h10v9l-5 3-5-3zM4 25a12 4 0 0 1 24 0 12 4 0 0 1-24 0z')
+    + S('M12 3h8v3h-8zM11 6h10v9l-5 3-5-3zM11 10h10M7 20c1-1 1-2 0-3.5M25 20c1-1 1-2 0-3.5') + ellipse(16, 25, 12, 4)
+    + dot(16, 13, 1.3) + A('M10 25c2-1.6 10-1.6 12 0-2 1.6-10 1.6-12 0z'),
+  meltdown: disc(16, 16, 6.5)
+    + ring(16, 16, 5.5) + ellipse(16, 16, 13, 4, -28) + ellipse(16, 16, 13, 4, 28)
+    + S('M16 2.5v4M16 25.5v4M2.5 16h3.5M26 16h3.5')
+    + dot(16, 16, 3.2),
+
+  // Arc.
+  'static-step': F('M20 11h6l1 9h-2l-.5 8h-3l-.5-8h-2z')
+    + S('M20 11h6l1 9h-2l-.5 8h-3l-.5-8h-2zM12.5 11l4 4-3 2 4.5 5')
+    + `<path stroke-dasharray="2 2" d="M5 11h5l1 9H9.5L9 28H6.5L6 20H4z"/>` + ring(7.5, 7, 2.2, '2 1.5')
+    + dot(23, 7, 2.4) + A('M17 21l1 1-2 .5z'),
+  overload: disc(6, 7, 2.8) + disc(26, 9, 2.8) + disc(14, 26, 2.8)
+    + ring(6, 7, 2.6) + ring(26, 9, 2.6) + ring(14, 26, 2.6)
+    + S('M14 13.5l-2-.5-1-3-3-1M18 13.5l2 .5 1-3 2.6-.5M16 18l1.5 2.5-2.5 1.5-.5 1.5')
+    + A('M16 12l3 3-3 3-3-3z') + dot(6, 7, 1) + dot(26, 9, 1) + dot(14, 26, 1),
+  'tesla-pylon': F('M13 28l2-16h2l2 16z') + disc(16, 8.5, 4)
+    + S('M13 28l2-16h2l2 16zM9 28h14M14.4 18h3.2M13.8 23h4.4M10 4.5l-2 2 2 2.5-2 2.5M22 4.5l2 2-2 2.5 2 2.5M6 3l-2.5 3 2.5 3-2.5 3M26 3l2.5 3-2.5 3 2.5 3')
+    + dot(16, 8.5, 2.8),
+  overclock: disc(16, 17, 11)
+    + ring(16, 17, 11) + S('M13 3h6M16 3v3M25 7.5l2-2M16 8.5v2M16 25.5v-2M7.5 17h2M24.5 17h-2')
+    + A('M17.5 11l-4.5 7h3l-1 5.5 4.5-7.5h-3z'),
+
+  // Rig augments.
+  afterquake: F('M6 26a10 8 0 0 1 20 0z')
+    + S('M2 26h28M6 26a10 8 0 0 1 20 0M10 26a6 4.5 0 0 1 12 0M16 9v5M3 22l2 1M29 22l-2 1')
+    + A('M13 4h6v5h-6z') + dot(16, 24, 1.4),
+  'reinforced-bulwark': F('M4 7h20v13l-10 9-10-9z')
+    + S('M4 7h20v13l-10 9-10-9zM8 7V3h20v13l-4 3.6')
+    + A('M12.5 11h3v3.5H19v3h-3.5V21h-3v-3.5H9v-3h3.5z'),
+  'spreading-nova': disc(16, 16, 7)
+    + ring(16, 16, 7) + ring(16, 16, 4, '1.6 1.4')
+    + S('M16 9V3M13.5 5.5L16 3l2.5 2.5M16 23v6M13.5 26.5L16 29l2.5-2.5M9 16H3M5.5 13.5L3 16l2.5 2.5M23 16h6M26.5 13.5L29 16l-2.5 2.5')
+    + A('M16 13.5l2.2 1.25v2.5L16 18.5l-2.2-1.25v-2.5z'),
+  'twin-glacier': F('M3 28l2-14 4-5 4 6 1 13zM15 28l2-17 5-8 5 8 2 17z')
+    + S('M3 28l2-14 4-5 4 6 1 13zM15 28l2-17 5-8 5 8 2 17zM9 9l-1 19M22 3v25M2 28h28')
+    + A('M9 9l4 6-4 1zM22 3l5 8-5 3z'),
+  'scorched-fan': F('M7 10l17-7a14 14 0 0 1 0 15L7 13zM7 25a11 3.5 0 0 1 22 0 11 3.5 0 0 1-22 0z')
+    + S('M7 10l17-7M7 13l17 5M24 3a14 14 0 0 1 0 15') + ellipse(18, 25, 11, 3.5)
+    + A('M3 9h4v5H3zM14 25c0-2 1-3.5 2-5 0 2 2 2.5 2 1 1 1 2 2.5 2 4z'),
+  'napalm-triplet': F('M12 5h8v8l-4 3-4-3zM3 28l4-6 4 6zM12 28l4-6 4 6zM21 28l4-6 4 6z')
+    + S('M13 3h6v2h-6zM12 5h8v8l-4 3-4-3zM13 15l-6 7M16 16v6M19 15l6 7M3 28l4-6 4 6zM12 28l4-6 4 6zM21 28l4-6 4 6z')
+    + dot(16, 9, 1.3) + A('M5.5 27l1.5-2.4 1.5 2.4zM14.5 27l1.5-2.4 1.5 2.4zM23.5 27l1.5-2.4 1.5 2.4z'),
+  'forked-overload': disc(6.5, 6, 2.8) + disc(25.5, 6, 2.8) + disc(16, 27, 3)
+    + ring(6.5, 6, 2.6) + ring(25.5, 6, 2.6) + ring(16, 27, 2.8)
+    + S('M16 24l-1.5-4 2.5-2-1-3M16 15l-3-1.5.5-3-3.5-1.5-1.5-1.5M16 15l3-1.5-.5-3 3.5-1.5 1.5-1.5')
+    + dot(16, 27, 1.6) + dot(6.5, 6, 1) + dot(25.5, 6, 1),
+  'twin-pylon': F('M5.5 28l1.8-15h1.4l1.8 15zM21.5 28l1.8-15h1.4l1.8 15z') + disc(8, 9, 3.5) + disc(24, 9, 3.5)
+    + S('M5.5 28l1.8-15h1.4l1.8 15M21.5 28l1.8-15h1.4l1.8 15M3 28h10M19 28h10M11.5 9l2-2 1.5 3 1.5-3 1.5 3 1.5-3 2 2M6.5 21h3M22.5 21h3')
+    + dot(8, 9, 2.2) + dot(24, 9, 2.2),
+  'reserve-thruster': F('M4 7l9 9-9 9 3-9z')
+    + S('M4 7l9 9-9 9 3-9zM12 7l9 9-9 9 3-9zM23 17.5h6v10h-6zM25 16h2')
+    + A('M12 7l9 9-9 9 3-9zM24.6 22h2.8v4h-2.8z'),
+  'tactical-salvage': disc(16, 16, 10)
+    + S('M7 8a11 11 0 1 1-2.5 10M7 3v5H2')
+    + A('M14 10h4v4h4v4h-4v4h-4v-4h-4v-4h4z'),
+  'drive-dynamo': F(HEX)
+    + S(`${HEX}M4 13h3.5M4 16h3.5M4 19h3.5M24.5 13H28M24.5 16H28M24.5 19H28`)
+    + A('M16 5l4.5 6H18l2 5h-3.2l1.2 9-6-11h3.2l-2-3H11.5z'),
+  'slide-loader': F('M19 5h8v22h-8z')
+    + S('M19 5h8v22h-8zM3 16h12M11 11l5 5-5 5M3 10h5M3 22h5')
+    + A('M21 8h4v2.6h-4zM21 12h4v2.6h-4zM21 16h4v2.6h-4z'),
+
+  // Transformative augments.
+  'siege-plow': F('M9 4h5l12 10-12 10H9l6-10z')
+    + S('M9 4h5l12 10-12 10H9l6-10zM6 25.5h18a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4zM2 9h4M2 14h7M2 19h4')
+    + A('M17.5 12.6h4l1.6 1.4-1.6 1.4h-4z') + dot(8, 27.5, 1) + dot(15, 27.5, 1) + dot(22, 27.5, 1),
+  'fault-line': F('M1.5 27l6-8v-3l6-4V8l7-4 8-2-3 7-6 4v4l-6 4v4l-6 5z')
+    + S('M5 13l3 2M10 7l2 3M20 22l3 2M14 26l2 2M24 3h5v5')
+    + A('M2 28l6-7v-4l6-3v-4l7-3 8-4-6 6-7 3v4l-6 3v4l-6 5z'),
+  'shard-harvest': F('M5 13l5-5 6 1 3 6-3 6-6 2-5-4z')
+    + S('M5 13l5-5 6 1 3 6-3 6-6 2-5-4zM10 8l2 7H5M12 15l4 6')
+    + A('M19 11l9-7-6 9zM21 15l8 1.5-8 1.5zM19.5 20.5l8.5 7.5-10.5-5z'),
+  'ice-road': F('M12 4h8l6 24H6z')
+    + S('M12 4h8l6 24H6zM3 12l2-3 2 3M3 19l2-3 2 3M25 12l2-3 2 3M25 19l2-3 2 3')
+    + A('M15.2 6h1.6v4h-1.6zM15 13h2v4.5h-2zM14.7 20.5h2.6v6h-2.6z'),
+  'ember-relay': F('M2 24a7 3 0 0 1 14 0 7 3 0 0 1-14 0z') + disc(25, 20, 4)
+    + ellipse(9, 24, 7, 3) + ring(25, 20, 4) + `<path stroke-dasharray="2.2 2" d="M11 12c3-7 12-9 14 3"/>` + S('M25 14.5v1.5M25 24v1.5M19.5 20H21M29 20h1.5')
+    + A('M9 24c-3-2-3-5 0-9 1 3 3 3 3 6s-1.5 3-3 3zM18.4 4.6l1.3 1.8-1.3 1.8-1.3-1.8z') + dot(25, 20, 1.4),
+  'meltdown-core': disc(16, 16, 7.5)
+    + S('M16 4a12 12 0 1 1-12 12M28 16h-2.5M16 28v-2.5M16 4v2.5') + ring(16, 16, 7.5)
+    + dot(16, 16, 3.5) + dot(4, 16, 1.9),
+  'pilgrim-pylon': F('M19.5 13l1.2-6.5h1.6l1.2 6.5zM14 15l2.6 1.5v3L14 21l-2.6-1.5v-3z')
+    + ring(14, 18, 10, '3 2.2') + S('M19.5 13l1.2-6.5h1.6l1.2 6.5zM16.6 15.4l3-2.6M16.2 26.4L14 28l2.2 1.6')
+    + A('M14 15l2.6 1.5v3L14 21l-2.6-1.5v-3z') + dot(21.5, 4.6, 1.8),
+  'live-wire': F('M4 11h4v10H4zM24 11h4v10h-4z')
+    + S('M8 11H4v10h4M24 11h4v10h-4M8 16h16M11 12l1.5 2.5L14 12l1.5 2.5L17 12l1.5 2.5L20 12l1.5 2.5M11 20l1.5-2.5L14 20l1.5-2.5L17 20l1.5-2.5L20 20l1.5-2.5')
+    + dot(6, 16, 1.8) + dot(26, 16, 1.8),
+
+  // Rigs.
+  breacher: F('M4 5h24v22H4z')
+    + S('M4 5h24v22H4zM20 10v12M4 10H2M4 22H2M28 10h2M28 22h2')
+    + A('M9 10l8 6-8 6 2.5-6zM21 10h2.4v12H21z'),
+  cryo: F(HEX)
+    + S(`${HEX}M16 7v5M16 20v5M8.2 11.5l4.3 2.5M19.5 18l4.3 2.5M8.2 20.5l4.3-2.5M19.5 14l4.3-2.5`)
+    + A('M16 12.4l3.1 1.8v3.6L16 19.6l-3.1-1.8v-3.6z'),
+  pyro: F(HEX)
+    + S(HEX)
+    + A('M16.5 7c0 4.5 5.5 5.5 5 11-.5 6-11 6-11 0 0-3 2.5-5.5 2.5-5.5l1 3.5z'),
+  arc: F(HEX)
+    + S(HEX)
+    + A('M18 6.5l-8 11h6l-2.5 8 8.5-12h-6z'),
+
+  // Boon families.
+  'family-kinetic': F('M4 5h9v8H4zM19 19h9v8h-9z')
+    + S('M4 5h9v8H4zM19 19h9v8h-9zM13 9h9M19 6l3 3-3 3M19 23h-9M13 20l-3 3 3 3')
+    + A('M16 12.5l1.1 2.4 2.4 1.1-2.4 1.1-1.1 2.4-1.1-2.4-2.4-1.1 2.4-1.1z'),
+  'family-cryo': F('M16 8l7 4v8l-7 4-7-4v-8z')
+    + S('M16 3v26M5 9.5l22 13M5 22.5l22-13M12 5l4 4 4-4M12 27l4-4 4 4M5 14l5-2-1-5M27 18l-5 2 1 5M5 18l5 2-1 5M27 14l-5-2 1-5')
+    + dot(16, 16, 2.2),
+  'family-pyro': disc(16, 17, 12)
+    + ring(16, 17, 12) + S('M16.5 6c1 5 7 7 7 12.5a7.5 7.5 0 0 1-15 0c0-3.5 2-6 4.5-8l1 4c1-3 2.5-5 2.5-8.5z')
+    + A('M16 15c-1 3.5-3.5 4.5-2.8 7.5.8 2.6 5.6 2.6 5.6 0 0-2.6-2.8-4-2.8-7.5z') + dot(25, 6, 1.2),
+  'family-reactor': F(TREFOIL_BLADE) + spin(F(TREFOIL_BLADE), 120) + spin(F(TREFOIL_BLADE), 240)
+    + S(TREFOIL_BLADE) + spin(S(TREFOIL_BLADE), 120) + spin(S(TREFOIL_BLADE), 240) + ring(16, 16, 13.5, '3 2.4')
+    + dot(16, 16, 2.4),
+  'family-recovery': disc(16, 16, 12)
+    + ring(16, 16, 12) + S('M5 17h5l2-5 3.5 9 3-6.5 1.5 2.5H27')
+    + A('M20.4 6h2.2v2.4H25v2.2h-2.4V13h-2.2v-2.4H18V8.4h2.4z'),
+
+  // Rarities: escalating diamond tiers.
+  'rarity-common': F('M16 8l8 8-8 8-8-8z')
+    + S('M16 8l8 8-8 8-8-8z')
+    + dot(16, 16, 1.8),
+  'rarity-uncommon': F('M16 5l11 11-11 11L5 16z')
+    + S('M16 5l11 11-11 11L5 16z')
+    + A('M16 11.5l4.5 4.5-4.5 4.5-4.5-4.5z'),
+  'rarity-rare': F('M16 3l12 13-12 13L4 16z')
+    + S('M16 3l12 13-12 13L4 16zM16 8.5l6.5 7.5-6.5 7.5L9.5 16zM2 11v10M30 11v10')
+    + A('M16 12l3.5 4-3.5 4-3.5-4z'),
+  'rarity-legendary': F('M16 2l5 9 9 5-9 5-5 9-5-9-9-5 9-5z')
+    + S('M16 2l5 9 9 5-9 5-5 9-5-9-9-5 9-5zM5 4l3 3M27 4l-3 3M5 28l3-3M27 28l-3-3')
+    + A('M16 10.5l5.5 5.5-5.5 5.5-5.5-5.5z'),
+
+  // Statuses.
+  burn: F(BURN_FLAME)
+    + S(`${BURN_FLAME}M27 5v4M29 8h-4`)
+    + A('M16 15c-1 4-4 5-3 9 1 3 6 3 6 0 0-3-3-5-3-9z'),
+  chill: F('M10 5a3 3 0 0 1 6 0v13a5.5 5.5 0 1 1-6 0z')
+    + S('M10 5a3 3 0 0 1 6 0v13a5.5 5.5 0 1 1-6 0zM24 4v10M19.7 6.5l8.6 5M19.7 11.5l8.6-5M18 10h1.5')
+    + dot(13, 22.5, 3) + A('M12 11h2v10h-2z'),
+  freeze: F('M16 3l12 6.5v13L16 29 4 22.5v-13z')
+    + S('M16 3l12 6.5v13L16 29 4 22.5v-13zM4 9.5L16 16l12-6.5M16 16v13M9 18l1 3M22 23l2-2')
+    + A('M16 3l12 6.5L16 16 4 9.5z'),
+  shock: F('M18 2L6 18h9l-2 12 13-18h-9z')
+    + S('M18 2L6 18h9l-2 12 13-18h-9zM5 8l3 1.5M27 24l-3-1.5M25 4l-1.5 3M7 28l1.5-3')
+    + A('M17 7.5L10.5 16H17l-1 7 6-8.5h-6.5z'),
+  acid: F('M16 3C13 9 6 15 6 20a10 10 0 0 0 20 0c0-5-7-11-10-17z')
+    + S('M16 3C13 9 6 15 6 20a10 10 0 0 0 20 0c0-5-7-11-10-17zM10 19c0 3 2 5 4 6')
+    + dot(19, 20, 2.2) + dot(15, 15, 1.3) + dot(20.5, 25, 1.1),
+
+  // Rooms and encounter marks.
+  combat: F('M4 4l3 1 11 11-2 2L5 7zM28 4l-3 1-11 11 2 2L27 7z')
+    + S('M4 4l3 1 11 11-2 2L5 7zM28 4l-3 1-11 11 2 2L27 7zM14 20l6-6M18 20l-6-6M19 19l6 6M13 19l-6 6')
+    + dot(26, 26, 1.7) + dot(6, 26, 1.7),
+  elite: F('M16 2l13 14-13 14L3 16z')
+    + S('M16 2l13 14-13 14L3 16zM12 23h8')
+    + A('M9 12l4 7h6l4-7-7 4z'),
+  medical: F('M7 4h18v24H7z')
+    + S('M7 4h18v24H7zM12 2h8v5h-8z')
+    + A('M13.5 11h5v4h4v5h-4v4h-5v-4h-4v-5h4z'),
+  armory: F('M3 5h26v24H3z')
+    + S('M3 5h26v24H3zM3 10h26M8 14v10M12 14v10M8 2v5M24 2v5')
+    + A('M19 14h6v3h-6zM19 21h6v3h-6z'),
+  boss: F('M6 6l5 5 5-8 5 8 5-5 3 12-8 11H11L3 18z')
+    + S('M6 6l5 5 5-8 5 8 5-5 3 12-8 11H11L3 18zM12 25v-3M20 25v-3M16 24v4')
+    + A('M9 15l5 3-4.5 1.5zM23 15l-5 3 4.5 1.5z'),
+
+  // Interface chrome.
+  pause: F('M8 5h5v22H8zM19 5h5v22h-5z')
+    + S('M8 5h5v22H8zM19 5h5v22h-5z')
+    + A('M9.6 8h1.8v16H9.6zM20.6 8h1.8v16h-1.8z'),
+  settings: F('M12 3h8l1 5 4 2 4 3v6l-4 3-4 2-1 5h-8l-1-5-4-2-4-3v-6l4-3 4-2z')
+    + S('M12 3h8l1 5 4 2 4 3v6l-4 3-4 2-1 5h-8l-1-5-4-2-4-3v-6l4-3 4-2z') + ring(16, 16, 4.5)
+    + dot(16, 16, 2),
+  sound: F('M4 12h6l7-7v22l-7-7H4z')
+    + S('M4 12h6l7-7v22l-7-7H4zM22 10c4 3 4 9 0 12M26 6c7 6 7 14 0 20')
+    + A('M5.5 13.5h3.5v5H5.5z'),
+  mute: F('M4 12h6l7-7v22l-7-7H4z')
+    + S('M4 12h6l7-7v22l-7-7H4zM22 12l8 8M30 12l-8 8')
+    + A('M5.5 13.5h3.5v5H5.5z'),
+  keyboard: F('M3 7h26v19H3z')
+    + S('M3 7h26v19H3zM9 21.5h14')
+    + A('M6.5 11h3v2.6h-3zM12.5 11h3v2.6h-3zM18.5 11h3v2.6h-3zM24 11h2.5v2.6H24zM6.5 15.5h3v2.6h-3zM12.5 15.5h3v2.6h-3zM18.5 15.5h3v2.6h-3zM24 15.5h2.5v2.6H24z'),
+  arrow: F('M4 13.5h14v5H4z')
+    + S('M4 16h15')
+    + A('M18 8l10 8-10 8z'),
+  'arrow-left': F('M14 13.5h14v5H14z')
+    + S('M28 16H13')
+    + A('M14 8L4 16l10 8z'),
+  'arrow-up': F('M13.5 14h5v14h-5z')
+    + S('M16 28V13')
+    + A('M8 14l8-10 8 10z'),
+  check: disc(16, 16, 13)
+    + S('M7 16.5l6 6L25.5 9')
+    + dot(13, 22.5, 1.6),
+  lock: F('M6 14h20v15H6z')
+    + S('M6 14h20v15H6zM10 14V8a6 6 0 0 1 12 0v6')
+    + A('M16 17.5a2.2 2.2 0 0 1 1.1 4.1V25h-2.2v-3.4a2.2 2.2 0 0 1 1.1-4.1z'),
+  warning: F('M16 3l14 25H2z')
+    + S('M16 3l14 25H2z')
+    + A('M14.7 11h2.6l-.5 9h-1.6zM16 21.6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z'),
+  close: disc(16, 16, 13)
+    + S('M9 9l14 14M23 9L9 23')
+    + dot(16, 16, 1.6),
+  reload: F('M25 10A11 11 0 0 0 6.5 9L3.5 12.5l7.5-1zM7 22a11 11 0 0 0 18.5 1l3 -3.5-7.5 1z')
+    + S('M25 10A11 11 0 0 0 6.5 9M7 22a11 11 0 0 0 18.5 1')
+    + A('M3 6l1 8 7-3zM29 26l-1-8-7 3z') + dot(16, 16, 1.8),
+  dash: F('M4 8l10 8-10 8 3-8zM15 8l10 8-10 8 3-8z')
+    + S('M4 8l10 8-10 8 3-8zM15 8l10 8-10 8 3-8zM3 4h7M3 28h7')
+    + A('M15 8l10 8-10 8 3-8z'),
+  overdrive: F('M9 4h14l7 12-7 12H9L2 16z')
+    + S('M9 4h14l7 12-7 12H9L2 16z')
+    + A('M18 7l-8 11h6l-2 7 8-12h-6z'),
+  target: disc(16, 16, 9)
+    + ring(16, 16, 9) + ring(16, 16, 4) + S('M16 2v6M16 24v6M2 16h6M24 16h6')
+    + dot(16, 16, 1.8),
+  ship: F('M16 2l8 9v15l-8 4-8-4V11z')
+    + S('M16 2l8 9v15l-8 4-8-4V11zM8 15l-5 5v6h5M24 15l5 5v6h-5M13 25h6')
+    + A('M14 9l2-2.4L18 9v6h-4zM4.5 22h2.4v3H4.5zM25.1 22h2.4v3h-2.4z'),
+  save: F('M5 3h19l4 4v22H4V3z')
+    + S('M5 3h19l4 4v22H4V3zM10 3v9h12V3M9 29V18h14v11M12 22h8M12 25.5h8')
+    + A('M17 5h2.6v5H17z'),
+  loadout: F('M11 3h10l3 6 5 4-4 15H7L3 13l5-4z')
+    + S('M11 3h10l3 6 5 4-4 15H7L3 13l5-4zM11 3v7h10V3M16 10v18M8 16h16')
+    + A('M9 19h5v5.5H9zM18 19h5v5.5h-5z'),
+  controls: F('M11 3h10v8H11zM2 20h8v9H2zM12 20h8v9h-8zM22 20h8v9h-8z')
+    + S('M11 3h10v8H11zM2 20h8v9H2zM12 20h8v9h-8zM22 20h8v9h-8zM16 11v9M6 20v-5h20v5')
+    + A('M16 4.8l2.4 3.6h-4.8zM16 26.6l2.4-3.6h-4.8zM4 24.5l3.4-2.4v4.8zM28 24.5l-3.4-2.4v4.8z'),
 } as const;
 
 type IconName = keyof typeof glyphs;
@@ -103,6 +350,9 @@ const aliases: Readonly<Record<string, IconName>> = {
   'rarity-risky': 'warning',
   'volume': 'sound',
   'credit': 'credits',
+  info: 'credits-info',
+  about: 'credits-info',
+  'menu-credits': 'credits-info',
 };
 
 function escapeAttribute(value: string): string {
@@ -125,5 +375,5 @@ export function icon(name: string, className = ''): string {
     : Object.hasOwn(glyphs, plainName) ? plainName as IconName : 'warning';
   const classes = escapeAttribute(`icon ui-icon${className ? ` ${className}` : ''}`);
 
-  return `<svg class="${classes}" data-icon="${resolved}" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyphs[resolved]}</svg>`;
+  return `<svg class="${classes}" data-icon="${resolved}" viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyphs[resolved]}</svg>`;
 }

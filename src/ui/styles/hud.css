@@ -88,7 +88,7 @@ body:not([data-state=playing]) #hud button { pointer-events: none; }
   position: fixed;
   left: var(--hud-inset);
   top: var(--hud-inset);
-  width: 234px;
+  width: 246px;
   padding: var(--well-pad-y) var(--well-pad-x);
 }
 #hud .vitals[data-anchor=bottom] { top: auto; bottom: var(--vitals-bottom); }
@@ -134,14 +134,14 @@ body:not([data-state=playing]) #hud button { pointer-events: none; }
 #hud #armor { min-width: 22px; font-size: var(--text-xs); font-weight: 600; text-align: right; }
 #hud #desktop-stock {
   display: flex;
-  gap: 14px;
+  gap: 8px;
   margin-top: 10px;
   padding-top: 9px;
   border-top: 1px solid var(--hairline);
   white-space: nowrap;
 }
 #hud #desktop-stock > span { display: flex; align-items: center; gap: 3px; color: var(--muted); }
-#hud #desktop-stock > span + span { padding-left: 12px; border-left: 1px solid var(--hairline); }
+#hud #desktop-stock > span + span { padding-left: 8px; border-left: 1px solid var(--hairline); }
 #hud #desktop-stock > span > kbd { margin-right: 2px; }
 #hud #desktop-stock .icon { width: 14px; height: 14px; color: var(--muted); }
 #hud #desktop-stock b { font-size: var(--text-sm); font-weight: 600; }
@@ -830,7 +830,7 @@ body:not([data-state=playing]) #hud button { pointer-events: none; }
     --dock-pad-y: 6px;
     --slot-w: 32px;
   }
-  #hud .vitals { width: 230px; }
+  #hud .vitals { width: 240px; }
   #hud #health { font-size: 28px; }
   #hud .armor-line { margin-top: 6px; }
   #hud #desktop-stock { margin-top: 8px; padding-top: 7px; }
@@ -851,7 +851,7 @@ body:not([data-state=playing]) #hud button { pointer-events: none; }
 /* Narrow desktop windows keep every mouse / keyboard action available. */
 @media (max-width: 1000px), (max-height: 650px) {
   #hud { --hud-inset: 14px; --slot-w: 28px; }
-  #hud .vitals { width: 224px; }
+  #hud .vitals { width: 232px; }
   #hud #status-hud { width: 236px; }
   #hud #action-bar { gap: 10px; padding-inline: 10px; }
   #hud #ability-bar { gap: 8px; padding-left: 10px; }

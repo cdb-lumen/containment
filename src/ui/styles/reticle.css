@@ -23,7 +23,10 @@
   pointer-events: none;
 }
 #hit-confirmation .reticle-outline { stroke: var(--surface-sunken); stroke-width: 6px; }
-#hit-confirmation .reticle-arc { stroke: #dff8ff; stroke-width: 2.8px; }
+#hit-confirmation .reticle-arc { stroke: #dff8ff; stroke-width: 2.4px; }
+/* CAD cardinal notches: a hairline cross-tick with its own tight keyline. */
+#hit-confirmation .reticle-core .reticle-notch-outline { stroke-width: 4.2px; stroke-linecap: butt; }
+#hit-confirmation .reticle-notch { stroke: #dff8ff; stroke-width: 1.5px; stroke-linecap: butt; opacity: 0.92; }
 #hit-confirmation .reticle-dot {
   position: absolute;
   left: 50%;
@@ -40,7 +43,8 @@
 #hit-confirmation .reticle-reload-track { stroke: rgba(5, 11, 16, 0.87); stroke-width: 4.5px; }
 #hit-confirmation .reticle-reload-progress { stroke: var(--accent); stroke-width: 2.5px; stroke-dasharray: 100; stroke-dashoffset: 100; }
 #hit-confirmation .reticle-contact { opacity: var(--contact-opacity, 0); }
-#hit-confirmation .reticle-contact-ticks { stroke: currentColor; stroke-width: 2px; }
+#hit-confirmation .reticle-contact .reticle-outline { stroke-width: 4.5px; stroke-linejoin: miter; }
+#hit-confirmation .reticle-contact-ticks { fill: currentColor; stroke: currentColor; stroke-width: 1.2px; stroke-linejoin: miter; }
 #hit-confirmation[data-contact=armor] { color: var(--accent); }
 #hit-confirmation[data-contact=blocked] { color: #b8c6cd; }
 #hit-confirmation[data-kill=true] { color: var(--gold); }
@@ -52,8 +56,8 @@
 }
 
 #hit-confirmation .reticle-spread {inset:auto;left:50%;top:50%;width:var(--spread-size,40px);height:var(--spread-size,40px);transform:translate(-50%,-50%);}
-#hit-confirmation .reticle-spread .reticle-outline {stroke-width:3.8px;}
-#hit-confirmation .reticle-spread-ring {stroke:#dff8ff;stroke-width:1.3px;}
+#hit-confirmation .reticle-spread .reticle-outline {stroke-width:3.4px;}
+#hit-confirmation .reticle-spread-ring {stroke:#dff8ff;stroke-width:1.2px;opacity:.9;shape-rendering:geometricPrecision;}
 /* Denial reads as a compact toast beside the cursor: danger inset accent, no slab. */
 .reticle-denial {
   position: fixed;
