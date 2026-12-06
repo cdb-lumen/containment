@@ -30,7 +30,7 @@ void main(){
   vec2 screen=gl_FragCoord.xy/screenSize;
   if(classified){
     float kind=mod(floor(texture2D(sceneGeometry,screen).a*255.+.5),8.);
-    if(kind==3.||depth<=texture2D(sceneDepth,screen).r+.000001)discard;
+    if(kind==3.||kind==7.||depth<=texture2D(sceneDepth,screen).r+.000001)discard;
   }
   gl_FragDepth=depth-.000001;
   vec2 px=1.5/patchRect.zw;

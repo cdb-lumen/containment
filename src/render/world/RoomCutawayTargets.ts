@@ -4,12 +4,12 @@ import type {Telegraph} from '../vfx/TelegraphBatch';
 
 /** Reuse native-room coordinates for both projection-based cutaway owners. */
 export class RoomCutawayTargets {
-  readonly bodies:{x:number;y:number;radius:number}[]=[];
+  readonly bodies:{x:number;y:number;radius:number;pickup:boolean}[]=[];
   count=0;
 
-  private add(x:number,y:number,radius:number):void {
-    const body=this.bodies[this.count]??(this.bodies[this.count]={x,y,radius});
-    body.x=x;body.y=y;body.radius=radius;this.count++;
+  private add(x:number,y:number,radius:number,pickup=false):void {
+    const body=this.bodies[this.count]??(this.bodies[this.count]={x,y,radius,pickup});
+    body.x=x;body.y=y;body.radius=radius;body.pickup=pickup;this.count++;
   }
   private readonly warning=(shape:Readonly<Telegraph>)=>{
     if(shape.shape!=='line'&&shape.shape!=='wall'){
@@ -25,7 +25,7 @@ export class RoomCutawayTargets {
   };
   update(pickups:ReturnType<DepthGame['pickups']['getSnapshot']>,game:DepthGame,effects:HostilePrioritySource):void {
     this.count=0;
-    for(const p of pickups)this.add(p.x,p.y,14);
+    for(const p of pickups)this.add(p.x,p.y,14,true);
     for(const p of game.pools)this.add(p.x,p.y,p.radius);
     effects.forEachHostilePriority?.(this.warning);
   }

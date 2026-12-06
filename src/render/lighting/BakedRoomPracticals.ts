@@ -6,6 +6,7 @@ import type {Point, RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from '../world/Inc13StoryIncidents';
 import {arenaKeySource} from './ArenaKey';
 import {deckGuidePracticals} from './DeckGuidePracticals';
+import {applyInteriorCutaway} from '../world/OriginalInteriorCutaways';
 import {installedKitPracticals,type KitPlacement} from './KitPracticalMounts';
 
 const size=128;
@@ -168,6 +169,7 @@ export function addBakedRoomPracticals(root:Group,room:RoomTemplate,world:Group)
     return;
   }
   const material=new MeshBasicMaterial({vertexColors:true});
+  applyInteriorCutaway(material,{defaultPlinth:.08});
   const mesh=pieces.finish(root,'baked-room-practicals',0,0,material,true);
   mesh.castShadow=false;
   mesh.receiveShadow=false;

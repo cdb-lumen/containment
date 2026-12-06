@@ -138,7 +138,11 @@ float geometryRegion=floor(vActorRegion+.5)*step(2.5,containmentIdentity.y);
  if(wardenMaw && max(actorAttackLoad,actorWallRecoil)>.02)geometryRegion=30.;
  if(heavyPaint==10. && actorAttackLoad>.02)geometryRegion=30.;
 #endif
-containmentGeometry = vec4(containmentOctNormal(containmentNormal) * .5 + .5, vec2(containmentIdentity.x,containmentIdentity.y+8.0*geometryRegion) / 255.0);
+vec2 containmentOutId = vec2(containmentIdentity.x, containmentIdentity.y + 8.0 * geometryRegion);
+#ifdef CONTAINMENT_INTERIOR_CUTAWAY
+ if (cutawayFade < 0.995) containmentOutId = vec2(2.0, 7.0);
+#endif
+containmentGeometry = vec4(containmentOctNormal(containmentNormal) * .5 + .5, containmentOutId / 255.0);
 `);
   };
   material.customProgramCacheKey = () => key.includes(':geometry-mrt-v2')?key:`${key}:geometry-mrt-v2`;

@@ -1,3 +1,4 @@
+import {applyInteriorCutaway,ensureExternalCutawayLens} from './OriginalInteriorCutaways';
 import type {RoomCutawayTargets} from './RoomCutawayTargets';
 import * as T from 'three';
 import {FULL_COMBAT_VIEWPORT,type CombatViewport} from '../camera/HudCombatFraming';
@@ -14,7 +15,7 @@ type NativeBody=Body&{id:number};
 type Model={height:number;root?:T.Object3D};
 type Display={center:number[];corners:number[][];normal:number[];support:{x:number;y:number;width:number;height:number};mount:string};
 const EMPTY:readonly NativeBody[]=Object.freeze([]);
-const NORMAL_ALPHA=184,FADED_ALPHA=14;
+const NORMAL_ALPHA=184;
 type Component={board?:number;kind:string;min:number[];max:number[];start:number;end:number;faded:boolean;material:T.Material;alpha:number;colors?:T.Uint8BufferAttribute};
 /** Physical, ceiling-supported warning boards. Masts stand on the
  * actual recorder/control cabinet; the entire cross-room span clears champions.
@@ -55,6 +56,7 @@ export function addWarningRepeaters(world:T.Group,root:T.Group,t:RoomTemplate,id
  }
  const canonical=centers.slice(0,canonicalCenters),headerZ=Math.min(...canonical.map(p=>p.z))/32-.70,routeX=source.x;
  const structural=m.structure;structural.color.setHex(id==='manual-control-chamber'?0x71675a:0x64747a);structural.metalness=.65;structural.roughness=.62;structural.transparent=false;structural.opacity=1;structural.vertexColors=true;structural.depthWrite=true;structural.alphaTest=.3;structural.userData.warningCutaway=true;
+ applyInteriorCutaway(structural,{defaultPlinth:0});
  const components:Component[]=[];let board=-1;
  const beam=(kind:string,x:number,y:number,z:number,bw:number,bh:number,bd:number,material:T.Material=structural,alpha=NORMAL_ALPHA)=>{
   const start=w.vertexCount(material);w.add(new T.BoxGeometry(bw,bh,bd),material,x,y,z);components.push({board,kind,material,alpha,start,end:w.vertexCount(material),faded:false,min:[x-bw/2,y-bh/2,z-bd/2],max:[x+bw/2,y+bh/2,z+bd/2]});
@@ -157,7 +159,7 @@ export function addWarningRepeaters(world:T.Group,root:T.Group,t:RoomTemplate,id
  w.box(m.signal,source.x,source.y+.045,source.z,.28,.06,.14);
  root.userData.lightFixtures=[{x:source.x,y:source.y+.08,z:source.z,color:m.signal.emissive.getHex(),nativeColor:true,poolStyle:1,poolWidth:.35,poolDepth:5},{x:lampX,y:ceiling-.23,z:headerZ,color:lampColor,nativeColor:true,poolStyle:1,poolAngle:Math.PI/2,poolWidth:.7,poolDepth:5.5,distance:10,gain:.8}];
  root.userData.warningStructure=components;root.userData.canonicalWarningDisplays=canonicalCenters;root.userData.storyDisplays=displays;root.userData.storyDisplay=displays[0];root.userData.warningSupports=supports;root.userData.warningClearance=WARNING_FRAME_LOWEST;
- root.userData.warningVisibility={allDisplays:displays,material:m.screen,structure:structural,point:new T.Vector3(),structureBounds:new Float64Array(components.length*6),screenBounds:new Float64Array(displays.length*6),actorBounds:new Float64Array(1025*6),faded:false};
+ root.userData.warningVisibility={allDisplays:displays,material:m.screen,structure:structural,point:new T.Vector3(),structureBounds:new Float64Array(components.length*6),screenBounds:new Float64Array(displays.length*6),actorBounds:new Float64Array(1025*6),faded:false,currentOpacity:.96,opacityReady:false,marineLensWeight:0};
 }
 
 /** One existing merged batch uses built-in Standard RGBA vertex alpha. The
@@ -170,9 +172,8 @@ export function prepareWarningVertexColors(root:T.Group,material:T.Material,geom
  geometry.setAttribute('color',colors);if(state.structure===material)state.colors=colors;
 }
 
-/** Opacity/vertex-alpha-only cutaway. Actual full body corners participate;
- * only intersected physical beam ranges fade. All scratch storage is retained. */
-export function updateWarningRepeaterVisibility(root:T.Object3D,camera?:T.Camera,marine?:Body,marineHeight=2.05,enemies:readonly NativeBody[]=EMPTY,models?:ReadonlyMap<number,Model>,viewport:CombatViewport=FULL_COMBAT_VIEWPORT,targets?:RoomCutawayTargets):void {
+/** Smooth text fade and localized GPU sightline cutaway for overhead warning gantries. */
+export function updateWarningRepeaterVisibility(root:T.Object3D,camera?:T.Camera,marine?:Body,marineHeight=2.05,enemies:readonly NativeBody[]=EMPTY,models?:ReadonlyMap<number,Model>,viewport:CombatViewport=FULL_COMBAT_VIEWPORT,targets?:RoomCutawayTargets,dt=1/60,reducedMotion=false):void {
  const state=root.userData.warningVisibility,displays=state?.allDisplays as Display[]|undefined;if(!state||!displays||!camera||!marine)return;
  const point=state.point as T.Vector3,screen=state.screenBounds as Float64Array,actors=state.actorBounds as Float64Array,structure=state.structureBounds as Float64Array;
  let bodies=1;projectActor(marine,marineHeight,camera,point,actors,0);
@@ -188,16 +189,36 @@ export function updateWarningRepeaterVisibility(root:T.Object3D,camera?:T.Camera
   if(score>best){best=score;selected=i;fade=body;}
  }
  root.userData.storyDisplays=selected<0?[]:[displays[selected]];root.userData.storyDisplay=displays[selected];state.selectedDisplay=selected;
- state.faded=fade;(state.material as T.MeshStandardMaterial).opacity=fade?.04:.96;
- const components=root.userData.warningStructure as Component[];let fadedParts=0;
+ state.faded=fade;
+ const targetOpacity=fade?.22:.96;
+ const step=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):0;
+ if(!state.opacityReady||step<=0){state.currentOpacity=targetOpacity;state.opacityReady=true;}
+ else{
+  const rate=reducedMotion?24:12;
+  state.currentOpacity+=(targetOpacity-state.currentOpacity)*(1-Math.exp(-rate*step));
+  if(Math.abs(targetOpacity-state.currentOpacity)<.003)state.currentOpacity=targetOpacity;
+ }
+ (state.material as T.MeshStandardMaterial).opacity=state.currentOpacity;
+ const components=root.userData.warningStructure as Component[];let fadedParts=0,marineOccluded=false;
  for(let i=0;i<components.length;i++){
   const part=components[i],n=i*6;resetBounds(structure,n);
   for(let x=0;x<2;x++)for(let y=0;y<2;y++)for(let z=0;z<2;z++){
    point.set(x?part.max[0]:part.min[0],y?part.max[1]:part.min[1],z?part.max[2]:part.min[2]).applyMatrix4(root.matrixWorld).project(camera);extend(structure,n,point);
   }
-  const hidden=part.board!==undefined&&part.board>=0&&part.board!==selected||bodies===1025||overlapsBodies(structure,n,actors,bodies);if(hidden)fadedParts++;
-  if(part.faded!==hidden){const colors=part.colors!;for(let j=part.start;j<part.end;j++)colors.array[j*4+3]=hidden?(part.board!==undefined&&part.board>=0&&part.board!==selected?0:FADED_ALPHA):part.alpha;part.faded=hidden;colors.needsUpdate=true;}
+  const inactiveBoard=part.board!==undefined&&part.board>=0&&part.board!==selected;
+  const occluded=!inactiveBoard&&(bodies===1025||overlapsBodies(structure,n,actors,bodies));
+  if(inactiveBoard||occluded)fadedParts++;
+  if(!inactiveBoard&&overlapsBody(structure,n,actors,0))marineOccluded=true;
+  if(part.faded!==inactiveBoard){const colors=part.colors!;for(let j=part.start;j<part.end;j++)colors.array[j*4+3]=inactiveBoard?0:part.alpha;part.faded=inactiveBoard;colors.needsUpdate=true;}
  }
+ if(step<=0){state.marineLensWeight=marineOccluded?1:0;}
+ else{
+  const rate=marineOccluded?(reducedMotion?28:15):(reducedMotion?24:9.5);
+  state.marineLensWeight+=((marineOccluded?1:0)-state.marineLensWeight)*(1-Math.exp(-rate*step));
+  if(state.marineLensWeight<.003)state.marineLensWeight=0;
+  if(state.marineLensWeight>.997)state.marineLensWeight=1;
+ }
+ if(state.marineLensWeight>.004)ensureExternalCutawayLens(camera,marine.x/32,marine.y/32,.42,Math.max(1.55,marineHeight-.15),1.35,state.marineLensWeight);
  state.structureFaded=fadedParts>0;state.fadedParts=fadedParts;state.totalParts=components.length;
 }
 function resetBounds(rect:Float64Array,n:number):void {
@@ -209,6 +230,9 @@ function projectActor(body:Body,height:number,camera:T.Camera,point:T.Vector3,re
  resetBounds(rect,n);
  for(let sx=-1;sx<=1;sx+=2)for(let sz=-1;sz<=1;sz+=2)for(let top=0;top<2;top++){point.set((body.x+sx*body.radius)/32,top*height,(body.y+sz*body.radius)/32).project(camera);extend(rect,n,point);}
 }
+function overlapsBody(bounds:Float64Array,n:number,actors:Float64Array,index:number):boolean {
+ const a=index*6;return actors[a+5]>bounds[n+4]&&actors[a]<=bounds[n+2]+.015&&actors[a+2]>=bounds[n]-.015&&actors[a+1]<=bounds[n+3]+.015&&actors[a+3]>=bounds[n+1]-.015;
+}
 function overlapsBodies(bounds:Float64Array,n:number,actors:Float64Array,count:number):boolean {
- for(let i=0;i<count;i++){const a=i*6;if(actors[a+5]>bounds[n+4]&&actors[a]<=bounds[n+2]+.015&&actors[a+2]>=bounds[n]-.015&&actors[a+1]<=bounds[n+3]+.015&&actors[a+3]>=bounds[n+1]-.015)return true;}return false;
+ for(let i=0;i<count;i++)if(overlapsBody(bounds,n,actors,i))return true;return false;
 }

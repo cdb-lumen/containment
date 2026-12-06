@@ -9,7 +9,7 @@ import {RoomModelCache, fetchRoomModel, type ModelPhase, type RoomModelSpec} fro
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
-import {registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
+import {applyInteriorCutaway,registerOriginalInteriorCutaways,type InteriorCutaway} from './OriginalInteriorCutaways';
 
 export type OriginalKitPack = 'p11-room41-containment-annulus' | 'p11-room41-diagnostic-gallery' | 'p11-room41-infested-workshop' | 'p11-room41-overload-floor' | 'p11-room41-relay-racks' | 'p11-room41-safety-interlock-station' | 'p11-room41-service-shaft-landing' | 'p11-room41-transmission-chamber' | 'p11-room41-awakening-bay' | 'p11-room41-passenger-vault' | 'p11-room41-residential-gallery' | 'p11-room41-communal-atrium' | 'p11-room41-crew-checkpoint' | 'p11-room41-armory' | 'p11-room41-freight-hold' | 'p11-room41-breached-loading-bay' | 'p11-room40-manual' | 'p11-room40-coolant' | 'p11-room40-swarm' | 'p11-room40-shielding' | 'p11-room14' | 'clinical' | 'security' | 'industrial' | 'structure' | 'p11-comms' | 'p11-habitation' | 'p11-infested' | 'p11-reactor' | 'p11-control' | 'p11-clinical-security' | 'p11-cargo' | 'p11-service' | 'p11-maintenance' | 'p11-incidents' | 'p11-brood' | 'p11-inc13-awakening' | 'p11-inc13-residential' | 'p11-inc13-coolant' | 'p11-inc13-workshop' | 'p11-inc13-manual';
 
@@ -236,8 +236,7 @@ export function buildOriginalShipKit(
   const ownedGeometry = new Set<T.BufferGeometry>(), ownedMaterials = new Set<T.Material>();
   const placements: {pack: OriginalKitPack; asset: string; purpose: string; matrix: number[]; bounds: number[][]; triangles: number}[] = [];
   const fixtures: Fixture[] = [];
-  const cutaways:{bounds:T.Box3;floorCover:boolean;parts:{finish:string;start:number;end:number}[]}[]=[];
-  const mergedColors=new Map<string,T.BufferAttribute>();
+  const cutaways: InteriorCutaway[] = [];
   let totalTriangles = 0;
   const ranges:QualityRange[]=[];
   try {
@@ -269,7 +268,7 @@ export function buildOriginalShipKit(
         if(!placeLooseInstance(template,instance,footprint))continue;
       }
       const bounds = new T.Box3(), lamps: {position: T.Vector3; area: number; color: number}[] = [];
-      const parts:{finish:string;start:number;end:number}[]=[];
+      const instanceGeometries: {geometry: T.BufferGeometry; bucket: Bucket}[] = [];
       let instanceTriangles = 0, meshCount = 0;
       const visit = (object: T.Object3D, relative: T.Matrix4): void => {
         if (object instanceof T.SkinnedMesh || object instanceof T.InstancedMesh)
@@ -351,21 +350,7 @@ export function buildOriginalShipKit(
             bucket = {material, geometries: [], castShadow: false,vertices:0,lowVertices:0,cutaway:false}; buckets.set(bucketKey, bucket);
           }
           const vertices=geometry.getAttribute('position').count;
-          if(instance.cutaway&&!bucket.material.transparent){
-            if(instance.asset==='armory-weapon-carousel'){
-              // The rotary bearing and bolted base stay seated when the rifle rack cuts away.
-              const pos=geometry.getAttribute('position');
-              let start=-1;
-              for(let i=0;i<=vertices;i+=3){
-                const raised=i<vertices&&Math.max(pos.getY(i),pos.getY(i+1),pos.getY(i+2))>.63;
-                if(raised&&start<0)start=i;
-                if(!raised&&start>=0){
-                  parts.push({finish:bucketKey,start:bucket.vertices+start,end:bucket.vertices+i});start=-1;
-                }
-              }
-            }else parts.push({finish:bucketKey,start:bucket.vertices,end:bucket.vertices+vertices});
-            bucket.cutaway=true;
-          }
+          instanceGeometries.push({geometry,bucket});
           bucket.vertices+=vertices;
           if(!instance.highDetail)bucket.lowVertices+=vertices;
           bucket.geometries.push(geometry);
@@ -393,7 +378,44 @@ export function buildOriginalShipKit(
       if (meshCount === 0 || bounds.isEmpty()) throw Error('Original ship kit asset has no geometry: ' + instance.asset);
       placements.push({pack: instance.pack, asset: instance.asset, purpose: instance.purpose,
         matrix: instance.matrix.toArray(), bounds: [bounds.min.toArray(), bounds.max.toArray()], triangles: instanceTriangles});
-      if(parts.length)cutaways.push({bounds:bounds.clone(),floorCover:instance.asset==='split-plenum',parts});
+      if(instance.cutaway&&!(bounds.min.y<.20&&bounds.max.y<=.78)){
+        const basePlinth=bounds.min.y<.20?.32:.05;
+        for(const {geometry,bucket} of instanceGeometries){
+          bucket.cutaway=true;
+          const color=geometry.getAttribute('color') as T.BufferAttribute;
+          if(instance.asset==='armory-weapon-carousel'){
+            // The rotary bearing and bolted base stay seated when the rifle rack cuts away.
+            const pos=geometry.getAttribute('position');
+            for(let i=0;i<pos.count;i+=3){
+              const raised=Math.max(pos.getY(i),pos.getY(i+1),pos.getY(i+2))>.63;
+              const plinth=raised?.63:1.0;
+              color.setW(i,plinth);color.setW(i+1,plinth);color.setW(i+2,plinth);
+            }
+          }else{
+            for(let i=0;i<color.count;i++)color.setW(i,basePlinth);
+          }
+        }
+        const spanX=bounds.max.x-bounds.min.x,spanZ=bounds.max.z-bounds.min.z;
+        if(Math.max(spanX,spanZ)<=1.8){
+          cutaways.push({bounds:bounds.clone()});
+        }else{
+          const nx=Math.min(8,Math.max(1,Math.ceil(spanX/1.5))),nz=Math.min(8,Math.max(1,Math.ceil(spanZ/1.5)));
+          const cells=Array.from({length:nx*nz},()=>new T.Box3());
+          const invX=spanX>1e-4?nx/spanX:0,invZ=spanZ>1e-4?nz/spanZ:0;
+          const p0=new T.Vector3(),p1=new T.Vector3(),p2=new T.Vector3();
+          for(const {geometry} of instanceGeometries){
+            const pos=geometry.getAttribute('position');
+            for(let i=0;i<pos.count;i+=3){
+              p0.fromBufferAttribute(pos,i);p1.fromBufferAttribute(pos,i+1);p2.fromBufferAttribute(pos,i+2);
+              const cx=(p0.x+p1.x+p2.x)/3,cz=(p0.z+p1.z+p2.z)/3;
+              const ix=Math.min(nx-1,Math.max(0,Math.floor((cx-bounds.min.x)*invX)));
+              const iz=Math.min(nz-1,Math.max(0,Math.floor((cz-bounds.min.z)*invZ)));
+              cells[iz*nx+ix].expandByPoint(p0).expandByPoint(p1).expandByPoint(p2);
+            }
+          }
+          for(const cell of cells)if(!cell.isEmpty()&&cell.max.y>.35)cutaways.push({bounds:cell});
+        }
+      }
       const angle = Math.atan2(-instance.matrix.elements[2], instance.matrix.elements[0]);
       for (const lamp of (instance.highDetail?[]:lamps).sort((a, b) => b.area - a.area).slice(0, 2)) fixtures.push({
         x: lamp.position.x, y: lamp.position.y, z: lamp.position.z, color: lamp.color,
@@ -409,8 +431,7 @@ export function buildOriginalShipKit(
       ranges.push({geometry,high:bucket.vertices,low:lod?.lowIndex.count??bucket.lowVertices,...lod});
       for (const part of bucket.geometries) {part.dispose(); ownedGeometry.delete(part);}
       geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-      const colors=geometry.getAttribute('color') as T.BufferAttribute;mergedColors.set(finish,colors);
-      if(bucket.cutaway){bucket.material.alphaTest=.3;colors.setUsage(T.DynamicDrawUsage);}
+      if(bucket.cutaway)applyInteriorCutaway(bucket.material,{vertexPlinthAlpha:true});
       const mesh = new T.Mesh(geometry, bucket.material);
       mesh.name = finish; mesh.userData.bakedEnvironment = true; mesh.userData.visualOnly = true;
       const glass = bucket.material.transparent || bucket.material.opacity < 1;
@@ -419,9 +440,7 @@ export function buildOriginalShipKit(
     }
     result.userData.instancePlacements = placements; result.userData.placements = placements;
     result.userData.triangles = totalTriangles; result.userData.lightFixtures = fixtures;
-    registerOriginalInteriorCutaways(result,cutaways.map(piece=>({bounds:piece.bounds,floorCover:piece.floorCover,hidden:false,
-      parts:piece.parts.map(part=>({colors:mergedColors.get(part.finish)!,start:part.start,end:part.end})),
-    } satisfies InteriorCutaway)));
+    registerOriginalInteriorCutaways(result,cutaways);
     qualityRanges.set(result,{ranges});
     setOriginalShipKitQuality(result,true);
     return result;

@@ -70,7 +70,7 @@ function instancesFor(t: RoomTemplate): OriginalKitInstance[] {
         const count = Math.max(1, Math.ceil(length / 4.1));
         for (let n = 0; n < count; n++) {
             const along = -length / 2 + (n + .5) * length / count;
-            instances.push({ pack: 'structure', asset: near ? 'wall-bulkhead-low' : 'wall-bulkhead', matrix: matrix(x + Math.cos(angle) * along, 0, z - Math.sin(angle) * along, angle, length / count / 4, 1, depth / .75), purpose, cutaway: near });
+            instances.push({ pack: 'structure', asset: near ? 'wall-bulkhead-low' : 'wall-bulkhead', matrix: matrix(x + Math.cos(angle) * along, 0, z - Math.sin(angle) * along, angle, length / count / 4, 1, depth / .75), purpose, cutaway: false });
         }
     };
     for (let i = 0; !BESPOKE_SHIP_ROOMS.has(id) && i < hull.length; i++) {

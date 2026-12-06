@@ -55,7 +55,7 @@ import {addExitSignal,updateExitSignal} from './world/ExitSignal';
 import {TitlePresentation,TITLE_STAGE,styleTitleActor} from './world/TitlePresentation';
 import {addDeckMarkings} from './world/DeckMarkings';
 import {addWorldDressing,updateWorldDressing} from './world/WorldDressing';
-import {updateOriginalInteriorCutaways} from './world/OriginalInteriorCutaways';
+import {clearInteriorCutaways,updateOriginalInteriorCutaways} from './world/OriginalInteriorCutaways';
 import {PlayerBeacon} from './vfx/PlayerBeacon';
 import {communalAtrium} from './CommunalAtrium';
 import {attachCommunalGarden} from './CommunalGarden';
@@ -840,7 +840,6 @@ export class DepthRenderer {
   // ROOM14 shares pickups and live hazard footprints between scenery cutaways.
   const visiblePickups=game.pickups.snapshot;
   this.roomCutawayTargets.update(visiblePickups,game,this.effects);
-  if(!menu)updateOriginalInteriorCutaways(this.world.getObjectByName('e9-original-ship-kit'),this.camera,p,this.player.height,enemies,this.actors,this.roomCutawayTargets);
   const telegraph=q.pendingTelegraph;this.effects.setBossWarning((telegraph?.targetX??0)/UNIT,(telegraph?.targetY??0)/UNIT,(telegraph?.radius??0)/UNIT,1-(telegraph?.delayRemainingMs??0)/AREA_ATTACK_DELAY_MS,!!telegraph&&!menu);
   this.syncPools(game.pools);
 
@@ -966,7 +965,9 @@ export class DepthRenderer {
   for(const model of this.actors.values()){this.actorPoseBounds.center.copy(model.root.position);this.actorPoseBounds.center.y+=model.height*.5;this.actorPoseBounds.radius=model.root.userData.perf13CullRadius??model.height+2;model.root.visible=this.actorPoseFrustum.intersectsSphere(this.actorPoseBounds);}
   for(const corpse of this.corpses){this.actorPoseBounds.center.copy(corpse.model.root.position);this.actorPoseBounds.center.y+=corpse.model.height*.5;this.actorPoseBounds.radius=corpse.model.height+1.5;corpse.model.root.visible=this.actorPoseFrustum.intersectsSphere(this.actorPoseBounds);}
   // CAM12: camera-projected presentation consumers use the final matrix.
-  updateWorldDressing(this.world,this.time,!!this.motionQuery?.matches,this.camera,p,this.player.height,enemies,this.actors,this.hudFraming.viewport,this.roomCutawayTargets);
+  if(menu)clearInteriorCutaways();
+  else updateOriginalInteriorCutaways(this.world.getObjectByName('e9-original-ship-kit'),this.camera,p,this.player.height,enemies,this.actors,this.roomCutawayTargets,dt,!!this.motionQuery?.matches);
+  updateWorldDressing(this.world,this.time,!!this.motionQuery?.matches,this.camera,p,this.player.height,enemies,this.actors,this.hudFraming.viewport,this.roomCutawayTargets,dt);
   this.effects.beginPriorityActors(this.camera);
   if(!menu){this.effects.addPriorityActor(p.x/UNIT,p.y/UNIT,Math.max(p.radius/UNIT,.78),this.player.height);for(const e of enemies)this.effects.addPriorityActor(e.x/UNIT,e.y/UNIT,e.radius/UNIT,this.actors.get(e.id)?.height??2.65);if(this.queen&&!q.defeated)this.effects.addPriorityActor(q.x/UNIT,q.y/UNIT,92/UNIT,this.queen.height);for(const n of q.nests)this.effects.addPriorityActor(n.x/UNIT,n.y/UNIT,.7,1.35);}
   this.healthBars.update(this.healthEntries,this.camera,this.viewportHeight,menu);
@@ -1029,6 +1030,7 @@ export class DepthRenderer {
   const excluded=this.scene.children.filter(object=>object!==this.world&&object!==this.lighting.root&&object!==this.arena?.root);
   excluded.push(this.lighting.lamp.root,this.lighting.pool.root,this.lighting.blast);
   const storyParticles=this.world.getObjectByName('source-anchored-story-particles');if(storyParticles)excluded.push(storyParticles);
+  clearInteriorCutaways();
   this.reflection.capture(this.roomWidth/2,2,this.roomHeight/2,excluded,this.tier==='high'&&this.preparationTiming?.room!=='reactor-vault'?this.materialWarmup?.root:undefined);
  }
 

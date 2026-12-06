@@ -2,7 +2,7 @@ import {Color,SphereGeometry,CylinderGeometry,DoubleSide,MeshStandardMaterial,ty
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
 import {IncidentPieces} from './Inc13StoryIncidents';
 import {arenaKeySource,fixtureMount} from '../lighting/ArenaKey';
-import {registerInteriorPartCutaways} from './OriginalInteriorCutaways';
+import {applyInteriorCutaway,registerInteriorPartCutaways} from './OriginalInteriorCutaways';
 
 type Mount='surgery'|'berth'|'pendant'|'skylight'|'channel'|'searchlight'|'gantry'|'jib'|'rack'|'coil'|'scope'|'signal'|'pipe'|'hoist'|'welder'|'vent'|'shield'|'iris'|'desk'|'port';
 const mounts:Record<string,Mount>={
@@ -182,6 +182,7 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
   p.add(optic,color.getHex());
  }
  const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.72,metalness:.18});
+ applyInteriorCutaway(material,{defaultPlinth:.08});
  const fixture=p.finish(root,'arena-'+mount,sourceX,z,material,true);
  registerInteriorPartCutaways(root,fixture);
 }

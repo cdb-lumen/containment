@@ -43,8 +43,6 @@ export class IncidentPieces {
         const end=start+part.attributes.position.count,range={start,end,bounds};
         start=end;return range;
       });
-      geometry.setIndex(Array.from({length:start},(_,i)=>i));
-      geometry.index!.setUsage(T.DynamicDrawUsage);
     }
     if(id.startsWith('lane-machine-')){
       const normals=geometry.attributes.normal,colors=geometry.attributes.color;
