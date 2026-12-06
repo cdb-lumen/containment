@@ -34,6 +34,37 @@ function lowshelfCoeffs(freq: number, gainDb: number, rate: number): BiquadCoeff
   };
 }
 
+function lowpassCoeffs(freq: number, q: number, rate: number): BiquadCoeffs {
+  const w0 = (2 * Math.PI * Math.min(freq, rate * 0.45)) / rate;
+  const cos = Math.cos(w0);
+  const alpha = Math.sin(w0) / (2 * q);
+  const a0 = 1 + alpha;
+  return {
+    b0: (1 - cos) / 2 / a0,
+    b1: (1 - cos) / a0,
+    b2: (1 - cos) / 2 / a0,
+    a1: (-2 * cos) / a0,
+    a2: (1 - alpha) / a0,
+  };
+}
+
+function highshelfCoeffs(freq: number, gainDb: number, rate: number): BiquadCoeffs {
+  const a = 10 ** (gainDb / 40);
+  const w0 = (2 * Math.PI * Math.min(freq, rate * 0.45)) / rate;
+  const cos = Math.cos(w0);
+  const sin = Math.sin(w0);
+  const alpha = (sin / 2) * Math.SQRT2;
+  const twoSqrtAAlpha = 2 * Math.sqrt(a) * alpha;
+  const a0 = a + 1 - (a - 1) * cos + twoSqrtAAlpha;
+  return {
+    b0: (a * (a + 1 + (a - 1) * cos + twoSqrtAAlpha)) / a0,
+    b1: (-2 * a * (a - 1 + (a + 1) * cos)) / a0,
+    b2: (a * (a + 1 + (a - 1) * cos - twoSqrtAAlpha)) / a0,
+    a1: (2 * (a - 1 - (a + 1) * cos)) / a0,
+    a2: (a + 1 - (a - 1) * cos - twoSqrtAAlpha) / a0,
+  };
+}
+
 function peakingCoeffs(freq: number, gainDb: number, q: number, rate: number): BiquadCoeffs {
   const a = 10 ** (gainDb / 40);
   const w0 = (2 * Math.PI * Math.min(freq, rate * 0.45)) / rate;
@@ -65,21 +96,21 @@ function applyBiquad(samples: Float32Array, coeffs: BiquadCoeffs): void {
 function filterChain(preset: DspPreset, rate: number): BiquadCoeffs[] {
   switch (preset) {
     case 'ballistic':
-      return [highpassCoeffs(38, 0.707, rate), lowshelfCoeffs(95, 1.5, rate), peakingCoeffs(2800, 2.5, 1.0, rate)];
+      return [highpassCoeffs(38, 0.707, rate), lowshelfCoeffs(110, 2.0, rate), peakingCoeffs(3400, -2.2, 1.1, rate), lowpassCoeffs(10500, 0.707, rate)];
     case 'mechanical':
-      return [highpassCoeffs(45, 0.707, rate), peakingCoeffs(3200, 2.0, 1.0, rate)];
+      return [highpassCoeffs(55, 0.707, rate), lowshelfCoeffs(180, 1.5, rate), peakingCoeffs(3400, -2.8, 1.0, rate), lowpassCoeffs(8800, 0.707, rate)];
     case 'energy':
-      return [highpassCoeffs(35, 0.707, rate), peakingCoeffs(2400, 1.8, 1.0, rate)];
+      return [highpassCoeffs(40, 0.707, rate), lowshelfCoeffs(130, 2.2, rate), highshelfCoeffs(2800, -3.8, rate), lowpassCoeffs(7800, 0.707, rate)];
     case 'heavy-impact':
-      return [highpassCoeffs(28, 0.707, rate), lowshelfCoeffs(75, 2.0, rate)];
+      return [highpassCoeffs(30, 0.707, rate), lowshelfCoeffs(90, 2.4, rate), highshelfCoeffs(3200, -2.5, rate), lowpassCoeffs(8500, 0.707, rate)];
     case 'creature':
-      return [highpassCoeffs(35, 0.707, rate), peakingCoeffs(1400, 1.8, 1.0, rate)];
+      return [highpassCoeffs(42, 0.707, rate), lowshelfCoeffs(150, 2.5, rate), peakingCoeffs(3000, -4.6, 0.85, rate), lowpassCoeffs(5800, 0.707, rate)];
     case 'ui':
-      return [highpassCoeffs(55, 0.707, rate)];
+      return [highpassCoeffs(60, 0.707, rate), lowshelfCoeffs(160, 1.8, rate), highshelfCoeffs(2400, -4.0, rate), lowpassCoeffs(6000, 0.707, rate)];
     case 'loop-effect':
-      return [highpassCoeffs(35, 0.707, rate)];
+      return [highpassCoeffs(45, 0.707, rate), highshelfCoeffs(2200, -4.5, rate), lowpassCoeffs(5200, 0.707, rate)];
     case 'ambience':
-      return [highpassCoeffs(26, 0.707, rate)];
+      return [highpassCoeffs(28, 0.707, rate), highshelfCoeffs(1900, -5.0, rate), lowpassCoeffs(4400, 0.707, rate)];
   }
 }
 

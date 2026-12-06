@@ -275,19 +275,19 @@ export class AudioSystem implements GameAudioDirector {
     if (effect.encounterCue) this.playAlert('resolved', pan, distance);
     if (effect.type === 'ability' && effect.ability) { this.handleAbility(effect.ability, pan, distance); return; }
     if (effect.type === 'shot') this.weapon(effect.weapon ?? 'pistol', pan, distance);
-    else if (effect.type === 'hit' && (effect.contact || effect.weapon)) this.playImpact(effect.weapon === 'plasma' ? 'plasma-hit' : !effect.contact ? 'wall' : effect.lethal ? 'kill' : effect.contact === 'armor' ? 'armor' : effect.contact === 'blocked' ? 'blocked' : 'flesh', { pan, distance, level: effect.weapon === 'pistol' ? .7 : 1 });
+    else if (effect.type === 'hit' && (effect.contact || effect.weapon)) this.playImpact(effect.weapon === 'plasma' ? 'plasma-hit' : !effect.contact ? 'wall' : effect.lethal ? 'kill' : effect.contact === 'armor' ? 'armor' : effect.contact === 'blocked' ? 'blocked' : 'flesh', { pan, distance, level: effect.contact ? (effect.weapon === 'pistol' ? .72 : .88) : .44 });
     else if (effect.type === 'corpse') { this.playImpact('body', { pan, distance }); this.enemy(effect.family ?? 'crawler', 'death', effect.elite, pan, distance); }
     else if (effect.type === 'wall-slam') this.playImpact('wall', { pan, distance });
     else if (effect.type === 'explosion') this.explosion((effect.radius ?? 120) > 180 ? 'large-explosion' : (effect.radius ?? 120) < 80 ? 'small-explosion' : 'explosion', pan, distance);
     else if (effect.type === 'enemy-warning' || effect.type === 'enemy-attack') {
       const family = effect.family ?? (effect.id === -1 ? this.bossPhase === 1 ? 'queen' : `queen-phase-${this.bossPhase}` : 'crawler');
-      if (effect.type === 'enemy-warning' && effect.id === undefined) { this.playAlert('encounter', pan, distance); return; }
+      if (effect.type === 'enemy-warning' && effect.id === undefined) return;
       this.enemy(family, effect.type === 'enemy-warning' ? 'warning' : 'attack', effect.elite, pan, distance, effect.durationMs, cueSeed(`${family}:${effect.id ?? 0}:${effect.x}:${effect.y}`));
     }
     else if (effect.type === 'hurt') this.playImpact('hurt');
     else if (effect.type === 'ambush') this.playAlert('ambush', pan, distance);
     else if (effect.type === 'pickup') this.playPickup();
-    else if (effect.type === 'acid') this.enemy('spitter', 'attack', false, pan, distance);
+    else if (effect.type === 'acid') this.playImpact('flesh', { pan, distance, level: .42, rate: .82 }, 'acid-splash', .18);
     else if (effect.type === 'boon') {
       if (effect.boon === 'shatter') this.playElemental('shatter');
       else if (effect.boon === 'overload') this.playElemental('reactor');
@@ -505,7 +505,7 @@ export class AudioSystem implements GameAudioDirector {
       } else if (id === 'pistol' || id === 'rifle') {
         const casing = this.sfxBuffers.get('weapon-brass-casing');
         if (casing && this.rateLimit('brass-casing', .09)) {
-          this.mixer!.play(casing, { bus: 'impacts', level: .34, pan, distance, rate: [.96, 1, 1.05][variant], delay: .15, priority: 18, group: 'weapon:casing' });
+          this.mixer!.play(casing, { bus: 'impacts', level: .24, pan, distance, rate: [.94, .98, 1.02][variant], delay: .15, priority: 18, group: 'weapon:casing' });
         } else if (!casing) void this.loadSfxClip('weapon-brass-casing');
       }
       return;
@@ -531,7 +531,7 @@ export class AudioSystem implements GameAudioDirector {
     const route = resolveEnemySfx(family, phase, elite);
     const sfx = this.options.loadSamples !== false ? this.sfxBuffers.get(route.clipId) : undefined;
     if (sfx) {
-      const stretch = phase === 'warning' && durationMs && durationMs > 0 ? Math.max(.78, Math.min(1.35, sfx.duration * 1000 / durationMs)) : 1;
+      const stretch = phase === 'warning' && durationMs && durationMs > 0 ? Math.max(.88, Math.min(1.04, sfx.duration * 1000 / durationMs)) : 1;
       const rate = route.baseRate * variation * Math.sqrt(this.hostileTimeScale) * stretch;
       const voice = this.playSfx(
         route.clipId,
