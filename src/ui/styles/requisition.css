@@ -1,239 +1,215 @@
-#overlay .panel.requisition-panel {
-  width: min(1230px, 100%);
-  padding: clamp(14px, 2vh, 24px) clamp(18px, 3vw, 36px);
-  background: linear-gradient(135deg, #192e37, #09151d 72%);
-}
-#overlay .requisition-header, #overlay .requisition-footer {
+/* Precision Deep-Space Telemetry — Supply Requisition.
+   Owner: Worker 3. Solid hairline cards (never dashed), a quiet credits chip with a
+   gold numeral, and a name / price / amount grid that never collides. */
+
+#overlay .panel.requisition-panel { width: min(1230px, 100%); }
+
+/* ---------- Header ---------- */
+#overlay .requisition-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: 12px 24px;
 }
-#overlay .requisition-header h2 { margin: 4px 0 0; font-size: clamp(36px, 4vw, 56px); }
-#overlay .requisition-header .eyebrow { color: #b5d8e0; font-size: 14px; }
+#overlay .requisition-header h2 { margin: 6px 0 0; }
+#overlay .requisition-header .panel-intro { margin: 4px 0 0; }
 #overlay .requisition-credits {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 16px;
-  border: 1px solid #8b7954;
-  background: #25231d;
-  color: #ffe0a1;
-  font-size: 16px;
-}
-#overlay .requisition-credits b { font: 600 36px/1 var(--font-display); }
-#overlay .requisition-credits svg { width: 24px; height: 24px; }
-#overlay .requisition-inventory { margin: 10px 0 14px; color: #bfd4dd; }
-#overlay .requisition-item {
-  display: grid;
-  position: relative;
-  grid-template-columns: 84px minmax(0, 1fr);
-  grid-template-rows: repeat(3, auto);
-  align-content: start;
-  align-items: start;
-  gap: 4px 9px;
-  padding: 8px;
-  text-align: left;
-  background: linear-gradient(150deg, #213842, #13252e);
-  border: 1px solid #5c7a88;
-  --service-color: #b8e9d8;
-}
-#overlay .requisition-item[data-purchase='armor'] { --service-color: #a3d6ec; }
-#overlay .requisition-item[data-purchase='ammo'] { --service-color: #f2cc87; }
-#overlay .requisition-item[data-purchase='grenade'] { --service-color: #ffb994; }
-#overlay .requisition-item[data-purchase='reroll'] { --service-color: #d9c0fc; }
-#overlay .requisition-item[data-purchase='upgrade'] { --service-color: #9eeaf1; }
-#overlay .requisition-item:enabled:hover { border-color: var(--service-color); background: #254451; }
-#overlay .requisition-item:disabled { opacity: 1; border: 1px dashed #6c8089; background: #13232b; }
-#overlay .requisition-item:disabled .service-illustration { filter: grayscale(.85) brightness(.8); }
-#overlay .requisition-item:disabled .requisition-status { color: #ffc6a6; }
-#overlay .requisition-name { font: 600 22px/1.1 var(--font-display); color: #f1f9fc; }
-#overlay .requisition-outcome, #overlay .requisition-status { font-size: 14px; line-height: 1.2; color: #ccdde5; }
-#overlay .requisition-item-footer {
-  display: flex;
-  justify-content: space-between;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding-top: 5px;
-  border-top: 1px solid #6584914d;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--gold) 6%, var(--surface-base));
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
 }
-#overlay .requisition-price { color: #ffe0a1; font: 600 21px/1 var(--font-display); white-space: nowrap; }
-#overlay .requisition-footer { margin-top: 14px; }
-#overlay .requisition-footer p { margin: 0; color: #bfd4dd; }
-#overlay .requisition-footer .primary { margin-left: auto; }
-#overlay .service-illustration {
-  display: block;
-  width: 84px;
-  height: 64px;
-  background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--service-color) 13%, #12252e), #0b1820 78%);
-  color: var(--service-color);
-}
-
-#overlay img.service-illustration { object-fit: cover; background: #081820; }
-
-#overlay .requisition-item[data-purchase='heal'] { --service-color: #9bf4bb; }
-#overlay .requisition-item[data-purchase='medkit'] { --service-color: #a9d7f6; }
-#overlay .requisition-item:is([data-purchase='heal'],[data-purchase='medkit']):disabled { filter: none; }
-#overlay .requisition-medical-art {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  height: 84px;
-  background: radial-gradient(ellipse at 50% 64%, color-mix(in srgb, var(--service-color) 22%, #0b1920), #081820 73%);
-}
-#overlay .requisition-item .requisition-medical-art img.service-illustration {
-  position: absolute;
-  inset: 32px auto auto 50%;
-  width: 100%;
-  height: 64px;
-  margin: 0;
-  padding: 0;
-  transform: translate(-50%, -50%);
-  background: transparent;
-  filter: none;
-}
-#overlay .requisition-medical-label {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  padding: 2px 6px;
-  border: 1px solid currentColor;
-  background: #0b1920;
-  color: var(--service-color);
-  font: 600 12px/1.2 var(--font-body);
+#overlay .requisition-credits svg { width: 18px; height: 18px; color: var(--gold); }
+#overlay .requisition-credits b { color: var(--neutral-accent); font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+#overlay .requisition-inventory {
+  margin: 6px 0 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
-#overlay .requisition-title-row {
-  display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;
-}
-
-#overlay .requisition-terms { display: inline-flex; align-items: baseline; gap: 10px; }
-#overlay .requisition-amount { color: #e6f5fa; font: 600 22px/1 var(--font-display); white-space: nowrap; }
-
-#overlay .requisition-item > :is(.service-illustration, .requisition-medical-art) {
-  grid-area: 1 / 1 / span 3;
-}
-#overlay .requisition-item > :is(.requisition-title-row, .requisition-outcome, .requisition-item-footer) {
-  grid-column: 2;
-}
-#overlay .requisition-panel .route-supply { margin-bottom: 10px; }
-
-@media (max-height: 820px) {
-  #overlay .requisition-header h2 { font-size: 36px; }
-  #overlay .requisition-inventory { margin: 6px 0 8px; }
-  #overlay .requisition-panel .route-supply { padding: 5px 10px; }
-  #overlay .requisition-item { padding: 5px; }
-  #overlay .requisition-footer { margin-top: 8px; }
-}
-
+/* ---------- Groups ---------- */
 #overlay .service-shop.requisition-groups {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: minmax(0, 2.55fr) minmax(264px, 1fr);
+  gap: 12px 16px;
   padding: 0;
   border: 0;
 }
 #overlay .requisition-groups h3, #overlay .supply-doctrine h3 {
-  margin: 0 0 5px;
-  font-size: 17px;
-  color: #badbe7;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: var(--heading-sm);
+  letter-spacing: 0;
 }
-#overlay .requisition-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
+#overlay .stock-summary { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+#overlay .requisition-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#overlay .requisition-upgrades { padding-left: 16px; border-left: 1px solid var(--hairline); }
 #overlay .requisition-upgrades .requisition-grid { grid-template-columns: minmax(0, 1fr); }
-#overlay .requisition-upgrades {
-  padding: 0 0 0 9px;
-  border-left: 1px solid #aa92cc;
-}
-#overlay .requisition-upgrades h3 { color: #dec8f9; }
-#overlay .requisition-upgrades .requisition-item { background: #241f33; }
-#overlay .requisition-item { padding: 5px; }
-#overlay .requisition-title-row { display: grid; }
-#overlay .requisition-name { font-size: 17px; }
-#overlay .requisition-title-row :is(.requisition-amount, .requisition-price) { font-size: 27px; }
-#overlay .requisition-title-row .requisition-terms small { font-size: 15px; }
-#overlay .requisition-item:disabled { color: #b8cbd5; }
-#overlay .requisition-item:disabled .requisition-terms { opacity: .84; }
-#overlay .requisition-item-footer { padding-top: 3px; }
-#overlay .requisition-header h2 { font-size: 38px; }
-#overlay .requisition-inventory { margin: 5px 0 8px; }
-#overlay .requisition-panel .route-supply { padding: 4px 10px; }
-#overlay .requisition-panel .route-supply-guardian { height: 44px; }
-#overlay .requisition-footer { margin-top: 8px; }
 
+/* ---------- Item card ---------- */
+#overlay .requisition-item {
+  --service-color: var(--recovery);
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  align-items: start;
+  gap: 4px 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px 10px 10px;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--highlight-inset);
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion) var(--ease-out);
+}
+#overlay .requisition-item[data-purchase='heal'] { --service-color: var(--recovery); }
+#overlay .requisition-item[data-purchase='medkit'] { --service-color: var(--recovery); }
+#overlay .requisition-item[data-purchase='armor'] { --service-color: var(--cryo); }
+#overlay .requisition-item[data-purchase='ammo'] { --service-color: var(--kinetic); }
+#overlay .requisition-item[data-purchase='grenade'] { --service-color: #ffb994; }
+#overlay .requisition-item[data-purchase='reroll'] { --service-color: var(--arc); }
+#overlay .requisition-item[data-purchase='upgrade'] { --service-color: var(--arc); }
+#overlay .requisition-item:enabled:hover {
+  background: var(--surface-raised);
+  border-color: color-mix(in srgb, var(--service-color) 55%, transparent);
+  box-shadow: var(--highlight-inset), 0 0 0 1px color-mix(in srgb, var(--service-color) 15%, transparent);
+}
+#overlay .requisition-item > :is(.service-illustration, .requisition-medical-art) { grid-area: 1 / 1 / span 3; }
+#overlay .requisition-item > :is(.requisition-title-row, .requisition-outcome, .requisition-item-footer) { grid-column: 2; min-width: 0; }
+
+/* Art well */
+#overlay .service-illustration {
+  display: block;
+  width: 72px;
+  height: 56px;
+  color: var(--service-color);
+}
+#overlay svg.service-illustration, #overlay img.service-illustration {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--service-color, var(--accent)) 12%, var(--surface-sunken)), var(--surface-sunken) 75%);
+}
+#overlay img.service-illustration { object-fit: cover; }
+#overlay .requisition-medical-art { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#overlay .requisition-item .requisition-medical-art .service-illustration { position: static; margin: 0; padding: 0; transform: none; filter: none; }
+#overlay .requisition-medical-label.ui-chip { --chip-color: var(--recovery); height: 18px; padding: 0 6px; font-size: 10px; letter-spacing: 0.04em; }
+#overlay .requisition-item[data-purchase='medkit'] .requisition-medical-label.ui-chip { --chip-color: var(--muted); }
+
+/* Name · price on one line, amount beneath: no inline collisions. */
+#overlay .requisition-title-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name price' 'amount amount';
+  align-items: baseline;
+  gap: 2px 10px;
+}
+#overlay .requisition-terms { display: contents; }
+#overlay .requisition-name { grid-area: name; min-width: 0; color: var(--text-strong); font-size: var(--text-lg); font-weight: 600; line-height: 1.2; }
+#overlay .requisition-price {
+  grid-area: price;
+  color: var(--neutral-accent);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#overlay .requisition-price small { margin-left: 2px; color: var(--gold); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.08em; }
+#overlay .requisition-amount {
+  grid-area: amount;
+  color: var(--service-color);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#overlay .requisition-amount small { color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
+#overlay .requisition-outcome { color: var(--muted); font-size: var(--text-sm); line-height: 1.35; text-wrap: pretty; }
+#overlay .requisition-item-footer {
+  align-self: end;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hairline);
+}
+#overlay .requisition-status { color: var(--subtle); font-size: var(--text-xs); line-height: 1.3; }
+
+/* Disabled: solid hairline, muted art and copy, a clear status line. */
+#overlay .requisition-item:disabled { opacity: 1; filter: none; color: var(--muted); background: var(--surface-base); border: 1px solid var(--hairline); box-shadow: none; cursor: default; }
+#overlay .requisition-item:disabled :is(.service-illustration, .requisition-medical-art) { opacity: 0.55; filter: grayscale(0.7); }
+#overlay .requisition-item:disabled .requisition-name { color: var(--text); }
+#overlay .requisition-item:disabled :is(.requisition-price, .requisition-amount) { opacity: 0.7; }
+#overlay .requisition-item:disabled .requisition-status { color: var(--muted); }
+
+/* ---------- Free rig-return pair: "Free · choose one" ---------- */
 #overlay .supply-doctrine {
   display: grid;
-  grid-template-columns: 1fr 1.1fr 1fr;
-  gap: 4px 8px;
-  margin-bottom: 9px;
-  padding: 6px 8px 8px;
-  background: #183632;
-  border: 1px solid #69a691;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--recovery) 30%, transparent);
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--recovery) 4%, var(--surface-base));
 }
-#overlay .supply-doctrine h3 { grid-column: 1 / -1; color: #bdf7dc; margin: 0; font-size: 24px; }
+#overlay .supply-doctrine h3 { grid-column: 1 / -1; margin: 0 0 2px; color: var(--recovery); }
 #overlay .supply-doctrine-option {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(90px, 1fr);
   align-items: center;
   align-content: center;
-  column-gap: 8px;
-  padding: 7px;
-  border: 1px solid #659587;
-  background: #102922;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  color: var(--text);
   text-align: left;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-top-color: color-mix(in srgb, var(--recovery) 60%, transparent);
+  border-radius: var(--radius);
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
-#overlay .supply-doctrine-option strong { font: 600 22px/1 var(--font-display); }
-#overlay .supply-doctrine-option > span:not(.supply-transformation) { font-size: 14px; }
+#overlay .supply-doctrine-option:enabled:hover { background: var(--surface-raised); border-color: color-mix(in srgb, var(--recovery) 55%, transparent); }
+#overlay .supply-doctrine-option strong { color: var(--text-strong); font-size: var(--text-lg); font-weight: 600; line-height: 1.2; }
+#overlay .supply-doctrine-option > span:not(.supply-transformation) { color: var(--muted); font-size: var(--text-sm); line-height: 1.35; }
 #overlay .supply-doctrine-option .supply-transformation { grid-area: 1 / 2 / span 2; }
-#overlay .supply-doctrine-option:hover { background: #214638; }
 #overlay .supply-original {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: center;
-  gap: 2px 5px;
-  color: #c0dad2;
+  gap: 4px 6px;
+  color: var(--muted);
   text-align: center;
 }
-#overlay .supply-original > small { grid-column: 1 / -1; }
-#overlay .supply-transformation small { display: block; font-size: 12px; }
-#overlay .supply-transformation .ability-vignette { display: block; width: 100%; height: 43px; color: #b8ecdb; }
-
-@media (max-width: 1150px) {
-  #overlay .service-shop.requisition-groups {
-    grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
-  }
-  #overlay .requisition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #overlay .requisition-upgrades .requisition-grid { grid-template-columns: minmax(0, 1fr); }
-  #overlay .requisition-title-row .requisition-terms { flex-wrap: wrap; gap: 3px 8px; }
-}
-
-#overlay .supply-original small, #overlay .supply-doctrine-option .supply-transformation small { font-size: 14px; }
-#overlay .supply-doctrine-option .supply-transformation small::before {
-  content: '→';
-  margin-right: 5px;
-  color: #c9ffe5;
-  font-weight: 700;
-}
+#overlay .supply-original > small { grid-column: 1 / -1; color: var(--subtle); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; }
+#overlay .supply-transformation small { display: block; color: var(--muted); font-size: var(--text-xs); }
+#overlay .supply-doctrine-option .supply-transformation small::before { content: '→'; margin-right: 5px; color: var(--recovery); font-weight: 600; }
 #overlay .supply-doctrine-option:nth-child(2) .supply-transformation small::before { content: '←'; }
+#overlay .supply-transformation .ability-vignette { display: block; width: 100%; height: 43px; margin: 2px 0 0; color: var(--recovery); }
 
-#overlay .requisition-groups[data-pair-pending=true]:not(:focus-within):not(:hover) {
-  grid-template-columns: 1fr;
-  gap: 4px;
-  opacity: .74;
-}
-#overlay .requisition-groups[data-pair-pending=true]:not(:focus-within):not(:hover) .requisition-grid {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-#overlay .requisition-groups:is(:focus-within,:hover) .stock-summary { display: none; }
-#overlay .requisition-groups .route-supply { grid-column: 1 / -1; margin: 0; }
+/* While the free pair is pending, paid stock collapses to a one-line summary. */
+#overlay .requisition-groups[data-pair-pending=true]:not(:focus-within):not(:hover) { grid-template-columns: 1fr; gap: 4px; opacity: 0.74; }
+#overlay .requisition-groups[data-pair-pending=true]:not(:focus-within):not(:hover) .requisition-grid,
 #overlay .requisition-groups[data-pair-pending=true]:not(:focus-within):not(:hover) .route-supply {
   position: absolute;
   width: 1px;
@@ -241,41 +217,69 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-#overlay .requisition-footer #claim .augment-target { display: inline-flex; margin: 0 4px; }
+#overlay .requisition-groups:is(:focus-within, :hover) .stock-summary { display: none; }
+
+/* ---------- Guardian route supply (Coolant Plant) ---------- */
+#overlay .route-supply {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  background: var(--surface-card);
+}
+#overlay .route-supply-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#overlay .route-supply-heading strong { color: var(--text-strong); font-size: var(--text-md); font-weight: 600; }
+#overlay .route-supply p { margin: 2px 0 0; color: var(--muted); font-size: var(--text-sm); }
+#overlay .route-supply-guardian { width: 88px; height: 48px; object-fit: contain; border-radius: var(--radius-sm); background: var(--surface-sunken); }
+#overlay .route-supply button { flex-shrink: 0; gap: 10px; }
+#overlay .route-supply button small { display: block; color: var(--muted); font-size: var(--text-xs); font-weight: 500; }
+#overlay .route-supply .service-illustration { display: inline-block; width: 28px; height: 28px; border: 0; background: none; }
+#overlay .route-supply .requisition-terms { display: inline-flex; align-items: baseline; gap: 8px; }
+#overlay .route-supply .requisition-price { font-size: var(--text-lg); }
+
+/* ---------- Footer ---------- */
+#overlay .requisition-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+#overlay .requisition-footer p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+#overlay .requisition-footer .primary, #overlay .requisition-footer .secondary { margin-left: auto; min-height: 48px; }
+#overlay .requisition-footer #claim .augment-target { display: inline-flex; margin: 0 4px; color: inherit; }
 #overlay .requisition-footer #claim .augment-target > span { display: none; }
+#overlay .requisition-footer #claim .augment-target kbd { color: var(--text); }
 
-#overlay .requisition-panel {
-  border-bottom: 12px solid #796650;
-  box-shadow: inset 0 -3px #b49669, 0 20px 50px #0008;
-}
-#overlay .requisition-footer { padding-bottom: 5px; }
+#overlay .requisition-item .transformation-preview { color: var(--service-color); }
+#overlay .requisition-item .transformation-preview .ability-vignette { display: block; width: 100%; height: 62px; }
 
-#overlay .draft-panel[data-draft-kind=boon] .choice-grid {
-  padding: 0 0 9px;
-  border-bottom: 5px double #b0a17b;
-  background: linear-gradient(transparent 85%, #72603d3c);
+/* ---------- Narrow desktop / compact height ---------- */
+@media (max-width: 1150px) {
+  #overlay .service-shop.requisition-groups { grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); }
+  #overlay .requisition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #overlay .requisition-upgrades .requisition-grid { grid-template-columns: minmax(0, 1fr); }
 }
-#overlay .draft-panel[data-draft-kind=augment] .screen-heading {
-  border-inline-start: 7px solid #bdaed4;
-  padding-inline-start: 14px;
-  background: linear-gradient(90deg, #5e4c724d, transparent 65%);
+@media (max-height: 800px) {
+  #overlay .requisition-inventory { margin: 4px 0 12px; padding-bottom: 10px; }
+  #overlay .requisition-item { padding: 8px 10px 8px 8px; gap: 3px 10px; grid-template-columns: 64px minmax(0, 1fr); }
+  #overlay .service-illustration { width: 64px; height: 48px; }
+  #overlay .requisition-outcome { font-size: var(--text-xs); }
+  #overlay .supply-doctrine { padding: 8px 10px; margin-bottom: 10px; }
+  #overlay .supply-doctrine-option { padding: 6px 10px; }
+  #overlay .route-supply { padding: 6px 10px; }
+  #overlay .route-supply-guardian { height: 36px; width: 64px; }
+  #overlay .route-supply-heading p { margin: 0; }
+  #overlay .route-supply button { min-height: 38px; padding-block: 4px; }
+  #overlay .route-supply button small { display: inline; }
+  #overlay .requisition-footer { margin-top: 12px; padding-top: 12px; }
+  #overlay .requisition-footer .primary, #overlay .requisition-footer .secondary { min-height: 44px; }
 }
-#overlay .draft-panel[data-draft-kind=augment] .augment-target {
-  border-inline-start: 3px solid #bcabd6;
-  padding-inline-start: 6px;
-}
-#overlay .route-supply .service-illustration { display: inline-block; width: 28px; height: 28px; vertical-align: middle; background: none; }
-
-@media (min-width: 900px) and (max-height: 740px) {
-  #overlay .requisition-panel .route-supply-guardian { height: 32px; }
-  #overlay .requisition-panel .route-supply-heading p { margin: 0; }
-  #overlay .requisition-panel .route-supply button { min-height: 36px; padding-block: 4px; }
-  #overlay .requisition-panel .route-supply button small { display: inline; }
-  #overlay .requisition-medical-art { height: 66px; }
-  #overlay .requisition-medical-art .service-illustration { height: 51px; }
-  #overlay .requisition-panel .requisition-footer { margin-top: 4px; }
-  #overlay .requisition-panel .service-shop.requisition-groups { gap: 6px; }
-}
-
-#overlay svg.service-illustration { background: #0b1820; }
-#overlay .route-supply svg.service-illustration { background: none; }

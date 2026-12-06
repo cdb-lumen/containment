@@ -1,16 +1,25 @@
-/* Asset and room holds deliberately avoid intercepting game input. */
+/* Precision Deep-Space Telemetry — system holds (fatal/recovery, asset and room loading).
+   Asset and room holds deliberately avoid intercepting game input. */
 .system-layer {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: grid;
   place-items: center;
-  padding: 32px;
-  background: radial-gradient(ellipse at 70% 0, #1a3542, #060d13 72%);
+  padding: var(--space-6);
+  background: radial-gradient(ellipse at 50% 0%, #10212d 0%, var(--void) 70%);
 }
-.system-panel { width: min(640px, 100%); }
-.system-panel > .icon { width: 48px; height: 48px; color: var(--danger); margin-bottom: 24px; }
-.system-panel .primary { margin-top: 28px; }
+.system-panel {
+  width: min(560px, 100%);
+  padding: var(--space-6);
+  animation: ui-fade-in var(--motion-slow) var(--ease-out) both;
+}
+.system-panel > .icon { display: block; width: 28px; height: 28px; color: var(--danger); margin-bottom: var(--space-4); }
+.system-panel h2 { margin: var(--space-2) 0 var(--space-3); }
+.system-panel p { color: var(--muted); font-size: var(--text-md); margin: 0; }
+.system-panel .primary { margin-top: var(--space-5); }
+
+/* Asset preparation: centred instrument readout, thin progress rule. */
 .asset-loading {
   position: fixed;
   inset: 0;
@@ -18,35 +27,63 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background: radial-gradient(ellipse at 50% 35%, #172c37, #060d13 65%);
+  gap: 0;
+  background: radial-gradient(ellipse at 50% 38%, #0f202b 0%, var(--void) 62%);
   color: var(--text);
+  text-align: center;
   pointer-events: none;
 }
 .asset-loading > span, .asset-loading small {
-  font-size: 12px;
-  letter-spacing: .22em;
-  color: var(--cyan);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--accent);
 }
-.asset-loading h2 { font-size: 48px; margin: 28px 0 0; }
-.asset-loading p { color: var(--muted); font-size: 15px; }
-.asset-loading > div { width: 360px; height: 3px; background: #304653; margin: 32px 0; }
-.asset-loading i { display: block; height: 100%; background: var(--cyan); transition: width var(--motion-fast, 160ms) ease-out; }
-.asset-loading small { color: var(--muted); font-size: 11px; }
+.asset-loading h2 { font-size: var(--heading-lg); margin: var(--space-4) 0 var(--space-2); }
+.asset-loading p { color: var(--muted); font-size: var(--text-md); margin: 0; }
+.asset-loading > div {
+  width: 320px;
+  height: 2px;
+  margin: var(--space-6) 0 var(--space-3);
+  background: var(--hairline);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.asset-loading i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+  transition: width var(--motion-fast) var(--ease-out);
+}
+.asset-loading small { color: var(--muted); font-family: var(--font-mono); letter-spacing: 0.06em; text-transform: none; }
+
+/* Room hold: compact centred status well. */
 #room-loading {
   position: fixed;
   left: 50%;
   top: 42%;
   transform: translate(-50%, -50%);
   z-index: 9;
-  min-width: 300px;
-  padding: 24px 36px;
-  border: 1px solid var(--line);
-  border-top-color: var(--cyan);
-  background: var(--hud-backplate);
-  box-shadow: 0 20px 80px #0008;
+  width: max-content;
+  min-width: 280px;
+  max-width: calc(100% - 48px);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-pop);
   pointer-events: none;
   text-align: center;
 }
-#room-loading b { display: block; font: 600 28px var(--font-display); }
-#room-loading span { display: block; color: var(--muted); margin-top: 8px; font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .asset-loading i { transition: none; } }
+#room-loading b { display: block; font: 600 var(--text-lg)/1.3 var(--font-body); color: var(--text-strong); }
+#room-loading span { display: block; margin-top: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+
+/* Application notice (checkpoint warnings) uses .ui-toast from components.css. */
+
+@media (prefers-reduced-motion: reduce) {
+  .asset-loading i { transition: none; }
+  .system-panel { animation: none; }
+}

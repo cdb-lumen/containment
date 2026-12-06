@@ -1,37 +1,87 @@
-#presentation-beat {position:fixed;z-index:8;pointer-events:none;left:50%;top:19%;transform:translateX(-50%);width:min(650px,64vw);padding:20px 30px 20px 82px;border-left:3px solid var(--cyan);background:linear-gradient(90deg,#07131bf2,#07131bd9 78%,#07131b00);color:#e8fbff;animation:beat-arrive .18s ease-out both;}
-#presentation-beat .beat-glyph {position:absolute;left:22px;top:30px;color:var(--cyan)}
-#presentation-beat .beat-glyph svg {width:38px;height:38px}
-#presentation-beat .beat-eyebrow {display:block;font-size:12px;letter-spacing:.14em;color:#a8c8d6;margin-bottom:8px}
-#presentation-beat strong {display:block;font:600 clamp(32px,3vw,55px)/1.05 var(--font-display);letter-spacing:.04em}
-#presentation-beat p {margin:10px 0 0;font-size:14px;color:#c4d8e1;line-height:1.4}
-#presentation-beat[data-beat='death'] {top:37%;border-color:#ff7956;background:linear-gradient(90deg,#25100ff5,#130f16df 78%,transparent)}
-#presentation-beat[data-beat='death'] .beat-glyph {color:#ff7956}
-#presentation-beat[data-beat='room-clear'],#presentation-beat[data-beat='victory'] {border-color:#ffd27a}
-#presentation-beat[data-beat='boss-intro'] {border-color:#ff7956}
-/* Entry is a quiet location slate; clearance is a compact earned receipt;
-   priority threats interrupt with a hazard-framed warning. */
-#presentation-beat[data-beat='room-enter'] {width:min(500px,52vw);padding:14px 20px 14px 60px;border-left-width:1px;border-top:1px solid #9fe8ff70;background:linear-gradient(90deg,#07131af2,#07131ac9);}
-#presentation-beat[data-beat='room-enter'] .beat-glyph {left:18px;top:22px;}
-#presentation-beat[data-beat='room-enter'] .beat-glyph svg {width:26px;height:26px;}
-#presentation-beat[data-beat='room-enter'] strong {font-size:clamp(26px,2.2vw,38px);letter-spacing:.08em;}
-#presentation-beat[data-beat='room-enter'] p {font-size:12px;}
-#presentation-beat[data-beat='room-clear'] {width:min(440px,46vw);padding:16px 22px 16px 66px;border:1px solid #ffd27a99;border-left:4px solid #ffd27a;background:#101a1bf2;}
-#presentation-beat[data-beat='room-clear'] .beat-glyph {color:#ffd27a;left:20px;top:30px;}
-#presentation-beat[data-beat='room-clear'] .beat-glyph svg {width:28px;height:28px;}
-#presentation-beat[data-beat='room-clear'] strong {font-size:clamp(30px,2.4vw,42px);}
-#presentation-beat[data-beat='room-clear'] .beat-eyebrow {color:#ffd27a;}
-#presentation-beat[data-beat='boss-intro'] {border:1px solid #ff7956;border-top:5px solid #ff7956;border-bottom:5px solid #ff7956;background:repeating-linear-gradient(135deg,#ff795616 0 9px,transparent 9px 18px),#1e1114f5;padding-top:24px;padding-bottom:24px;}
-#presentation-beat[data-beat='boss-intro'] :is(.beat-glyph,.beat-eyebrow) {color:#ff9b78;}
-#presentation-beat[data-beat='boss-defeated'] {border:1px solid #ffd27a;border-left:5px solid #ffd27a;background:#101a1bf2;}
-#presentation-beat[data-beat='boss-defeated'] .beat-glyph {color:#ffd27a;}
-#presentation-beat[data-leaving='true'] {opacity:0;transition:opacity .18s ease-out}
-#critical-edge {position:fixed;inset:0;z-index:3;pointer-events:none;border:2px solid #ff5a3677;box-shadow:inset 0 0 80px #b92d2430;background:linear-gradient(90deg,#e4472515,transparent 8%,transparent 92%,#e4472515)}
-@keyframes beat-arrive {from {opacity:0;translate:-12px 0}to {opacity:1;translate:0 0}}
-@media(max-height:820px){#presentation-beat{top:17%;padding:14px 22px 14px 66px;width:min(580px,65vw)}#presentation-beat .beat-glyph{left:18px;top:24px}#presentation-beat .beat-glyph svg{width:28px;height:28px}#presentation-beat p{font-size:12px;margin-top:6px}}
-@media(prefers-reduced-motion:reduce){#presentation-beat{animation:none;transition:none}#critical-edge{box-shadow:inset 0 0 30px #b92d241a}}
+/* Presentation beats: a calm location slate, not a banner (UI_DESIGN_SPEC §7.5).
+   Positioning is owned by PresentationBeats.position(); it sets left to the card
+   centre, so the slate keeps its translateX(-50%) anchor. Arrival is opacity only. */
+#presentation-beat {
+  --beat-tone: var(--accent);
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  top: 19%;
+  transform: translateX(-50%);
+  width: min(460px, 48vw);
+  padding: 14px 20px 14px 56px;
+  background: rgba(9, 19, 27, 0.92);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  pointer-events: none;
+  animation: ui-fade-in 180ms var(--ease-out);
+}
+#presentation-beat .beat-glyph {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  display: flex;
+  margin-top: -12px;
+  color: var(--beat-tone);
+}
+#presentation-beat .beat-glyph svg { width: 24px; height: 24px; }
+#presentation-beat .beat-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--beat-tone);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+#presentation-beat strong {
+  display: block;
+  color: var(--text-strong);
+  font: 600 clamp(22px, 1.6vw, 28px)/1.15 var(--font-body);
+  letter-spacing: -0.015em;
+  text-transform: none;
+  text-wrap: balance;
+}
+#presentation-beat p { margin: 6px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.45; }
+#presentation-beat[data-route-consequence] p { color: var(--text); font-size: var(--text-md); }
+
+/* Tone changes only the glyph / eyebrow colour and the border tint. */
+#presentation-beat:is([data-beat='room-clear'], [data-beat='victory'], [data-beat='boss-defeated']) {
+  --beat-tone: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+#presentation-beat:is([data-beat='death'], [data-beat='boss-intro']) {
+  --beat-tone: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+#presentation-beat[data-beat='room-clear'] { width: min(420px, 46vw); }
+#presentation-beat[data-beat='death'] { top: 37%; width: min(520px, 54vw); }
+
 /* During live combat an entry/threat beat identifies the event. Reading the
    room objective and combat rules remains a deliberate HUD/loadout action. */
-body[data-state=playing] #presentation-beat:is([data-beat=room-enter],[data-beat=boss-intro]):not([data-route-consequence]) p {display:none;}
-#presentation-beat[data-route-consequence] p {font-size:clamp(15px,1.1vw,20px);color:#e8fbff;}
-body[data-state=playing] #presentation-beat[data-beat=boss-intro] {width:min(500px,52vw);padding:14px 22px 14px 66px;border-top-width:2px;border-bottom-width:2px;background:linear-gradient(90deg,#261419cc,#11131c99);}
-body[data-state=playing] #presentation-beat[data-beat=boss-intro] strong {font-size:clamp(28px,2.3vw,42px);}
+body[data-state=playing] #presentation-beat:is([data-beat=room-enter], [data-beat=boss-intro]):not([data-route-consequence]) p { display: none; }
+
+#presentation-beat[data-leaving='true'] { opacity: 0; transition: opacity 180ms var(--ease-out); }
+
+/* Low-health frame: a 1px danger rim and a soft inner warmth at the screen edge. */
+#critical-edge {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 90, 54, 0.45), inset 0 0 80px rgba(185, 45, 36, 0.19);
+  background: linear-gradient(90deg, rgba(228, 71, 37, 0.08), transparent 8%, transparent 92%, rgba(228, 71, 37, 0.08));
+}
+
+@media (max-height: 820px) {
+  #presentation-beat { top: 17%; padding: 12px 18px 12px 52px; }
+  #presentation-beat .beat-glyph { left: 16px; }
+  #presentation-beat p { font-size: var(--text-xs); margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #presentation-beat { animation: none; transition: none; }
+  #critical-edge { box-shadow: inset 0 0 0 1px rgba(255, 90, 54, 0.45), inset 0 0 30px rgba(185, 45, 36, 0.1); }
+}

@@ -1,198 +1,311 @@
 @import './rig-portraits.css';
-/* Failure analysis leads; optional output telemetry remains one native disclosure away. */
+/* Precision Deep-Space Telemetry — debrief, failure analysis and completion.
+   Owner: Worker 3. Failure analysis leads; telemetry stays one native disclosure away
+   and, when opened, the record compacts so the whole debrief fits 1080p and 720p
+   without an internal scroller (§1.2). Loss tone is a 1px danger hairline and a faint
+   danger-surface tint, never a slab (§7.7). */
+
+/* ---------- Panel ---------- */
+#overlay .debrief-panel { width: min(1180px, 100%); }
+#overlay .debrief-panel[data-outcome=dead] {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--danger-surface) 45%, transparent) 0%, transparent 30%),
+    linear-gradient(180deg, #0c1822fa 0%, var(--panel) 100%);
+}
+
+/* ---------- Heading: title left, operator right ---------- */
+#overlay .debrief-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+#overlay .debrief-heading .eyebrow { color: var(--danger); }
+#overlay .debrief-heading h2 { margin: 6px 0 0; }
+#overlay .debrief-heading .panel-intro { margin-bottom: 0; font-size: var(--text-md); }
+#overlay .debrief-rig { display: flex; align-items: center; gap: 12px; flex-shrink: 0; color: var(--element, var(--accent)); }
+#overlay .debrief-rig .marine-portrait { width: 72px; height: 72px; }
+#overlay .debrief-rig > span { color: var(--element, var(--accent)); font-size: var(--heading-md); font-weight: 600; line-height: 1.1; }
+#overlay .debrief-rig small { display: block; margin-top: 4px; color: var(--muted); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-eyebrow); }
+
+/* ---------- Failure analysis card ---------- */
 #overlay .incoming-report {
   display: grid;
-  grid-template-columns: .9fr 1.1fr;
-  gap: 28px;
-  margin: 16px 0 24px;
-  padding: 22px;
-  border: 1px solid #ff79504d;
-  border-left: 3px solid var(--danger);
-  background: linear-gradient(110deg, #48251c55, #080f17b3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 24px;
+  margin: 16px 0 12px;
+  padding: 20px;
+  border: 1px solid rgba(255, 90, 54, 0.35);
+  border-radius: var(--radius-panel);
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--danger-surface) 85%, transparent) 0%, transparent 35%),
+    var(--surface-card);
 }
-#overlay .fatal-source .eyebrow { color: #ffad8f; }
-#overlay .fatal-source h3 { margin: 10px 0; font-size: clamp(30px, 2.4vw, 42px); }
-#overlay .fatal-source p { margin: 0; color: #ecdee0; }
-#overlay .fatal-source p span { white-space: nowrap; color: #c5d1d8; }
-#overlay .incoming-breakdown { border-left: 1px solid #ffffff24; padding-left: 24px; }
-#overlay .incoming-breakdown .telemetry-heading { gap: 14px; }
-#overlay .incoming-breakdown .eyebrow { color: #d5e9ee; font-size: 10px; }
-#overlay .incoming-breakdown strong { color: #ffe0d3; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#overlay .incoming-breakdown ol { list-style: none; margin: 14px 0 0; padding: 0; }
-#overlay .incoming-breakdown li { display: grid; grid-template-columns: minmax(110px,1fr) 1fr auto; align-items: center; gap: 12px; margin: 7px 0; font-size: 13px; }
-#overlay .incoming-breakdown li i { display: block; height: 5px; background: linear-gradient(90deg,#ff9771 var(--incoming-share),#d2e8ef1a var(--incoming-share)); }
-#overlay .run-record { display: grid; gap: 8px; }
-#overlay .run-record h3, #overlay .run-record p { margin: 0; }
-#overlay .run-record ul { display: flex; flex-wrap: wrap; gap: 4px 24px; list-style: none; margin: 0; padding: 0; }
-#overlay .result-details { margin: 18px 0; border-top: 1px solid #9fe8ff40; }
-#overlay .result-details>summary { color: #e5f6ff; padding: 16px 4px; cursor: pointer; font-size: 15px; letter-spacing: .02em; }
-#overlay .result-details[open]>summary { margin-bottom: 14px; }
-#overlay:has(.debrief-panel[data-outcome='complete']) { padding: 0; align-items: flex-start; }
-#overlay .debrief-panel[data-outcome='complete'] { width: 100vw; min-height: 100dvh; max-height: 100dvh; overflow-y: auto; border: 0; border-radius: 0; padding: clamp(20px,4vh,50px) clamp(24px,7vw,150px); background: #050c13f7; animation: none; transform: none; }
-#overlay .debrief-panel[data-outcome='complete']::before { display: none; }
-#overlay .completion-ending { min-height: 62vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 28px 0 14px; }
-#overlay .completion-ending .ending-exact { max-width: 1100px; margin: 26px 0 12px; font: 500 clamp(28px,2.8vw,46px)/1.3 var(--font-display); letter-spacing: .07em; color: #e1f5ff; text-wrap: balance; }
-#overlay .ending-rule { margin: 18px 0 24px; width: 90px; height: 2px; background: #9fe8ff; box-shadow: 0 0 20px #9fe8ff66; }
-@media (max-height:800px) {
-  #overlay .incoming-report { padding: 16px; margin: 12px 0 18px; }
-  #overlay .completion-ending { min-height: 58vh; padding: 20px 12px; }
-  #overlay .completion-ending h2 { margin: 14px 0; }
-}
-@media (max-width:800px) {
-  #overlay .incoming-report { grid-template-columns: 1fr; gap: 16px; }
-  #overlay .incoming-breakdown { border-left: 0; border-top: 1px solid #ffffff24; padding: 14px 0 0; }
-}
-/* Opening telemetry gives the existing compact debrief the viewport. The
-   authored ending/failure analysis remains the initial primary view. */
-#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .completion-ending {min-height:0;padding:0;align-items:flex-start;text-align:left;}
-#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .ending-exact {font-size:20px;line-height:1.4;letter-spacing:.03em;margin:0 0 12px;max-width:none;}
-#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .ending-rule,#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .completion-ending>.eyebrow {display:none;}
-#overlay .debrief-panel:has(.result-details[open]) .result-details {margin-top:8px;}
-#overlay .debrief-panel:has(.result-details[open]) .result-details>summary {padding:10px 4px;}
+#overlay .fatal-details { display: grid; justify-items: start; align-content: space-between; gap: 16px; min-width: 0; }
+#overlay .fatal-details > .eyebrow, #overlay .fatal-source .eyebrow { color: var(--danger); }
+#overlay .fatal-details h3 { margin: 6px 0 6px; font-size: clamp(22px, 1.4vw + 6px, 28px); line-height: 1.15; }
+#overlay .fatal-details p { margin: 0; color: var(--muted); font-size: var(--text-md); }
+#overlay .fatal-source p span { white-space: nowrap; }
+#overlay .fatal-escape { margin-top: 6px !important; color: var(--gold) !important; font-weight: 600; }
 
-#overlay .completion-ending[data-ending='sacrifice'] {
-  position: relative;
-  isolation: isolate;
-  justify-content: end;
-  min-height: 68dvh;
-  margin: calc(-1 * clamp(20px,4vh,50px)) calc(-1 * clamp(24px,7vw,150px)) 0;
-  padding: 24px;
+/* Action row: retry (primary), new loadout (secondary), title (quiet). */
+#overlay .result-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
 }
-#overlay .ending-transmission { position: absolute; inset: 0; z-index: -1; margin: 0; overflow: hidden; }
-#overlay .ending-render, #overlay .ending-set, #overlay .ending-set img {
-  display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 33%;
-}
-#overlay .ending-transmission::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(transparent 35%, #050c1390 68%, #050c13 100%);
-}
-#overlay .completion-ending[data-ending='sacrifice'] .ending-exact {
-  max-width: min(1100px, 41ch); margin: 8px 0 0; text-shadow: 0 2px 12px #050c13;
-}
-#overlay .completion-ending[data-ending='sacrifice'] .ending-rule { margin: 12px 0 0; }
-#overlay .debrief-panel:has(.result-details[open]) .ending-transmission { display: none; }
-#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .completion-ending { margin: 0; }
-#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .ending-exact { max-width: none; }
-@media(prefers-reduced-motion:reduce) {
- #overlay .ending-transmission * {animation:none!important;}
-}
+#overlay .result-actions :is(.primary, .secondary, .quiet) { min-height: 44px; white-space: nowrap; }
+#overlay .result-actions .primary { min-width: 0; margin: 0; }
+#overlay .result-actions .quiet { padding-inline: 12px; }
+#overlay .fatal-details .result-actions { width: 100%; margin: 0; padding-top: 16px; }
+#overlay .fatal-details .result-actions .primary { flex-basis: auto; }
 
-/* These totals are accounting categories, not an elemental breakdown. Neutral
-   values and distinct textures avoid calling all status damage cryo or boons gold. */
-#overlay .damage-source-bar [data-damage-source='weapon'] { background: var(--damage-neutral, #f0fbff); }
-#overlay .damage-source-bar [data-damage-source='ability'] { background: repeating-linear-gradient(90deg,#c7d7df 0 8px,#8d9fa9 8px 10px); }
-#overlay .damage-source-bar [data-damage-source='status'] { background: repeating-linear-gradient(135deg,#c7d7df 0 3px,#647985 3px 6px); }
-#overlay .damage-source-bar [data-damage-source='boon'] { background: repeating-linear-gradient(0deg,#aabcc6 0 2px,#415967 2px 5px); }
-#overlay .debrief-panel .damage-source-legend [data-stat] b { color: var(--damage-neutral, #f0fbff); }
-#overlay .damage-source-legend [data-stat]::before { content:''; display:block; width:18px; height:5px; margin-bottom:5px; background:var(--damage-neutral, #f0fbff); }
-#overlay .damage-source-legend [data-stat='ability']::before { background: repeating-linear-gradient(90deg,#c7d7df 0 8px,#8d9fa9 8px 10px); }
-#overlay .damage-source-legend [data-stat='status']::before { background: repeating-linear-gradient(135deg,#c7d7df 0 3px,#647985 3px 6px); }
-#overlay .damage-source-legend [data-stat='boon']::before { background: repeating-linear-gradient(0deg,#aabcc6 0 2px,#415967 2px 5px); }
-
-/* Expanded telemetry keeps every counter and native action visible at 720p. */
-@media (max-height:800px) {
-  #overlay .debrief-panel:has(.result-details[open]) .debrief-heading h2 {font-size:42px;margin:8px 0 0;}
-  #overlay .debrief-panel:has(.result-details[open]) .result-details>summary {padding:8px 4px;margin-bottom:8px;}
-  #overlay .debrief-panel:has(.result-details[open]) .hero-stats {margin:12px 0;padding:10px 0;}
-  #overlay .debrief-panel:has(.result-details[open]) .secondary-stat-groups {margin-top:12px;gap:16px;}
-  #overlay .debrief-panel:has(.result-details[open]) .result-actions {margin-top:12px;padding-top:10px;}
-  #overlay .debrief-panel .damage-source-note {margin:4px 0 8px;font-size:12px;line-height:1.4;}
-}
-
-@media(min-width:900px) and (max-height:800px) {
- #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) {padding:18px 28px;}
- #overlay .debrief-panel:has(.result-details[open]) .hero-stats {margin:8px 0;padding:8px 0;}
- #overlay .debrief-panel:has(.result-details[open]) .result-ability-icons {padding:9px 0;margin-bottom:8px;}
- #overlay .debrief-panel:has(.result-details[open]) .debrief-heading h2 {font-size:36px;}
-}
-#overlay .ending-operator .marine-portrait {mask-image:linear-gradient(#000 76%,transparent 99%);}
-
-#overlay .debrief-panel .combat-ledger>summary {cursor:pointer;font-size:16px;padding:.65em 0;}
-#overlay .panel.debrief-panel .hero-stats [data-stat]>b {font-size:clamp(32px,3.3vw,60px);}
-#overlay .panel.debrief-panel :is(.telemetry-heading,.result-stats,.result-secondary,.damage-source-legend,.incoming-breakdown) :is(span,small),
-#overlay .panel.debrief-panel .damage-source-note {font-size:14px;}
-
-#overlay .debrief-panel[data-outcome=dead] {
-  background: linear-gradient(140deg, #292329, #111b22 58%);
-}
-#overlay .debrief-panel[data-outcome=dead] .result-actions { gap: 12px; flex-wrap: wrap; }
-#overlay .last-exchange { margin: 0; }
-.exchange-cover { fill: #33434c; stroke: #80949f; stroke-width: 4; }
+/* Last exchange diagram */
+#overlay .last-exchange { display: block; min-width: 0; margin: 0; }
+#overlay .last-exchange svg { display: block; width: 100%; height: clamp(200px, 26vh, 300px); }
+#overlay .last-exchange figcaption { margin-top: 6px; color: var(--text); font-size: var(--text-sm); }
+#overlay .exchange-key { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 4px; font-size: var(--text-sm); }
+#overlay .exchange-key b { color: #ffac98; font-weight: 600; }
+#overlay .exchange-reach-label { color: #ffbea8; white-space: nowrap; font-size: var(--text-sm); }
+#overlay .exchange-facts h3 { font-size: var(--heading-sm); }
+#overlay .exchange-facts p { margin: 0 0 6px; color: var(--muted); font-size: var(--text-sm); }
+#overlay .depleted-arrival { min-width: 0; }
+#overlay .depleted-arrival > p { margin: 8px 0 0; color: #ffca9f; font-size: var(--text-sm); }
+.exchange-cover { fill: #26363f; stroke: #80949f; stroke-width: 4; }
 .exchange-attack { color: #e9bd75; }
 .exchange-attack[data-fatal=true] { color: #ff826b; }
-.exchange-attack path, .exchange-attack circle { fill: currentColor; stroke: currentColor; opacity: .56; }
-.exchange-exit { fill: none; stroke: #bcffcf; stroke-width: 3; }
+.exchange-attack path, .exchange-attack circle { fill: currentColor; stroke: currentColor; opacity: 0.56; }
+.exchange-attack:not([data-fatal=true]) { opacity: 0.45; }
+.exchange-exit { fill: none; stroke: #bcffcf; stroke-width: 3; stroke-dasharray: none; }
 .exchange-glyph { stroke: #0a151a; stroke-width: 2.5; stroke-linejoin: round; }
 .exchange-enemy-mark { fill: none; stroke-width: 2; }
 .exchange-marine { fill: #dee9df; }
+.exchange-marine.exchange-ghost { fill: none; stroke: #9eb4ba; stroke-width: 1.6; }
 .exchange-visor { fill: none; stroke: #56c8db; stroke-width: 3; stroke-linecap: round; }
-.exchange-range { fill: none; stroke: #d99d86; stroke-width: 1.5; stroke-dasharray: 3 4; opacity: .85; }
+.exchange-ghost .exchange-visor { opacity: 0.55; stroke-width: 2; }
+.exchange-range { fill: none; stroke: #d99d86; stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.85; }
 .exchange-reach { fill: #ffbea8; paint-order: stroke; stroke: #0c1a20; stroke-width: 4; font: 600 13px var(--font-body); }
+.exchange-trail { fill: none; stroke: #f2f7fa; stroke-width: 1.7; stroke-dasharray: 5 5; opacity: 0.58; }
+.exchange-held { fill: none; stroke: #e2e9ec; stroke-width: 2.5; stroke-dasharray: 4 4; }
 @media (prefers-reduced-motion: no-preference) {
   .exchange-attack[data-fatal='true'], .exchange-exit { animation: exchange-emphasis 1.3s ease-in-out 2 both; }
-  .exchange-exit { animation-delay: .55s; }
+  .exchange-exit { animation-delay: 0.55s; }
 }
-@keyframes exchange-emphasis {
-  0%, 48%, 100% { filter: none; }
-  24% { filter: brightness(1.6); }
-}
+@keyframes exchange-emphasis { 0%, 48%, 100% { filter: none; } 24% { filter: brightness(1.6); } }
 
-#overlay .debrief-panel[data-outcome=dead] .incoming-report {
-  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
-  align-items: center;
-  margin: 10px 0;
-  padding: 12px 16px;
-  gap: 16px;
+/* ---------- Cumulative room loss: three clean columns ---------- */
+#overlay .incoming-breakdown {
+  margin: 0 0 12px;
+  padding: 12px 16px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  background: var(--surface-base);
 }
-#overlay .debrief-panel[data-outcome=dead] .debrief-heading h2 { font-size: clamp(32px, 4.8vh, 52px); }
-#overlay .debrief-panel[data-outcome=dead] .debrief-rig > svg { width: 48px; height: 48px; }
-#overlay .last-exchange { display: block; min-width: 0; }
-#overlay .last-exchange svg { display: block; width: 100%; height: clamp(215px, 29vh, 330px); }
-#overlay .last-exchange figcaption { margin-top: 5px; color: #c7eadb; }
-#overlay .exchange-key { display: flex; justify-content: space-between; gap: 6px; margin-bottom: 4px; font-size: 14px; }
-#overlay .exchange-key b { color: #ffac98; }
-.exchange-trail { fill: none; stroke: #f2f7fa; stroke-width: 2.5; stroke-dasharray: 5 5; }
-.exchange-marine.exchange-ghost { fill: #13232b; stroke: white; stroke-width: 2.5; }
-.exchange-attack:not([data-fatal=true]) { opacity: .45; }
-.exchange-exit { stroke-dasharray: none; }
-
-#overlay .debrief-panel[data-outcome=dead] { padding-block: clamp(14px, 2vh, 23px); }
-#overlay .debrief-panel[data-outcome=dead] .result-details { margin: 8px 0; }
-#overlay .debrief-panel[data-outcome=dead] .result-details > summary { padding-block: 8px; }
-#overlay .debrief-panel[data-outcome=dead] .result-actions { margin-top: 8px; padding-top: 10px; }
-#overlay .debrief-panel[data-outcome=dead] .incoming-breakdown {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border: 1px solid #62788755;
-  background: #101b22;
-}
-#overlay .debrief-panel[data-outcome=dead] .incoming-breakdown ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 5px 0 0;
-}
-#overlay .debrief-panel[data-outcome=dead] .incoming-breakdown li { flex: 1 1 240px; margin: 1px 0; }
-
-#overlay .debrief-panel[data-outcome=dead] .fatal-details {
+#overlay .incoming-breakdown .eyebrow { color: var(--muted); }
+#overlay .incoming-breakdown p { margin: 6px 0 0; color: var(--muted); font-size: var(--text-sm); }
+#overlay .incoming-breakdown ol {
   display: grid;
-  justify-items: start;
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 28px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
-#overlay .debrief-panel[data-outcome=dead] .fatal-details .result-actions {
+#overlay .incoming-breakdown li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'label value' 'bar bar';
+  align-items: baseline;
+  gap: 6px 12px;
+  min-width: 0;
   margin: 0;
-  padding: 12px 0 0;
+  font-size: var(--text-sm);
 }
-#overlay .fatal-details .result-actions .primary { flex-basis: 100%; }
-.exchange-held { fill: none; stroke: #e2e9ec; stroke-width: 2.5; stroke-dasharray: 4 4; }
-#overlay .exchange-reach-label { color: #ffbea8; white-space: nowrap; font-size: 13px; }
-.exchange-marine.exchange-ghost { fill: none; stroke: #9eb4ba; stroke-width: 1.6; }
-.exchange-ghost .exchange-visor { opacity: .55; stroke-width: 2; }
-.exchange-trail { opacity: .58; stroke-width: 1.7; }
+#overlay .incoming-breakdown li > span { grid-area: label; min-width: 0; overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
+#overlay .incoming-breakdown li > strong { grid-area: value; color: var(--text-strong); font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#overlay .incoming-breakdown li > i {
+  grid-area: bar;
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--danger) var(--incoming-share), rgba(159, 232, 255, 0.1) var(--incoming-share));
+}
 
-#overlay .depleted-arrival { min-width: 0; }
-#overlay .depleted-arrival > p { margin: 8px 0 0; color: #ffca9f; }
+/* ---------- Expedition record (structured runs) ---------- */
+#overlay .run-record { display: grid; gap: 6px; margin: 0 0 12px; }
+#overlay .run-record h3 { margin: 0; font-size: var(--heading-sm); }
+#overlay .run-record p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+#overlay .run-record ul { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--text-sm); }
 
+/* ---------- Telemetry disclosure ---------- */
+#overlay .result-details { margin: 4px 0 0; border-top: 1px solid var(--hairline); }
+#overlay .result-details > summary { min-height: 40px; padding: 10px 2px; color: var(--text); font-size: var(--text-md); font-weight: 600; }
+#overlay .result-details > summary:hover { color: var(--text-strong); }
+
+/* Hero stats */
+#overlay [data-stat] > b { display: block; font-variant-numeric: tabular-nums; }
+#overlay [data-stat] > span { color: var(--muted); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-eyebrow); }
+#overlay .hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+#overlay .hero-stats > div:not(:first-child) { padding-left: 20px; border-left: 1px solid var(--hairline); }
+#overlay .panel.debrief-panel .hero-stats [data-stat] > b { color: var(--text-strong); font-size: clamp(28px, 1.6vw + 10px, 40px); font-weight: 600; line-height: 1; letter-spacing: -0.01em; }
+#overlay .hero-stats b small { margin-left: 2px; color: var(--muted); font-size: 0.5em; font-weight: 600; }
+#overlay .hero-stats span { display: block; margin-top: 8px; }
+
+#overlay .debrief-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 28px; }
+#overlay .telemetry-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#overlay .telemetry-heading > span:last-child:not(.eyebrow) { color: var(--muted); font-size: var(--text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+#overlay .damage-source-note { margin: 4px 0 0; color: var(--muted); font-size: var(--text-sm); }
+
+/* Damage composition: neutral accounting, textures distinguish sources. */
+#overlay .damage-source-bar { display: flex; gap: 2px; height: 8px; margin: 12px 0 12px; overflow: hidden; border-radius: 2px; background: rgba(159, 232, 255, 0.1); }
+#overlay .damage-source-bar [data-damage-source='weapon'] { background: var(--damage-neutral); }
+#overlay .damage-source-bar [data-damage-source='ability'] { background: repeating-linear-gradient(90deg, #c7d7df 0 8px, #8d9fa9 8px 10px); }
+#overlay .damage-source-bar [data-damage-source='status'] { background: repeating-linear-gradient(135deg, #c7d7df 0 3px, #647985 3px 6px); }
+#overlay .damage-source-bar [data-damage-source='boon'] { background: repeating-linear-gradient(0deg, #aabcc6 0 2px, #415967 2px 5px); }
+#overlay .damage-source-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; }
+#overlay .damage-source-legend [data-stat]::before { content: ''; display: block; width: 18px; height: 4px; margin-bottom: 6px; border-radius: 1px; background: var(--damage-neutral); }
+#overlay .damage-source-legend [data-stat='ability']::before { background: repeating-linear-gradient(90deg, #c7d7df 0 8px, #8d9fa9 8px 10px); }
+#overlay .damage-source-legend [data-stat='status']::before { background: repeating-linear-gradient(135deg, #c7d7df 0 3px, #647985 3px 6px); }
+#overlay .damage-source-legend [data-stat='boon']::before { background: repeating-linear-gradient(0deg, #aabcc6 0 2px, #415967 2px 5px); }
+/* Contract (capture.mjs): every legend numeral computes to rgb(240, 251, 255). */
+#overlay .damage-source-legend [data-stat] b,
+.damage-source-legend [data-stat] b { color: var(--damage-neutral); font-size: 20px; font-weight: 600; line-height: 1.1; }
+
+/* Combat & economy ledger */
+#overlay .combat-ledger { margin-top: 14px; }
+#overlay .combat-ledger > summary { min-height: 32px; color: var(--muted); font-size: var(--text-sm); font-weight: 600; }
+#overlay .combat-ledger > summary:hover { color: var(--text-strong); }
+#overlay .secondary-stat-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
+#overlay .secondary-stat-groups h3 { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); font-size: var(--heading-sm); }
+#overlay .result-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+#overlay .result-secondary b { color: var(--text-strong); font-size: 20px; font-weight: 600; line-height: 1.1; }
+#overlay .stat-detail { display: block; margin-top: 3px; color: var(--subtle); font-size: var(--text-xs); line-height: 1.35; }
+
+/* Expedition build */
+#overlay .debrief-build { min-width: 0; padding-left: 24px; border-left: 1px solid var(--hairline); }
+#overlay .debrief-build > .record-marine { float: right; width: 64px; height: 64px; margin: -6px -4px 4px 8px; }
+#overlay .result-ability-icons { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 4px; padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+#overlay .result-ability-icons > span { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+#overlay .result-ability-icons svg { width: 20px; height: 20px; }
+#overlay .panel .debrief-build .installed-group { margin-top: 10px; }
+#overlay .panel .debrief-build .installed-group > h3 { margin-bottom: 6px; }
+#overlay .panel .debrief-build .owned-boons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+#overlay .panel .debrief-build .owned-boon { grid-template-columns: 16px minmax(0, 1fr); min-height: 30px; padding: 4px 8px; gap: 2px 6px; }
+#overlay .panel .debrief-build .owned-boon > svg { width: 16px; height: 16px; }
+#overlay .panel .debrief-build .owned-boon-name { overflow: hidden; font-size: var(--text-xs); line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+#overlay .debrief-build .reward-art-compact { display: none; }
+
+/* ---------- Completion: calm, full-bleed transmission ---------- */
+#overlay:has(.debrief-panel[data-outcome='complete']) { padding: 0; align-items: flex-start; }
+#overlay .debrief-panel[data-outcome='complete'] {
+  width: 100vw;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: clamp(20px, 4vh, 48px) clamp(24px, 7vw, 150px);
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(ellipse at 50% 0%, #0e1d28 0%, var(--void) 70%);
+  box-shadow: none;
+}
+#overlay .completion-ending { min-height: 62vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px 0 14px; text-align: center; }
+#overlay .completion-ending > .eyebrow { color: var(--accent); }
+#overlay .completion-ending .ending-exact {
+  max-width: 1100px;
+  margin: 20px 0 12px;
+  color: var(--text-strong);
+  font-family: var(--font-body);
+  font-size: clamp(26px, 1.8vw + 8px, 42px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+#overlay .ending-rule { display: block; width: 64px; height: 0; margin: 16px 0 24px; border-top: 1px solid var(--accent); box-shadow: 0 0 16px var(--accent-glow); }
+#overlay .completion-ending[data-ending='sacrifice'] {
+  position: relative;
+  isolation: isolate;
+  justify-content: flex-end;
+  min-height: 68dvh;
+  margin: calc(-1 * clamp(20px, 4vh, 48px)) calc(-1 * clamp(24px, 7vw, 150px)) 0;
+  padding: 24px;
+}
+#overlay .ending-transmission { position: absolute; inset: 0; z-index: -1; margin: 0; overflow: hidden; }
+#overlay .ending-render, #overlay .ending-set, #overlay .ending-set img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 33%; }
+#overlay .ending-transmission::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 24%, rgba(6, 13, 19, 0.72) 58%, var(--void) 98%); }
+#overlay .completion-ending[data-ending='sacrifice'] .ending-exact { max-width: min(1100px, 46ch); margin: 8px 0 0; }
+#overlay .completion-ending[data-ending='sacrifice'] .ending-rule { margin: 14px 0 0; }
+#overlay .ending-operator .marine-portrait { mask-image: linear-gradient(#000 76%, transparent 99%); }
+#overlay .debrief-panel[data-outcome='complete'] > .result-details { margin-top: 20px; }
+#overlay .debrief-panel[data-outcome='complete']:not(:has(.result-details[open])) > .result-details { max-width: 640px; margin: 20px auto 0; text-align: center; }
+#overlay .debrief-panel[data-outcome='complete']:not(:has(.result-details[open])) > .result-details > summary { justify-content: center; }
+#overlay .debrief-panel[data-outcome='complete']:not(:has(.result-details[open])) > .result-actions { max-width: 640px; margin: 12px auto 0; justify-content: center; }
+#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) > :is(.completion-ending, .run-record, .result-details, .result-actions) { max-width: 1180px; margin-inline: auto; }
+#overlay .debrief-panel[data-outcome='complete'] > .result-actions .primary { min-height: 48px; }
+@media (prefers-reduced-motion: reduce) {
+  #overlay .ending-transmission * { animation: none !important; }
+}
+
+/* Opening telemetry hands the viewport to the record. */
+#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .completion-ending { min-height: 0; margin: 0; padding: 0; align-items: flex-start; text-align: left; }
+#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) .ending-exact { max-width: none; margin: 0 0 4px; font-size: 20px; line-height: 1.35; letter-spacing: -0.01em; }
+#overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) :is(.ending-rule, .completion-ending > .eyebrow, .ending-transmission) { display: none; }
+#overlay .debrief-panel:has(.result-details[open]) .result-details > summary { min-height: 36px; padding: 8px 2px; }
+#overlay .debrief-panel:has(.result-details[open]) .debrief-heading h2 { font-size: 28px; }
+#overlay .debrief-panel:has(.result-details[open]) .debrief-rig .marine-portrait { width: 56px; height: 56px; }
+#overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .incoming-report { margin: 12px 0 10px; padding: 14px 18px; }
+#overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .last-exchange svg { height: clamp(140px, 17vh, 190px); }
+
+/* ---------- Compact tier (1280×720) ---------- */
 @media (max-height: 800px) {
-  #overlay .depleted-arrival .last-exchange svg { height: clamp(138px, 23.5vh, 188px); }
+  #overlay .debrief-rig .marine-portrait { width: 56px; height: 56px; }
+  #overlay .debrief-heading h2 { margin-top: 4px; }
+  #overlay .incoming-report { margin: 12px 0 10px; padding: 14px 16px; gap: 20px; }
+  #overlay .last-exchange svg { height: clamp(170px, 26vh, 200px); }
+  #overlay .depleted-arrival .last-exchange svg { height: clamp(138px, 22vh, 170px); }
+  #overlay .fatal-details { gap: 12px; }
+  #overlay .fatal-details .result-actions { padding-top: 12px; }
+  #overlay .incoming-breakdown { padding: 8px 14px 10px; margin-bottom: 10px; }
+  #overlay .incoming-breakdown ol { margin-top: 6px; }
+  #overlay .completion-ending { min-height: 56vh; padding: 20px 12px; }
+
+  /* Dead debrief with telemetry open: failure analysis becomes one summary row. */
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .incoming-report { grid-template-columns: 1fr; margin: 8px 0; padding: 10px 14px; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) :is(.last-exchange, .depleted-arrival, .exchange-facts) { display: none; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .fatal-details { grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: 16px; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .fatal-details h3 { margin: 2px 0; font-size: 20px; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .fatal-details p { font-size: var(--text-sm); }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .fatal-escape { margin-top: 2px !important; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .fatal-details .result-actions { width: auto; padding: 0; border: 0; flex-wrap: nowrap; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .fatal-details .result-actions :is(.primary, .secondary, .quiet) { min-height: 38px; padding-block: 6px; }
+  #overlay .debrief-panel[data-outcome=dead]:has(.result-details[open]) .incoming-breakdown { margin-bottom: 4px; padding: 6px 14px 8px; }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-rig .marine-portrait { width: 44px; height: 44px; }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-heading h2 { font-size: 26px; margin-top: 2px; }
+  #overlay .debrief-panel:has(.result-details[open]) .run-record { margin-bottom: 6px; }
+  #overlay .debrief-panel:has(.result-details[open]) .hero-stats { margin: 0 0 12px; padding: 10px 0; }
+  #overlay .panel.debrief-panel:has(.result-details[open]) .hero-stats [data-stat] > b { font-size: 26px; }
+  #overlay .debrief-panel:has(.result-details[open]) .hero-stats span { margin-top: 4px; }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-body { gap: 20px; }
+  #overlay .debrief-panel:has(.result-details[open]) .damage-source-bar { margin: 8px 0; }
+  #overlay .debrief-panel:has(.result-details[open]) .combat-ledger { margin-top: 8px; }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-build > .record-marine { display: none; }
+  #overlay .debrief-panel:has(.result-details[open]) .result-ability-icons { padding: 6px 0; }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-build .installed-group { margin-top: 6px; }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-build .installed-group > h3 { margin-bottom: 4px; font-size: var(--text-md); }
+  #overlay .debrief-panel:has(.result-details[open]) .debrief-build .owned-boon { min-height: 26px; padding: 3px 8px; }
+  #overlay .debrief-panel[data-outcome='complete']:has(.result-details[open]) > .result-actions { margin-top: 12px; padding-top: 12px; }
+}
+
+@media (max-width: 1440px) {
+  #overlay .debrief-body { gap: 24px; }
+  #overlay .debrief-build { padding-left: 20px; }
+  #overlay .hero-stats > div:not(:first-child) { padding-left: 16px; }
 }

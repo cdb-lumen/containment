@@ -703,7 +703,7 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
                 recentKills[killCursor++ % recentKills.length] = id;
                 streak = streakWindow > 0 ? streak + 1 : 1; streakWindow = 1;
                 if (streak >= 3 && streakCooldown <= 0) {
-                    toasts.show(`SWARM BROKEN · ${streak} down`, 'combat', 'combat', 'multikill'); streakCooldown = 2;
+                    toasts.show(`Swarm broken · ${streak} down`, 'combat', 'combat', 'multikill'); streakCooldown = 2;
                 }
             }
         }

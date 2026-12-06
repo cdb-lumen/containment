@@ -12,6 +12,7 @@ import type {RigId} from '../../game/abilities/contract';
 import type {HitConfirmation} from '../hud/HitConfirmation';
 import {chooseRig, getAbilities, getRunStats, getUiPhase, hasAudioDirector, playUiCue} from '../gameAdapter';
 import {el} from '../shell';
+import {icon} from '../icons';
 import {controlsScreen,escapeHtml,titleScreen,systemScreen} from './initialTemplates';
 import type {PauseTab} from './templates';
 import '../styles/screens.css';
@@ -51,7 +52,7 @@ export function createScreens(context: ScreenContext) {
   const modes = ['story','standard','veteran'] as const;
   let selectedDifficulty: typeof modes[number] = 'standard';
   try { const saved = storage?.getItem('containment.difficulty.v1'); if (modes.includes(saved as typeof modes[number])) selectedDifficulty = saved as typeof modes[number]; } catch {}
-  const difficultyCards = () => `<section class="panel difficulty-panel"><span class="eyebrow">BEFORE YOU WAKE</span><h2>Choose your difficulty.</h2><p>Ability rules are the same in every mode.</p><div class="difficulty-cards">${modes.map((mode,index)=>`<button id="difficulty-${mode}" data-difficulty="${mode}" aria-pressed="${selectedDifficulty===mode}"><b>${['Story','Standard','Veteran'][index]}</b><span>${['More breathing room, healing and fewer threats.','The original expedition. Every choice counts.','Fiercer attacks and scarce breathing room.'][index]}</span></button>`).join('')}</div><button id="difficulty-begin" class="primary">Begin expedition</button><button id="difficulty-back" class="quiet">Back</button></section>`;
+  const difficultyCards = () => `<section class="panel difficulty-panel" aria-labelledby="difficulty-title"><span class="eyebrow">BEFORE YOU WAKE</span><h2 id="difficulty-title">Mission Profile</h2><p class="panel-intro">Ability rules are the same in every mode.</p><div class="difficulty-cards">${modes.map((mode,index)=>`<button id="difficulty-${mode}" data-difficulty="${mode}" aria-pressed="${selectedDifficulty===mode}"><small class="difficulty-index" aria-hidden="true">Mode ${String(index+1).padStart(2,'0')}</small><b>${['Story','Standard','Veteran'][index]}</b><span>${['More breathing room, healing and fewer threats.','The original expedition. Every choice counts.','Fiercer attacks and scarce breathing room.'][index]}</span></button>`).join('')}</div><div class="difficulty-actions"><button id="difficulty-back" class="quiet">Back</button><button id="difficulty-begin" class="primary">Begin expedition ${icon('arrow','screen-arrow')}</button></div></section>`;
   let settingsOpen = false;
   let creditsOpen = false;
   let controlsOpen = false;
@@ -303,7 +304,7 @@ export function createScreens(context: ScreenContext) {
     let html: string;
     if(graphicsBlocked) {
       const restoring=context.graphicsLost()||context.recovering();
-      html=`<section class="panel recovery-panel" aria-labelledby="recovery-title"><h2 id="recovery-title">${restoring?'Restoring graphics…':'Graphics restored.'}</h2><p role="status">${restoring?'Your expedition is on hold. Wait for graphics to return, or reload your last checkpoint.':'Your expedition is still on hold. Continue when you are ready.'}</p><button id="graphics-continue" class="primary" ${restoring?'disabled':''}>${recoveryStatus==='paused'||recoveryStatus==='playing'?'Return to pause':'Continue'}</button><button id="recover" class="secondary">Reload game</button></section>`;
+      html=`<section class="panel recovery-panel" aria-labelledby="recovery-title"><h2 id="recovery-title">${restoring?'Restoring graphics…':'Graphics Restored'}</h2><p role="status">${restoring?'Your expedition is on hold. Wait for graphics to return, or reload your last checkpoint.':'Your expedition is still on hold. Continue when you are ready.'}</p><button id="graphics-continue" class="primary" ${restoring?'disabled':''}>${recoveryStatus==='paused'||recoveryStatus==='playing'?'Return to pause':'Continue'}</button><button id="recover" class="secondary">Reload game</button></section>`;
     }
     else if(difficultyOpen) html=difficultyCards();
     else if(isMenu) html=titleScreen(game,settingsOpen?settings():'',settingsOpen,creditsOpen,controlsOpen,continuation);

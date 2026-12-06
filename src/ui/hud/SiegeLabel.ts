@@ -10,7 +10,7 @@ export class SiegeLabel {
 
     constructor(host: HTMLElement) {
         this.node.hidden = true;
-        this.node.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;padding:4px 9px;background:#0d201f;color:#acf1dc;border:1px solid #689e91;font:600 18px Barlow,sans-serif;white-space:nowrap';
+        this.node.className = 'siege-label';
         host.append(this.node);
     }
 
@@ -27,9 +27,8 @@ export class SiegeLabel {
         const label = cover ? '⬢ Cover' : cue ? 'Step off · charge holds' : siege!.remainingMs <= 0 ? 'Relay charged' : `${inside ? 'Charging' : 'Outside hold area'} · ${Math.ceil(siege!.remainingMs / 1000)}s`;
         if (label !== this.node.textContent) this.node.textContent = label;
         if (!visible) return;
-        this.node.style.fontSize = cover ? 'clamp(16px, 2.8vw, 48px)' : cue ? 'clamp(24px, 1.875vw, 36px)' : '18px';
-        this.node.style.color = cue ? '#9ee8da' : '#acf1dc';
-        this.node.style.borderColor = cue ? '#9ee8da' : '#689e91';
+        const mode = cover ? 'cover' : cue ? 'cue' : 'status';
+        if (this.node.dataset.mode !== mode) this.node.dataset.mode = mode;
         this.node.hidden = false;
         const halfWidth = cue ? this.node.offsetWidth / 2 : 100;
         const halfHeight = cue ? this.node.offsetHeight / 2 : 16;

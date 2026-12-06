@@ -1,56 +1,52 @@
-/* North-up deck diagram: quiet structure, clear contacts, no sweeping animation. */
+/* North-up deck diagram: a compact instrument well, quiet structure, clear contacts,
+   no sweeping animation. Well colour, hairline and occlusion fade come from hud.css. */
 #hud #radar-hud {
-  width: 176px;
-  padding: 10px;
-  background: #071118f7;
-  border-color: #9fe8ff2b;
-  box-shadow: 0 6px 20px #0004;
+  position: fixed;
+  right: var(--hud-inset);
+  top: 300px;
+  bottom: auto;
+  width: 160px;
+  padding: 9px 10px 10px;
+  pointer-events: none;
 }
-#radar-hud .radar-label {
-  gap: 6px;
-  color: #8ca4af;
-  font-size: 12px;
-  letter-spacing: .12em;
-}
+/* Boss camera reserves the bottom band for chrome; keep radar clear of the Queen's silhouette. */
+#hud:has(#boss-hud:not([hidden])) #radar-hud { top: auto; bottom: var(--hud-inset); }
+
+#radar-hud .radar-label { display: flex; align-items: center; gap: 6px; }
 #radar-hud .radar-label > .icon { display: none; }
+#radar-hud .radar-label > span { margin-left: -3px; color: var(--muted); }
 #radar-hud .radar-label::after {
   content: 'N ↑';
   margin-left: auto;
-  color: #bdd7df;
-  letter-spacing: .03em;
+  color: var(--muted);
+  letter-spacing: 0.04em;
 }
 #radar-map {
   display: block;
   width: 100%;
   height: auto;
-  margin-top: 8px;
+  margin-top: 7px;
   overflow: hidden;
   background: transparent;
   border: 0;
+  border-radius: var(--radius-sm);
 }
-#radar-map .radar-floor { fill: #11212a; stroke: #4b6470; stroke-width: .65; }
-#radar-map .radar-wall { fill: #2a3b44; stroke: none; }
-#radar-map .radar-camera {
-  fill: #9fe8ff07;
-  stroke: #9fe8ff60;
-  stroke-width: .7;
-  stroke-linejoin: round;
-}
-#radar-map .radar-breach { fill: none; stroke: #a77767; stroke-width: .7; opacity: .6; }
-#radar-map .radar-enemy { fill: #ff7056; stroke: none; }
-#radar-map .radar-enemy[data-kind='elite'] { fill: #121b21; stroke: #ff7056; stroke-width: 1; }
-#radar-map .radar-enemy[data-kind='champion'] { fill: #ff7056; stroke: #ffb2a3; stroke-width: .8; stroke-dasharray: 1.2 1; }
-#radar-map .radar-exit { fill: #071118; stroke: #a8c4c8; stroke-width: .9; stroke-linejoin: round; }
-#radar-map .radar-objective { fill: #071118; stroke: #ffd27a; stroke-width: .9; stroke-linejoin: round; }
-#radar-map .radar-player { fill: #b9f1ff; stroke: #071118; stroke-width: 1; stroke-linejoin: round; }
-@media (max-width: 1100px), (max-height: 650px) {
-  #hud #radar-hud { width: 140px; padding: 8px; }
-}
-/* Contacts beneath the diagram take precedence over the map. Marine clearance
+#radar-map .radar-floor { fill: #0f1f29; stroke: #3f5a67; stroke-width: 0.65; }
+#radar-map .radar-wall { fill: #253743; stroke: none; }
+#radar-map .radar-camera { fill: rgba(140, 226, 255, 0.03); stroke: rgba(140, 226, 255, 0.38); stroke-width: 0.7; stroke-linejoin: round; }
+#radar-map .radar-breach { fill: none; stroke: #a77767; stroke-width: 0.7; opacity: 0.6; }
+#radar-map .radar-enemy { fill: var(--danger); stroke: none; }
+#radar-map .radar-enemy[data-kind='elite'] { fill: var(--surface-base); stroke: var(--danger); stroke-width: 1; }
+#radar-map .radar-enemy[data-kind='champion'] { fill: var(--danger); stroke: #ffb2a3; stroke-width: 0.8; stroke-dasharray: 1.2 1; }
+#radar-map .radar-exit { fill: var(--surface-base); stroke: var(--muted); stroke-width: 0.9; stroke-linejoin: round; }
+#radar-map .radar-objective { fill: var(--surface-base); stroke: var(--gold); stroke-width: 0.9; stroke-linejoin: round; }
+#radar-map .radar-player { fill: var(--accent-bright); stroke: var(--surface-base); stroke-width: 1; stroke-linejoin: round; }
+
+/* Contacts beneath the diagram take precedence over the map; marine clearance
    remains owned by positionHudPanels, which includes the radar rectangle. */
-#hud #radar-hud[data-obscures-threat=true] {opacity:1;background:#07111818;border-color:#9fe8ff15;box-shadow:none;}
-#hud #radar-hud[data-obscures-threat=true] :is(.radar-floor,.radar-wall,.radar-camera,.radar-breach) {opacity:.3;}
-@media(max-height:800px) {#hud #radar-hud {width:128px;padding:7px;top:275px;}}
-@media(max-height:650px) {#hud #radar-hud {top:auto;bottom:140px;}}
-@media(max-height:450px) {#hud #radar-hud {width:100px;}}
-@media(prefers-reduced-motion:reduce) {#hud #radar-hud {transition:none;}}
+#hud #radar-hud[data-obscures-threat=true] :is(.radar-floor, .radar-wall, .radar-camera, .radar-breach) { opacity: 0.3; }
+
+@media (max-height: 800px) { #hud #radar-hud { top: 268px; width: 156px; padding: 8px 9px 9px; } }
+@media (max-width: 1000px), (max-height: 650px) { #hud #radar-hud { top: auto; bottom: 140px; width: 140px; } }
+@media (max-height: 650px) { #hud:has(#boss-hud:not([hidden])) #radar-hud { bottom: 8px; } }
+@media (max-height: 450px) { #hud #radar-hud { width: 104px; padding: 6px 7px 7px; } }

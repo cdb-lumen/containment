@@ -1,188 +1,356 @@
-/* Benefit-first draft cards. Exact mechanics appear only after deliberate inspection. */
-#overlay .choice-panel .choice-card h3 {font-size:18px;line-height:1.2;margin:8px 0 12px;color:#d0dce2;}
-#overlay .choice-card .boon-benefit {font-family:var(--font-display);font-size:25px;line-height:1.15;font-weight:600;color:#f0f8fc;min-height:2.3em;margin:0 0 12px;text-wrap:balance;}
-#overlay .choice-card .boon-numbers {font-size:13px;line-height:1.45;color:var(--boon-color);font-variant-numeric:tabular-nums;min-height:2.9em;margin:0 0 20px;}
-#overlay .boon-card-footer {display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid #9fe8ff24;}
-#overlay .boon-card-footer .augment-target {border:0;background:none;margin:0;padding:0;flex:1;min-width:0;font-size:12px;}
-#overlay .boon-card-footer .augment-target svg {width:23px;height:23px;flex-shrink:0;}
-#overlay .boon-card-footer .augment-target b {font-size:12px;}
-#overlay .boon-card-footer .family-progress {width:78px;flex-shrink:0;margin:0;padding:0;border:0;font-size:12px;}
-#overlay .boon-inspect-hint {display:block;font-size:12px;color:#a9beca;margin:14px 0 12px;}
-#overlay .boon-inspect-hint kbd {font-size:12px;min-width:0;padding:0 3px;}
-#overlay .boon-inspect-detail {display:none;position:absolute;inset:0 0 43px;z-index:5;padding:22px;background:#0b1b27;border:1px solid var(--boon-color);box-shadow:0 10px 24px #0008;pointer-events:auto;text-align:left;overflow:auto;}
-#overlay .boon-inspect-detail .eyebrow {display:block;line-height:1.5;margin-bottom:20px;color:var(--boon-color);}
-#overlay .choice-card .boon-inspect-detail p {font-size:15px;line-height:1.55;margin-bottom:20px;}
-#overlay .boon-inspect-detail small {display:block;font-size:12px;color:#b5cbd5;margin-top:15px;}
-body[data-inspect='true'] #overlay .choice-card:is(:hover,:focus-within) .boon-inspect-detail,
-#overlay .choice-card[data-inspect='true'] .boon-inspect-detail {display:block;}
-@media (max-height:760px) {
- #overlay .choice-panel .choice-card h3 {font-size:16px;margin:7px 0 10px;}
- #overlay .choice-card .boon-benefit {font-size:22px;min-height:2.3em;margin-bottom:10px;}
- #overlay .choice-card .boon-numbers {font-size:13px;min-height:2.9em;margin-bottom:14px;}
- #overlay .boon-card-footer {padding-top:10px;gap:6px;}
- #overlay .boon-inspect-hint {font-size:12px;margin:10px 0;}
- #overlay .boon-inspect-detail {padding:16px;bottom:38px;}
- #overlay .boon-inspect-detail .eyebrow {margin-bottom:14px;}
- #overlay .choice-card .boon-inspect-detail p {font-size:13px;margin-bottom:14px;}
+/* Precision Deep-Space Telemetry — boon / augment draft (starting boon, room clear).
+   Owner: Worker 3. Benefit-first cards; exact mechanics only on deliberate inspection.
+   Cards follow the .ui-card recipe: neutral surface, element carried by the icon,
+   a 1px top hairline and the eyebrow. No lift, no slabs. */
+
+/* ---------- Draft panel ---------- */
+#overlay .draft-panel { width: min(1180px, 100%); }
+#overlay .draft-panel > .screen-heading { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
+#overlay .draft-panel > .screen-heading .panel-intro { margin: 0; }
+#overlay .draft-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
 }
-@media (max-height:500px) {
- #overlay .choice-card .boon-benefit {font-size:20px;min-height:0;}
- #overlay .choice-card .boon-numbers {min-height:0;margin-bottom:10px;}
- #overlay .boon-inspect-hint {margin:8px 0;}
+#overlay .draft-signal svg { width: 16px; height: 16px; color: var(--accent); }
+#overlay .choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+/* ---------- Card ---------- */
+#overlay .choice-panel .choice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 20px;
+  overflow: visible;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-top-color: color-mix(in srgb, var(--boon-color, var(--accent)) 65%, transparent);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--highlight-inset);
+  animation: ui-fade-in var(--motion-slow) calc(var(--reveal-order, 0) * 50ms) var(--ease-out) backwards;
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion) var(--ease-out);
 }
-
-/* Effect has elemental hue; Set always has the same neutral, outlined badge. */
-.boon-chips {display:flex;flex-wrap:wrap;align-items:center;gap:5px;}
-.effect-chip,.set-chip {display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 5px;border:1px solid;border-radius:3px;font-size:12px;line-height:1.25;font-weight:500;letter-spacing:0;text-transform:none;white-space:nowrap;}
-.effect-chip {color:var(--effect-ink,#e8fbff);background:#10212c;border-color:var(--effect-ink,#e8fbff);}
-.effect-chip[data-effect=pyro] {--effect-ink:#ffad79;}.effect-chip[data-effect=cryo] {--effect-ink:#9bdfff;}.effect-chip[data-effect=arc] {--effect-ink:#c8b6ff;}.effect-chip[data-effect=kinetic] {--effect-ink:#ffd090;}.effect-chip[data-effect=recovery] {--effect-ink:#d7ffdb;}.effect-chip[data-effect=acid] {--effect-ink:#b2ed84;}
-#overlay .panel .set-chip,#hud .set-chip {color:#d1dbe1;background:#17232b;border-color:#82929c;font-weight:500;box-shadow:none;}
-.effect-chip .icon,.set-chip .icon {width:13px!important;height:13px!important;flex-shrink:0;}
-#overlay .panel .choice-card .boon-chips {margin:9px 0 4px;}
-#overlay .panel .owned-boon .boon-chips {grid-column:2 / -1;margin:4px 0 0;}
-#overlay .panel .owned-boon .boon-tooltip .boon-chips {margin-top:10px;}
-.effect-set-lesson {display:flex;align-items:center;gap:16px;padding:9px 12px;margin:0 0 12px;border:1px solid #82929c;color:#d1dbe1;background:#12212b;}
-.effect-set-lesson p {flex:1;margin:0;font-size:12px;line-height:1.4;}
-.effect-set-lesson button {flex-shrink:0;min-height:32px;}
-@media (min-width:900px) and (max-height:760px) {
- #overlay .panel.draft-panel {padding:18px 24px;}
- #overlay .panel.draft-panel>.screen-heading {margin-bottom:10px;}
- #overlay .panel.draft-panel>.screen-heading h2 {font-size:36px;margin:4px 0;}
- #overlay .panel.draft-panel>.screen-heading .panel-intro {margin:0;font-size:12px;}
- #overlay .panel.draft-panel .boon-card-top {margin-bottom:6px;}
- #overlay .panel.draft-panel .boon-emblem {width:28px;height:28px;}
- #overlay .panel.draft-panel .choice-card {min-height:310px;padding:12px 18px 0;}
- #overlay .panel.draft-panel .choice-card .boon-chips {margin:5px 0 2px;}
- #overlay .panel.draft-panel .choice-card h3 {margin:5px 0 8px;}
- #overlay .panel.draft-panel .boon-numbers {min-height:2.7em;margin-bottom:8px;}
- #overlay .panel.draft-panel .boon-inspect-hint {margin:8px 0;}
- #overlay .panel.draft-panel .reward-footer {margin-top:10px;}
- #overlay .panel.draft-panel .reward-footer button {min-height:36px;}
- #overlay .panel .effect-set-lesson {padding:5px 10px;margin-bottom:9px;}
- #overlay .panel .effect-set-lesson p {font-size:12px;}
- #overlay .panel.draft-panel:has(.room-record) .boon-path {display:none;}
- #overlay .panel.draft-panel:has(.room-record) .screen-heading .panel-intro {display:none;}
- #overlay .panel.draft-panel:has(.room-record) .boon-benefit {font-size:21px;margin-bottom:6px;}
+#overlay .choice-panel .choice-card:is(:hover, :focus-visible) {
+  background: var(--surface-raised);
+  border-color: color-mix(in srgb, var(--boon-color, var(--accent)) 55%, transparent);
+  border-top-color: var(--boon-color, var(--accent));
+  box-shadow: var(--highlight-inset), 0 0 0 1px color-mix(in srgb, var(--boon-color, var(--accent)) 18%, transparent), 0 12px 32px rgba(0, 0, 0, 0.35);
 }
-#overlay .panel .owned-boons {grid-template-columns:repeat(auto-fill,minmax(205px,1fr));}
-#overlay .panel .owned-boon {display:grid;grid-template-columns:25px 1fr;align-items:center;justify-content:start;text-align:left;padding:7px 8px;gap:4px 7px;}
-#overlay .panel .owned-boon-name {font-size:12px;text-align:left;max-height:none;overflow:visible;}
-#overlay .panel .owned-boon>.boon-chips {grid-column:1 / -1;justify-content:start;gap:3px;margin:0;}
-#overlay .panel .debrief-build .owned-boons {grid-template-columns:1fr;gap:5px;}
-#overlay .panel .debrief-build .owned-boon {min-height:0;padding:5px 7px;}
-#overlay .panel .debrief-build .owned-boon-name {font-size:12px;}
-#overlay .panel .debrief-build .owned-boon>.boon-chips .effect-chip,#overlay .panel .debrief-build .owned-boon>.boon-chips .set-chip {font-size:12px;padding:2px 4px;}
-@media(min-width:900px) and (max-height:760px) {#overlay .panel.pause-panel:has(.owned-boons) {padding:18px 28px;}#overlay .panel.pause-panel:has(.owned-boons)>.screen-heading h2 {font-size:36px;}#overlay .panel.pause-panel .build-summary-heading {margin-top:10px;}#overlay .panel.pause-panel .owned-boon>.boon-chips {flex-wrap:nowrap;}#overlay .panel.pause-panel .owned-boon .effect-chip,#overlay .panel.pause-panel .owned-boon .set-chip {font-size:12px;padding:2px 3px;}}
-/* Debrief keeps its telemetry hierarchy while each installed boon names both concepts. */
-#overlay .panel .debrief-build .owned-boon {grid-template-columns:18px minmax(0,1fr);padding:3px 5px;gap:2px 5px;}
-#overlay .panel .debrief-build .owned-boon>svg {width:18px;height:18px;grid-row:1 / 3;}
-#overlay .panel .debrief-build .owned-boon>.boon-chips {grid-column:2;flex-wrap:nowrap;}
-#overlay .panel .debrief-build .owned-boon-name {font-size:12px;line-height:1.1;}
-#overlay .panel .debrief-build .owned-boon>.boon-chips :is(.effect-chip,.set-chip) {padding:1px 3px;font-size:12px;}
+#overlay .choice-panel .choice-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#overlay .choice-panel .choice-card.rare { border-color: rgba(255, 210, 122, 0.3); border-top-color: color-mix(in srgb, var(--boon-color, var(--gold)) 65%, transparent); }
 
-/* RW12: illustrated finds, with mechanics available through deliberate inspection. */
-#overlay .panel.draft-panel .choice-card {overflow:visible;padding:0 22px;min-height:0;border:1px solid color-mix(in srgb,var(--boon-color) 45%,#14232c);border-top:3px solid var(--boon-color);background:linear-gradient(165deg,#1c303b,#0b151d 72%);}
-#overlay .panel.draft-panel .choice-card[data-augment='true'] {border-left:4px double var(--boon-color);}
-#overlay .panel.draft-panel .choice-card.rare {box-shadow:0 0 0 1px #cfb07099,inset 0 -3px #cfb070;}
-#overlay .draft-panel .reward-art {position:relative;display:block;flex-shrink:0;height:clamp(160px,22vh,250px);margin:0 -22px 14px;overflow:hidden;background:radial-gradient(ellipse at 60% 55%,color-mix(in srgb,var(--boon-color) 25%,#14232d),#070e15 80%);border-bottom:1px solid color-mix(in srgb,var(--boon-color) 35%,transparent);}
-#overlay .reward-art img {display:block;width:100%;height:100%;object-fit:cover;transition:transform 240ms ease,filter 240ms ease;}
-#overlay .reward-art-grain {position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0b151d99,transparent 36%);box-shadow:inset 0 0 30px #0004;}
-#overlay .draft-panel .choice-card:is(:hover,:focus-visible) .reward-art img {transform:scale(1.035);filter:brightness(1.12);}
-#overlay .panel.draft-panel .boon-card-top {position:absolute;top:12px;left:14px;right:14px;width:auto;margin:0;filter:drop-shadow(0 2px 4px #000);}
-#overlay .draft-panel .boon-card-top .boon-emblem {width:28px;height:28px;background:#0a141cd9;padding:4px;}
-#overlay .draft-panel .boon-card-top .boon-rarity {background:#0a141ce8;padding:4px 6px;}
-#overlay .panel.draft-panel .boon-path {display:none;}
-#overlay .draft-panel .reward-taxonomy {display:block;font-size:12px;letter-spacing:.1em;color:var(--boon-color);margin-bottom:4px;}
-#overlay .panel.draft-panel .choice-card h3 {font-size:17px;margin:0 0 7px;color:#becbd2;}
-#overlay .panel.draft-panel .boon-benefit {font-size:clamp(20px,1.7vw,28px);line-height:1.13;margin-bottom:10px;min-height:2.3em;}
-#overlay .panel.draft-panel .boon-numbers {font-size:12px;line-height:1.35;min-height:1.35em;margin-bottom:12px;}
-#overlay .draft-panel .boon-card-footer {padding-top:9px;}
-#overlay .draft-panel .boon-inspect-hint {font-size:12px;margin:9px 0;}
-#overlay .draft-panel .boon-select {margin-left:-22px;margin-right:-22px;}
-#overlay .reward-diagram {display:block;margin:0 0 12px;padding:8px;background:#122734;}
-#overlay .reward-diagram small {display:block;font-size:12px;color:var(--boon-color);}
-#overlay .reward-diagram .ability-vignette {height:90px;width:100%;margin:4px 0;}
-#overlay .panel .owned-boon {isolation:isolate;overflow:visible;min-height:66px;padding-left:65px;grid-template-columns:22px minmax(0,1fr);}
-#overlay .owned-boon>.reward-art-compact {position:absolute;inset:0 auto 0 0;width:58px;z-index:-1;overflow:hidden;background:#0a1821;}
-#overlay .owned-boon>.reward-art-compact img {object-fit:cover;}
-#overlay .owned-boon>.reward-art-compact .reward-art-grain {background:linear-gradient(90deg,transparent,#142935);}
-#overlay .panel .debrief-build .owned-boon {padding-left:5px;min-height:0;}
-#overlay .debrief-build .reward-art-compact {display:none;}
-.reward-acquired {position:fixed;z-index:100;pointer-events:none;border:2px solid var(--boon-color,#bbeeff);background:#10202a;box-shadow:0 0 45px #b7eaff40;}
-@media(max-height:760px) {#overlay .panel.draft-panel .reward-art {height:155px;margin-bottom:10px;}#overlay .panel.draft-panel .boon-benefit {font-size:21px;}#overlay .panel.draft-panel .choice-card {padding-right:18px;padding-left:18px;}#overlay .panel.draft-panel .reward-art {margin-right:-18px;margin-left:-18px;}#overlay .draft-panel .boon-select {margin-right:-18px;margin-left:-18px;}}
-@media(max-height:620px) {#overlay .panel.draft-panel .reward-art {height:110px;}#overlay .panel.draft-panel .boon-benefit {font-size:19px;min-height:2.2em;}#overlay .draft-panel .boon-card-footer {display:none;}#overlay .draft-panel .boon-inspect-hint {margin:5px 0;}}
-@media(prefers-reduced-motion:reduce) {#overlay .reward-art img {transition:none;}#overlay .draft-panel .choice-card:is(:hover,:focus-visible) .reward-art img {transform:none;}.reward-acquired {display:none;}}
-.reward-acquired img {display:block;width:100%;height:100%;object-fit:cover;}
-.reward-acquired .reward-art-grain {display:none;}
-@media(max-height:760px) {#overlay .panel.pause-panel .owned-boon {min-height:42px;padding:4px 6px 4px 48px;gap:2px 5px;}#overlay .pause-panel .owned-boon>.reward-art-compact {width:43px;}#overlay .pause-panel .owned-boon>.boon-chips {margin:0;}#overlay .pause-panel .owned-boon-name {font-size:12px;}}
-#overlay .reward-combat-preview {display:grid;grid-template-columns:1fr 14px 1fr;gap:4px;align-items:center;color:var(--boon-color);border-top:1px solid #9fe8ff24;padding-top:5px;margin-top:auto;}
-#overlay .reward-combat-preview>span {min-width:0;}
-#overlay .reward-combat-preview small {display:block;font-size:12px;letter-spacing:.08em;color:#b3c9d2;}
-#overlay .reward-combat-preview .ability-vignette {display:block;width:100%;height:65px;margin:0;}
-#overlay .draft-panel .boon-inspect-hint {margin:8px 0;}
-#overlay .panel.draft-panel .boon-numbers {min-height:1.45em;margin-bottom:10px;}
-#overlay .draft-panel .reward-art img {object-fit:contain;background:#071019;}
-#overlay .draft-panel .boon-inspect-hint {margin-top:auto;padding-top:8px;}
-#overlay .draft-panel .reward-combat-preview+.boon-inspect-hint {margin-top:0;}
-@media(max-height:760px) {#overlay .panel.draft-panel .reward-art {height:110px;}#overlay .panel.draft-panel .boon-benefit {min-height:0;}#overlay .panel.draft-panel .reward-combat-preview {padding-top:3px;}#overlay .panel.draft-panel .boon-numbers {margin-bottom:7px;}}
-@media(max-height:760px) {#overlay .pause-panel:has(.build-recap) .loadout-rig .marine-portrait {width:72px;height:72px;}#overlay .pause-panel:has(.build-recap) .loadout-rig {margin-bottom:8px;}#overlay .pause-panel:has(.build-recap) .pause-tabs {margin-bottom:8px;}#overlay .pause-panel:has(.build-recap) .pause-footer {margin-top:8px;padding-top:8px;}#overlay .pause-panel:has(.build-recap) .pause-difficulty {margin:8px 0;}}
-@media(max-height:760px) {#overlay .panel.draft-panel .reward-art {height:140px;}#overlay .panel.draft-panel .reward-combat-preview .ability-vignette {height:50px;}#overlay .panel.draft-panel .boon-benefit {margin-bottom:6px;}#overlay .panel.draft-panel .reward-art {margin-bottom:7px;}#overlay .panel.draft-panel .boon-inspect-hint {padding-top:4px;margin-bottom:5px;}}
-.reward-art picture {display:contents;}
-/* The first cross-family room reward can show both contextual banners. */
-#overlay .panel.draft-panel:has(.room-record):has(.effect-set-lesson) .reward-art {height:150px;}
-@media(max-height:760px) {#overlay .panel.draft-panel:has(.room-record):has(.effect-set-lesson) .reward-art {height:100px;}}
-#overlay .panel.draft-panel .boon-inspect-hint {margin-top:auto;}
-#overlay .panel.draft-panel .reward-combat-preview+.boon-inspect-hint {margin-top:0;}
-
-#overlay .transformation-preview {display:block;margin-top:auto;padding-top:7px;border-top:1px solid #9fe8ff24;color:var(--boon-color);}
-#overlay .transformation-title {display:block;font-size:13px;line-height:1.2;}
-#overlay .transformation-preview .reward-combat-preview {border:0;padding-top:4px;}
-#overlay .transformation-preview .reward-combat-preview small {margin:0;text-transform:uppercase;}
-#overlay .transformation-loss {display:block;margin-top:4px;color:#d0dce2;font-size:12px;line-height:1.3;}
-#overlay .transformation-loss b {color:#ffcf9e;}
-#overlay .draft-panel .transformation-preview + .boon-inspect-hint {margin-top:0;}
-#overlay :is(.boon-inspect-detail,.boon-tooltip) .transformation-preview {margin:0 0 10px;}
-
-#overlay .installed-group {margin:12px 0;}
-#overlay .installed-group>h3 {display:flex;align-items:baseline;gap:9px;font:600 20px var(--font-display);margin:0 0 6px;}
-#overlay .installed-group>h3 b {color:#b9d8db;font-size:24px;}
-#overlay .panel .installed-group .owned-boon-name {font-size:15px;line-height:1.2;}
-#overlay .equipped-ability header {align-items:baseline;gap:9px;}
-#overlay .equipped-ability header h3 {margin:0;}
-#overlay .panel.pause-panel .equipped-ability p {margin:4px 0;min-height:0;font-size:15px;}
-#overlay .panel .equipped-ability kbd,
-#overlay .panel .equipped-ability .ability-rules,
-#overlay .panel .installed-group .boon-tooltip :is(small,p,.set-chip,.effect-chip,.transformation-loss),
-#overlay .panel .equipped-ability .transformation-loss,
-#overlay .panel .loadout-rig p {font-size:14px;}
-#overlay .panel .installed-group .owned-boon:is(:hover,:focus-within) {z-index:5;}
-#overlay .panel .equipped-ability .reward-combat-preview {color:var(--element);}
-#overlay .panel .equipped-ability .transformation-title {color:var(--element);font-size:15px;}
-
-/* A transform already names the affected ability and shows the rule change. */
-#overlay .panel.draft-panel .choice-card:has(.transformation-preview)>.boon-numbers {display:none;}
-#overlay .panel.draft-panel .choice-card:has(.transformation-preview) .transformation-title {font-size:15px;}
-#overlay .panel.draft-panel .choice-card:has(.transformation-preview) .transformation-loss {font-size:14px;}
-#overlay .panel.draft-panel:has(.transformation-preview) .reward-art {height:clamp(100px,16vh,180px);}
-#overlay .panel.draft-panel:has(.transformation-preview) .room-record {
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:22px;
+/* Illustration frame */
+#overlay .draft-panel .reward-art {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  height: clamp(150px, 20vh, 220px);
+  margin: 0 -20px 14px;
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+  border-bottom: 1px solid var(--hairline);
+  background: radial-gradient(ellipse at 60% 55%, color-mix(in srgb, var(--boon-color, var(--accent)) 16%, var(--surface-base)), var(--surface-sunken) 80%);
 }
-#overlay .draft-panel:has(.transformation-preview) .room-record .record-heading {grid-column:1/-1;}
-#overlay .draft-panel:has(.transformation-preview) .room-record small {display:none;}
-#overlay .draft-panel:has(.transformation-preview) .room-record .record-context[open] {grid-column:1/-1;}
+#overlay .reward-art picture { display: contents; }
+#overlay .reward-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter var(--motion-slow) var(--ease-out); }
+#overlay .draft-panel .reward-art img { object-fit: cover; object-position: center 38%; background: transparent; }
+#overlay .reward-art-grain { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(13, 27, 38, 0.7), transparent 40%); }
+#overlay .draft-panel .choice-card:is(:hover, :focus-visible) .reward-art img { filter: brightness(1.1); }
 
-#overlay .panel.pause-panel .boon-tooltip:has(.transformation-preview) {width:min(430px,85vw);}
-#overlay .panel.pause-panel .transformation-preview .ability-vignette {display:block;height:55px;width:100%;margin:0;}
-@media(max-height:760px) {
-  #overlay .panel.draft-panel:has(.transformation-preview):has(.effect-set-lesson) .reward-art {height:84px;}
-  #overlay .panel.draft-panel:has(.transformation-preview) .effect-set-lesson {padding:4px 8px;margin-bottom:5px;}
+/* Badges over the art: emblem, rarity chip, keycap. */
+#overlay .draft-panel .boon-card-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  margin: 0;
+}
+#overlay .draft-panel .boon-card-top .boon-emblem {
+  width: 28px;
+  height: 28px;
+  margin-right: auto;
+  padding: 5px;
+  color: var(--boon-color, var(--accent));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: rgba(9, 19, 27, 0.88);
+}
+#overlay .boon-rarity { --chip-color: var(--muted); text-transform: uppercase; }
+#overlay .boon-rarity svg { width: 12px; height: 12px; }
+#overlay .choice-card.rare .boon-rarity { --chip-color: var(--gold); }
+#overlay .draft-panel .boon-card-top .boon-rarity { background: rgba(9, 19, 27, 0.9); }
+#overlay .draft-panel .boon-card-top kbd { background: rgba(9, 19, 27, 0.9); }
+#overlay .panel.draft-panel .boon-path { display: none; }
+
+/* Copy hierarchy: eyebrow, name, benefit, numbers. */
+#overlay .draft-panel .reward-taxonomy {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--boon-color, var(--accent));
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-eyebrow);
+}
+#overlay .choice-panel .choice-card h3 { margin: 0 0 4px; color: var(--muted); font-size: var(--text-md); font-weight: 600; letter-spacing: 0; line-height: 1.3; }
+#overlay .choice-card .boon-benefit {
+  min-height: 2.3em;
+  margin: 0 0 8px;
+  color: var(--text-strong);
+  font-family: var(--font-body);
+  font-size: clamp(18px, 1.15vw + 6px, 21px);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+#overlay .choice-card .boon-numbers {
+  min-height: 1.4em;
+  margin: 0 0 12px;
+  color: var(--boon-color, var(--accent));
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
-#overlay :is(.requisition-item,.route-option) .transformation-preview { color: #b9e3ee; }
-#overlay :is(.requisition-item,.route-option) .transformation-preview .ability-vignette { display: block; width: 100%; height: 62px; }
-#overlay .route-option-copy > .transformation-preview { order: 1; }
+/* Combat preview: before / after miniatures. */
+#overlay .reward-combat-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  color: var(--boon-color, var(--accent));
+}
+#overlay .reward-combat-preview > span { min-width: 0; }
+#overlay .reward-combat-preview > b { color: var(--subtle); font-weight: 600; text-align: center; }
+#overlay .reward-combat-preview small { display: block; margin-bottom: 2px; color: var(--muted); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-eyebrow); }
+#overlay .reward-combat-preview .ability-vignette {
+  display: block;
+  width: 100%;
+  height: 62px;
+  margin: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+#overlay .draft-panel .starter-diagram { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--hairline); }
+#overlay .draft-panel .starter-diagram svg { height: 48px; }
 
-@media (min-width: 900px) and (max-height: 800px) {
-  #overlay .panel.draft-panel .reward-art { max-height: 118px; }
-  #overlay .panel.draft-panel .reward-footer { margin-top: 8px; }
+/* Transformations: an ability rewritten rather than tuned. */
+#overlay .transformation-preview { display: block; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--hairline); color: var(--boon-color, var(--accent)); }
+#overlay .transformation-title { display: block; color: var(--text); font-size: var(--text-sm); font-weight: 600; line-height: 1.25; }
+#overlay .transformation-preview .reward-combat-preview { margin-top: 0; padding-top: 6px; border: 0; }
+#overlay .transformation-preview .reward-combat-preview small { margin: 0; text-transform: uppercase; }
+#overlay .transformation-loss { display: block; margin-top: 4px; color: var(--muted); font-size: var(--text-xs); line-height: 1.35; }
+#overlay .transformation-loss b { color: var(--warning); font-weight: 600; }
+#overlay :is(.boon-inspect-detail, .boon-tooltip) .transformation-preview { margin: 0 0 10px; }
+#overlay .panel.draft-panel .choice-card:has(.transformation-preview) > .boon-numbers { display: none; }
+#overlay .panel.draft-panel .choice-card:has(.transformation-preview) .transformation-loss { font-size: var(--text-sm); }
+#overlay .panel.draft-panel:has(.transformation-preview) .reward-art { height: clamp(100px, 15vh, 170px); }
+
+/* Inspection affordance and footer row. */
+#overlay .draft-panel .boon-inspect-hint { display: block; margin: auto 0 0; padding: 10px 0 10px; color: var(--subtle); font-size: var(--text-xs); }
+#overlay .draft-panel :is(.reward-combat-preview, .transformation-preview, .starter-diagram) + .boon-inspect-hint { margin-top: 0; }
+#overlay .boon-inspect-hint kbd { margin: 0 2px; }
+#overlay .draft-panel .boon-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -20px;
+  padding: 11px 20px;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0 0 5px 5px;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+#overlay .draft-panel .choice-card:is(:hover, :focus-visible) .boon-select { color: var(--text-strong); background: color-mix(in srgb, var(--boon-color, var(--accent)) 8%, transparent); }
+#overlay .draft-panel .boon-select .screen-arrow { color: var(--boon-color, var(--accent)); }
+
+/* Exact-values overlay (Focus + I). */
+#overlay .boon-inspect-detail {
+  display: none;
+  position: absolute;
+  inset: 0 0 44px;
+  z-index: 5;
+  padding: 18px 20px;
+  overflow: auto;
+  text-align: left;
+  pointer-events: auto;
+  border: 1px solid color-mix(in srgb, var(--boon-color, var(--accent)) 45%, transparent);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--surface-base);
+  box-shadow: var(--shadow-pop);
+  animation: ui-fade-in var(--motion) var(--ease-out) both;
+}
+body[data-inspect='true'] #overlay .choice-card:is(:hover, :focus-within) .boon-inspect-detail,
+#overlay .choice-card[data-inspect='true'] .boon-inspect-detail { display: block; }
+#overlay .boon-inspect-detail .eyebrow { display: block; margin-bottom: 12px; color: var(--boon-color, var(--accent)); line-height: 1.5; }
+#overlay .choice-card .boon-inspect-detail p { margin: 0 0 12px; color: var(--text); font-size: var(--text-md); line-height: 1.5; }
+#overlay .boon-inspect-detail small { display: block; margin-top: 12px; color: var(--subtle); font-size: var(--text-xs); }
+#overlay .boon-inspect-detail .augment-target { margin: 0 0 12px; }
+#overlay .boon-condition { display: block; margin: 12px 0 0; color: var(--muted); font-size: var(--text-xs); line-height: 1.45; }
+#overlay .boon-condition > span { display: block; margin-bottom: 2px; color: var(--subtle); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; }
+#overlay .choice-card[data-risk='true'] .boon-condition { color: #ffb19b; }
+#overlay .boon-hint { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; color: var(--boon-color, var(--accent)); font-size: var(--text-xs); line-height: 1.4; }
+#overlay .boon-hint svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; }
+#overlay .choice-card[data-augment='true'] .boon-hint { display: none; }
+#overlay .reward-diagram { display: block; margin: 0 0 12px; padding: 8px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+#overlay .reward-diagram small { display: block; color: var(--boon-color, var(--accent)); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.08em; }
+#overlay .reward-diagram .ability-vignette { width: 100%; height: 80px; margin: 4px 0; }
+
+/* "Modifies" target row (inspect detail, requisition #claim). */
+#overlay .augment-target { display: flex; align-items: center; gap: 8px; color: var(--boon-color, var(--accent)); font-size: var(--text-xs); }
+#overlay .augment-target > svg { width: 20px; height: 20px; flex-shrink: 0; }
+#overlay .augment-target > span { flex: 1; color: var(--muted); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.1em; }
+#overlay .augment-target b { display: block; color: var(--text); font-size: var(--text-xs); letter-spacing: 0; }
+
+/* Footer: credits telemetry, legend, reroll. */
+#overlay .reward-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+}
+#overlay .credit-balance { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.1em; }
+#overlay .credit-balance svg { width: 18px; height: 18px; color: var(--gold); }
+#overlay .credit-balance b { color: var(--neutral-accent); font-size: 20px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+#overlay .credit-balance small { display: inline-flex; align-items: center; gap: 4px; margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--hairline); color: var(--muted); font-size: var(--text-xs); font-weight: 500; letter-spacing: 0; }
+
+/* First cross-family draft: dismissible lesson note. */
+#overlay .effect-set-lesson {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 14px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--text);
+}
+#overlay .effect-set-lesson p { flex: 1; margin: 0; font-size: var(--text-sm); line-height: 1.4; }
+#overlay .effect-set-lesson button { flex-shrink: 0; min-height: 32px; padding: 4px 12px; }
+
+/* Room-record context above a draft: compact two-column record. */
+#overlay .panel.draft-panel:has(.transformation-preview) .room-record { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 22px; }
+#overlay .draft-panel:has(.transformation-preview) .room-record .record-heading { grid-column: 1 / -1; }
+#overlay .draft-panel:has(.transformation-preview) .room-record small { display: none; }
+#overlay .draft-panel:has(.transformation-preview) .room-record .record-context[open] { grid-column: 1 / -1; }
+#overlay .panel.draft-panel:has(.room-record):has(.effect-set-lesson) .reward-art { height: 140px; }
+
+/* ---------- Effect & set chips (draft, tooltips, HUD build strip) ---------- */
+.boon-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.effect-chip, .set-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+.effect-chip {
+  color: var(--effect-ink, var(--text));
+  background: color-mix(in srgb, var(--effect-ink, var(--text)) 8%, var(--surface-base));
+  border-color: color-mix(in srgb, var(--effect-ink, var(--text)) 40%, transparent);
+}
+.effect-chip[data-effect=pyro] { --effect-ink: #ffad79; }
+.effect-chip[data-effect=cryo] { --effect-ink: #9bdfff; }
+.effect-chip[data-effect=arc] { --effect-ink: #c8b6ff; }
+.effect-chip[data-effect=kinetic] { --effect-ink: #ffd090; }
+.effect-chip[data-effect=recovery] { --effect-ink: #d7ffdb; }
+.effect-chip[data-effect=acid] { --effect-ink: #b2ed84; }
+#overlay .panel .set-chip, #hud .set-chip { color: #d1dbe1; background: var(--surface-card); border-color: var(--hairline-strong); font-weight: 500; box-shadow: none; }
+.effect-chip .icon, .set-chip .icon { width: 13px !important; height: 13px !important; flex-shrink: 0; }
+
+/* ---------- Acquisition flight (reward art flies to the HUD) ---------- */
+.reward-acquired { position: fixed; z-index: 100; pointer-events: none; overflow: hidden; border: 1px solid var(--boon-color, var(--accent)); border-radius: var(--radius); background: var(--surface-card); box-shadow: 0 0 40px var(--accent-glow); }
+.reward-acquired img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.reward-acquired .reward-art-grain { display: none; }
+
+/* ---------- Pause loadout: shared build list and ability previews.
+   Pause shell, tabs, loadout-rig and equipped-ability copy belong to front-door.css;
+   these rules only size the shared build list so #pause-tabpanel fits at 720p. ---------- */
+#overlay .panel .equipped-ability .reward-combat-preview { color: var(--element); }
+#overlay .panel .equipped-ability .transformation-title { color: var(--element); font-size: var(--text-md); }
+#overlay .panel.pause-panel .boon-tooltip:has(.transformation-preview) { width: min(430px, 85vw); }
+#overlay .panel.pause-panel .transformation-preview .ability-vignette { display: block; height: 55px; width: 100%; margin: 0; }
+@media (max-height: 800px) {
+  #overlay .panel.pause-panel .owned-boon { min-height: 42px; padding: 4px 8px 4px 50px; gap: 2px 6px; }
+  #overlay .pause-panel .owned-boon > .reward-art-compact { width: 42px; }
+  #overlay .pause-panel .owned-boon-name { font-size: var(--text-sm); }
+}
+
+/* ---------- Compact tier (1280×720) ---------- */
+@media (max-height: 800px) {
+  #overlay .draft-panel > .screen-heading { margin-bottom: 12px; padding-bottom: 12px; }
+  #overlay .draft-panel > .screen-heading .panel-intro { font-size: var(--text-sm); }
+  #overlay .choice-grid { gap: 12px; }
+  #overlay .choice-panel .choice-card { padding: 0 16px; }
+  #overlay .draft-panel .reward-art { height: 118px; margin: 0 -16px 10px; }
+  #overlay .draft-panel .boon-select { margin: 0 -16px; padding: 9px 16px; }
+  #overlay .draft-panel .boon-card-top { top: 8px; left: 8px; right: 8px; }
+  #overlay .choice-card .boon-benefit { font-size: 18px; min-height: 0; margin-bottom: 6px; }
+  #overlay .choice-card .boon-numbers { margin-bottom: 8px; }
+  #overlay .reward-combat-preview { padding-top: 6px; }
+  #overlay .reward-combat-preview .ability-vignette { height: 48px; }
+  #overlay .draft-panel .boon-inspect-hint { padding: 6px 0; }
+  #overlay .boon-inspect-detail { padding: 14px 16px; bottom: 40px; }
+  #overlay .choice-card .boon-inspect-detail p { font-size: var(--text-sm); margin-bottom: 10px; }
+  #overlay .reward-footer { margin-top: 12px; padding-top: 12px; }
+  #overlay .reward-footer button { min-height: 38px; }
+  #overlay .effect-set-lesson { padding: 4px 6px 4px 12px; margin-bottom: 10px; }
+  #overlay .effect-set-lesson p { font-size: var(--text-xs); }
+  #overlay .panel.draft-panel:has(.room-record) .screen-heading .panel-intro { display: none; }
+  #overlay .panel.draft-panel:has(.room-record) .reward-art { height: 100px; }
+  #overlay .panel.draft-panel:has(.room-record):has(.effect-set-lesson) .reward-art { height: 84px; }
+  #overlay .panel.draft-panel:has(.transformation-preview) .reward-art { height: 96px; }
+  #overlay .panel.draft-panel:has(.transformation-preview):has(.effect-set-lesson) .reward-art { height: 80px; }
+}
+@media (max-height: 620px) {
+  #overlay .draft-panel .reward-art { height: 96px; }
+  #overlay .draft-panel .boon-inspect-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #overlay .choice-panel .choice-card, #overlay .boon-inspect-detail { animation: none; }
+  #overlay .reward-art img { transition: none; }
+  .reward-acquired { display: none; }
 }

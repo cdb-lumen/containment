@@ -1,81 +1,162 @@
-#overlay .panel.route-briefing { width: min(1190px, 100%); padding: clamp(18px, 3vh, 36px) clamp(18px, 3vw, 36px); }
-#overlay .route-briefing h2 { font-size: clamp(34px, 4vw, 58px); margin-bottom: 10px; }
-#overlay .route-briefing .eyebrow { color: #b8dde6; font-size: 14px; }
-#overlay .route-briefing .panel-intro { margin-bottom: 16px; }
-#overlay .route-briefing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+/* Precision Deep-Space Telemetry — route briefing (sector order, next sector, field infirmary).
+   Owner: Worker 3. Plain panel surface (no graph paper), .ui-card route tiles with a
+   framed illustration, Barlow titles and a clear risk / reward hierarchy. */
+
+#overlay .panel.route-briefing { width: min(1190px, 100%); }
+#overlay .route-briefing > .eyebrow { margin-bottom: 0; }
+#overlay .route-briefing > p:not(.panel-intro) { margin: 4px 0 8px; color: var(--muted); font-size: var(--text-sm); }
+#overlay .route-briefing h2 { margin: 6px 0 8px; }
+#overlay .route-briefing .panel-intro { margin-bottom: 18px; }
+#overlay .route-briefing h2 + .route-briefing-grid { margin-top: 18px; }
+#overlay .route-briefing aside {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+}
+#overlay .route-briefing aside strong { color: var(--text-strong); font-size: var(--text-md); }
+#overlay .route-briefing aside p { flex: 1 1 320px; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+
+#overlay .route-briefing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+#overlay .route-choice { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+/* ---------- Route tile ---------- */
+#overlay .route-choice .route-option { width: 100%; flex: 1; }
 #overlay .route-option {
+  --route-tone: var(--accent);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  text-align: left;
+  min-width: 0;
   padding: 0;
-  border: 1px solid #829da9;
-  background: #152a34;
-  color: #e6f5fa;
+  overflow: hidden;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface-card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--highlight-inset);
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), box-shadow var(--motion) var(--ease-out);
 }
-#overlay .route-option[data-detour='salvage'] { border-color: #a58a66; background: #262923; }
-#overlay .route-option[data-inspected='true'] { box-shadow: inset 0 0 0 1px #9fe8ff8c; }
-#overlay .route-option:is(:hover, :focus-visible) { border-color: #d1f1ff; background: #1e3b47; }
-#overlay .route-option[data-detour='salvage']:is(:hover, :focus-visible) { border-color: #ffdfa2; background: #3e3628; }
-#overlay .route-option-visual { display: block; position: relative; }
-#overlay .route-option-visual kbd { position: absolute; z-index: 1; top: 10px; right: 12px; font-size: 14px; }
-#overlay .route-illustration {
+#overlay .route-option[data-detour='salvage'] { --route-tone: var(--gold); }
+#overlay .route-option:is(:hover, :focus-visible) {
+  background: var(--surface-raised);
+  border-color: color-mix(in srgb, var(--route-tone) 60%, transparent);
+  box-shadow: var(--highlight-inset), 0 0 0 1px color-mix(in srgb, var(--route-tone) 18%, transparent), 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+#overlay .route-option[data-inspected='true'] { border-color: var(--hairline-strong); }
+#overlay .route-option[aria-disabled='true'] { cursor: not-allowed; opacity: 1; filter: none; background: var(--surface-base); }
+#overlay .route-option[aria-disabled='true']:is(:hover, :focus-visible) { border-color: var(--hairline-strong); box-shadow: var(--highlight-inset); }
+#overlay .route-option[aria-disabled='true'] .route-option-visual { opacity: 0.45; filter: grayscale(0.6); }
+
+/* Framed illustration */
+#overlay .route-option-visual {
+  position: relative;
   display: block;
-  width: 100%;
-  height: clamp(112px, 21vh, 238px);
+  isolation: isolate;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-sunken);
 }
-#overlay .route-option-copy { display: grid; gap: 7px; padding: 12px 16px 14px; }
-#overlay .route-option-title { font: 600 clamp(23px, 2.4vw, 34px)/1.1 var(--font-display); }
+#overlay .route-option-visual kbd { position: absolute; z-index: 1; top: 10px; right: 10px; background: rgba(9, 19, 27, 0.9); }
+#overlay .route-illustration { display: block; width: 100%; height: clamp(112px, 20vh, 220px); }
+#overlay img.route-illustration { object-fit: cover; object-position: center 45%; background: transparent; }
+#overlay .route-option-visual svg { display: block; width: 100%; height: clamp(112px, 20vh, 220px) !important; background: var(--surface-sunken) !important; }
+#overlay .route-room-crop {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 315%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  filter: brightness(0.43) saturate(0.75);
+}
+#overlay .route-room-crop + .route-creature { position: relative; mix-blend-mode: screen; background: transparent; }
+
+/* Copy: title + price, outcome telemetry, risk line, condition. */
+#overlay .route-option-copy { display: grid; gap: 6px; padding: 14px 16px 16px; }
+#overlay .route-title-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+#overlay .route-option-title { color: var(--text-strong); font-size: clamp(18px, 1.1vw + 6px, 22px); font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+#overlay .route-option-price { color: var(--neutral-accent); font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #overlay .route-option-terms {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
-  line-height: 1.25;
-  color: #d3e5eb;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
 }
-#overlay .route-option-terms svg { width: 18px; height: 18px; flex: 0 0 18px; }
-#overlay .route-option-terms[data-route-term='risk'] { color: #ffc3a9; }
-#overlay .route-option-terms[data-route-term='reward'] { color: #ffe0a1; }
-#overlay .route-briefing .route-option-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: auto;
-  padding: 9px 16px;
-  border-top: 1px solid #93bac05c;
-  color: #e2f6fe;
-  font-size: 15px;
-  font-weight: 600;
+#overlay .route-option-terms svg { width: 16px; height: 16px; flex: 0 0 16px; }
+#overlay .route-option-terms[data-route-term='reward'] { color: var(--neutral-accent); }
+#overlay .route-option-terms[data-route-term='risk'] { color: #ffb19b; }
+#overlay .route-option-subtitle { color: var(--muted); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; }
+#overlay .route-option-subtitle + .route-option-subtitle { padding-top: 6px; border-top: 1px solid var(--hairline); }
+#overlay .route-option-subtitle .condition-chip {
+  display: inline-flex;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warning) 7%, transparent);
+  color: var(--warning);
+  font: 500 var(--text-xs)/1.35 var(--font-body);
+  white-space: normal;
+  vertical-align: middle;
 }
-#overlay .route-briefing .route-option[data-detour='salvage'] .route-option-action { color: #ffe0a1; }
-#overlay img.route-illustration { object-fit: contain; background: #081820; }
-
-#overlay .route-option[aria-disabled='true'] { cursor: not-allowed; opacity: 1; filter: none; }
-#overlay .route-option[aria-disabled='true'] .route-option-visual { opacity: .48; }
-
-#overlay .route-option-subtitle { font: 600 19px/1.15 var(--font-display); }
 #overlay .route-condition { display: grid; gap: 3px; margin-block: 4px; line-height: 1.25; }
+#overlay .route-booked-guardian { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--text-sm); }
+#overlay .route-booked-guardian img { width: 48px; height: 27px; object-fit: cover; border-radius: var(--radius-sm); }
+#overlay .route-option .transformation-preview { order: -1; margin: 0 0 4px; padding-top: 0; border: 0; color: var(--accent); }
+#overlay .route-option .transformation-preview .ability-vignette { display: block; width: 100%; height: 62px; }
 
-#overlay .route-choice {display: flex; flex-direction: column}
-#overlay .route-choice .route-option {width: 100%; flex: 1}
-#overlay .route-later {padding: 6px 12px; font-size: 13px; min-height: 32px; box-sizing: border-box}
-#overlay .route-briefing-grid:has(.route-later) .route-choice:not(:has(.route-later))::after {content: ''; height: 32px; flex: none}
-#overlay .route-option-subtitle .condition-chip {white-space: normal; vertical-align: middle}
-
-#overlay .route-title-row {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px}
-#overlay .route-option-price {color:#ffe0a1;font:600 clamp(20px,2vw,27px)/1.1 var(--font-display);white-space:nowrap}
-
-#overlay .route-option-visual { isolation: isolate; overflow: hidden; background: #081820; }
-#overlay .route-room-crop {
-  position: absolute; inset: 0 auto auto 0; width: 315%; max-width: none; height: 100%;
-  object-fit: cover; object-position: left center; filter: brightness(.43) saturate(.75);
+/* "Later" consequence disclosure, aligned beneath each tile. */
+#overlay .route-later {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-base);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
-#overlay .route-room-crop + .route-creature { position: relative; mix-blend-mode: screen; background: transparent; }
+#overlay .route-later > summary { display: flex; align-items: center; gap: 8px; min-height: 20px; cursor: pointer; list-style: none; color: var(--muted); font-weight: 600; }
+#overlay .route-later > summary::-webkit-details-marker { display: none; }
+#overlay .route-later > summary::before { content: ''; width: 6px; height: 6px; margin-left: 1px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: -45deg; }
+#overlay .route-later[open] > summary::before { rotate: 45deg; }
+#overlay .route-later > summary:hover { color: var(--text-strong); }
+#overlay .route-later p { margin: 6px 0 2px; color: var(--text); font-size: var(--text-sm); }
+#overlay .route-briefing-grid:has(.route-later) .route-choice:not(:has(.route-later))::after { content: ''; height: 32px; flex: none; }
 
-#overlay .route-briefing {
-  background-color: #101824;
-  background-image: repeating-linear-gradient(0deg, #6d9ab313 0 1px, transparent 1px 28px),
-    repeating-linear-gradient(90deg, #6d9ab313 0 1px, transparent 1px 28px);
+/* Field infirmary forecast */
+#overlay .repair-forecast {
+  display: grid;
+  grid-template-columns: 1fr minmax(140px, 230px);
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel);
+  background: var(--surface-card);
 }
-#overlay .route-briefing .deck-map { border-inline: 4px double #83aabc; }
+#overlay .repair-forecast h3 { margin: 0 0 4px; font-size: var(--heading-sm); }
+#overlay .repair-forecast p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+#overlay .repair-forecast b { color: var(--recovery); font-variant-numeric: tabular-nums; }
+#overlay .repair-forecast svg { width: 100%; max-height: 66px; }
+
+@media (max-height: 800px) {
+  #overlay .route-briefing .panel-intro { margin-bottom: 12px; }
+  #overlay .route-briefing h2 + .route-briefing-grid { margin-top: 12px; }
+  #overlay .route-briefing-grid { gap: 12px; }
+  #overlay .route-illustration, #overlay .route-option-visual svg { height: clamp(100px, 19vh, 150px) !important; }
+  #overlay .route-option-copy { gap: 4px; padding: 10px 14px 12px; }
+  #overlay .repair-forecast { margin-bottom: 10px; padding: 6px 12px; }
+}

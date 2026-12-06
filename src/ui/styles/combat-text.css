@@ -1,12 +1,12 @@
-/* Bare condensed numerals, keyed in dark ink, read over both cryo white and ship shadow. */
+/* World-space damage numerals: compact condensed tabular figures with a dark keyline,
+   legible over both cryo white and ship shadow. This is in-world text, not HUD chrome. */
 #combat-text .combat-float {
   position: absolute;
   padding: 0 3px;
   border: 0;
-  border-radius: 0;
   background: none;
   color: #f0fbff;
-  font: 600 34px/1 var(--font-display, 'Barlow Condensed', sans-serif);
+  font: 600 30px/1 var(--font-body);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.02em;
   white-space: nowrap;
@@ -16,8 +16,8 @@
   pointer-events: none;
   will-change: transform, opacity;
 }
-#combat-text .combat-float[data-kind=status] { display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:3px;background:#07131af2;border:1px solid currentColor;font:600 12px/1.2 var(--font-body,sans-serif);letter-spacing:.01em;-webkit-text-stroke:0;text-shadow:none;box-shadow:0 2px 8px #0008; }
-#combat-text .combat-float[data-kind=status] .ui-icon {width:16px;height:16px;padding:1px;background:#9fe8ff12;}
+#combat-text .combat-float[data-kind=status] { display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:3px;background:var(--surface-base);border:1px solid color-mix(in srgb, currentColor 70%, transparent);border-radius:var(--radius-sm);font:600 var(--text-xs)/1.2 var(--font-body);letter-spacing:.01em;-webkit-text-stroke:0;text-shadow:none;box-shadow:0 2px 8px rgba(0,0,0,.5); }
+#combat-text .combat-float[data-kind=status] .ui-icon {width:16px;height:16px;padding:1px;}
 #combat-text .combat-float[data-kind=status]>span:last-child {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 /* Accounting source is a typographic mark. Hue always follows the element. */
 #combat-text .combat-float[data-source=ability] { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -32,7 +32,20 @@
 #combat-text .combat-float[data-damage-token=healing] { --combat-ink: var(--healing, #8ce6c3); }
 #combat-text .combat-float[data-kind=status] {color:var(--combat-ink,#f0fbff);}
 #combat-text .combat-float[data-kind=damage] {color:#f0eee5;text-decoration:none;}
-.banked-wound-marker{position:absolute;left:0;top:0;pointer-events:none;padding:2px 6px;white-space:nowrap;color:#ffe2a1;background:#251805e8;border:1px solid #a47c46;font:700 22px var(--font-display,sans-serif)}
+.banked-wound-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 7px;
+  background: var(--surface-base);
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  border-radius: var(--radius-sm);
+  color: #ffe2a1;
+  font: 600 18px/1.1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
 #combat-text .combat-float[data-kind=damage]:not([data-damage-token=neutral])::after {
   content:""; display:inline-block; vertical-align:middle;
   width:.16em; height:.16em; margin-left:.16em; background:var(--combat-ink);

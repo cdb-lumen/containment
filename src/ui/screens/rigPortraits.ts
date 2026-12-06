@@ -1,10 +1,10 @@
 import type {RigId} from '../../game/abilities/contract';
 
 export const RIG_FANTASIES: Readonly<Record<RigId, string>> = {
-  breacher: 'BECOME THE BREACH.',
-  cryo: 'STILL. SHATTER. SURVIVE.',
-  pyro: 'LEAVE NOTHING STANDING.',
-  arc: 'COMMAND THE CURRENT.',
+  breacher: 'Become the breach',
+  cryo: 'Still, shatter, survive',
+  pyro: 'Leave nothing standing',
+  arc: 'Command the current',
 };
 
 const equipment: Readonly<Record<RigId, string>> = {

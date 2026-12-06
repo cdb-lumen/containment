@@ -65,13 +65,13 @@ export class PresentationBeats {
     const ordered=orderRoom(game.expedition.run.roomOrder,game.node.depth);
     const consequence=ordered.second?'After repair · tougher escorts':ordered.opening!==undefined?getRoomOpening(game):game.node.depth===GUARDIAN_ROUTE_DEPTH&&game.expedition.run.guardianRoute?getRoomOpening(game):undefined;
     const data: Record<BeatKind, [string, string, string, string]> = {
-      'room-enter': [game.node.kind, `SECTOR ${String(game.node.depth + 1).padStart(2, '0')} / ${runLength(game.expedition.run.version)} · ${game.storyRoom?.environment.toUpperCase() ?? 'COLONY VESSEL'}`, room.name.toUpperCase(), consequence ?? game.storyRoom?.objective ?? 'Clear the sector. Reach the next deck.'],
-      'room-clear': ['check', 'THREAT SIGNAL / ZERO', 'SECTOR CLEAR', `${Math.max(0, game.stats.kills.total - this.roomKills)} HOSTILES ELIMINATED · ${((game.stats.roomTimeMs[game.node.id] ?? 0) / 1000).toFixed(1)} s`],
-      'boss-intro': ['boss', 'PRIORITY THREAT', 'THE QUEEN', 'ARMORED → EXPOSED → NESTS · Strike when the core opens.'],
-      'boss-defeated': ['boss', 'PRIORITY THREAT / SILENCED', 'QUEEN NEUTRALIZED', 'The deck is yours.'],
-      death: ['warning', 'SUIT TELEMETRY / SIGNAL LOST', 'MARINE DOWN', 'Expedition record secured.'],
-      victory: ['check', 'EXPEDITION / FINAL TRANSMISSION', 'PROTOCOL COMPLETE', 'Archiving expedition record.'],
-      'overdrive-ready': [getAbilities(game)?.slots?.overdrive.id ?? 'arc', 'COMBAT SYSTEMS / FULL CHARGE', 'OVERDRIVE READY', 'V · Release the rig.'],
+      'room-enter': [game.node.kind, `SECTOR ${String(game.node.depth + 1).padStart(2, '0')} / ${runLength(game.expedition.run.version)} · ${game.storyRoom?.environment.toUpperCase() ?? 'COLONY VESSEL'}`, room.name, consequence ?? game.storyRoom?.objective ?? 'Clear the sector. Reach the next deck.'],
+      'room-clear': ['check', 'THREAT SIGNAL / ZERO', 'Sector Clear', `${Math.max(0, game.stats.kills.total - this.roomKills)} HOSTILES ELIMINATED · ${((game.stats.roomTimeMs[game.node.id] ?? 0) / 1000).toFixed(1)} s`],
+      'boss-intro': ['boss', 'PRIORITY THREAT', 'The Queen', 'ARMORED → EXPOSED → NESTS · Strike when the core opens.'],
+      'boss-defeated': ['boss', 'PRIORITY THREAT / SILENCED', 'Queen Neutralized', 'The deck is yours.'],
+      death: ['warning', 'SUIT TELEMETRY / SIGNAL LOST', 'Marine Down', 'Expedition record secured.'],
+      victory: ['check', 'EXPEDITION / FINAL TRANSMISSION', 'Protocol Complete', 'Archiving expedition record.'],
+      'overdrive-ready': [getAbilities(game)?.slots?.overdrive.id ?? 'arc', 'COMBAT SYSTEMS / FULL CHARGE', 'Overdrive Ready', 'V · Release the rig.'],
     };
     const [glyph, eyebrow, headline, detail] = data[kind];
     this.glyph.innerHTML = icon(glyph); this.eyebrow.textContent = eyebrow; this.headline.textContent = headline; this.detail.textContent = detail;

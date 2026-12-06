@@ -1,617 +1,934 @@
-/* Ship systems: local opaque glass, meaning-led color, an open playfield. */
-#hud{--hud-gap:20px;--hud-inset:24px;position:fixed;inset:0;z-index:2;pointer-events:none;font-family:var(--font-body,Arial,sans-serif);color:var(--text,#e8fbff);font-variant-numeric:tabular-nums}
-#hud *,#combat-text *,#threat-indicators *{box-sizing:border-box}
-#hud svg.icon{width:20px;height:20px;flex-shrink:0}
-#hud kbd{display:inline-flex;justify-content:center;align-items:center;height:21px;min-width:21px;padding:0 4px;border:1px solid #9fe8ff55;border-bottom-color:#9fe8ff88;background:#172c36;color:#e8fbff;font:600 12px var(--font-body,Arial,sans-serif);border-radius:3px;white-space:nowrap}
-#hud .vitals,#hud .room-label,#hud .weapon-hud,#hud #run-stock,#hud .desktop-hint{background:var(--hud-backplate,#081014f2);box-shadow:none;border-radius:0;text-shadow:none}
-#hud .vitals,#hud #status-hud,#hud #action-bar,#hud #boss-hud,#hud #radar-hud{border:1px solid #9fe8ff38;background:var(--hud-backplate,#081014f2);box-shadow:0 8px 28px #0005,inset 0 1px 0 #e8fbff0b;border-radius:3px}
-#hud .hud-top{position:static;display:contents}
-#hud .vitals{position:fixed;left:var(--hud-inset);top:var(--hud-inset);bottom:auto;width:246px;padding:12px 14px;filter:none;--vitals-bottom:24px}
-#hud .vitals[data-anchor=bottom]{top:auto;bottom:24px;left:24px}
-.vital-caption{display:flex;justify-content:space-between;gap:12px;font:600 12px var(--font-body,Arial,sans-serif);letter-spacing:.09em;color:var(--muted,#a7bbc7);margin-bottom:6px}
-#vital-state{color:var(--cyan,#9fe8ff);font-size:12px}
-#hud .vital-line{display:flex;align-items:center;gap:10px}
-#hud .vital-line>.icon{width:19px;height:19px;color:#e8fbff}
-#hud .vital-line b{font:600 33px/.95 var(--font-display,'Arial Narrow',sans-serif);min-width:39px;color:#e8fbff}
-#hud .meter{height:9px;position:relative;background:#263842;overflow:hidden;border-radius:1px;flex:1}
-#hud .meter i{position:absolute;inset:0 auto 0 0;height:100%;width:100%;display:block;background:#d6f7ff;transition:width 140ms ease-out}
-#hud .meter .damage-lag{background:#ffb454;transition:none}
-#hud .segmented::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),#081014f2 calc(10% - 2px),#081014f2 10%);pointer-events:none}
-#hud .armor-line{display:flex;align-items:center;gap:7px;margin-top:10px;color:#9fe8ff}
-#hud .armor-line>.icon{width:13px;height:13px}
-#hud .armor-line>span{font-size:12px;letter-spacing:.08em;color:#a7bbc7}
-#hud .armor-line b{font-size:12px;color:#c0eeff;font-weight:600;min-width:18px;text-align:right}
-#hud .meter.armor{height:4px}
-#hud .armor i{background:#9fe8ff}
-#hud #desktop-stock{display:flex;gap:14px;border-top:1px solid #9fe8ff22;padding-top:9px;margin-top:10px;white-space:nowrap}
-#desktop-stock>span{display:flex;align-items:center;gap:5px;font-size:12px;color:#a7bbc7}
-#hud #desktop-stock .icon{width:16px;height:16px;color:#d2e5ed}
-#desktop-stock b{font-size:13px;color:#e8fbff}
-#hud #desktop-stock kbd{height:18px;min-width:18px;font-size:12px}
-#hud #status-hud{position:fixed;top:var(--hud-inset);right:var(--hud-inset);left:auto;width:330px;display:flex;flex-direction:column;gap:0;padding:14px 16px;pointer-events:none}
-#hud #status-hud[data-side=right]{right:var(--hud-inset);left:auto}
-#hud #status-hud .room-heading{display:flex;align-items:center;gap:12px}
-.condition-chip { display: inline-flex; align-items: center; gap: .35em; font: 600 14px/1.15 var(--font-display); }
-.condition-chip .icon { flex: 0 0 1.1em; width: 1.1em; height: 1.1em; }
-.condition-countdown { font-style: normal; white-space: nowrap; }
-#hud #status-hud .room-label{flex:1;min-width:0;margin:0;text-align:left}
-#hud .room-label span{font-size:12px;color:var(--muted,#a7bbc7);letter-spacing:.13em;display:block}
-#hud #status-hud .room-label b{font:600 23px/1.05 var(--font-display,'Arial Narrow',sans-serif);margin-top:5px;display:block;max-width:none;overflow-wrap:normal;color:#e8fbff}
-#hud .icon-button{display:grid;place-items:center;width:36px;height:36px;min-height:36px;flex-shrink:0;background:#172b35;border:1px solid #9fe8ff44;border-radius:3px;color:#c8f2ff;padding:6px}
-#hud #run-stock{position:static;width:auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:13px;padding-top:10px;border-top:1px solid #9fe8ff26;font-size:12px;line-height:1.4;color:#b7cbd5}
-#hud #credits{color:var(--neutral-accent)}
-#hud #encounter-count:empty{display:none}
-#hud #status-hud #story-hud{position:static;width:100%;max-width:none;max-height:none;overflow:visible;padding:12px 0 0;margin:10px 0 0;border:0;border-top:1px solid #9fe8ff26;background:none;pointer-events:none;font-size:12px;line-height:1.5;text-shadow:none}
-#hud #story-hud p{margin:0}
-#hud #story-status{color:#a7bbc7;font-size:12px;line-height:1.5;letter-spacing:0}
-#hud #room-objective{margin-top:6px!important;color:#e8fbff;font-size:13px;line-height:1.45}
-#hud #story-presentation{display:flex;align-items:center;gap:9px;margin-top:10px;color:#b3c7d1;font-size:12px;line-height:1.5}
-#hud #skip-story{flex-shrink:0;min-width:42px;min-height:36px;display:flex;align-items:center;gap:5px;padding:5px 7px;font-size:12px;color:#e8fbff;border:1px solid #9fe8ff44;background:#172b35;border-radius:3px}
-#hud #skip-story kbd{font-size:12px;min-width:15px;height:16px;padding:0 2px}
-#hud #build-strip{position:static;width:100%;max-width:none;top:auto;left:auto;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;font-size:12px;line-height:1.4;letter-spacing:0;color:#c6d9e2;text-shadow:none}
-#hud #build-strip:empty{display:none}
-.boon-group{display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid color-mix(in srgb,var(--family-color) 40%,transparent);background:#14242e;border-radius:2px;color:var(--family-color);white-space:nowrap}
-#hud .boon-group .icon{height:16px;width:16px}
-.boon-group b{font-size:12px}.boon-set{font-size:12px;letter-spacing:.06em;color:#e8fbff}.boon-group[data-bonus=true]{box-shadow:inset 0 0 12px color-mix(in srgb,var(--family-color) 10%,transparent)}
-#hud #boss-hud{position:fixed;top:24px;left:50%;transform:translateX(-50%);width:360px;padding:12px 16px;color:#ffb5a4}
-#hud #boss-hud .boss-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;letter-spacing:.07em;margin:0 0 9px;color:#e8fbff}
-#hud .boss-heading>span:first-child{display:flex;align-items:center;gap:8px;font-family:var(--font-display,sans-serif);font-size:17px;letter-spacing:.1em}
-#hud .boss-heading>.icon{height:18px;width:18px}
-#hud #boss-phase{color:#ffb5a4;font-size:12px;white-space:nowrap}
-#hud #boss-hud .meter{height:6px;background:#3d2525}
-#hud #boss-bar{background:#ff5a36}
-#hud #boss-hud.exposed #boss-bar{background:#e8fbff}
-#hud #boss-hud.exposed #boss-phase{color:#e8fbff}
-.boss-phase-track{display:flex;justify-content:space-between;gap:7px;margin-top:8px;font-size:12px;letter-spacing:.06em;color:#a7bbc7}
-.boss-phase-track [data-active=true]{color:#fff}
-#hud #action-bar{position:fixed;left:50%;right:auto;bottom:22px;transform:translateX(-50%);padding:12px 14px 8px;display:flex;align-items:center;gap:22px;width:max-content;max-width:calc(100vw - 32px);border-top-color:#9fe8ff88}
-.weapon-bank{width:246px;flex-shrink:0}
-#hud .weapon-hud,#hud .weapon-hud[data-side=left]{position:relative;left:auto;right:auto;top:auto;bottom:auto!important;text-align:left;width:100%;padding:0;transform:none;text-shadow:none}
-.weapon-info{display:flex;gap:9px;align-items:center}
-#hud .weapon-info #current-weapon-icon{color:#d4f5ff;display:flex}
-#hud .weapon-info #current-weapon-icon>.icon{width:31px;height:22px}
-#hud #weapon-name{font:600 14px var(--font-display,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:#e8fbff}
-.reload-key{margin-left:auto}
-#hud .weapon-hud .ammo-line{display:flex;align-items:baseline;gap:8px;margin-top:3px;min-height:39px}
-#hud .weapon-hud b{font:600 40px/.95 var(--font-display,'Arial Narrow',sans-serif);color:#e8fbff}
-#hud .weapon-hud #reserve{font-size:15px;color:#a7bbc7;margin:0}
-#hud .weapon-hud #reload-label{font-size:12px;line-height:1.3;letter-spacing:.05em;color:#ffd27a;display:block;height:auto;margin:0 0 0 auto;max-width:105px;text-align:right}
-#hud .reload-line{height:2px;background:#9fe8ff26;width:100%;margin:0;overflow:hidden}
-#hud .reload-line i{display:block;height:100%;background:#9fe8ff;transition:width 80ms linear}
-#hud #weapon-picker,#hud #weapon-picker[data-side=left]{position:static;right:auto;left:auto;top:auto;bottom:auto;max-width:none;display:flex;flex-wrap:nowrap;gap:4px;justify-content:flex-start;margin-top:8px}
-#hud #weapon-picker button{display:flex;position:relative;align-items:center;justify-content:center;gap:4px;width:46px;height:30px;min-height:30px;padding:4px;background:#13242e;border:1px solid #9fe8ff2b;border-radius:2px;color:#9eb7c5}
-#hud #weapon-picker .icon{width:25px;height:18px}
-#hud #weapon-picker small{font-size:12px;opacity:1;position:absolute;top:1px;left:3px;color:#a7bbc7}
-#hud #weapon-picker button>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#hud #weapon-picker button.selected{color:#e8fbff;border-color:#a8eaff;background:#24404d;box-shadow:inset 0 -2px 0 #9fe8ff}
-#hud #weapon-picker button:hover,#hud #pause:hover,#hud #skip-story:hover{background:#2b4655;border-color:#d2f4ff;filter:none}
-#hud button:focus-visible{outline:2px solid #e8fbff;outline-offset:3px}
-#hud #ability-bar{display:flex;align-items:center;gap:16px;border-left:1px solid #9fe8ff33;padding-left:20px;align-self:stretch}
-.dash-slot{display:flex;align-items:center;gap:7px;position:relative;width:110px;min-height:78px;color:#c8ecfa}
-#hud .dash-slot>.ability-icon>.icon{width:29px;height:29px}
-#hud .dash-slot>kbd{position:absolute;bottom:-1px;left:1px;min-width:39px;font-size:12px;height:17px}
-.dash-slot .ability-title{display:block;font-size:12px;letter-spacing:.06em;max-width:66px;line-height:1.3}
-.dash-pips{display:flex;gap:4px;margin:7px 0 6px}
-.dash-pips i{display:block;width:20px;height:6px;transform:skew(-18deg);background:#e8fbff;box-shadow:0 0 6px #9fe8ff44}
-.dash-pips i[data-empty=true]{background:linear-gradient(90deg,var(--ability-color,#e8fbff) var(--pip-charge,0%),#334753 var(--pip-charge,0%));box-shadow:none}
-#hud .dash-slot .ability-value{display:block;font-size:12px;color:#a7bbc7}
-.ability-slot{position:relative;min-width:66px;max-width:89px;display:flex;align-items:center;flex-direction:column;gap:7px;align-self:center}
-.cooldown-dial{width:51px;height:51px;position:relative;display:grid;place-items:center}
-.cooldown-dial>svg{position:absolute;inset:0;width:51px;height:51px;transform:rotate(-90deg);fill:none;stroke-width:2}
-.dial-track{stroke:#9fe8ff26}.dial-progress{stroke:#c9f1ff;stroke-dasharray:132;stroke-dashoffset:0;stroke-linecap:round}
-#hud .cooldown-dial .ability-icon .icon{width:25px;height:25px}
-.cooldown-dial>.ability-value{position:absolute;right:-9px;bottom:-1px;font-size:12px;line-height:1.1;background:#081014;padding:2px 3px;color:#e8fbff;font-weight:500;white-space:nowrap}
-.ability-slot[data-state=ready] .cooldown-dial>.ability-value{display:none}
-.ability-caption{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;color:#c5e3ee}
-#hud .ability-caption kbd{height:18px;min-width:18px;font-size:12px}
-.ability-title{font-size:12px;line-height:1.15;max-width:66px}.ability-charges{font-size:12px;color:#a7bbc7}
-[data-ability][data-state=cooling] .ability-icon{opacity:.45}
-[data-ability][data-state=casting]{color:#ffd27a}
-[data-ability][data-state=casting] .dial-progress{stroke:#ffd27a}
-[data-ability][data-state=active]{color:#e8fbff}
-[data-ability][data-state=denied]{animation:ability-denied 180ms ease-out;color:#ff8f75}
-[data-ability][data-state=denied] .dial-progress{stroke:#ff5a36}
-[data-ability][data-flash=true]{animation:ability-ready 220ms ease-out}
-.overdrive-slot{position:relative;align-self:stretch;display:flex;justify-content:center;flex-direction:column;width:144px;padding:4px 0 4px 16px;border-left:1px solid #9fe8ff33;color:#a7bbc7}
-.overdrive-top{display:flex;align-items:center;gap:5px;font-size:12px;letter-spacing:.06em}
-.overdrive-top>.ability-value{font-size:12px;color:#c8e5f0;margin-left:auto;font-family:var(--font-display,sans-serif)}
-.overdrive-body{display:flex;align-items:center;gap:9px;margin:10px 0}
-#hud .overdrive-body .icon{width:30px;height:30px}
-.overdrive-body>.ability-title{font:600 14px/1.1 var(--font-display,sans-serif);text-transform:uppercase;color:#e8fbff;max-width:80px;letter-spacing:.04em}
-.overdrive-meter{height:4px;background:#9fe8ff26;overflow:hidden}.overdrive-meter i{height:100%;display:block;background:#9fe8ff;width:0}
-.overdrive-slot[data-state=ready]{color:#e8fbff}.overdrive-slot[data-state=ready] .overdrive-top{color:#ffd27a}.overdrive-slot[data-state=ready] .overdrive-meter i{background:#ffd27a;box-shadow:0 0 12px #ffd27aaa}.overdrive-slot[data-state=ready]::after{content:'';position:absolute;inset:-4px -8px -4px 8px;border:1px solid #ffd27a88;border-radius:2px;box-shadow:inset 0 0 16px #ffd27a0d;pointer-events:none}
-#hud .desktop-hint,#hud .desktop-hint[data-side=left]{position:absolute;left:50%;right:auto;top:calc(100% + 7px);bottom:auto;transform:translateX(-50%);font-size:12px;color:#d0e5ee;padding:2px 6px;white-space:nowrap;text-align:center;border-radius:2px;line-height:1.2;letter-spacing:.02em}
-#hud .desktop-hint span{font-size:12px;color:#a7bbc7;margin:0 2px}
-#hud.low-health .vitals{border-color:#ff5a3699}#hud.low-health #vital-state{color:#ffb4a4}#hud.low-health #hp-bar{background:#ff5a36}
-#hud.low-health::before{content:'';position:fixed;inset:0;box-shadow:inset 0 0 80px #ff5a362b;pointer-events:none}
-#combat-text,#threat-indicators,#damage-directions{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.combat-float{position:absolute;color:#e8fbff;text-shadow:0 1px 2px #000,0 0 5px #000;font:600 23px var(--font-display,sans-serif);white-space:nowrap;will-change:transform;line-height:1;padding:2px 5px;background:#081014c9;border-radius:2px;border-left:2px solid currentColor;pointer-events:none}
-.combat-float[data-kind=status]{font:600 12px var(--font-body,sans-serif);letter-spacing:.08em}.combat-float[data-lethal=true]{color:#ffd27a;font-size:28px}.combat-float[data-element=fire]{color:#ffb580}.combat-float[data-element=ice],.combat-float[data-element=freeze]{color:#9fdfff}.combat-float[data-element=poison]{color:#b6ff84}.combat-float[data-element=shock]{color:#d4c5ff}
-.threat-marker{position:absolute;display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #ff234066;background:#081014f2;color:#ffb4a4;border-radius:2px;font-size:12px;white-space:nowrap;line-height:1.25;pointer-events:none}
-.threat-marker .threat-arrow{display:block;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-right:7px solid currentColor;transform:rotate(var(--angle));margin-right:3px}.threat-label{display:block;max-width:100px}.threat-distance{font-size:12px;color:#e8fbff}.threat-marker[data-elite=true]{border-color:#ffd27a99}.threat-marker[data-attacking=true]{color:var(--hostile-warning);border-color:var(--hostile-warning);background:#211314}
-.damage-direction{position:fixed;left:50%;top:50%;width:94px;height:94px;margin:-47px;border-top:3px solid #ff5a36;border-radius:50%;transform:rotate(var(--angle)) translateY(-100px);box-shadow:0 -2px 8px #ff5a3655;pointer-events:none}
-#hud #hud-toasts{position:fixed;left:24px;bottom:24px;width:270px;display:flex;flex-direction:column;gap:7px;pointer-events:none}
-.hud-toast{display:flex;align-items:center;gap:10px;border:1px solid #9fe8ff44;border-left:2px solid #9fe8ff;background:#081014f2;padding:10px 12px;font-size:12px;line-height:1.4;color:#e8fbff;box-shadow:0 8px 20px #0003}
-.hud-toast[data-kind=reward]{border-left-color:#ffd27a}.hud-toast[data-kind=warning]{border-left-color:#ff5a36}.hud-toast .icon{color:#9fe8ff}.hud-toast[data-kind=reward] .icon{color:#ffd27a}
-#hud #radar-hud{position:fixed;right:24px;bottom:24px;width:160px;padding:8px;pointer-events:none}.radar-label{display:flex;gap:7px;align-items:center;font-size:12px;letter-spacing:.1em;color:#a7bbc7}.radar-label .icon{width:13px!important;height:13px!important}#radar-map{display:block;width:100%;height:auto;margin-top:5px}#radar-map .radar-wall{fill:#263b47;stroke:#9fe8ff33;stroke-width:.5}#radar-map .radar-player{fill:#e8fbff}#radar-map .radar-enemy{fill:#ff5a36}#radar-map .radar-exit{fill:none;stroke:#ffd27a;stroke-width:1}
-#hit-confirmation{position:fixed;width:34px;height:34px;transform:translate(-50%,-50%);pointer-events:none;z-index:5;color:#e8fbff;border:1px solid #c0eeff88;border-radius:50%;background:none;box-shadow:0 1px 3px #0007}
-#hit-confirmation::before,#hit-confirmation::after{content:'';position:absolute;left:50%;top:50%;width:1px;height:10px;margin:-5px 0 0 -.5px;background:linear-gradient(to bottom,currentColor 0 35%,transparent 35% 65%,currentColor 65% 100%);transform:rotate(45deg);opacity:var(--contact-opacity,0)}
-#hit-confirmation::after{transform:rotate(-45deg)}
-#hit-confirmation[data-contact=armor]{color:#9fe8ff}#hit-confirmation[data-contact=blocked]{color:#b3c4cc}#hit-confirmation[data-kill=true]{color:#ffd27a}
-#hit-confirmation .reticle-dot{position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px;background:#e8fbff;border-radius:50%}
-#hit-confirmation .reticle-ring{position:absolute;inset:-3px;transform:rotate(-90deg);width:calc(100% + 6px);height:calc(100% + 6px);fill:none;stroke:#9fe8ff;stroke-width:2;stroke-dasharray:100;stroke-dashoffset:100}
-#hit-confirmation[data-reloading=true]{border-color:#9fe8ff26}
-body:not([data-state=playing]) #hud button{pointer-events:none}body:not([data-state=playing]) #hit-confirmation{display:none!important}
-@keyframes ability-denied{0%,100%{translate:0}35%{translate:-3px 0}70%{translate:3px 0}}
-@keyframes ability-ready{0%{filter:brightness(2)}100%{filter:brightness(1)}}
-/* Short and narrow desktop windows keep every mouse / keyboard action available. */
-@media(max-width:1200px){#hud #boss-hud{width:270px}#hud #status-hud{width:290px}#hud .vitals{width:220px}#hud #action-bar{gap:12px}#hud #ability-bar{gap:10px;padding-left:12px}.weapon-bank{width:226px}#hud #weapon-picker button{width:42px}.overdrive-slot{width:128px;padding-left:11px}.dash-slot{width:96px}}
-@media(max-width:850px){#hud{--hud-inset:14px}#hud #status-hud{width:260px;padding:10px 12px}#hud .vitals{width:198px;padding:10px 12px}#hud #desktop-stock{gap:7px}#desktop-stock>span{font-size:12px;gap:4px}#hud .room-label span{font-size:12px}#hud #status-hud .room-label b{font-size:20px}#hud #boss-hud{top:150px;left:14px;width:198px;transform:none;padding:10px 12px}#hud #boss-hud .boss-heading{flex-wrap:wrap;gap:3px}#hud .boss-heading>span:first-child{font-size:14px}.boss-phase-track{font-size:12px}#hud #action-bar{bottom:21px;padding:9px 10px 7px;gap:10px}.weapon-bank{width:180px}#hud #weapon-picker button{width:33px;height:29px}#hud #weapon-picker .icon{width:21px;height:16px}#hud .weapon-hud b{font-size:31px}#hud .weapon-hud .ammo-line{min-height:32px}#hud #weapon-name{font-size:12px}#hud #ability-bar{gap:8px;padding-left:10px}.dash-slot{width:72px}.dash-slot>.ability-icon{display:none}.ability-slot{min-width:55px;max-width:66px}.ability-title{font-size:12px}.cooldown-dial,.cooldown-dial>svg{width:45px;height:45px}.overdrive-slot{width:112px;padding-left:9px}.overdrive-top{font-size:12px;letter-spacing:0}.overdrive-body{gap:5px}.overdrive-body>.ability-title{font-size:12px}#hud .overdrive-body .icon{width:23px;height:23px}#hud .overdrive-top kbd{min-width:17px;height:17px}#hud .overdrive-top>.ability-value{font-size:12px}#hud .desktop-hint{font-size:12px;top:calc(100% + 4px)}#hud .desktop-hint span{font-size:12px}#hud #radar-hud{width:125px;right:14px;bottom:140px}#hud #hud-toasts{left:14px;bottom:140px;width:220px}}
-@media(max-height:650px){#hud{--hud-inset:12px}#hud .vitals{padding:9px 12px;width:195px}#hud .vital-caption{font-size:12px;margin-bottom:4px}#hud .vital-line b{font-size:28px}#hud .armor-line{margin-top:6px}#hud #desktop-stock{margin-top:7px;padding-top:7px}#hud #desktop-stock>span>span{font-size:12px}#hud #status-hud{padding:10px 12px;width:260px}#hud #run-stock{margin-top:8px;padding-top:7px;font-size:12px}#hud #status-hud #story-hud{font-size:12px;padding-top:8px;margin-top:7px}#hud #room-objective{font-size:12px}#hud #story-status{font-size:12px}#hud #story-presentation{font-size:12px;margin-top:7px}#hud #build-strip{margin-top:8px;gap:4px}.boon-group{padding:3px 4px;gap:3px}.boon-set{font-size:12px}#hud #boss-hud{width:190px;top:145px;left:12px;transform:none;padding:8px 10px}#hud #boss-hud .boss-heading{flex-wrap:wrap;gap:3px}#hud .boss-heading>span:first-child{font-size:14px}#hud #boss-phase{font-size:12px}.boss-phase-track{font-size:12px;margin-top:6px}#hud #action-bar{bottom:19px}#hud #radar-hud{width:120px;bottom:140px}#hud #hud-toasts{bottom:140px;width:195px}.hud-toast{font-size:12px;padding:7px 9px}}
-@media(prefers-reduced-motion:reduce){#hud *,#hit-confirmation{animation:none!important;transition:none!important}.combat-float{will-change:auto}#hud.low-health::before{box-shadow:inset 0 0 50px #ff5a361c}.damage-direction{box-shadow:none}}
-@media(max-height:450px){#hud #status-hud{width:310px;padding:8px 10px}#hud #status-hud .room-label b{font-size:18px}#hud .room-label span{font-size:12px}#hud #run-stock{margin-top:6px;padding-top:5px;font-size:12px}#hud #status-hud #story-hud{margin-top:5px;padding-top:6px}#hud #story-status{font-size:12px;line-height:1.3}#hud #room-objective{font-size:12px;line-height:1.3}#hud #story-presentation{font-size:12px;line-height:1.3;margin-top:5px}#hud #skip-story{min-height:28px}#hud #build-strip{margin-top:6px}.boon-group{font-size:12px;padding:2px 4px}#hud .boon-group .icon{width:13px;height:13px}#hud #action-bar{padding-top:7px;padding-bottom:6px}#hud #ability-bar{gap:7px}.overdrive-body{margin:7px 0}#hud .weapon-hud .ammo-line{min-height:28px}#hud .weapon-hud b{font-size:28px}#hud #weapon-picker{margin-top:6px}#hud #weapon-picker button{height:26px;min-height:26px}#hud #radar-hud{width:100px}#hud .vitals{width:190px}#hud #boss-hud{width:190px}}
-#radar-map .radar-breach{fill:#ff5a3644;stroke:#ff9c83;stroke-width:.7}
-body[data-state=playing] #world{cursor:none}
-@media(max-width:650px){#hud #status-hud{width:244px}}
-@media(max-height:450px){#hud #status-hud{width:260px}#hud .vitals{line-height:1.1}#hud .vital-caption{line-height:1.2}#hud .armor-line{line-height:1.1}#hud #desktop-stock{line-height:1.15}#hud #boss-hud .boss-heading{line-height:1.1}#hud .boss-phase-track{line-height:1.2}#hud .weapon-hud{line-height:1.1}}
-@media(max-height:450px){
- #hud #action-bar{padding-top:6px;padding-bottom:5px}
- #hud .weapon-info{position:absolute;left:66px;right:0;top:0;gap:5px}
- #hud .weapon-info #current-weapon-icon>.icon{width:22px;height:17px}
- #hud #weapon-name{font-size:12px;letter-spacing:.05em}
- #hud .reload-key kbd{height:17px;min-width:17px;font-size:12px}
- #hud .weapon-hud .ammo-line{min-height:27px;height:27px;margin:0;gap:4px}
- #hud .weapon-hud #reserve{font-size:12px}
- #hud .weapon-hud #reload-label{position:absolute;right:0;top:19px;font-size:12px}
- #hud #weapon-picker{margin-top:4px}
- #hud .dash-slot{min-height:57px}
- #hud .dash-slot>kbd{bottom:-5px;left:0}
- #hud .dash-pips{margin:5px 0}
- #hud .ability-slot{gap:4px}
- #hud .cooldown-dial,#hud .cooldown-dial>svg{width:36px;height:36px}
- #hud .cooldown-dial .ability-icon .icon{width:21px;height:21px}
- #hud .ability-caption kbd{height:16px;min-width:16px;font-size:12px}
- #hud .overdrive-body{margin:4px 0}
- #hud .overdrive-body .icon{height:20px;width:20px}
- #hud .overdrive-slot{padding-top:2px;padding-bottom:2px}
-}
-/* Readiness changes the dial, while the glyph remains legible in every state. */
-[data-ability][data-state=cooling] .ability-icon{opacity:.82;filter:saturate(.25)}
-.threat-marker,.threat-distance{font-size:12px}
-#hud #radar-hud{top:310px;bottom:auto}
-@supports(corner-shape:bevel){#hud .vitals,#hud #status-hud,#hud #action-bar{corner-shape:bevel;border-radius:0 9px 0 9px}}
-@media(min-width:1280px) and (min-height:651px){
- #hud .vital-caption{font-size:12px}
- #hud #vital-state{font-size:12px}
- #hud .armor-line>span{font-size:12px}
- #hud #desktop-stock>span{font-size:12px}
- #hud #desktop-stock kbd{font-size:12px;height:20px;min-width:20px}
- #hud #weapon-picker button{height:36px;min-height:36px}
- #hud #weapon-picker .icon{width:29px;height:23px}
- #hud #weapon-picker small{font-size:12px}
- #hud .ability-title{font-size:12px;line-height:1.2}
- #hud .dash-slot .ability-title{font-size:12px}
- #hud .dash-slot .ability-value{font-size:12px}
- #hud .ability-caption kbd{height:20px;min-width:20px;font-size:12px}
- #hud .cooldown-dial .ability-icon .icon{width:32px;height:32px}
- #hud .cooldown-dial>.ability-value{font-size:12px}
- #hud .ability-caption{gap:5px}
- #hud .ability-slot{min-width:75px;max-width:95px}
- #hud .overdrive-body>.ability-title{font-size:15px}
- #hud .overdrive-top{font-size:12px}
- #hud #ability-bar{gap:18px}
- #hud .dash-slot{width:118px}
-}
-@media(max-height:650px){#hud #radar-hud{top:auto;bottom:140px}}
-@media(max-width:850px){#hud #radar-hud{top:auto;bottom:140px}}
-.boon-owned-stack{display:inline-flex;align-items:center;min-height:17px;margin-left:1px}
-.boon-owned{display:inline-flex;position:relative;align-items:center;justify-content:center;background:#10222c;border:1px solid #a7bbc744;border-radius:2px;width:17px;height:17px}
-.boon-owned+.boon-owned{margin-left:-6px}
-.boon-owned[data-rarity=rare]{border-color:#ffd27a99}
-#hud .boon-owned .icon{width:13px;height:13px}
-.boon-group:has(.boon-owned-stack)>.icon{display:none}
-.boon-more{font-size:12px;line-height:1;margin-left:3px;color:#e8fbff}
-.threat-marker{width:150px;min-height:36px}
-.threat-label{white-space:normal;line-height:1.2;max-width:88px}
-.threat-distance{flex-shrink:0;margin-left:auto}
-/* A slow local warning keeps numbers stable; reduced motion removes the pulse. */
-#hud.low-health .vitals::after{content:'';position:absolute;inset:-1px;border:1px solid #ff5a36;border-radius:inherit;pointer-events:none;animation:critical-pressure 1.4s ease-in-out infinite}
-@keyframes critical-pressure{0%,100%{opacity:.3}50%{opacity:.9}}
-@media(prefers-reduced-motion:reduce){#hud.low-health .vitals::after{animation:none;opacity:.5}}
-/* Spatial threat language: the outer chevron bears toward danger, the inner
-   silhouette identifies its class. Only merged counts become text. */
-.threat-marker{position:absolute;left:0;top:0;display:block;width:38px;height:38px;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#ffb09a;opacity:var(--threat-opacity,1);pointer-events:none;line-height:1}
-.threat-marker .threat-chevron{position:absolute;inset:0;width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:square;stroke-linejoin:miter;transform:rotate(var(--bearing));filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 3px #081014)}
-.threat-marker .threat-type{position:absolute;left:6px;top:6px;width:26px;height:26px;fill:#081014db;stroke:#ffd1bf;stroke-width:1.7;filter:drop-shadow(0 1px 2px #000)}
-.threat-marker[data-kind=standard] .threat-type{width:19px;height:19px;left:9.5px;top:9.5px;fill:#ffd1bf;stroke-width:1}
-.threat-marker[data-kind=ranged] .threat-type{stroke:#ffd1bf}
-.threat-marker[data-kind=elite] .threat-type,.threat-marker[data-kind=champion] .threat-type{stroke:#fff1d5;stroke-width:2}
-.threat-marker[data-kind=boss] .threat-type{fill:#671e14;stroke:#ffe4dc;stroke-width:2}
-.threat-marker[data-kind=champion] .threat-chevron,.threat-marker[data-kind=boss] .threat-chevron{stroke-width:3.5}
-.threat-marker .threat-count{position:absolute;right:-3px;bottom:-2px;min-width:17px;height:17px;padding:2px 3px;border:1px solid #ff917055;border-radius:50%;background:#100c0af2;color:#fff5ee;text-align:center;font:600 12px/1 var(--font-body,Arial,sans-serif);box-shadow:0 1px 3px #0008}
-.threat-marker[data-attacking=true]{color:var(--hostile-warning);background:none;border:0;animation:threat-pressure .65s ease-in-out infinite;opacity:1}
-.threat-marker[data-attacking=true] .threat-type{stroke:#fff0e8}
-@keyframes threat-pressure{0%,100%{filter:brightness(1);opacity:.85}50%{filter:brightness(1.5);opacity:1}}
-/* A ready rig emits its element. The cooldown arc removes the perimeter while
-   its seconds stay white; a fully charged Overdrive occupies its whole cell. */
-#hud [data-ability]{--ability-color:#9fe8ff}
-#hud [data-ability][data-state=ready]{color:var(--ability-color)}
-#hud [data-ability][data-state=ready] .ability-icon{color:var(--ability-color);opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ability-color) 35%,transparent))}
-#hud .ability-slot[data-state=ready] .cooldown-dial{border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--ability-color) 55%,transparent),0 0 12px color-mix(in srgb,var(--ability-color) 10%,transparent)}
-#hud [data-ability][data-state=ready] .dial-progress{stroke:var(--ability-color)}
-#hud [data-ability][data-state=cooling] .ability-icon{color:#b7cbd5;opacity:.65;filter:saturate(0)}
-#hud [data-ability][data-state=cooling] .dial-progress{stroke:#c8e1ee;stroke-width:2.5}
-#hud [data-ability][data-state=cooling] .dial-track{stroke:#6b8a9b33;stroke-width:2.5}
-#hud [data-ability][data-state=cooling] .ability-value{color:#e8fbff}
-#hud .overdrive-slot[data-state=ready]{background:linear-gradient(115deg,color-mix(in srgb,var(--ability-color) 42%,#08131a),color-mix(in srgb,var(--ability-color) 13%,#08131a));color:#e8fbff;border-left-color:var(--ability-color);border-radius:3px;padding-right:6px}
-#hud .overdrive-slot[data-state=ready] .overdrive-top,#hud .overdrive-slot[data-state=ready] .ability-value{color:#fff}
-#hud .overdrive-slot[data-state=ready] .overdrive-top kbd{background:var(--ability-color);color:#08131a;border-color:#fff8;box-shadow:0 0 10px color-mix(in srgb,var(--ability-color) 45%,transparent);font-weight:700}
-#hud .overdrive-slot[data-state=ready] .overdrive-meter i{background:var(--ability-color);box-shadow:0 0 12px var(--ability-color)}
-#hud .overdrive-slot[data-state=ready]::after{inset:-4px -4px -4px 7px;border:1px solid var(--ability-color);box-shadow:inset 0 0 14px color-mix(in srgb,var(--ability-color) 15%,transparent),0 0 10px color-mix(in srgb,var(--ability-color) 28%,transparent);animation:overdrive-energy 1.6s ease-in-out infinite}
-@keyframes overdrive-energy{0%,100%{opacity:.65;filter:brightness(1)}50%{opacity:1;filter:brightness(1.5)}}
-/* Reload advances directly beneath the ammunition numerals. */
-#hud #magazine{position:relative;display:inline-block;padding-bottom:3px}
-#hud #magazine::after{content:'';position:absolute;bottom:0;left:0;width:var(--reload-progress,0%);height:2px;background:#9fe8ff;box-shadow:0 0 6px #9fe8ff55;transition:width 80ms linear}
-#hud .weapon-hud[data-reloading=true] #magazine{background:linear-gradient(90deg,#9fe8ff16 var(--reload-progress,0%),transparent var(--reload-progress,0%))}
-#hud .weapon-hud[data-ammo=low] #magazine{color:#ffb454}
-#hud .weapon-hud[data-ammo=empty] #magazine{color:#ff7654}
-#hud .weapon-hud[data-ammo=low] #reload-label,#hud .weapon-hud[data-ammo=empty] #reload-label{color:#ffb49f}
-/* The key legend is part of the lower lip, never a floating strip. */
-#hud #action-bar{padding-bottom:26px}
-#hud .desktop-hint,#hud .desktop-hint[data-side=left]{left:50%;top:auto;bottom:5px;transform:translateX(-50%);background:none;box-shadow:none;border:0;max-width:calc(100% - 20px);padding:0;font-size:12px;line-height:1.1;letter-spacing:0}
-#hud .desktop-hint span{font-size:12px}
-#hud .vital-caption{font-size:12px;letter-spacing:.1em;margin-bottom:7px}
-#hud #vital-state{font-size:12px}
-#hud .vital-line b{font-size:39px}
-#hud .vital-line .meter{height:10px}
-@media(max-width:850px){#hud .desktop-hint,#hud .desktop-hint span{font-size:12px}#hud #action-bar{padding-bottom:22px}}
-@media(max-height:650px){#hud .vital-line b{font-size:31px}#hud .vital-caption{font-size:12px}#hud #action-bar{padding-bottom:23px}}
-@media(max-height:450px){#hud .vital-line b{font-size:28px}#hud .vital-caption{margin-bottom:4px}#hud #action-bar{padding-bottom:19px}#hud .desktop-hint{bottom:4px}#hud .weapon-hud .ammo-line{height:29px;min-height:29px}}
-@media(prefers-reduced-motion:reduce){.threat-marker[data-attacking=true],#hud .overdrive-slot[data-state=ready]::after{animation:none;filter:none;opacity:1}#hud #magazine::after{transition:none}}
+/* Precision Deep-Space Telemetry — combat HUD.
+   Opaque #09131b instrument wells on 1px hairlines. Critical values sit on the
+   same well colour, so they are seamless in normal play and become clean pills
+   when a panel's chrome fades to reveal a threat beneath it (UI_DESIGN_SPEC §1.1). */
 
-/* Inspection keeps mouse fire on the canvas; only native keyboard focus is added. */
-#hud [data-ability]:focus-visible {outline:2px solid #e8fbff;outline-offset:5px;}
-:is(#hud,body) > .ability-tooltip {position:fixed;box-sizing:border-box;z-index:20;left:50%;transform:translateX(-50%);width:280px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;padding:14px 16px;border:1px solid var(--ability-color,#9fe8ff);background:#06131afa;box-shadow:0 8px 24px #0009;pointer-events:none;text-align:left;color:#e8fbff;}
-:is(#hud,body) > .ability-tooltip b {display:block;font:600 23px/1.05 var(--font-display);color:var(--ability-color);margin-bottom:9px;}
-:is(#hud,body) > .ability-tooltip > span {display:block;font:400 13px/1.5 var(--font-body);color:#d0e2eb;}
-:is(#hud,body) > .ability-tooltip small {display:block;font:500 12px/1.4 var(--font-body);color:#a7c3d1;border-top:1px solid #9fe8ff33;padding-top:9px;margin-top:10px;}
-#hud .overdrive-body {position:relative;}
-#hud .overdrive-duration {position:absolute;left:-7px;top:50%;width:44px;height:44px;transform:translateY(-50%) rotate(-90deg);fill:none;stroke:var(--ability-color);stroke-width:2;pointer-events:none;}
-#hud .overdrive-duration circle {stroke-dasharray:132;stroke-linecap:round;}
-#hud .dash-duration {position:absolute;left:-6px;top:50%;width:42px;height:42px;transform:translateY(-50%) rotate(-90deg);fill:none;stroke:var(--ability-color);stroke-width:2;pointer-events:none;}
-#hud .dash-duration circle {stroke-dasharray:132;stroke-linecap:round;}
-#hud .overdrive-slot[data-state=ready] .overdrive-body .icon {width:38px;height:38px;}
-#hud .overdrive-slot[data-state=active] {border-left-color:var(--ability-color);background:linear-gradient(90deg,color-mix(in srgb,var(--ability-color) 15%,transparent),transparent);}
-#hud .encounter-progress {height:3px;background:#9fe8ff1a;margin:5px 0 0;overflow:hidden;pointer-events:none;}
-#hud .encounter-progress i {display:block;height:100%;background:#9fe8ff;max-width:100%;}
-#hud .hud-toast[data-kind=combat] {border-color:#ffb45480;color:#ffdfae;}
-/* The controls legend has become a contextual prompt, reclaiming the lower lip. */
-#hud #action-bar {padding-bottom:16px;}
-@media(max-width:850px){#hud #action-bar{padding-bottom:10px;}#hud .overdrive-slot[data-state=ready] .overdrive-body .icon{width:28px;height:28px;}#hud .dash-duration{display:none!important;}}
-@media(max-height:450px){#hud #action-bar{padding-bottom:8px;}}
-/* Boss camera reserves the bottom band for chrome; keep radar out of the Queen's right silhouette. */
-#hud:has(#boss-hud:not([hidden])) #radar-hud {top:auto;bottom:24px;}
-@media(max-height:650px){#hud:has(#boss-hud:not([hidden])) #radar-hud{bottom:8px;}}
-
-/* Combat hierarchy: compact inactive weapons, generous ability keys and seconds. */
-#hud #action-bar {gap:16px;padding:10px 12px 12px;}
-#hud .weapon-bank {width:176px;position:relative;}
-#hud #weapon-picker {gap:4px;margin-top:6px;}
-#hud #weapon-picker button {width:32px;height:22px;min-height:22px;padding:2px;}
-#hud #weapon-picker small {position:static;font-size:12px;color:#c5dbe6;}
-#hud #weapon-picker .icon {display:none;}
-#hud #weapon-picker button.selected {width:40px;}
-#hud #weapon-picker button.selected .icon {display:block;width:21px;height:17px;}
-#hud #weapon-picker button.selected small {font-size:12px;}
-#hud .weapon-bank[data-expanded=true] #weapon-picker button {height:34px;min-height:34px;}
-#hud .weapon-bank[data-expanded=true] #weapon-picker .icon {display:block;width:24px;height:21px;}
-#hud .weapon-bank[data-expanded=true] #weapon-picker small {position:absolute;top:1px;left:2px;font-size:12px;}
-#hud #ability-bar {gap:14px;padding-left:14px;}
-#hud .dash-slot {width:102px;min-height:76px;}
-#hud .ability-slot {min-width:85px;max-width:94px;}
-#hud .cooldown-dial,#hud .cooldown-dial>svg {width:48px;height:48px;}
-#hud .cooldown-dial>.ability-value {font:600 22px/1 var(--font-display);right:50%;bottom:-2px;transform:translateX(50%);padding:2px 4px;}
-#hud .ability-slot:is([data-state=denied],[data-state=casting]) .ability-value {font:600 12px/1.1 var(--font-body);white-space:normal;max-width:92px;width:max-content;text-align:center;}
-#hud .ability-slot[data-state=cooling][data-cooldown="0"] .ability-value {font:600 12px/1.1 var(--font-body);white-space:normal;width:91px;text-align:center;}
-#hud .ability-slot[data-state-label]::before {content:attr(data-state-label);position:absolute;top:-6px;left:50%;transform:translateX(-50%);font:500 12px/1 var(--font-body);color:#c5dbe6;white-space:nowrap;}
-#hud .ability-caption kbd,#hud .overdrive-top kbd {height:25px;min-width:25px;font-size:13px;}
-#hud .dash-slot>kbd {height:23px;min-width:45px;font-size:12px;bottom:-2px;}
-#hud .ability-title {font-size:12px;line-height:1.15;}
-#hud .overdrive-slot {width:135px;padding-left:12px;}
-#hud .overdrive-slot[data-state=ready]::after {content:none;animation:none;box-shadow:none;}
-#hud .overdrive-slot[data-state=ready] .overdrive-top kbd,#hud .overdrive-slot[data-state=ready] .overdrive-meter i {box-shadow:none;}
-/* Objective information remains available by pointer inspection or held Tab. */
-#hud #status-hud[data-expanded=false] {padding-top:10px;padding-bottom:10px;}
-#hud #status-hud[data-expanded=false] .room-label b {font-size:20px;margin-top:3px;}
-#hud #status-hud[data-expanded=false] #run-stock {margin-top:7px;padding-top:6px;}
-#hud #status-hud[data-expanded=false] #story-hud {border:0;margin-top:5px;padding-top:0;}
-#hud #status-hud[data-expanded=false] #story-status,#hud #status-hud[data-expanded=false] #story-presentation,#hud #status-hud[data-expanded=false] #build-strip {display:none;}
-#hud #status-hud[data-expanded=false] #room-objective {white-space:normal;overflow:visible;margin:0!important;font-size:12px;}
-#hud #status-hud[data-expanded=false] .encounter-progress {display:none;}
-#hud.low-health::before {box-shadow:inset 0 0 42px #ff5a3620;}
-#hud[data-medkit-available=true] #desktop-stock>span:first-child {color:#e2ffe6;}
-#hud[data-medkit-available=true] #desktop-stock>span:first-child::after {content:'HEAL';font-size:12px;color:#e2ffe6;}
-#hud[data-medkit-available=true] #desktop-stock>span:first-child>span {display:none;}
-#hud[data-medkit-available=true] #desktop-stock>span:first-child kbd {border-color:#d7ffdb;color:#e2ffe6;background:#24412d;}
-/* Filled pointed chevrons sit on one inset edge. Attack urgency changes shape
-   and contrast as well as color; counts remain upright on their own plate. */
-.threat-marker {width:44px;height:44px;color:#ffd0bb;}
-.threat-marker .threat-chevron {width:44px;height:44px;fill:#ad5843;stroke:#ffd0bb;stroke-width:1.5;}
-.threat-marker .threat-chevron .threat-chevron-backing {fill:#071017;stroke:#071017;stroke-width:7;}
-.threat-marker .threat-type {left:6px;top:9px;width:24px;height:24px;fill:#071017;stroke:#ffdccb;}
-.threat-marker[data-kind=standard] .threat-type {left:10px;top:13px;width:16px;height:16px;fill:#ffdccb;}
-.threat-marker .threat-count {right:-4px;bottom:-3px;min-width:23px;height:23px;border:2px solid #071017;padding:2px 4px;border-radius:3px;background:#3e211b;color:#fff7f1;font-size:15px;font-weight:700;box-shadow:0 0 0 1px #ffb49f;}
-.threat-marker[data-attacking=true] {animation:none;color:#fff1f3;filter:none;opacity:1;}
-.threat-marker[data-attacking=true] .threat-chevron {fill:var(--hostile-warning);stroke:#fff1f3;stroke-width:2.4;filter:drop-shadow(0 0 3px #ff234077);}
-.threat-marker[data-attacking=true] .threat-chevron-backing {stroke:#071017;stroke-width:7;fill:#071017;}
-.threat-marker[data-attacking=true]::after {content:'!';position:absolute;left:12px;top:-9px;background:var(--hostile-warning);color:#fff;font:700 12px/15px var(--font-body);width:15px;height:15px;text-align:center;border:1px solid #071017;border-radius:2px;}
-@media(max-width:1000px), (max-height:650px){
- #hud .weapon-bank {width:146px;}#hud #weapon-picker {gap:3px;}#hud #weapon-picker button {width:26px;}#hud #weapon-picker button.selected {width:30px;}
- #hud #action-bar {gap:10px;padding:9px 10px;}#hud #ability-bar {gap:10px;padding-left:10px;}
- #hud .dash-slot {width:84px;}#hud .ability-slot {min-width:70px;max-width:80px;}#hud .overdrive-slot {width:120px;padding-left:10px;}
- #hud .ability-title {font-size:12px;}#hud .ability-caption kbd,#hud .overdrive-top kbd {height:23px;min-width:23px;font-size:12px;}
-}
-@media(max-width:700px){
- #hud .weapon-bank {width:124px;}#hud #weapon-picker button {width:22px;}#hud #weapon-picker button.selected {width:24px;}#hud #weapon-picker button.selected .icon {display:none;}
- #hud #ability-bar {gap:6px;padding-left:8px;}#hud .dash-slot {width:60px;}#hud .ability-slot {min-width:60px;max-width:66px;}#hud .overdrive-slot {width:102px;padding-left:8px;}
- #hud .ability-title {font-size:12px;}#hud .dash-slot>.ability-icon {display:none;}#hud .cooldown-dial,#hud .cooldown-dial>svg {width:40px;height:40px;}
- #hud .cooldown-dial>.ability-value {font-size:20px;}#hud .overdrive-top {font-size:12px;}
-}
-/* At desktop zoom's 360px CSS height, reserve both edge bands for chrome
-   without covering the same 140px marine safety envelope. */
-@media(max-height:450px) {
- #hud #action-bar {padding:6px 10px;}
- #hud .dash-slot {min-height:57px;}
- #hud .cooldown-dial,#hud .cooldown-dial>svg {width:36px;height:36px;}
- #hud .ability-caption kbd,#hud .overdrive-top kbd {height:20px;min-width:20px;font-size:12px;}
- #hud .dash-slot>kbd {height:20px;min-width:40px;bottom:-3px;}
-}
-#hud .hud-toast>span:first-child[style*='color'] .icon {color:inherit;}
-
-/* World labels always yield to opaque ship-system chrome, including inspect panels. */
-#hud #combat-text {z-index:1;}
-#hud #threat-indicators {z-index:2;}
-#hud #damage-directions {z-index:3;}
-#hud .vitals,#hud #status-hud,#hud #boss-hud,#hud #radar-hud {z-index:10;}
-#hud #action-bar {z-index:11;}
-#hud .ability-tooltip {z-index:20;}
-#hud #hud-toasts {z-index:30;}
-#hud #objective-critical {margin:5px 0 0;color:#ffd0b8;font-size:12px;line-height:1.35;}
-/* Narrative and set reminders expire; the compact action and critical lines stay. */
-#hud #status-hud {width:260px;padding:10px 12px;}
-#hud #status-hud .room-label b {font-size:20px;}
-#hud #status-hud .room-label span {font-size:12px;letter-spacing:.09em;}
-#hud #status-hud #room-objective {font-size:12px;line-height:1.35;}
-#hud #status-hud[data-expanded=false] #room-objective {white-space:normal;overflow:visible;}
-#hud #status-hud #run-stock {margin-top:7px;padding-top:6px;font-size:12px;}
-#hud #status-hud #story-hud {margin-top:6px;padding-top:6px;}
-@media(max-height:450px) {#hud #status-hud {width:244px;}}
-
-@media(max-width:650px) {#hud #status-hud {width:244px;}}
-
-#hud .contextual-onboarding {z-index:20;}
-
-/* Combat dock: one shallow glass strip, with meaning carried by keys and glyphs.
-   Exact mechanics stay in deliberate inspection and the pause loadout. */
-#hud #action-bar {height:90px;padding:7px 12px;gap:14px;background:linear-gradient(110deg,#07131a9c,#0b202c80);border-color:#b8edff55;box-shadow:0 3px 15px #0003;}
-#hud #action-bar .weapon-hud {height:36px;background:transparent;}
-#hud #action-bar .weapon-info {height:32px;gap:6px;}
-#hud #action-bar #weapon-name {display:none;}
-#hud #action-bar .reload-key {margin-left:0;}
-#hud #action-bar .ammo-line {position:absolute;right:0;top:0;margin:0;height:32px;min-height:32px;gap:4px;}
-#hud #action-bar .weapon-hud b {font-size:34px;}
-#hud #action-bar .weapon-hud #reserve {font-size:13px;color:#d1e7ef;}
-#hud #action-bar #reload-label {position:absolute;right:0;top:-10px;font-size:12px;white-space:nowrap;max-width:none;}
-#hud #action-bar .reload-line {position:absolute;bottom:0;}
-#hud #action-bar #weapon-picker {margin-top:5px;}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button {height:26px;min-height:26px;}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker .icon {width:20px;height:17px;}
-#hud #action-bar #ability-bar {gap:12px;padding-left:12px;align-items:center;}
-#hud #action-bar .dash-slot {min-height:66px;}
-#hud #action-bar .dash-slot .ability-title,#hud #action-bar .ability-caption .ability-title,#hud #action-bar .ability-charges,#hud #action-bar .overdrive-body .ability-title,#hud #action-bar .overdrive-top>span {display:none;}
-#hud #action-bar .ability-slot {gap:2px;}
-#hud #action-bar .cooldown-dial,#hud #action-bar .cooldown-dial>svg {width:44px;height:44px;}
-#hud #action-bar .ability-caption {min-height:25px;}
-#hud #action-bar .ability-slot[data-state-label]::before {content:none;}
-#hud #action-bar .dash-slot>kbd {bottom:0;}
-#hud #action-bar .overdrive-slot {height:66px;min-height:0;justify-content:space-between;}
-#hud #action-bar .overdrive-body {position:absolute;left:13px;bottom:7px;margin:0;}
-#hud #action-bar .overdrive-meter {margin-left:38px;}
-#hud #action-bar .desktop-hint {display:none;}
-#hud #action-bar :is(.ability-value,#magazine,kbd) {text-shadow:0 1px 2px #000,0 0 4px #000;}
-/* Occlusion changes chrome, never the opacity of a critical value's ancestor. */
-#hud :is(.vitals,#status-hud,#action-bar,#radar-hud) {transition:background-color 120ms ease-out,border-color 120ms ease-out;}
-#hud :is(.vitals,#status-hud,#action-bar,#radar-hud)[data-obscures-threat=true] {opacity:1;background:#07111818;border-color:#9fe8ff15;box-shadow:none;--hud-backplate:transparent;}
-#hud [data-obscures-threat=true] :is(.vital-caption,.armor-line>span,.meter,#desktop-stock>span>span,#desktop-stock .icon,#depth-label,#room-condition,#story-status,#story-line,#build-strip,#current-weapon-icon,.ability-title,.dial-track,.dial-progress,.overdrive-meter) {opacity:.3;}
-/* Opaque, compact local chips give a contrast floor independent of world lighting.
-   Applied in both states so a contact entering a panel cannot move its layout. */
-#hud [data-hud-critical] {background-color:#071118;background-image:none;color:#e8fbff;opacity:1;border-radius:2px;box-shadow:0 0 0 2px #071118;text-shadow:none;}
-#hud #action-bar :is(#magazine,#reserve,#reload-label,.ability-value,kbd),#hud .vitals :is(#health,#armor,#medkit-count,#grenade-count,kbd),#hud #status-hud :is(#credits,#encounter-count,#room-objective),#hud #weapon-picker small,#hud #radar-hud .radar-label span {background-color:#071118;background-image:none;color:#e8fbff;opacity:1;}
-#hud [data-hud-critical]:empty {box-shadow:none;}
-#hud [data-obscures-threat=true] .ability-icon {background:#071118;border-radius:3px;}
-#hud [data-obscures-threat=true] .dash-pips {background:#071118;box-shadow:0 0 0 2px #071118;}
-@media(prefers-reduced-motion:reduce) {#hud :is(.vitals,#status-hud,#action-bar,#radar-hud) {transition:none;}}
-#hud .hud-panel-threat {position:fixed;z-index:12;width:22px;height:12px;margin:-6px -11px;background:var(--hostile-warning);clip-path:polygon(0 35%,65% 35%,65% 0,100% 50%,65% 100%,65% 65%,0 65%);transform:rotate(var(--hud-threat-angle));filter:drop-shadow(0 0 2px #000);pointer-events:none;}
-#hud .hud-panel-threat[hidden] {display:none;}
-@media(max-height:800px) {
- #hud #action-bar {height:78px;padding:5px 10px;}
- #hud #action-bar .cooldown-dial,#hud #action-bar .cooldown-dial>svg {width:38px;height:38px;}
- #hud #action-bar .ability-caption {min-height:23px;}
- #hud #action-bar .ability-caption kbd {height:23px;min-width:23px;font-size:12px;}
- #hud #action-bar .dash-slot,#hud #action-bar .overdrive-slot {height:62px;min-height:62px;}
- #hud #action-bar .overdrive-body .icon {height:25px;width:25px;}
-}
-@media(min-width:1001px) and (max-height:800px) {
- #hud #action-bar .weapon-bank {width:164px;}
- #hud #action-bar .dash-slot {width:88px;}
- #hud #action-bar .ability-slot {min-width:76px;max-width:80px;}
- #hud #action-bar .overdrive-slot {width:120px;}
-}
-@media(max-width:700px) {
- #hud #action-bar {gap:8px;}
- #hud #action-bar #ability-bar {gap:6px;padding-left:8px;}
-}
-@media(prefers-reduced-motion:reduce) {#hud :is(.vitals,#status-hud,#action-bar,#radar-hud) {transition:none;}}
-
-/* U9: a fixed combat edit, independent of entry/story milestone/inspection. */
-#hud #status-hud[data-expanded=false] #story-status,#hud #status-hud[data-expanded=false] #story-presentation {display:none;}
-#hud #status-hud[data-expanded=false] #credits,#hud #status-hud .encounter-progress {display:none;}
-#hud #status-hud[data-expanded=false] #run-stock {justify-content:flex-end;}
-#hud #status-hud[data-expanded=false] #build-strip {display:none;}
-#hud #status-hud[data-build-reveal=true] #build-strip {display:flex;gap:5px;}
-#hud .boon-group {display:flex;flex-wrap:wrap;gap:4px;padding:0;border:0;background:none;color:#d1dbe1;box-shadow:none;white-space:normal;}
-#hud .boon-owned-stack {display:flex;flex-wrap:wrap;gap:3px;height:auto;margin:0;}
-#hud .boon-owned {display:contents;color:inherit!important;}
-#hud .boon-owned+.boon-owned {margin:0;}
-#hud .effect-chip,#hud .set-chip {font-size:12px;padding:2px 4px;}
-#hud .boon-group .set-chip {min-width:130px;}
-#hud #status-hud[data-expanded=false] #room-objective {font-size:12px;line-height:1.35;}
-#hud .boon-owned[data-repeat-effect=true] {display:none;}
-
-/* CAM12: imminent offscreen attacks retain a danger pulse; quiet bearings recede. */
-.threat-marker {transition:opacity .2s ease;}
-.threat-marker[data-attacking=true] {animation:threat-pressure .65s ease-in-out infinite;color:var(--hostile-warning);}
-@media(prefers-reduced-motion:reduce){.threat-marker[data-attacking=true]{animation:none;}}
-
-#hud #action-bar .weapon-bank {width:316px}
-#hud #action-bar .weapon-bank #weapon-picker button,
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button {
-  flex:0 0 34px; width:34px; height:38px; min-height:38px;
-  flex-direction:column; justify-content:center; gap:1px;
-}
-#hud #action-bar .weapon-bank #weapon-picker button .icon {display:block;width:22px;height:17px}
-#hud #action-bar .weapon-bank #weapon-picker button small {position:static}
-#hud #action-bar .weapon-bank #weapon-picker button.selected {flex:1;flex-direction:row;gap:7px}
-#hud #action-bar .weapon-bank #weapon-picker button.selected .icon {display:none}
-#hud #action-bar #weapon-picker button.selected>span {
-  display:block; position:static; width:auto; height:auto; margin:0; clip-path:none; overflow:visible;
-  white-space:nowrap; font:600 18px/1 var(--font-display); letter-spacing:0;
-}
-#hud #action-bar #weapon-picker button.weapon-suggestion {outline:1px solid #e1e5e4; background:#42494c}
-#hud #action-bar .dash-slot {
-  width:112px; display:grid; grid-template-columns:45px 1fr;
-  grid-template-rows:auto auto; align-content:center; gap:3px 7px;
-}
-#hud #action-bar .dash-slot>.ability-icon {grid-area:1 / 1;justify-self:center}
-#hud #action-bar .dash-slot>div {grid-area:1 / 2 / span 2}
-#hud #action-bar .dash-slot>kbd {grid-area:2 / 1;position:static}
-#hud #action-bar .dash-pips i {width:15px}
-@media(max-height:800px) {
-  #hud #action-bar .weapon-bank #weapon-picker button,
-  #hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button {height:28px;min-height:28px}
-  #hud #action-bar .weapon-bank #weapon-picker button .icon {height:14px}
-}
-@media(max-width:900px) {
-  #hud #action-bar .weapon-bank {width:236px}
-  #hud #action-bar .weapon-bank #weapon-picker button {flex-basis:24px;width:24px}
-  #hud #action-bar #weapon-picker button.selected>span {font-size:14px}
-}
-
-#hud #room-objective.anchored-objective {
+/* ---------- Root ---------- */
+#hud {
+  --hud-inset: 24px;
+  --well-pad-y: 12px;
+  --well-pad-x: 14px;
+  /* Action bar cell geometry */
+  --cell-face: 44px;
+  --cell-caption: 18px;
+  --cell-gap: 4px;
+  --dock-pad-y: 7px;
+  --dock-pad-x: 12px;
+  --slot-w: 34px;
   position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+#hud svg.icon { width: 18px; height: 18px; flex-shrink: 0; }
+#hud .hud-top { position: static; display: contents; }
+body[data-state=playing] #world { cursor: none; }
+body:not([data-state=playing]) #hud button { pointer-events: none; }
+
+/* HUD keycaps: compact version of the shared keycap recipe. */
+#hud kbd,
+#hud kbd[data-hud-critical] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid rgba(159, 232, 255, 0.3);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-raised);
+  background-image: none;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font: 600 var(--text-2xs)/1 var(--font-body);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Shared 11px HUD eyebrow. */
+#hud .vital-caption,
+#hud .armor-line > span,
+#hud #depth-label,
+#hud .boss-phase-track,
+#hud #boss-phase,
+#hud .radar-label,
+#hud #weapon-name,
+#hud .overdrive-top > span {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- Instrument wells ---------- */
+#hud .vitals,
+#hud #status-hud,
+#hud #action-bar,
+#hud #boss-hud,
+#hud #radar-hud {
+  background-color: var(--hud-backplate);
+  background-image: none;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-pop);
+  text-shadow: none;
+  transition: background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+}
+
+/* ---------- Vitals ---------- */
+#hud .vitals {
+  --vitals-bottom: 24px;
+  position: fixed;
+  left: var(--hud-inset);
+  top: var(--hud-inset);
+  width: 234px;
+  padding: var(--well-pad-y) var(--well-pad-x);
+}
+#hud .vitals[data-anchor=bottom] { top: auto; bottom: var(--vitals-bottom); }
+#hud .vital-caption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+#hud #vital-state { color: var(--accent); }
+#hud .vital-line { display: flex; align-items: center; gap: 8px; }
+#hud .vital-line > .icon { width: 18px; height: 18px; color: var(--text); }
+#hud #health {
+  min-width: 42px;
+  font: 600 32px/0.95 var(--font-display);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+#hud .meter {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  background: rgba(159, 232, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+#hud .meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 0;
+  transition: width 140ms ease-out;
+}
+#hud .meter .damage-lag { background: var(--warning); transition: none; }
+#hud .meter.segmented {
+  border-radius: 0;
+  mask-image: repeating-linear-gradient(90deg, #000 0, #000 calc(10% - 2px), transparent calc(10% - 2px), transparent 10%);
+}
+#hud #hp-bar { background: var(--text); }
+#hud .armor-line { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
+#hud .armor-line > .icon { width: 14px; height: 14px; color: var(--accent); }
+#hud .armor-line > span { letter-spacing: 0.1em; }
+#hud .meter.armor { height: 4px; }
+#hud #armor-bar { background: var(--accent); }
+#hud #armor { min-width: 22px; font-size: var(--text-xs); font-weight: 600; text-align: right; }
+#hud #desktop-stock {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+#hud #desktop-stock > span { display: flex; align-items: center; gap: 3px; color: var(--muted); }
+#hud #desktop-stock > span + span { padding-left: 12px; border-left: 1px solid var(--hairline); }
+#hud #desktop-stock > span > kbd { margin-right: 2px; }
+#hud #desktop-stock .icon { width: 14px; height: 14px; color: var(--muted); }
+#hud #desktop-stock b { font-size: var(--text-sm); font-weight: 600; }
+#hud #desktop-stock > span > span { font-size: var(--text-xs); font-weight: 500; }
+#hud[data-medkit-available=true] #desktop-stock > span:first-child { color: var(--recovery); }
+#hud[data-medkit-available=true] #desktop-stock > span:first-child > span { display: none; }
+#hud[data-medkit-available=true] #desktop-stock > span:first-child::after {
+  content: 'Heal';
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--recovery);
+}
+#hud[data-medkit-available=true] #desktop-stock > span:first-child kbd { border-color: var(--recovery); color: var(--recovery); }
+
+/* Low health: the well rim warms and pulses slowly; numerals never move. */
+#hud.low-health .vitals { border-color: rgba(255, 90, 54, 0.6); }
+#hud.low-health #vital-state { color: var(--danger); }
+#hud.low-health #hp-bar { background: var(--danger); }
+#hud.low-health .vitals::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--danger);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: hud-critical-pressure 1.4s ease-in-out infinite;
+}
+#hud.low-health::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  box-shadow: inset 0 0 42px rgba(255, 90, 54, 0.12);
+  pointer-events: none;
+}
+@keyframes hud-critical-pressure { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.9; } }
+
+/* ---------- Status ---------- */
+#hud #status-hud {
+  position: fixed;
+  top: var(--hud-inset);
+  right: var(--hud-inset);
+  width: 258px;
+  display: flex;
+  flex-direction: column;
+  padding: 11px 12px 11px 14px;
+}
+#hud #status-hud .room-heading { display: flex; align-items: flex-start; gap: 10px; }
+#hud #status-hud .room-label { flex: 1; min-width: 0; margin: 0; text-align: left; }
+#hud #depth-label { display: block; letter-spacing: 0.12em; }
+#hud #room-name {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0 0 -3px;
+  font: 600 19px/1.2 var(--font-body);
+  letter-spacing: -0.01em;
+}
+#hud #room-condition { margin-top: 6px; }
+#hud .condition-chip { display: inline-flex; align-items: center; gap: 5px; color: var(--warning); font: 600 var(--text-xs)/1.3 var(--font-body); }
+#hud .condition-chip .icon { flex: 0 0 14px; width: 14px; height: 14px; }
+#hud .condition-countdown { font-style: normal; white-space: nowrap; color: var(--text); }
+#hud #pause.icon-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 6px;
+  background: #10212d;
+  border: 1px solid rgba(159, 232, 255, 0.25);
+  border-radius: var(--radius);
+  color: var(--text);
+  box-shadow: var(--highlight-inset);
+}
+#hud #pause.icon-button .icon { width: 16px; height: 16px; }
+#hud #pause:hover, #hud #skip-story:hover { background: var(--surface-raised); border-color: rgba(159, 232, 255, 0.5); color: var(--text-strong); filter: none; }
+#hud button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#hud #run-stock {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--muted);
+}
+#hud #credits { margin-left: -3px; color: var(--neutral-accent); font-weight: 600; }
+#hud #encounter-count { font-weight: 500; }
+#hud #encounter-count:empty { display: none; }
+#hud .encounter-progress { display: none; }
+#hud #status-hud #story-hud {
+  position: static;
+  width: 100%;
+  margin: 7px 0 0;
+  padding: 7px 0 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: none;
+  pointer-events: none;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+#hud #story-hud p { margin: 0; }
+#hud #story-status { color: var(--muted); font-size: var(--text-xs); }
+#hud #story-hud #room-objective { margin: 0 0 0 -3px; width: fit-content; max-width: calc(100% + 3px); color: var(--text-strong); font-size: var(--text-sm); font-weight: 500; line-height: 1.4; }
+#hud #story-hud #objective-critical { margin: 5px 0 0 -3px; width: fit-content; color: #ffd0b8; font-size: var(--text-xs); font-weight: 600; line-height: 1.35; }
+#hud #story-presentation { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: var(--text-xs); }
+#hud #skip-story {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 8px;
+  background: #10212d;
+  border: 1px solid rgba(159, 232, 255, 0.25);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+#hud #story-hud > .quiet { margin-top: 8px; min-height: 28px; padding: 4px 8px; font-size: var(--text-xs); pointer-events: auto; }
+
+/* Objective copy is a compact combat edit; narrative and sets live in Pause. */
+#hud #status-hud[data-expanded=false] :is(#story-status, #story-presentation, #credits, #build-strip) { display: none; }
+#hud #status-hud[data-expanded=false] #run-stock { justify-content: flex-end; }
+#hud #status-hud[data-expanded=false] #story-hud { margin-top: 6px; padding-top: 6px; }
+#hud #status-hud[data-expanded=false] #room-objective { font-size: var(--text-xs); white-space: normal; }
+
+/* Anchored and coaching objectives float beside their subject as hairline slates. */
+#hud #story-hud #room-objective.anchored-objective {
+  position: fixed;
+  z-index: 2;
   transform: translate(-50%, -100%);
   width: max-content;
   max-width: 300px;
-  padding: 5px 9px;
-  background: #0b1921;
-  border-left: 2px solid var(--accent);
-  z-index: 2;
-}
-
-#hud #action-bar #weapon-name {display: inline}
-#hud #action-bar .weapon-bank[data-expanded=false] #weapon-picker button {
-  min-height: 24px;
-  height: 24px;
-}
-#hud #action-bar .weapon-bank[data-expanded=false] #weapon-picker button:not(.selected) {
-  flex-basis: 24px;
-  width: 24px;
-}
-#hud #action-bar .weapon-bank[data-expanded=false] #weapon-picker button:not(.selected) .icon {display: none}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button {
-  flex: 1;
-  width: auto;
-}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button .icon {display: none}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button > span {
-  display: block;
-  position: static;
-  width: auto;
-  height: auto;
   margin: 0;
-  clip-path: none;
-  white-space: normal;
-  font: 600 12px/1 var(--font-display);
+  padding: 6px 10px 6px 12px;
+  border-radius: var(--radius);
+  box-shadow: inset 2px 0 0 var(--accent), 0 0 0 1px var(--hairline-strong), var(--shadow-pop);
+  font-size: var(--text-sm);
 }
-
-#hud #action-bar:has(.weapon-bank[data-expanded=false]) {
-  height:auto;
-  min-height:56px;
-  padding-block:5px;
-}
-#hud #action-bar .weapon-bank[data-expanded=false] {width:172px}
-#hud #action-bar .weapon-bank[data-expanded=false] #weapon-picker button {
-  flex:0 0 23px;
-  width:23px;
-  height:21px;
-  min-height:21px;
-}
-#hud #action-bar .weapon-bank[data-expanded=false] #weapon-picker button > span {
-  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
-}
-#hud #action-bar .weapon-bank[data-expanded=false] :is(#reserve,.reload-key) {display:none}
-#hud #action-bar:has(.weapon-bank[data-expanded=false]) :is(.dash-slot,.overdrive-slot) {height:54px;min-height:54px}
-#hud #action-bar:has(.weapon-bank[data-expanded=false]) .cooldown-dial,
-#hud #action-bar:has(.weapon-bank[data-expanded=false]) .cooldown-dial > svg {width:30px;height:30px}
-
-#hud #action-bar:has(.weapon-bank[data-expanded=true]) {height:auto;min-height:96px}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker {
-  display:grid;
-  grid-template-columns:repeat(5,minmax(min-content,1fr));
-}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button {
-  flex:1 1 0;
-  min-width:0;
-  height:auto;
-  min-height:46px;
-  padding:3px 2px;
-  flex-direction:column;
-  gap:2px;
-}
-#hud #action-bar .weapon-bank[data-expanded=true] #weapon-picker button > span {
-  position:static;
-  width:100%;
-  margin:0;
-  overflow:visible;
-  clip-path:none;
-  white-space:normal;
-  font-size:12px;
-  line-height:1.05;
-  text-align:center;
-}
-
-#hud #action-bar :is(.weapon-bank,[data-ability]) {transition:opacity 100ms ease-out}
-#hud #action-bar:has([data-dock-yield]) {background:transparent;border-color:transparent;box-shadow:none}
-#hud #action-bar [data-dock-yield] {opacity:.25}
-#hud #action-bar [data-dock-yield],
-#hud #action-bar [data-dock-yield] :is([data-hud-critical],kbd,.ability-icon,.dash-pips,#weapon-picker button) {
-  background:transparent;box-shadow:none;
-}
-#hud #action-bar [data-dock-yield] :is([data-hud-critical],kbd) {
-  paint-order:stroke fill;
-  -webkit-text-stroke:1.5px #071118;
-  text-shadow:0 0 2px #071118;
-}
-@media(prefers-reduced-motion:reduce) {
-  #hud #action-bar :is(.weapon-bank,[data-ability]) {transition:none}
-}
-
-#hud #room-objective.coaching-objective { transform: none; margin: 0 !important; }
+#hud #story-hud #room-objective.coaching-objective { transform: none; margin: 0; }
 #hud #room-objective.coaching-objective[data-leader]:not([data-leader=""])::after {
-  content: ''; position: absolute; top: 50%; width: 24px; height: 2px; background: #9fe8ffb8;
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 1px;
+  background: var(--hairline-focus);
 }
 #hud #room-objective.coaching-objective[data-leader="right"]::after { right: 100%; }
 #hud #room-objective.coaching-objective[data-leader="left"]::after { left: 100%; }
-
 #hud #room-objective.coaching-obstructed { visibility: hidden; }
+
+/* ---------- Build strip ---------- */
+#hud #build-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; font-size: var(--text-2xs); line-height: 1.4; color: var(--muted); }
+#hud #build-strip:empty { display: none; }
+#hud #status-hud[data-build-reveal=true] #build-strip { display: flex; }
+#hud .boon-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--muted); white-space: normal; }
+#hud .boon-group .icon { width: 14px; height: 14px; }
+#hud .boon-group:has(.boon-owned-stack) > .icon { display: none; }
+#hud .boon-owned-stack { display: flex; flex-wrap: wrap; gap: 4px; }
+#hud .boon-owned { display: contents; color: inherit !important; }
+#hud .boon-owned[data-repeat-effect=true] { display: none; }
+#hud .boon-more { margin-left: 2px; font-size: var(--text-2xs); line-height: 1; color: var(--text); }
+/* Effect / set chip colour belongs to boon-cards.css; the HUD only compacts them. */
+#hud :is(.effect-chip, .set-chip) { padding: 1px 5px; font-size: var(--text-2xs); }
+
+/* ---------- Boss ---------- */
+#hud #boss-hud {
+  position: fixed;
+  top: var(--hud-inset);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 360px;
+  padding: 11px 16px 10px;
+  border-color: rgba(255, 90, 54, 0.35);
+  color: var(--text);
+}
+#hud #boss-hud .boss-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 8px; }
+#hud .boss-heading > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-strong);
+  font: 600 16px/1.2 var(--font-body);
+  letter-spacing: -0.005em;
+}
+#hud .boss-heading .icon { width: 18px; height: 18px; color: var(--danger); }
+#hud #boss-phase { color: var(--danger); letter-spacing: 0.1em; text-transform: none; white-space: nowrap; }
+#hud #boss-hud .meter { height: 6px; background: rgba(255, 90, 54, 0.14); border-radius: 3px; }
+#hud #boss-bar { background: var(--danger); border-radius: inherit; }
+#hud #boss-hud.exposed #boss-bar { background: var(--text-strong); }
+#hud #boss-hud.exposed #boss-phase { color: var(--text-strong); }
+#hud .boss-phase-track { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; letter-spacing: 0.1em; color: var(--subtle); }
+#hud .boss-phase-track [data-active=true] { color: var(--text-strong); }
+
+/* ---------- Action bar: one balanced instrument well ---------- */
+#hud #action-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: var(--dock-pad-y) var(--dock-pad-x);
+}
+
+/* Weapon bank: name row, ammunition row, five-slot picker. */
+#hud .weapon-bank {
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--slot-w) * 5 + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+#hud .weapon-hud { position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; background: none; }
+#hud .weapon-info { display: flex; align-items: center; gap: 6px; height: 16px; min-width: 0; }
+#hud .reload-key kbd { height: 16px; min-width: 16px; }
+#hud #current-weapon-icon { display: flex; color: var(--text); }
+#hud #current-weapon-icon > .icon { width: 17px; height: 17px; }
+#hud #weapon-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); letter-spacing: 0.12em; }
+#hud .reload-key { display: flex; margin-left: auto; }
+#hud .ammo-line { position: relative; display: flex; align-items: baseline; gap: 6px; height: 28px; min-width: 0; }
+#hud #magazine {
+  margin-left: -3px;
+  font: 600 30px/0.92 var(--font-display);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+#hud #reserve { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: var(--text-sm); font-weight: 500; }
+#hud #reload-label {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--warning);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#hud .reload-line { position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: transparent; border-radius: 1px; overflow: hidden; }
+#hud .weapon-hud[data-reloading=true] .reload-line { background: rgba(159, 232, 255, 0.12); }
+#hud .reload-line i { display: block; height: 100%; background: var(--accent); transition: width 80ms linear; }
+#hud .weapon-hud[data-ammo=low] #magazine { color: var(--warning); }
+#hud .weapon-hud[data-ammo=empty] #magazine { color: var(--danger); }
+
+#hud #weapon-picker { position: static; display: flex; gap: 4px; margin-top: 1px; }
+#hud #weapon-picker button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  flex: 0 0 var(--slot-w);
+  width: var(--slot-w);
+  height: 20px;
+  min-height: 20px;
+  padding: 0 3px 0 1px;
+  background: var(--hud-well);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  color: var(--subtle);
+  box-shadow: none;
+  transition: border-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+#hud #weapon-picker small { padding-inline: 2px; font-size: var(--text-2xs); font-weight: 600; line-height: 1; color: var(--muted); }
+#hud #weapon-picker .icon { width: 17px; height: 14px; }
+#hud #weapon-picker button > span {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+#hud #weapon-picker button:hover { border-color: var(--hairline-focus); color: var(--text); filter: none; }
+#hud #weapon-picker button.selected { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+#hud #weapon-picker button.selected small { color: var(--text-strong); }
+
+/* Ability bar: equal-height cells — a 44px face above an 18px key row. */
+#hud #ability-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  align-self: stretch;
+  padding-left: 12px;
+  border-left: 1px solid var(--hairline);
+}
+#hud [data-ability] { --ability-color: var(--accent); position: relative; }
+#hud .ability-icon { display: grid; place-items: center; color: var(--text); }
+#hud .ability-title {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+#hud .ability-value { font-size: var(--text-xs); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+
+/* Dash: glyph | pips over value; SHIFT on the key row. */
+#hud .dash-slot {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: var(--cell-face) var(--cell-caption);
+  column-gap: 8px;
+  row-gap: var(--cell-gap);
+  align-items: center;
+  width: 96px;
+}
+#hud .dash-slot > .ability-icon { grid-area: 1 / 1; }
+#hud .dash-slot > .ability-icon .icon { width: 26px; height: 26px; }
+#hud .dash-slot > div { grid-area: 1 / 2; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+#hud .dash-slot > kbd { grid-area: 2 / 1 / 3 / 3; justify-self: start; }
+#hud .dash-slot .ability-value { margin-left: -3px; }
+#hud .dash-pips { display: flex; gap: 3px; }
+#hud .dash-pips i {
+  display: block;
+  width: 14px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--ability-color);
+}
+#hud .dash-pips i[data-empty=true] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ability-color) 70%, transparent) var(--pip-charge, 0%), rgba(159, 232, 255, 0.14) var(--pip-charge, 0%));
+}
+#hud .dash-duration {
+  position: absolute;
+  left: -6px;
+  top: calc(var(--cell-face) / 2 - 20px);
+  width: 40px;
+  height: 40px;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--ability-color);
+  stroke-width: 2;
+  pointer-events: none;
+}
+#hud .dash-duration circle { stroke-dasharray: 132; stroke-linecap: round; }
+
+/* Tactical / power: cooldown dial with its key and charges beneath. */
+#hud .ability-slot {
+  display: grid;
+  grid-template-rows: var(--cell-face) var(--cell-caption);
+  row-gap: var(--cell-gap);
+  justify-items: center;
+  align-items: center;
+  min-width: 56px;
+}
+#hud .cooldown-dial { position: relative; display: grid; place-items: center; width: var(--cell-face); height: var(--cell-face); border-radius: 50%; }
+#hud .cooldown-dial > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 2;
+}
+#hud .dial-track { stroke: rgba(159, 232, 255, 0.16); }
+#hud .dial-progress { stroke: var(--text); stroke-dasharray: 132; stroke-dashoffset: 0; stroke-linecap: round; }
+#hud .cooldown-dial .ability-icon { position: relative; }
+#hud .cooldown-dial .ability-icon .icon { width: 24px; height: 24px; }
+#hud .cooldown-dial > .ability-value {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 70px;
+  text-align: center;
+  white-space: normal;
+  font-size: var(--text-xs);
+  line-height: 1.15;
+}
+#hud .ability-slot[data-state=ready] .cooldown-dial > .ability-value { display: none; }
+#hud .ability-caption { display: flex; align-items: center; justify-content: center; gap: 4px; height: var(--cell-caption); white-space: nowrap; }
+#hud .ability-charges { font-size: var(--text-2xs); font-weight: 600; color: var(--muted); }
+#hud .ability-charges:empty { display: none; }
+
+/* Overdrive: glyph | label over charge; V and the charge meter on the key row. */
+#hud .overdrive-slot {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: calc(var(--cell-face) / 2) calc(var(--cell-face) / 2) var(--cell-gap) var(--cell-caption);
+  column-gap: 8px;
+  row-gap: 0;
+  width: 130px;
+  margin-left: 2px;
+  padding: 0 4px 0 12px;
+  border-left: 1px solid var(--hairline);
+  color: var(--muted);
+}
+#hud .overdrive-slot > .overdrive-top { display: contents; }
+#hud .overdrive-top > kbd { grid-area: 4 / 1; justify-self: start; align-self: center; }
+#hud .overdrive-top > span { grid-area: 1 / 2; align-self: end; letter-spacing: 0.08em; }
+#hud .overdrive-top > .ability-value { grid-area: 2 / 2; align-self: start; justify-self: start; margin-left: -3px; font-size: var(--text-sm); }
+#hud .overdrive-body { position: relative; grid-area: 1 / 1 / 3 / 2; display: grid; place-items: center; }
+#hud .overdrive-body .ability-icon .icon { width: 28px; height: 28px; }
+#hud .overdrive-duration {
+  position: absolute;
+  left: calc(50% - 20px);
+  top: calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--ability-color);
+  stroke-width: 2;
+  pointer-events: none;
+}
+#hud .overdrive-duration circle { stroke-dasharray: 132; stroke-linecap: round; }
+#hud .overdrive-meter { grid-area: 4 / 2; align-self: center; height: 4px; background: rgba(159, 232, 255, 0.12); border-radius: 2px; overflow: hidden; }
+#hud .overdrive-meter i { display: block; width: 0; height: 100%; background: var(--accent); border-radius: inherit; }
+
+/* Ability states: a ready rig emits its element; cooling glyphs recede. */
+#hud [data-ability][data-state=ready] .ability-icon { color: var(--ability-color); opacity: 1; filter: none; }
+#hud [data-ability][data-state=ready] .dial-progress { stroke: var(--ability-color); }
+#hud .ability-slot[data-state=ready] .cooldown-dial {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ability-color) 50%, transparent), 0 0 12px color-mix(in srgb, var(--ability-color) 12%, transparent);
+}
+#hud .dash-slot[data-state=ready] .ability-value { color: var(--ability-color); }
+#hud [data-ability][data-state=cooling] .ability-icon { color: var(--muted); opacity: 0.55; filter: saturate(0); }
+#hud .ability-slot[data-state=cooling] .cooldown-dial .ability-icon { opacity: 0.3; }
+#hud [data-ability][data-state=cooling] .dial-progress { stroke: var(--text); }
+#hud [data-ability][data-state=casting] .dial-progress { stroke: var(--gold); }
+#hud [data-ability][data-state=casting] .ability-value { color: var(--gold); }
+#hud [data-ability][data-state=active] .ability-icon { color: var(--ability-color); }
+#hud [data-ability][data-state=denied] { animation: hud-ability-denied 180ms ease-out; }
+#hud [data-ability][data-state=denied] .ability-value { color: var(--danger); }
+#hud [data-ability][data-state=denied] .dial-progress { stroke: var(--danger); }
+#hud [data-ability][data-flash=true] { animation: hud-ability-ready 220ms ease-out; }
+#hud .overdrive-slot[data-state=ready] {
+  color: var(--text);
+  border-left-color: transparent;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ability-color) 50%, transparent), inset 0 0 14px color-mix(in srgb, var(--ability-color) 10%, transparent);
+}
+#hud .overdrive-slot[data-state=ready] .overdrive-top > span { color: var(--ability-color); }
+#hud .overdrive-slot[data-state=ready] .overdrive-top > .ability-value { color: var(--ability-color); }
+#hud .overdrive-slot[data-state=ready] .overdrive-top > kbd { border-color: var(--ability-color); color: var(--text-strong); }
+#hud .overdrive-slot[data-state=ready] .overdrive-meter i { background: var(--ability-color); }
+#hud .overdrive-slot[data-state=active] { border-left-color: color-mix(in srgb, var(--ability-color) 60%, transparent); }
+#hud [data-ability]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
+@keyframes hud-ability-denied { 0%, 100% { filter: none; } 40% { filter: brightness(1.6) saturate(1.4); } }
+@keyframes hud-ability-ready { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
+
+/* ---------- Ability rules tooltip ---------- */
+:is(#hud, body) > .ability-tooltip {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  padding: 12px 14px;
+  background: var(--surface-base);
+  border: 1px solid color-mix(in srgb, var(--ability-color, var(--accent)) 55%, transparent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+  text-align: left;
+  color: var(--text);
+}
+:is(#hud, body) > .ability-tooltip b { display: block; margin-bottom: 6px; color: var(--ability-color, var(--accent)); font: 600 17px/1.2 var(--font-body); letter-spacing: -0.01em; }
+:is(#hud, body) > .ability-tooltip > span { display: block; color: var(--text); font: 400 var(--text-sm)/1.5 var(--font-body); }
+:is(#hud, body) > .ability-tooltip small { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); color: var(--muted); font: 500 var(--text-xs)/1.4 var(--font-body); }
+
+/* ---------- Toasts ---------- */
+#hud #hud-toasts { position: fixed; left: var(--hud-inset); bottom: var(--hud-inset); width: 260px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#hud .hud-toast {
+  --toast-accent: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 14px;
+  background: var(--surface-base);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: inset 2px 0 0 var(--toast-accent), var(--shadow-pop);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  animation: ui-fade-in var(--motion) var(--ease-out);
+}
+#hud .hud-toast .icon { width: 16px; height: 16px; color: var(--toast-accent); }
+#hud .hud-toast > span:first-child { display: flex; }
+#hud .hud-toast > span:first-child[style*='color'] .icon { color: inherit; }
+#hud .hud-toast[data-kind=reward] { --toast-accent: var(--gold); }
+#hud .hud-toast[data-kind=warning] { --toast-accent: var(--danger); }
+#hud .hud-toast[data-kind=combat] { --toast-accent: var(--warning); color: #ffe6c2; }
+
+/* ---------- Layering ---------- */
+#combat-text, #threat-indicators, #damage-directions { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#hud #combat-text { z-index: 1; }
+#hud #threat-indicators { z-index: 2; }
+#hud #damage-directions { z-index: 3; }
+#hud .vitals, #hud #status-hud, #hud #boss-hud, #hud #radar-hud { z-index: 10; }
+#hud #action-bar { z-index: 11; }
+#hud .ability-tooltip { z-index: 20; }
+#hud #hud-toasts { z-index: 30; }
+
+/* ---------- Critical values (contrast contract, §1.1) ---------- */
+#hud [data-hud-critical] {
+  background-color: var(--hud-well);
+  background-image: none;
+  color: var(--text-strong);
+  opacity: 1;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  text-shadow: none;
+  padding-inline: 3px;
+}
+#hud [data-hud-critical]:empty { padding: 0; }
+
+/* ---------- Threat occlusion: chrome fades, critical values never do ---------- */
+#hud :is(.vitals, #status-hud, #action-bar, #radar-hud)[data-obscures-threat=true] {
+  opacity: 1;
+  background-color: rgba(9, 19, 27, 0.1);
+  border-color: rgba(159, 232, 255, 0.08);
+  box-shadow: none;
+}
+#hud [data-obscures-threat=true] :is(
+  .vital-caption, .vital-line > .icon, .meter, .armor-line > .icon, .armor-line > span,
+  #desktop-stock .icon, #depth-label, #room-condition, #pause,
+  #story-status, #build-strip, #current-weapon-icon, #weapon-name,
+  .reload-line, #weapon-picker .icon, .dial-track, .dial-progress, .dash-pips,
+  .overdrive-meter, .ability-charges, .radar-label > .icon, .radar-label::after
+) { opacity: 0.3; }
+#hud [data-obscures-threat=true] :is(#desktop-stock > span > span, .overdrive-top > span) { opacity: 0; }
+#hud [data-obscures-threat=true] #desktop-stock > span + span { border-left-color: transparent; }
+#hud [data-obscures-threat=true] .ammo-line { background-color: var(--hud-well); border-radius: var(--radius-sm); padding-inline: 4px; width: fit-content; }
+#hud [data-obscures-threat=true] :is(#desktop-stock, #run-stock, #story-hud) { border-top-color: transparent; }
+#hud [data-obscures-threat=true] #ability-bar,
+#hud [data-obscures-threat=true] .overdrive-slot { border-left-color: transparent; }
+#hud [data-obscures-threat=true] #weapon-picker button { background-color: transparent; border-color: transparent; box-shadow: none; }
+#hud [data-obscures-threat=true] #weapon-picker button.selected { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+#hud [data-obscures-threat=true] .cooldown-dial { box-shadow: none; }
+#hud [data-obscures-threat=true] .overdrive-slot { box-shadow: none; }
+#hud [data-obscures-threat=true] .ability-icon { background-color: var(--hud-well); border-radius: var(--radius-sm); }
+#hud [data-obscures-threat=true] [data-ability][data-state=ready] .ability-icon {
+  background-color: var(--hud-well);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* Edge marker pointing at the threat beneath a faded panel. */
+#hud .hud-panel-threat {
+  position: fixed;
+  z-index: 12;
+  width: 22px;
+  height: 12px;
+  margin: -6px -11px;
+  background: var(--hostile-warning);
+  clip-path: polygon(0 35%, 65% 35%, 65% 0, 100% 50%, 65% 100%, 65% 65%, 0 65%);
+  transform: rotate(var(--hud-threat-angle));
+  filter: drop-shadow(0 0 2px #000);
+  pointer-events: none;
+}
+#hud .hud-panel-threat[hidden] { display: none; }
+
+/* ---------- Dock yield: segments step aside for committed attacks ---------- */
+#hud #action-bar :is(.weapon-bank, [data-ability]) { transition: opacity 100ms ease-out; }
+#hud #action-bar:has([data-dock-yield]) { background-color: transparent; border-color: transparent; box-shadow: none; }
+#hud #action-bar [data-dock-yield] { opacity: 0.25; }
+#hud #action-bar [data-dock-yield],
+#hud #action-bar [data-dock-yield] :is([data-hud-critical], kbd, .ability-icon, .dash-pips, #weapon-picker button) {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+#hud #action-bar [data-dock-yield] :is([data-hud-critical], kbd) {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.5px var(--hud-well);
+  text-shadow: 0 0 2px var(--hud-well);
+}
 #hud #action-bar [data-marine-clearance] { opacity: 0; transition: none; }
+
+/* ---------- Threat markers ---------- */
+.threat-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 44px;
+  height: 44px;
+  color: #ffd0bb;
+  opacity: var(--threat-opacity, 1);
+  pointer-events: none;
+  line-height: 1;
+  transition: opacity 0.2s ease;
+}
+.threat-marker .threat-chevron {
+  position: absolute;
+  inset: 0;
+  width: 44px;
+  height: 44px;
+  fill: #ad5843;
+  stroke: #ffd0bb;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  transform: rotate(var(--bearing));
+  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 3px var(--void));
+}
+.threat-marker .threat-chevron .threat-chevron-backing { fill: var(--void); stroke: var(--void); stroke-width: 7; }
+.threat-marker .threat-type {
+  position: absolute;
+  left: 6px;
+  top: 9px;
+  width: 24px;
+  height: 24px;
+  fill: var(--void);
+  stroke: #ffdccb;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.threat-marker[data-kind=standard] .threat-type { left: 10px; top: 13px; width: 16px; height: 16px; fill: #ffdccb; stroke-width: 1; }
+.threat-marker[data-kind=ranged] .threat-type { stroke: #ffd1bf; }
+.threat-marker:is([data-kind=elite], [data-kind=champion]) .threat-type { stroke: #fff1d5; stroke-width: 2; }
+.threat-marker[data-kind=boss] .threat-type { fill: #671e14; stroke: #ffe4dc; stroke-width: 2; }
+.threat-marker:is([data-kind=champion], [data-kind=boss]) .threat-chevron { stroke-width: 3.5; }
+.threat-marker .threat-count {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  min-width: 22px;
+  height: 22px;
+  padding: 3px 4px;
+  border: 1px solid #ffb49f;
+  border-radius: var(--radius-sm);
+  background: #3e211b;
+  color: #fff7f1;
+  text-align: center;
+  font: 700 14px/1 var(--font-body);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.threat-marker[data-attacking=true] { color: var(--hostile-warning); opacity: 1; animation: threat-pressure 0.65s ease-in-out infinite; }
+.threat-marker[data-attacking=true] .threat-chevron { fill: var(--hostile-warning); stroke: #fff1f3; stroke-width: 2.4; filter: drop-shadow(0 0 3px rgba(255, 35, 64, 0.47)); }
+.threat-marker[data-attacking=true] .threat-chevron-backing { fill: var(--void); stroke: var(--void); stroke-width: 7; }
+.threat-marker[data-attacking=true] .threat-type { stroke: #fff0e8; }
+.threat-marker[data-attacking=true]::after {
+  content: '!';
+  position: absolute;
+  left: 12px;
+  top: -9px;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--void);
+  border-radius: 2px;
+  background: var(--hostile-warning);
+  color: #fff;
+  text-align: center;
+  font: 700 12px/13px var(--font-body);
+}
+@keyframes threat-pressure { 0%, 100% { filter: brightness(1); opacity: 0.85; } 50% { filter: brightness(1.5); opacity: 1; } }
+
+/* Incoming-damage crescent around the marine. */
+.damage-direction {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 94px;
+  height: 94px;
+  margin: -47px;
+  border-radius: 50%;
+  box-shadow: 0 -3px 0 0 var(--danger), 0 -4px 10px rgba(255, 90, 54, 0.3);
+  transform: rotate(var(--angle)) translate(0, -100px);
+  pointer-events: none;
+}
+
+/* ---------- 720p and short desktop windows ---------- */
+@media (max-height: 800px) {
+  #hud {
+    --hud-inset: 20px;
+    --well-pad-y: 10px;
+    --well-pad-x: 12px;
+    --cell-face: 40px;
+    --cell-caption: 18px;
+    --cell-gap: 3px;
+    --dock-pad-y: 6px;
+    --slot-w: 32px;
+  }
+  #hud .vitals { width: 230px; }
+  #hud #health { font-size: 28px; }
+  #hud .armor-line { margin-top: 6px; }
+  #hud #desktop-stock { margin-top: 8px; padding-top: 7px; }
+  #hud #status-hud { width: 250px; padding: 9px 10px 9px 12px; }
+  #hud #room-name { font-size: 18px; }
+  #hud #magazine { font-size: 28px; }
+  #hud .ammo-line { height: 26px; }
+  #hud #weapon-picker button { gap: 1px; padding-inline: 2px; }
+  #hud #weapon-picker small { padding-inline: 1px; }
+  #hud #weapon-picker .icon { width: 15px; height: 13px; }
+  #hud .cooldown-dial .ability-icon .icon { width: 22px; height: 22px; }
+  #hud .dash-slot > .ability-icon .icon { width: 24px; height: 24px; }
+  #hud .overdrive-body .ability-icon .icon { width: 26px; height: 26px; }
+  #hud .dash-slot { width: 96px; }
+  #hud .ability-slot { min-width: 52px; }
+}
+
+/* Narrow desktop windows keep every mouse / keyboard action available. */
+@media (max-width: 1000px), (max-height: 650px) {
+  #hud { --hud-inset: 14px; --slot-w: 28px; }
+  #hud .vitals { width: 224px; }
+  #hud #status-hud { width: 236px; }
+  #hud #action-bar { gap: 10px; padding-inline: 10px; }
+  #hud #ability-bar { gap: 8px; padding-left: 10px; }
+  #hud #weapon-picker .icon { display: none; }
+  #hud #weapon-picker button { justify-content: center; padding: 0; }
+  #hud .dash-slot { width: 84px; grid-template-columns: 24px minmax(0, 1fr); column-gap: 6px; }
+  #hud .ability-slot { min-width: 48px; }
+  #hud .overdrive-slot { width: 116px; padding-left: 10px; column-gap: 6px; }
+  #hud .overdrive-top > span { letter-spacing: 0.04em; }
+  #hud #hud-toasts { bottom: 140px; width: 220px; }
+}
+@media (max-width: 850px) {
+  #hud #boss-hud { top: 150px; left: 14px; transform: none; width: 206px; padding: 9px 12px; }
+  #hud #boss-hud .boss-heading { flex-wrap: wrap; gap: 3px; }
+  #hud .boss-heading > span:first-child { font-size: 14px; }
+}
+@media (max-height: 650px) {
+  #hud { --cell-face: 36px; --cell-caption: 17px; }
+  #hud #health { font-size: 26px; }
+  #hud .vital-caption { margin-bottom: 4px; }
+  #hud #boss-hud { top: 145px; left: 12px; transform: none; width: 200px; padding: 8px 10px; }
+  #hud #status-hud #story-hud { margin-top: 6px; padding-top: 6px; }
+}
+@media (max-width: 700px) {
+  #hud { --slot-w: 24px; }
+  #hud #action-bar { gap: 8px; }
+  #hud #ability-bar { gap: 6px; padding-left: 8px; }
+  #hud .dash-slot { width: 66px; grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; }
+  #hud .dash-slot > .ability-icon, #hud .dash-duration { display: none; }
+  #hud .overdrive-slot { width: 100px; padding-left: 8px; grid-template-columns: 26px minmax(0, 1fr); }
+  #hud .overdrive-top > span { font-size: 10px; letter-spacing: 0; }
+}
+/* Desktop zoom down to 360 CSS px tall still reserves both edge bands. */
+@media (max-height: 450px) {
+  #hud { --cell-face: 32px; --cell-caption: 16px; --cell-gap: 2px; --dock-pad-y: 4px; }
+  #hud kbd, #hud kbd[data-hud-critical] { height: 16px; min-width: 16px; }
+  #hud .vitals { width: 190px; line-height: 1.1; }
+  #hud #desktop-stock { flex-wrap: wrap; gap: 4px 10px; }
+  #hud #desktop-stock > span + span { padding-left: 0; border-left: 0; }
+  #hud #health { font-size: 24px; }
+  #hud #status-hud { width: 236px; padding: 7px 10px; }
+  #hud #room-name { font-size: 16px; }
+  #hud .weapon-info { height: 15px; }
+  #hud .ammo-line { height: 22px; }
+  #hud #magazine { font-size: 24px; }
+  #hud #weapon-picker button { height: 18px; min-height: 18px; }
+  #hud #boss-hud { width: 190px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud *, #hud :is(.vitals, #status-hud, #action-bar, #radar-hud) { animation: none !important; transition: none !important; }
+  #hud.low-health .vitals::after { opacity: 0.5; }
+  #hud.low-health::before { box-shadow: inset 0 0 30px rgba(255, 90, 54, 0.08); }
+  .threat-marker[data-attacking=true] { animation: none; filter: none; opacity: 1; }
+  .damage-direction { box-shadow: 0 -3px 0 0 var(--danger); }
+}
+
+/* ---------- Relay siege label (SiegeLabel.ts) ---------- */
+.siege-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 4px 10px;
+  background: var(--surface-base);
+  border: 1px solid color-mix(in srgb, var(--recovery) 45%, transparent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  color: var(--recovery);
+  font: 600 16px/1.25 var(--font-body);
+  letter-spacing: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.siege-label[data-mode=cue] {
+  border-color: color-mix(in srgb, var(--recovery) 75%, transparent);
+  color: #b4f3dc;
+  font-size: clamp(20px, 1.6vw, 30px);
+  letter-spacing: -0.01em;
+}
+.siege-label[data-mode=cover] { font-size: clamp(16px, 2.2vw, 36px); letter-spacing: -0.01em; }

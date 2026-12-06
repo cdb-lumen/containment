@@ -3,10 +3,9 @@
   position: fixed;
   pointer-events: none;
   z-index: 1000;
-  min-width: 40px;
-  min-height: 40px;
+  width: 40px;
+  height: 40px;
   border: 0;
-  border-radius: 0;
   background: none;
   box-shadow: none;
   color: #edfbff;
@@ -23,7 +22,7 @@
   stroke-linecap: square;
   pointer-events: none;
 }
-#hit-confirmation .reticle-outline { stroke: #031018; stroke-width: 6px; }
+#hit-confirmation .reticle-outline { stroke: var(--surface-sunken); stroke-width: 6px; }
 #hit-confirmation .reticle-arc { stroke: #dff8ff; stroke-width: 2.8px; }
 #hit-confirmation .reticle-dot {
   position: absolute;
@@ -34,17 +33,17 @@
   margin: -1.5px;
   background: #fff;
   border-radius: 1px;
-  box-shadow: 0 0 0 1.5px #031018;
+  box-shadow: 0 0 0 1.5px var(--surface-sunken);
 }
 #hit-confirmation .reticle-reload { inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); transform: rotate(-90deg); opacity: 0; }
 #hit-confirmation[data-reloading=true] .reticle-reload { opacity: 1; }
-#hit-confirmation .reticle-reload-track { stroke: #031018dd; stroke-width: 4.5px; }
-#hit-confirmation .reticle-reload-progress { stroke: #9fe8ff; stroke-width: 2.5px; stroke-dasharray: 100; stroke-dashoffset: 100; }
+#hit-confirmation .reticle-reload-track { stroke: rgba(5, 11, 16, 0.87); stroke-width: 4.5px; }
+#hit-confirmation .reticle-reload-progress { stroke: var(--accent); stroke-width: 2.5px; stroke-dasharray: 100; stroke-dashoffset: 100; }
 #hit-confirmation .reticle-contact { opacity: var(--contact-opacity, 0); }
 #hit-confirmation .reticle-contact-ticks { stroke: currentColor; stroke-width: 2px; }
-#hit-confirmation[data-contact=armor] { color: #9fe8ff; }
+#hit-confirmation[data-contact=armor] { color: var(--accent); }
 #hit-confirmation[data-contact=blocked] { color: #b8c6cd; }
-#hit-confirmation[data-kill=true] { color: #ffd27a; }
+#hit-confirmation[data-kill=true] { color: var(--gold); }
 #hit-confirmation[data-kill=true] .reticle-contact { transform: scale(1.12); }
 #hit-confirmation[hidden], body:not([data-state=playing]) #hit-confirmation { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
@@ -55,5 +54,19 @@
 #hit-confirmation .reticle-spread {inset:auto;left:50%;top:50%;width:var(--spread-size,40px);height:var(--spread-size,40px);transform:translate(-50%,-50%);}
 #hit-confirmation .reticle-spread .reticle-outline {stroke-width:3.8px;}
 #hit-confirmation .reticle-spread-ring {stroke:#dff8ff;stroke-width:1.3px;}
-.reticle-denial {position:fixed;z-index:1001;pointer-events:none;transform:translate(-50%,32px);padding:5px 9px;border:1px solid #ffb49f88;border-left:3px solid #ff7654;background:#071117f5;box-shadow:0 2px 7px #000a;color:#fff0e8;font:600 13px/1.2 var(--font-body,Arial,sans-serif);white-space:nowrap;}
+/* Denial reads as a compact toast beside the cursor: danger inset accent, no slab. */
+.reticle-denial {
+  position: fixed;
+  z-index: 1001;
+  pointer-events: none;
+  transform: translate(-50%, 32px);
+  padding: 5px 10px 5px 11px;
+  background: var(--surface-base);
+  border: 1px solid rgba(255, 90, 54, 0.45);
+  border-radius: var(--radius);
+  box-shadow: inset 2px 0 0 var(--danger), 0 4px 12px rgba(0, 0, 0, 0.5);
+  color: #fff0e8;
+  font: 600 var(--text-sm)/1.2 var(--font-body);
+  white-space: nowrap;
+}
 .reticle-denial[hidden],body:not([data-state=playing]) .reticle-denial {display:none!important;}

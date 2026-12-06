@@ -76,7 +76,7 @@ export function incomingDamageReport(game: DepthGame, stats: RunStatsSnapshot, a
 /** Preserve the authored ending verbatim and give it a full-screen moment. */
 export function completionEnding(game: DepthGame): string {
   const story = game.storyRoom;
-  const exactEnding = story ? SACRIFICE_ENDING : 'Containment restored.';
+  const exactEnding = story ? SACRIFICE_ENDING.replace('SHIP DESTROYED. ALL ABOARD LOST. NEW EARTH WARNED.', 'Ship destroyed · All aboard lost · New Earth warned') : 'Containment restored.';
   return `<section class="completion-ending" aria-label="Expedition ending" data-ending="${story ? 'sacrifice' : 'restored'}"><span class="eyebrow">${story ? 'FINAL TRANSMISSION' : 'EXPEDITION COMPLETE'}</span>${story ? endingTransmission() : ''}<h2 class="ending-exact">${escapeHtml(exactEnding)}</h2><span class="ending-rule" aria-hidden="true"></span></section>`;
 }
 
