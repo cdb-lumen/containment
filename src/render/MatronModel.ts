@@ -11,6 +11,7 @@ import type { EnemyAttackPhase } from './motion/EnemyMotion';
 import { actorSurface } from './vfx/ActorSurface';
 
 const radius = BOSS_BODIES.matron.radius / 32;
+const BITE_CONTACT = .38, BITE_END = .68, BITE_LUNGE = .02;
 type Fit = {scale: number; origin: T.Vector3; height: number};
 const fits = new WeakMap<T.BufferGeometry, Fit>();
 
@@ -53,13 +54,17 @@ export function matronModel(): ActorModel {
   const walkDuration = player.duration('walk') || 1;
   const deathDuration = player.duration('death') || 1;
   const castDuration = player.duration('attack') || 1;
-  const castRelease = Math.min(1, castDuration);
+  // The authored brood charge releases at frame 30 of 36, whatever the clip length.
+  const castRelease = castDuration * (30 / 36);
   player.sample('idle', 0, 0);
   const fit = fitToFootprint(skin);
   skin.scale.setScalar(fit.scale);
   skin.position.copy(fit.origin);
   let strideMetres = ENEMIES.carrier.speed / 32 * walkDuration;
-  skin.traverse(node => {
+  // The authored walk bank carries its stride; the rig's own node extras are the fallback.
+  const walkStride = ([...clips].reverse().find(clip => clip.name === 'walk') as (T.AnimationClip & {userData?: {strideMetres?: number}}) | undefined)?.userData?.strideMetres;
+  if (walkStride !== undefined && Number.isFinite(walkStride) && walkStride > 0) strideMetres = walkStride * fit.scale;
+  else skin.traverse(node => {
     const stride = node.userData.strideMetres;
     if (Number.isFinite(stride) && stride > 0) strideMetres = stride * fit.scale;
   });
@@ -85,7 +90,7 @@ export function matronModel(): ActorModel {
     root.rotation.set(0, 0, 0);
     root.scale.setScalar(1);
     body.rotation.set(0, 0, 0);
-    body.position.y = 0;
+    body.position.y = body.position.z = 0;
     for (const mesh of shadowReceivers) mesh.castShadow = mesh.receiveShadow = true;
     root.userData.visualStatus = undefined;
     root.userData.motionDeathCue = 'none';
@@ -154,16 +159,18 @@ export function matronModel(): ActorModel {
       const turn = Math.atan2(Math.sin(heading - root.rotation.y), Math.cos(heading - root.rotation.y));
       if (firstFrame || phase !== 'approach' || broodMs > 0) root.rotation.y = heading;
       else root.rotation.y += T.MathUtils.clamp(turn, -6 * dt, 6 * dt);
+      let lunge = 0;
       if (broodMs > 0) {
         player.sample('attack', (1 - broodMs / 1000) * castRelease / castDuration, dt);
       } else if (castTail > 0) {
         castTail = Math.max(0, castTail - dt);
         player.sample('attack', 1 - castTail / castDuration, dt);
       } else if (phase !== 'approach') {
-        // The authored jaw closes 8 frames into the 18-frame bite.
-        const contact = 8 / 18;
-        const t = phase === 'windup' ? contact * progress : phase === 'strike' ? contact + (.60 - contact) * progress : .60 + .40 * progress;
+        // The jaws start closing on strike entry and hold through strike end.
+        const t = phase === 'windup' ? BITE_CONTACT * progress : phase === 'strike' ? BITE_CONTACT + (BITE_END - BITE_CONTACT) * progress : BITE_END + (1 - BITE_END) * progress;
         player.sample(player.has('bite') ? 'bite' : 'attack', t, dt, .025);
+        // Presentation only: the thorax drives through the strike, then settles back.
+        lunge = phase === 'strike' ? T.MathUtils.smoothstep(progress, 0, .45) : phase === 'recovery' ? 1 - T.MathUtils.smoothstep(progress, 0, 1) : 0;
       } else if (moving > .3) {
         const speed = velocity ? Math.hypot(velocity.x, velocity.y) : ENEMIES.carrier.speed * moving;
         gait = (gait + dt * speed / (32 * strideMetres)) % 1;
@@ -172,8 +179,16 @@ export function matronModel(): ActorModel {
         idle = (idle + dt / idleDuration) % 1;
         player.sample('idle', idle, dt);
       }
+      // The skin faces +Z in body space: a bite drives the thorax forward and tips it down.
+      body.position.z = BITE_LUNGE * lunge * effectStrength;
+      body.rotation.x = .05 * lunge * effectStrength;
     },
-    freeze() { dead = true; effects.reset(!!status.frozen); surface.hit(0); },
+    freeze() {
+      dead = true;
+      body.position.z = body.rotation.x = 0;
+      effects.reset(!!status.frozen);
+      surface.hit(0);
+    },
     setDeathAge(seconds) {
       if (!dead || status.frozen || deathFinished) return;
       player.sample('death', Math.min(1, seconds / deathDuration), 1 / 60);

@@ -63,39 +63,42 @@ class Clip:
 # X is forward, Y is the marine's left, Z is height above the sole plane, in m.
 STANDARD = [
     Clip("m10-idle", [
-        Pose(0, spine=(-.10, 0, 0)),
-        Pose(.10, spine=(-.10, 0, 0)),
-        Pose(.38, spine=(-.118, .018, -.018), ribs=(-.025, 0, .025), head=(-.025, .075, 0)),
-        Pose(.86, spine=(-.135, .025, -.025), ribs=(-.035, -.015, .035), head=(-.065, .12, -.02)),
-        Pose(1.32, spine=(-.075, -.015, .025), ribs=(.02, .02, -.018), head=(.03, -.075, .025)),
-        Pose(1.88, spine=(-.088, -.025, .012), ribs=(.035, .012, -.028), head=(.04, -.10, .015)),
-        Pose(2.30, spine=(-.10, 0, 0)),
-        Pose(2.4, spine=(-.10, 0, 0)),
+        Pose(0, spine=(-.04, 0, 0)),
+        Pose(.10, spine=(-.04, 0, 0)),
+        Pose(.38, pelvis=(0, 0, -.004), spine=(-.050, .012, -.012), ribs=(-.018, 0, .016), head=(-.018, .06, 0)),
+        Pose(.86, pelvis=(0, 0, -.008), spine=(-.058, .018, -.016), ribs=(-.026, -.010, .022), head=(-.040, .10, -.015)),
+        Pose(1.32, pelvis=(0, 0, -.003), spine=(-.028, -.010, .016), ribs=(.014, .014, -.012), head=(.02, -.06, .018)),
+        Pose(1.88, pelvis=(0, 0, -.006), spine=(-.034, -.016, .008), ribs=(.022, .008, -.018), head=(.028, -.08, .01)),
+        Pose(2.30, spine=(-.04, 0, 0)),
+        Pose(2.4, spine=(-.04, 0, 0)),
     ], loop=True),
     Clip("m10-cast-seismic-slam", [
         Pose(0),
         Pose(.05),
-        Pose(.10, pelvis=(0, 0, -.12), spine=(-.12, -.06, 0),
-             left=(.14, .24, 1.68), right=(.20, -.19, 1.74), right_wrist=(-.45, 0, 0)),
-        Pose(.24, pelvis=(0, 0, -.16), spine=(-.24, -.04, 0), ribs=(-.13, 0, 0),
-             left=(-.04, .15, 2.04), right=(.06, -.14, 2.08), right_wrist=(-1.26, 0, 0),
-             left_wrist=(-.80, 0, 0), left_foot=(.10, .08, 0), right_foot=(-.12, -.08, 0)),
-        Pose(.32, pelvis=(0, 0, -.16), spine=(-.24, -.04, 0), ribs=(-.13, 0, 0),
-             left=(-.04, .15, 2.04), right=(.06, -.14, 2.08), right_wrist=(-1.26, 0, 0),
-             left_wrist=(-.80, 0, 0), left_foot=(.10, .08, 0), right_foot=(-.12, -.08, 0)),
-        Pose(.37, pelvis=(.10, 0, -.45), spine=(.72, .08, -.05), ribs=(.25, 0, 0),
-             left=(.64, .16, .64), right=(.70, -.12, .66), right_wrist=(.95, 0, 0),
-             left_wrist=(.45, 0, 0), left_foot=(.16, .08, 0), right_foot=(-.27, -.08, .015), right_knee=(.06, -.30, .015)),
-        Pose(.43, pelvis=(.14, -.035, -.56), spine=(.96, .10, -.09), ribs=(.24, .06, 0),
-             left=(.69, .15, .30), right=(.73, -.12, .34), right_wrist=(1.18, -.12, 0),
-             left_wrist=(.72, 0, 0), left_foot=(.16, .08, 0), right_foot=(-.29, -.08, .015), right_knee=(.08, -.30, .015)),
-        Pose(.55, pelvis=(0, 0, -.38), spine=(.52, -.07, -.04), ribs=(.10, 0, 0),
-             left=(.55, .19, .85), right=(.62, -.14, .92), right_wrist=(.45, 0, 0),
-             left_foot=(.13, .06, 0), right_foot=(-.20, -.06, 0), right_knee=(.20, -.28, .16)),
-        Pose(.72, pelvis=(0, 0, -.08), spine=(-.07, .025, 0), head=(-.05, 0, 0)),
-        Pose(.82),
+        Pose(.10, pelvis=(0, 0, -.12), spine=(-.20, .14, 0), ribs=(-.10, .10, 0), head=(.08, -.08, 0),
+             left=(.14, .24, 1.94), left_wrist=(-.45, 0, 0),
+             right=(.42, -.28, 1.30), left_foot=(.18, .12, 0), right_foot=(-.22, -.12, 0)),
+        Pose(.22, pelvis=(0, 0, -.12), spine=(-.20, .14, 0), ribs=(-.10, .10, 0), head=(.08, -.08, 0),
+             left=(.14, .24, 1.94), left_wrist=(-.45, 0, 0),
+             right=(.42, -.28, 1.30), left_foot=(.18, .12, 0), right_foot=(-.22, -.12, 0)),
+        Pose(.30, pelvis=(0, 0, -.12), spine=(-.20, .14, 0), ribs=(-.10, .10, 0), head=(.08, -.08, 0),
+             left=(.14, .24, 1.94), left_wrist=(-.45, 0, 0),
+             right=(.42, -.28, 1.30), left_foot=(.18, .12, 0), right_foot=(-.22, -.12, 0)),
+        Pose(.36, pelvis=(.08, 0, -.34), spine=(.36, -.18, -.04), ribs=(.10, -.12, 0), head=(-.24, .14, 0),
+             left=(.56, .12, .28), left_pole=(.14, .58, .85), left_wrist=(.42, 0, 0),
+             right=(.44, -.30, 1.06), right_wrist=(.18, -.12, 0),
+             left_foot=(.22, .12, 0), right_foot=(-.26, -.12, .02), right_knee=(.10, -.28, .22)),
+        Pose(.44, pelvis=(.08, 0, -.34), spine=(.36, -.18, -.04), ribs=(.10, -.12, 0), head=(-.24, .14, 0),
+             left=(.56, .12, .28), left_pole=(.14, .58, .85), left_wrist=(.42, 0, 0),
+             right=(.44, -.30, 1.06), right_wrist=(.18, -.12, 0),
+             left_foot=(.22, .12, 0), right_foot=(-.26, -.12, .02), right_knee=(.10, -.28, .22)),
+        Pose(.58, pelvis=(.02, 0, -.20), spine=(.16, -.08, -.02), ribs=(.04, -.04, 0), head=(-.10, .06, 0),
+             left=(.44, .22, .92), right=(.48, -.22, 1.24), right_wrist=(.08, -.05, 0),
+             left_foot=(.12, .06, 0), right_foot=(-.14, -.06, 0)),
+        Pose(.74, pelvis=(0, 0, -.06), spine=(-.05, .02, 0), head=(-.03, 0, 0)),
+        Pose(.84),
         Pose(.88),
-    ], impact=.32),
+    ], impact=.30),
     Clip("m10-hit-front", [
         Pose(0),
         Pose(.045, pelvis=(-.13, -.025, -.075), spine=(-.52, -.14, -.13), ribs=(-.25, -.08, -.12),
@@ -119,33 +122,29 @@ STANDARD = [
     Clip("m10-reload", [
         Pose(0),
         Pose(.06),
-        Pose(.12, pelvis=(0, 0, -.035), spine=(.12, -.14, .025), ribs=(-.12, -.08, .03),
-             head=(.10, -.12, 0), left=(.32, -.15, 1.06), right=(.53, -.16, 1.34), right_wrist=(-.13, 0, 0),
-             left_pole=(.05, -.65, 1.10)),
-        Pose(.22, pelvis=(0, 0, -.065), spine=(.24, -.26, .04), ribs=(-.06, -.12, .045),
-             head=(.22, -.24, .04), left=(.14, -.62, .80), right=(.56, -.17, 1.31), right_wrist=(-.20, -.05, 0),
-             left_pole=(-.05, -.90, 1.08)),
-        Pose(.32, pelvis=(0, 0, -.065), spine=(.25, -.28, .045), ribs=(-.07, -.14, .05),
-             head=(.23, -.25, .04), left=(.05, -.82, .66), right=(.56, -.17, 1.31), right_wrist=(-.20, -.05, 0),
-             left_pole=(-.10, -.98, 1.02)),
-        Pose(.37, pelvis=(0, 0, -.065), spine=(.25, -.28, .045), ribs=(-.07, -.14, .05),
-             head=(.23, -.25, .04), left=(.05, -.82, .66), right=(.56, -.17, 1.31), right_wrist=(-.20, -.05, 0),
-             left_pole=(-.10, -.98, 1.02)),
-        Pose(.45, pelvis=(0, 0, -.06), spine=(.20, -.18, .025), ribs=(-.12, -.08, .02),
-             head=(.17, -.12, 0), left=(.42, -.65, .92), right=(.57, -.15, 1.32), right_wrist=(-.18, 0, 0),
-             left_pole=(.05, -.92, 1.12)),
-        Pose(.55, pelvis=(0, 0, -.055), spine=(.15, -.04, .01), ribs=(-.14, -.02, 0),
-             head=(.15, -.04, 0), left=(.54, -.23, 1.20), right=(.57, -.15, 1.32), right_wrist=(-.18, 0, 0),
-             left_pole=(.12, -.76, 1.20)),
-        Pose(.63, pelvis=(0, 0, -.045), spine=(.11, .035, 0), ribs=(-.18, .04, 0),
-             head=(.12, 0, 0), left=(.58, -.17, 1.39), right=(.58, -.15, 1.37), right_wrist=(-.23, 0, 0), left_pole=(.12, -.55, 1.22)),
-        Pose(.68, pelvis=(0, 0, -.045), spine=(.11, .035, 0), ribs=(-.18, .04, 0),
-             head=(.12, 0, 0), left=(.58, -.17, 1.39), right=(.58, -.15, 1.37), right_wrist=(-.23, 0, 0),
-             left_pole=(.12, -.55, 1.22)),
-        Pose(.80, spine=(.08, .08, -.015), ribs=(-.08, .10, 0),
-             left=(.75, .06, 1.41), right=(.57, -.16, 1.36), right_wrist=(-.12, .08, 0), left_pole=(.03, .10, 1.20)),
-        Pose(.98, pelvis=(0, 0, -.02), spine=(-.05, .035, 0),
-             left=(.44, .20, 1.34), right=(.56, -.15, 1.39), head=(-.035, .025, 0), left_pole=(-.04, .55, 1.18)),
+        Pose(.12, pelvis=(0, 0, -.02), spine=(.06, -.05, .015), ribs=(-.04, -.03, .02),
+             head=(.08, -.04, .01), left=(.28, .18, 1.15), right=(.48, -.18, 1.32), right_wrist=(-.08, .08, -.10),
+             left_pole=(-.08, .58, 1.10)),
+        Pose(.22, pelvis=(0, 0, -.035), spine=(.10, -.08, .02), ribs=(-.06, -.05, .04),
+             head=(.14, -.06, .02), left=(.18, .26, .98), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
+             left_pole=(-.12, .62, 1.06)),
+        Pose(.34, pelvis=(0, 0, -.035), spine=(.10, -.08, .02), ribs=(-.06, -.05, .04),
+             head=(.14, -.06, .02), left=(.18, .26, .98), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
+             left_pole=(-.12, .62, 1.06)),
+        Pose(.48, pelvis=(0, 0, -.035), spine=(.10, -.08, .02), ribs=(-.06, -.05, .04),
+             head=(.14, -.06, .02), left=(.46, -.06, 1.18), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
+             left_pole=(.02, .52, 1.08)),
+        Pose(.60, pelvis=(0, 0, -.03), spine=(.09, -.05, .015), ribs=(-.05, -.03, .03),
+             head=(.12, -.04, .01), left=(.48, -.06, 1.31), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
+             left_pole=(.04, .52, 1.12)),
+        Pose(.68, pelvis=(0, 0, -.03), spine=(.09, -.05, .015), ribs=(-.05, -.03, .03),
+             head=(.12, -.04, .01), left=(.48, -.06, 1.31), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
+             left_pole=(.04, .52, 1.12)),
+        Pose(.80, pelvis=(0, 0, -.02), spine=(.06, .03, -.01), ribs=(-.04, .04, 0),
+             head=(.06, .02, 0), left=(.42, -.02, 1.35), right=(.48, -.16, 1.34), right_wrist=(-.06, .06, -.06),
+             left_pole=(.02, .48, 1.16)),
+        Pose(.98, pelvis=(0, 0, -.01), spine=(-.02, .02, 0),
+             left=(.45, .18, 1.33), right=(.52, -.15, 1.36), head=(-.02, .02, 0), left_pole=(-.04, .55, 1.18)),
         Pose(1.16),
         Pose(1.24),
     ]),
@@ -427,13 +426,14 @@ CASTS = [
 ]
 
 
-# The stock settles below the visor on the firing side. Keep both
-# ankle targets stationary through the eleven-tick catch.
+# The stock settles below the visor on the firing side. The legs only brace:
+# a short rear-boot set, a few centimetres of pelvis, both knees softly bent.
+BRACE_FOOT = (-.08, -.03, 0)
 SHOTGUN_CATCH = Pose(
-    5/60, firing_shoulder=(.04, -.06, -.12), shoulder_turn=(-.58, -.38, .16),
-    pelvis=(-.42, -.19, -.32), spine=(-.46, -.34, -.15), ribs=(-.12, -.04, -.04),
-    head=(.31, .55, .06), left_delta=(-.23, -.12, -.13), right_delta=(-.72, -.18, -.15), right_pole=(-.58, -.85, 1.02),
-    right_wrist=(-.28, -.025, 0), left_foot=(0, 0, 0), right_foot=(0, 0, 0),
+    5/60, firing_shoulder=(-.06, .02, -.02), shoulder_turn=(-.16, -.10, .05),
+    pelvis=(-.05, -.02, -.045), spine=(-.14, -.10, -.04), ribs=(-.12, -.05, -.03),
+    head=(.12, .08, .02), left_delta=(-.09, .01, .01), right_delta=(-.12, -.03, .01), right_pole=(-.32, -.82, 1.08),
+    right_wrist=(-.12, -.02, 0), left_foot=(0, 0, 0), right_foot=BRACE_FOOT,
 )
 
 WEAPONS = [
@@ -453,39 +453,45 @@ WEAPONS = [
     Clip("m10-fire-rifle", [
         Pose(0),
         # Ballistic contact travels up the chain over three 60 Hz drawings.
-        Pose(1/60, right_delta=(-0.128, -0.016, 0.077), right_wrist=(-.19, 0, 0),
-             left_delta=(-0.088, 0.019, 0.056), ribs=(-0.061, 0.032, 0)),
-        Pose(2/60, firing_shoulder=(-0.132, 0.041, 0.03), shoulder_turn=(-0.333, -0.263, 0.14), right_delta=(-0.2, -0.045, 0.104), left_delta=(-0.192, 0.032, 0.096),
-             right_pole=(-.27, -.91, 1.12), spine=(-0.131, -0.063, -0.038),
-             ribs=(-0.21, -0.131, -0.061), right_wrist=(-.12, 0, 0)),
-        Pose(3/60, firing_shoulder=(-.25, .09, -.055), shoulder_turn=(-0.367, -0.28, 0.158), pelvis=(-0.181, -0.074, -0.107), spine=(-0.385, -0.35, -0.149),
-             ribs=(-0.149, -0.175, -0.079), head=(.37, .50, .14),
-             right_delta=(-0.16, -0.072, 0.072), left_delta=(-0.12, 0.042, 0.056)),
-        Pose(5/60, pelvis=(-0.033, 0, -0.033), spine=(-0.061, -0.096, -0.021),
-             ribs=(0.061, 0.044, 0.018), right_delta=(0.019, 0, -0.019)),
+        Pose(1/60, right_delta=(-0.055, -0.012, 0.020), right_wrist=(-.05, 0, 0),
+             left_delta=(-0.048, 0.010, 0.015), ribs=(-0.045, -0.03, -0.015)),
+        Pose(2/60, firing_shoulder=(-0.09, 0.03, -0.01), shoulder_turn=(-0.14, -0.10, 0.05),
+             pelvis=(-0.03, -0.01, -0.025), spine=(-0.08, -0.07, -0.03), ribs=(-0.09, -0.06, -0.025),
+             head=(0.09, 0.08, 0.02), right_delta=(-0.08, -0.02, 0.025), left_delta=(-0.07, 0.015, 0.02),
+             right_pole=(-.27, -.91, 1.12), right_wrist=(-.08, 0, 0)),
+        Pose(3/60, firing_shoulder=(-0.09, 0.03, -0.01), shoulder_turn=(-0.14, -0.10, 0.05),
+             pelvis=(-0.03, -0.01, -0.025), spine=(-0.08, -0.07, -0.03), ribs=(-0.09, -0.06, -0.025),
+             head=(0.09, 0.08, 0.02), right_delta=(-0.08, -0.02, 0.025), left_delta=(-0.07, 0.015, 0.02),
+             right_pole=(-.27, -.91, 1.12), right_wrist=(-.08, 0, 0)),
+        Pose(5/60, pelvis=(-0.015, 0, -0.015), spine=(-0.03, -0.04, -0.01),
+             ribs=(0.02, 0.02, 0.01), right_delta=(0.01, 0, -0.01)),
         Pose(6/60),
     ], upper="rifle_delta"),
     Clip("m10-fire-shotgun", [
         Pose(0),
-        Pose(.02, firing_shoulder=(-0.217, 0.07, 0.07), shoulder_turn=(-0.429, -0.266, 0.163), pelvis=(-0.054, -0.023, -0.054), spine=(-0.281, -0.222, -0.118), ribs=(-0.296, 0.052, -0.052),
-             head=(0.178, -0.037, 0.03), left_delta=(-0.18, 0.081, 0.18), right_delta=(-.46, -.055, .045),
-             right_wrist=(-.25, 0, 0), left_foot=(0, 0, 0), right_foot=(0, 0, 0)),
-        SHOTGUN_CATCH, replace(SHOTGUN_CATCH, time=16/60),
-        # Pull the fore-end to the hip, then send it back to battery.
-        Pose(22/60, pelvis=(-.25, -.13, -.18), spine=(0.141, -0.104, 0.044), ribs=(0.089, -0.163, 0.052),
-             left_delta=(-0.414, 0.068, -0.198), right_delta=(-0.045, -0.022, -0.099)),
-        Pose(27/60, spine=(0.111, -0.081, 0.037), left_delta=(-0.468, 0.126, -0.234),
-             left_pole=(-.32, 1.05, 1.04), right_delta=(0, 0, -0.081)),
-        Pose(.50, spine=(0.03, 0.067, -0.03), left_delta=(0.135, 0.025, 0.018),
-             right_delta=(0.054, 0, 0.045)),
-        Pose(.53), Pose(.58),
+        # Shoulder kick: compact pocket compression keeping both hands aligned.
+        Pose(.02, firing_shoulder=(-.08, .03, .02), shoulder_turn=(-.18, -.12, .06),
+             pelvis=(-.04, -.015, -.035), spine=(-.12, -.08, -.04), ribs=(-.14, -.04, -.03),
+             head=(.10, .05, .02), left_delta=(-.08, .02, .04), right_delta=(-.11, -.02, .03),
+             right_wrist=(-.14, 0, 0), left_foot=(0, 0, 0), right_foot=(-.04, -.015, .02)),
+        SHOTGUN_CATCH, replace(SHOTGUN_CATCH, time=12/60),
+        # Unmistakable pump: fore-end racks straight back along the barrel and forward cleanly.
+        Pose(19/60, pelvis=(-.04, -.015, -.04), spine=(0.03, -0.06, 0.02), ribs=(0.02, -0.06, 0.02),
+             left_delta=(-0.10, 0.015, -0.04), right_delta=(-0.04, -0.01, -0.02), right_foot=BRACE_FOOT),
+        Pose(25/60, pelvis=(-.035, -.015, -.035), spine=(0.06, -0.05, 0.02), ribs=(0.03, -0.05, 0.02),
+             left_delta=(-0.18, 0.02, -0.06), left_pole=(-.18, .72, 1.04), right_delta=(-0.04, -0.01, -0.02),
+             right_foot=BRACE_FOOT),
+        Pose(31/60, pelvis=(-.015, 0, -.015), spine=(0.015, 0.04, -0.02), ribs=(-0.01, 0.02, -0.01),
+             left_delta=(0.04, 0.01, 0.01), right_delta=(0.01, 0, 0.01), right_foot=(-.04, -.015, .015)),
+        Pose(33/60, spine=(0.01, 0.015, -0.008), left_delta=(0.015, 0, 0), right_delta=(0.005, 0, 0.005)),
+        Pose(.58),
     ]),
     Clip("m10-fire-plasma", [
         Pose(0),
-        Pose(.035, firing_shoulder=(-0.107, 0.056, 0.083), shoulder_turn=(-0.24, 0.225, 0.15), pelvis=(-0.124, 0.041, -0.124), spine=(-0.255, -0.3, 0.068), ribs=(-0.15, 0.27, -0.038),
+        Pose(.035, firing_shoulder=(-0.13, 0.056, 0.083), shoulder_turn=(-0.27, 0.23, 0.16), pelvis=(-0.07, 0.025, -0.065), spine=(-0.18, -0.24, 0.06), ribs=(-0.19, 0.27, -0.04),
              head=(0.12, 0.105, -0.03), left_delta=(-0.072, 0.216, 0.09), right_delta=(-0.108, -0.027, 0.117),
              right_wrist=(-.13, 0, 0), left_foot=(.025, .035, 0), right_foot=(-.070, -.035, 0)),
-        Pose(.145, firing_shoulder=(-0.157, 0.086, 0.091), shoulder_turn=(-0.33, 0.285, 0.24), pelvis=(-0.107, 0.058, -0.107), spine=(-0.36, -0.48, 0.112), ribs=(-0.12, 0.3, -0.045),
+        Pose(.145, firing_shoulder=(-0.17, 0.086, 0.091), shoulder_turn=(-0.35, 0.29, 0.24), pelvis=(-0.06, 0.03, -0.06), spine=(-0.24, -0.36, 0.09), ribs=(-0.16, 0.30, -0.045),
              head=(0.15, 0.128, -0.038), left_delta=(-0.063, 0.27, 0.117), right_delta=(-0.09, -0.032, 0.09),
              right_wrist=(-.10, 0, 0), left_foot=(.020, .030, 0), right_foot=(-.060, -.030, 0)),
         Pose(.23, pelvis=(0, 0, -0.041), spine=(0.135, 0.15, -0.045), ribs=(0.075, -0.12, 0.03),
@@ -494,19 +500,20 @@ WEAPONS = [
         Pose(.29), Pose(.35),
     ], upper="prifle_delta"),
     Clip("m10-fire-rocket", [
-        Pose(0, pelvis=(0.035, 0, -0.077), spine=(0.248, 0.062, 0), right_knee=(.65,-.42,.46)),
-        Pose(.02, firing_shoulder=(-0.147, 0.056, 0.07), shoulder_turn=(-0.419, -0.232, 0.139),pelvis=(-0.14, -0.021, -0.182), spine=(-0.31, -0.124, -0.093), ribs=(-0.31, 0.062, -0.062),
-             head=(0.217, 0.039, 0.054), left_delta=(-0.139, 0.07, 0.139), right_delta=(-.16, -.12, -.04),
-             right_wrist=(-.20, 0, 0)),
-        Pose(.08, firing_shoulder=(-.22, .12, -.14), shoulder_turn=(-0.698, -0.357, 0.217),pelvis=(-0.406, -0.109, -0.266), spine=(-0.666, -0.279, -0.139), ribs=(-0.264, 0.109, -0.039),
-             head=(0.248, -0.046, 0.062), left_delta=(-.21, -.10, -.08), right_delta=(-.38, -.18, -.15),
-             right_wrist=(-.24, -.025, 0)),
-        Pose(12/60, firing_shoulder=(-0.203, 0.049, 0.056), shoulder_turn=(-0.434, -0.202, 0.139),pelvis=(-.27, -.08, -.22), spine=(-0.341, -0.093, -0.062), ribs=(-0.186, 0.054, -0.023),
-             left_delta=(-0.139, 0.124, 0.124), right_delta=(-.16, -.13, -.07), right_wrist=(-.17, 0, 0)),
-        Pose(17/60, pelvis=(0, 0, 0), spine=(0.054, 0.039, 0.023), ribs=(0.039, -0.016, 0.008),
-             left_delta=(0.016, 0.07, 0.016), right_delta=(0.008, -0.008, 0.016), right_wrist=(.015, .01, 0)),
-        Pose(.36, spine=(.08, .05, .025), ribs=(0.093, -0.039, 0.023),
-             left_delta=(0.046, 0.054, -0.031), right_delta=(0.039, 0, -0.039), right_wrist=(.06, .015, 0)),
+        Pose(0),
+        Pose(.02, firing_shoulder=(-0.12, 0.04, 0.04), shoulder_turn=(-0.24, -0.14, 0.08), pelvis=(-0.05, -0.015, -0.05), spine=(-0.12, -0.08, -0.05), ribs=(-0.22, 0.04, -0.04),
+             head=(0.12, 0.03, 0.03), left_delta=(-0.10, 0.04, 0.08), right_delta=(-.12, -.05, -.02),
+             right_wrist=(-.16, 0, 0), right_foot=(-.04, -.015, .02)),
+        Pose(.08, firing_shoulder=(-.16, .06, -.06), shoulder_turn=(-0.28, -0.16, 0.08), pelvis=(-0.08, -0.025, -0.06), spine=(-0.24, -0.14, -0.07), ribs=(-0.22, 0.06, -0.035),
+             head=(0.16, -0.02, 0.04), left_delta=(-.14, -.05, -.04), right_delta=(-.16, -.06, -.05),
+             right_wrist=(-.18, -.02, 0), right_foot=BRACE_FOOT),
+        Pose(12/60, firing_shoulder=(-0.13, 0.035, 0.03), shoulder_turn=(-0.22, -0.12, 0.07), pelvis=(-.05, -.015, -.05), spine=(-0.15, -0.06, -0.04), ribs=(-0.14, 0.04, -0.02),
+             left_delta=(-0.09, 0.06, 0.06), right_delta=(-.11, -.05, -.03), right_wrist=(-.12, 0, 0), right_foot=BRACE_FOOT),
+        Pose(17/60, pelvis=(0, 0, 0), spine=(0.04, 0.03, 0.018), ribs=(0.03, -0.012, 0.008),
+             left_delta=(0.012, 0.04, 0.012), right_delta=(0.008, -0.006, 0.012), right_wrist=(.01, .01, 0),
+             right_foot=(-.03, -.01, .015)),
+        Pose(.36, spine=(.05, .035, .02), ribs=(0.06, -0.025, 0.015),
+             left_delta=(0.03, 0.035, -0.02), right_delta=(0.025, 0, -0.025), right_wrist=(.04, .01, 0)),
         Pose(.48), Pose(.56),
     ], upper="lcannon_delta"),
     Clip("m10-switch", [
@@ -691,7 +698,41 @@ class MarineAuthor:
         self.anchor = Vector((pelvis.x, pelvis.y, low))
         self.hand_rest = {side: self.world(f"hand.{side}").copy() for side in ["L", "R"]}
         self.ankle_rest = {side: self.world(f"ankle.{side}").copy() for side in ["L", "R"]}
+        self.capture_tips()
         self.controls = {}
+        self.pin_report = {}
+
+    def capture_tips(self):
+        """Shin tip, armature space and in the ankle bone's own frame (ready pose)."""
+        self.shin_tip, self.tip_local = {}, {}
+        for side in ["L", "R"]:
+            ankle = self.arm.pose.bones[f"ankle.{side}"].matrix
+            tail = self.arm.pose.bones[f"shin.{side}"].tail.copy()
+            self.shin_tip[side] = tail
+            self.tip_local[side] = ankle.to_3x3().inverted() @ (tail - ankle.translation)
+
+    def pin_ankles(self, clip, frame_end):
+        """Key each ankle so its boot attachment sits exactly on the baked shin tip."""
+        moved = 0.0
+        for frame in range(frame_end + 1):
+            self.scene.frame_set(frame)
+            for side in ["L", "R"]:
+                bone = self.arm.pose.bones[f"ankle.{side}"]
+                matrix = bone.matrix.copy()
+                pinned = self.arm.pose.bones[f"shin.{side}"].tail - matrix.to_3x3() @ self.tip_local[side]
+                moved = max(moved, (pinned - matrix.translation).length)
+                matrix.translation = pinned
+                bone.matrix = matrix
+                bone.keyframe_insert("location", frame=frame, group=bone.name)
+        gap = 0.0
+        for frame in range(frame_end + 1):
+            self.scene.frame_set(frame)
+            for side in ["L", "R"]:
+                ankle = self.arm.pose.bones[f"ankle.{side}"].matrix
+                tip = ankle.translation + ankle.to_3x3() @ self.tip_local[side]
+                gap = max(gap, (self.arm.pose.bones[f"shin.{side}"].tail - tip).length)
+        self.pin_report[clip.name] = (gap, moved)
+        return gap, moved
 
     def capture_ready(self, upper="shotgun_delta"):
         actions = {action.name: action for action in bpy.data.actions}
@@ -771,6 +812,12 @@ class MarineAuthor:
 
             ankle = self.empty(f"ankle_{side}")
             ankle.matrix_world = self.ankle_rest[side]
+            # The shin ends at a fixed point of the boot, not at the ankle
+            # control's head. Carry that point with the control as the target.
+            tip = self.empty(f"shin_tip_{side}")
+            tip.parent = ankle
+            tip.matrix_parent_inverse = Matrix.Identity(4)
+            tip.location = self.ankle_rest[side].inverted() @ (self.arm.matrix_world @ self.shin_tip[side])
             knee = self.empty(f"knee_{side}")
             knee.location = self.position((.85, sign * .22, .52))
             ik = self.arm.pose.bones[f"shin.{side}"].constraints.new("IK")
@@ -782,6 +829,7 @@ class MarineAuthor:
             ik.chain_count = 2
             ik.use_tail = True
             ik.use_stretch = False
+            ik.target = tip
             foot = self.arm.pose.bones[f"ankle.{side}"].constraints.new("COPY_TRANSFORMS")
             foot.target = ankle
             foot.owner_space = foot.target_space = "WORLD"
@@ -832,6 +880,7 @@ class MarineAuthor:
             self.restore()
             self.hand_rest = {side: self.world(f"hand.{side}").copy() for side in ["L", "R"]}
             self.ankle_rest = {side: self.world(f"ankle.{side}").copy() for side in ["L", "R"]}
+            self.capture_tips()
         self.arm.animation_data.action = None
         self.restore()
         action = common.new_action(self.arm,clip.name,clip.duration,FPS)
@@ -857,15 +906,25 @@ class MarineAuthor:
         for obj in self.controls.values():
             bpy.data.objects.remove(obj, do_unlink=True)
         self.controls.clear()
+        # Detached boots are impossible after this pass: every baked frame
+        # keys the origin-parented ankle onto the shin's evaluated tip.
+        gap, moved = self.pin_ankles(clip, round(clip.duration * FPS))
         self.arm.animation_data.action = None
         self.restore()
-        print(f"M10_AUTHORED {clip.name} duration={clip.duration:.3f} impact={clip.impact} fps={FPS}")
+        print(f"M10_AUTHORED {clip.name} duration={clip.duration:.3f} impact={clip.impact} fps={FPS} "
+              f"ankleGap={gap:.2e} pinCorrection={moved:.4f}")
         return action
 
 
 def author(armature, clips=STANDARD):
     marine = MarineAuthor(armature)
-    return [(clip, marine.action(clip)) for clip in clips]
+    result = [(clip, marine.action(clip)) for clip in clips]
+    worst = max(gap for gap, _ in marine.pin_report.values())
+    print(f"M10 ankle pin max gap {worst:.3e} source units across {len(marine.pin_report)} clips; "
+          f"largest reach correction {max(m for _, m in marine.pin_report.values()):.4f}")
+    if worst >= 1e-4:
+        raise RuntimeError(f"ankle-to-shin pin gap {worst} exceeds 1e-4 source units")
+    return result
 
 
 def main():

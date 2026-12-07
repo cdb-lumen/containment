@@ -17,6 +17,8 @@ blender -b -P tools/assets/m10-motion/marine_actions.py
 blender -b -P tools/assets/m10-motion/marine_locomotion.py
 node tools/assets/m10-motion/merge_marine.mjs
 blender -b -P tools/assets/m10-motion/enemy_actions.py -- --families=crawler,brute,spitter,stalker,carrier
+blender -b -P tools/assets/m10-motion/matron_motion.py
+node tools/assets/i11-models/compact-motion.mjs tools/assets/m10-motion/.build/raw
 ```
 
 The native phase clock samples enemy wind-up/strike/recovery; the marine holds
@@ -26,9 +28,11 @@ additive flinch and foot correction remain in the runtime. Authored death begins
 the collapse, then the existing articulated physics owner takes the current pose
 and killing direction without a second upward launch.
 
-Generating code uses the repository MIT license. Animation-only GLBs retain the
-existing skeletons and use the adapted models’ CC BY-SA 4.0 terms; see the shipped
-`public/assets/models/motion/CREDITS.md`. Retained model and rig notices apply. Review and refinement use production motion
+The generating code and `matron-motion.glb` use the repository MIT license.
+The Matron bank animates the original Lacuna armature. The Marine, Crawler,
+Stalker, Spitter, Carrier and Brute banks retain adapted Unvanquished skeletons
+and are distributed under CC BY-SA 4.0. See the [shipped motion credits](../../../public/assets/models/motion/CREDITS.md)
+for their source attributions. Review and refinement use production motion
 strips and native play; this folder contains no automated test suite or gates.
 
 MOTION14 also supports rebuilding selected takes directly into an existing motion pack. The installer preserves unrelated animations and addresses joints by the shipped node names.

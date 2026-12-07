@@ -17,8 +17,8 @@ bones = {}
 legs = []
 # Blender -Y is forward. Authoring scale fits the 46 / 32 metre boss radius.
 SCALE = .83
-STANCE = .60
-STEP_TRAVEL = 1.08
+STANCE = .62
+STEP_TRAVEL = 1.15  # pre-scale metres; walk choreography lives in m10-motion/matron_motion.py
 PETROL, EDGE, DARK = '365e61', 'ab8960', '1c353b'
 WINE, PLUM, MILK = '683b53', 'a9618c', 'dfc391'
 
@@ -213,90 +213,25 @@ arm['strideMetres'] = STEP_TRAVEL * SCALE / STANCE
 arm.animation_data_create()
 
 
-def orientation(x=0,y=0,z=0):
-    return Euler((x,y,z)).to_quaternion()
+# The choreography (two-bone IK on all eight legs, thorax carriage, sac, valves,
+# mandibles) is shared with the animation-only bank in tools/assets/m10-motion so
+# the embedded fallback clips and the shipped motion stay identical.
+sys.path.insert(0, str(HERE.parents[1] / 'm10-motion'))
+import matron_motion as choreo
+assert abs(choreo.SCALE - SCALE) < 1e-9 and abs(choreo.STANCE - STANCE) < 1e-9
 
-
-def aim_legs(t, mantle_offset, action, collapse, cast_load):
-    """Solve two rigid bones against eight in-place contact trajectories."""
-    for upper,lower,a,b,c,side,i in legs:
-        phase=(t+(i%2)*.5+(.5 if side<0 else 0))%1.
-        foot=c.copy()
-        if action=='walk':
-            # Linear support interval reverses nominal forward root travel.
-            if phase<STANCE:
-                foot.y+=STEP_TRAVEL*(phase/STANCE-.5)
-            else:
-                u=(phase-STANCE)/(1-STANCE)
-                foot.y+=STEP_TRAVEL*(.5-u*u*(3-2*u))
-                foot.z+=.24*sin(pi*u)**2
-        elif action=='attack' and i==0:
-            # Unweight the two front claws while the other six support the
-            # raised brood sac. The forelegs spread outside the head outline.
-            foot+=V((side*.29,-.25,.58))*cast_load
-        foot.x+=side*.09*collapse
-        start=a+mantle_offset
-        delta=foot-start
-        direction=delta.normalized()
-        distance=delta.length
-        l1,l2=(b-a).length,(c-b).length
-        projection=(l1*l1-l2*l2+distance*distance)/(2*distance)
-        pole=b-a
-        pole=(pole-direction*pole.dot(direction)).normalized()
-        knee=start+direction*projection+pole*sqrt(max(0,l1*l1-projection*projection))
-        q1=(b-a).rotation_difference(knee-start)
-        q2=(c-b).rotation_difference(foot-knee)
-        set_joint(upper, q1, mantle_offset)
-        set_joint(lower, q1.inverted()@q2)
-
-
-def set_joint(name, q, offset=None, scale=None):
-    p=arm.pose.bones[name]
-    p.rotation_quaternion=q
-    p.keyframe_insert('rotation_quaternion',frame=frame)
-    if offset is not None:
-        p.location=V(offset)*SCALE
-        p.keyframe_insert('location',frame=frame)
-    if scale is not None:
-        p.scale=scale
-        p.keyframe_insert('scale',frame=frame)
-
-
-for action,frames in [('idle',90),('walk',30),('attack',36),('bite',18),('death',42)]:
+for action, seconds in [('idle', 3.0), ('walk', .9), ('attack', 1.2), ('bite', .6), ('death', 1.4)]:
     for p in arm.pose.bones:
         p.matrix_basis.identity()
-    act=bpy.data.actions.new(action)
-    arm.animation_data.action=act
-    # The 1s charge releases at frame 30; six frames carry the recoil.
-    for frame in range(frames+1):
-        t=frame/frames
-        phase=t*tau
-        breath=(1-cos(phase))*.5
-        drop=(1-cos(pi*min(1,t/.80)))*.5 if action=='death' else 0
-        load=(sin(pi/2*min(1,frame/30))**2 if frame<=30 else (1-(frame-30)/6)**2) if action=='attack' else 0
-        stride=sin(phase) if action=='walk' else 0
-        recoil=sin(pi*max(0,(frame-30)/6)) if action=='attack' and frame>=30 else 0
-        # Compress for five frames, lunge and close in three, then ease back.
-        wind=snap=0.
-        if action=='bite':
-            wind=sin(pi*min(1,frame/8))**2
-            snap=sin(pi/2*max(0,min(1,(frame-5)/3)))**2*(1-max(0,(frame-8)/10))**2
-        shift=V((.024*stride, .060*load+.045*wind-.115*snap,
-                 .019*breath-.46*drop-.060*load-.033*wind))
-        set_joint('mantle',orientation(.018*stride-.08*drop,.017*stride+.11*drop),shift)
-        set_joint('brood_sac',orientation(.045*breath+.53*load-.13*recoil-.07*drop,0,.035*stride),
-                  scale=(1+.027*breath+.14*load,1-.035*load,1+.033*breath+.12*load))
-        set_joint('skull',orientation(-.035*breath+.14*load-.24*recoil+.18*drop-.11*wind+.21*snap,0,-.035*stride),
-                  (0,-.115*snap,0))
-        for side in [-1,1]:
-            set_joint('valve_'+str(side),orientation(0,0,-side*(.035*breath+.46*load+.16*recoil)))
-            set_joint('mandible_'+str(side),orientation(0,0,side*(.048*breath+ .31*load-.10*recoil-.10*drop+.43*wind-.23*snap)))
-        aim_legs(t,shift,action,drop,load)
-    track=arm.animation_data.nla_tracks.new()
-    track.name=action
-    track.strips.new(action,0,act)
-    track.mute=True
-    arm.animation_data.action=None
+    act = bpy.data.actions.new(action)
+    arm.animation_data.action = act
+    # The brood charge releases at 30/36 of `attack`; the jaws close at .42 of `bite`.
+    choreo.author_clip(arm, action, seconds, 30, first_frame=0)
+    track = arm.animation_data.nla_tracks.new()
+    track.name = action
+    track.strips.new(action, 0, act)
+    track.mute = True
+    arm.animation_data.action = None
 
 for p in arm.pose.bones:
     p.matrix_basis.identity()

@@ -26,8 +26,8 @@ const FIRES: Record<string, string> = {
 // The wrist constraint consumes this pitch after the mixer. Keep its return
 // inside the shot interval so a rifle burst has distinct impacts.
 const RECEIVER_KICK: Record<string, readonly [number, number]> = {
-    pistol: [.39, 14], rifle: [.31, 24], shotgun: [.28, 14],
-    plasma: [.11, 11], rocket: [.39, 12],
+    pistol: [.22, 16], rifle: [.10, 26], shotgun: [.14, 16],
+    plasma: [.08, 12], rocket: [.18, 13],
 };
 const DEATHS: Record<DeathCue, string> = { none: 'm10-death-none', frost: 'm10-death-frost', burn: 'm10-death-burn', arc: 'm10-death-arc', acid: 'm10-death-acid' };
 const directionIndex = (direction: number, aim: number) => ((Math.round((direction - aim + Math.PI) / (Math.PI / 2)) % 4) + 4) % 4;
@@ -54,6 +54,8 @@ export class AuthoredMotionPlayer {
     private readonly upper = new Map<string, T.AnimationAction>();
     private upperCurrent: T.AnimationAction | undefined;
     private readonly grips = new Map<string, T.AnimationAction>();
+    /** Weapon-specific base clips that already bake that weapon's grip. */
+    private readonly gripSources = new Map<string, readonly [fire: string, portrait: string]>();
     private gripCurrent: T.AnimationAction | undefined;
     private neutral: T.AnimationAction | undefined;
     private current: T.AnimationAction | undefined;
@@ -106,7 +108,8 @@ export class AuthoredMotionPlayer {
                     const firing = clip.name.startsWith('m10-fire-');
                     layer.tracks = layer.tracks.filter(track =>
                         (upperNames.has(T.PropertyBinding.parseTrackName(track.name).nodeName) && track.name.endsWith('.quaternion'))
-                        || (firing && (track.name === 'spine.quaternion' || track.name === 'shoulderR.position' || track.name === 'hips.position')));
+                        || ((firing || clip.name === 'm10-reload' || clip.name === 'm10-switch') && track.name === 'spine.quaternion')
+                        || (firing && (track.name === 'shoulderR.position' || track.name === 'hips.position')));
                     T.AnimationUtils.makeClipAdditive(layer, 0, clip, 60);
                     const hipTravel = layer.tracks.find(track => track.name === 'hips.position');
                     if (hipTravel) {
@@ -131,7 +134,9 @@ export class AuthoredMotionPlayer {
                     action.setLoop(T.LoopOnce, 1);
                     action.clampWhenFinished = true;
                     action.paused = true;
-                    this.grips.set(clip.name.slice(10), action);
+                    const weapon = clip.name.slice(10);
+                    this.grips.set(weapon, action);
+                    this.gripSources.set(weapon, [`m10-fire-${weapon}`, `m10-portrait-${weapon}`]);
                 }
         const idle = clips.find(clip => clip.name === 'm10-idle');
         if (idle) {
@@ -266,7 +271,12 @@ export class AuthoredMotionPlayer {
             this.gripCurrent = action;
         }
         action.time = 0;
-        action.setEffectiveWeight(1);
+        // Fade the additive grip in while a weapon-specific clip that already
+        // holds it fades out, so the grip is never applied twice.
+        const prevName = this.previous?.getClip().name;
+        const sources = this.gripSources.get(weapon);
+        const prevHasGrip = this.blend < 1 && sources !== undefined && (prevName === sources[0] || prevName === sources[1]);
+        action.setEffectiveWeight(prevHasGrip ? this.blend : 1);
         this.evaluate();
     }
     overlay(name: string, progress: number, amplitude = 1): void {
@@ -343,7 +353,7 @@ export class AuthoredMarineMotion {
         this.transitionAge += dt;
         const speed = Math.hypot(vx, vy), moving = speed > 3 && speed < 700;
         const direction = moving ? ((Math.round((Math.atan2(vy, vx) - aim) / (Math.PI / 4)) % 8) + 8) % 8 : this.lastDirection;
-        this.gait += dt * (speed / 220) / Math.max(.1, this.player.duration(RUNS[direction]) || .4);
+        this.gait += dt * (speed / 220) / Math.max(.1, this.player.duration(RUNS[direction]) || .467);
         if (moving && !this.wasMoving) {
             this.transition = STARTS[direction];
             this.transitionAge = 0;
@@ -365,7 +375,7 @@ export class AuthoredMarineMotion {
         this.weapon = weapon;
         // An accepted shot interrupts the cosmetic lower/equip beat immediately.
         if (recoil > this.recoil + .08) {
-            if (weapon === 'rifle') this.burstRise = Math.min(.075, this.burstRise + .033);
+            if (weapon === 'rifle') this.burstRise = Math.min(.030, this.burstRise + .014);
             this.fireAge = 0;
             this.switchAge = 10;
         }
@@ -373,7 +383,9 @@ export class AuthoredMarineMotion {
         const kickFrame = this.fireAge * 60;
         this.motion.shotgunShoulder = weapon === 'shotgun' && !reload && !this.motion.actionName
             ? Math.min(1, (kickFrame + .5) / 1.5) * (1 - T.MathUtils.smoothstep(kickFrame, 1, 4)) * this.feedback : 0;
-        this.motion.rifleLoad = weapon === 'rifle' ? this.burstRise / .075 : 0;
+        this.motion.shotgunPump = weapon === 'shotgun' && !reload && !this.motion.actionName
+            ? T.MathUtils.smoothstep(kickFrame, 16, 24) * (1 - T.MathUtils.smoothstep(kickFrame, 25, 32)) * this.feedback : 0;
+        this.motion.rifleLoad = weapon === 'rifle' ? this.burstRise / .030 : 0;
         this.recoil = recoil;
         const [kick, decay] = RECEIVER_KICK[weapon];
         // Keep the barrel seated in the shotgun catch until the pump begins.
@@ -430,13 +442,13 @@ export class AuthoredMarineMotion {
         if (transitionDuration > 0) {
             // Start/reversal end on cycle zero. Preserve only the real frame overshoot.
             if (moving)
-                this.gait = (this.transitionAge - transitionDuration) * (speed / 220) / Math.max(.1, this.player.duration(RUNS[direction]));
+                this.gait = (this.transitionAge - transitionDuration) * (speed / 220) / Math.max(.1, this.player.duration(RUNS[direction]) || .467);
             this.transition = '';
         }
         if (moving && this.player.has(RUNS[direction]))
             return this.player.sample(RUNS[direction], this.gait % 1, dt);
         const duration = this.player.duration('m10-idle');
-        return this.player.sample('m10-idle', (time % duration) / duration, dt);
+        return this.player.sample('m10-idle', (time % duration) / duration, dt, .08);
     }
     death(cue: DeathCue, progress: number): number {
         this.player.clearUpper();
@@ -473,6 +485,7 @@ export class AuthoredEnemyMotion {
     private rifleContactAge = Infinity;
     private layered = false;
     private attackAge = 10;
+    private spitReleaseAge = 10;
     private element: TargetElement | undefined;
     private elementAge = 10;
     reactToElement(element: TargetElement): void {
@@ -569,7 +582,11 @@ export class AuthoredEnemyMotion {
     attack(): void {
         this.attackAge = 0;
     }
-    update(time: number, moving: number, aim: number, winding: boolean, anticipation: number, frozen: boolean, burning: boolean, shocked: boolean, speed: number, runSpeed = speed): boolean {
+    /** A ranged spit leaves the muzzle: play the dedicated peristaltic release. */
+    spitRelease(): void {
+        this.spitReleaseAge = 0;
+    }
+    update(time: number, moving: number, aim: number, winding: boolean, anticipation: number, frozen: boolean, burning: boolean, shocked: boolean, speed: number, runSpeed = speed, rangedSpit = false): boolean {
         if (!this.player.available)
             return false;
         const dt = this.previous === undefined ? 0 : T.MathUtils.clamp(time - this.previous, 0, .05);
@@ -590,6 +607,7 @@ export class AuthoredEnemyMotion {
         this.staggerAge += dt;
         this.rifleContactAge += dt;
         this.attackAge += dt;
+        this.spitReleaseAge += dt;
         // Only pose evaluation is suspended. Native phase inputs and all local
         // ages keep advancing, so returning actors never replay missed actions.
         if (!this.visible) return true;
@@ -608,7 +626,9 @@ export class AuthoredEnemyMotion {
             : this.element === 'fire' ? 'm10-overdrive-fire' : this.element === 'kinetic' ? 'm10-overdrive-kinetic' : '';
         if (this.phase !== 'approach' || winding) {
             const windup = this.phase === 'windup' || this.phase === 'approach';
-            const base = windup ? 'm10-windup' : this.phase === 'strike' ? 'm10-strike' : this.recoveryClip;
+            // A ranged spit charge has its own peristaltic wind-up; melee keeps the lunge coil.
+            const spit = rangedSpit && this.phase === 'approach' && this.player.has('m10-spit-windup');
+            const base = spit ? 'm10-spit-windup' : windup ? 'm10-windup' : this.phase === 'strike' ? 'm10-strike' : this.recoveryClip;
             const progress = this.phase === 'approach' ? anticipation : this.progress;
             if (reacting || elementClip) {
                 this.player.beginBatch();
@@ -640,6 +660,9 @@ export class AuthoredEnemyMotion {
         return this.sampleApproach(time,dt,moving,speed,shocked,burning);
     }
     private sampleApproach(time:number,dt:number,moving:number,speed:number,shocked:boolean,burning:boolean):boolean {
+        const spitDuration = this.player.duration('m10-spit-release');
+        if (this.spitReleaseAge < spitDuration)
+            return this.player.sample('m10-spit-release', this.spitReleaseAge / spitDuration, dt, .02);
         if (this.attackAge < .16)
             return this.player.sample('m10-strike', this.attackAge / .16, dt, .02);
         if (this.attackAge < .55)
@@ -724,7 +747,7 @@ export class AuthoredEnemyMotion {
         this.runSeconds = 0;
         this.element = undefined; this.elementAge = 10;
         this.rifleContactAge = Infinity;
-        this.hitAge = this.attackAge = 10;
+        this.hitAge = this.attackAge = this.spitReleaseAge = 10;
         this.visible = true;
         this.renderManaged = false;
         this.quietLocomotion = false;

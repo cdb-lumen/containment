@@ -12,7 +12,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / 'public/assets/models'
-FAMILIES = {'crawler':'dretch','stalker':'basilisk','spitter':'marauder','carrier':'dragoon','brute':'tyrant'}
+FAMILIES = {'crawler':'dretch','stalker':'basilisk','spitter':'marauder','carrier':'dragoon','brute':'brute'}
 _SOURCE = {}
 
 
@@ -145,10 +145,13 @@ def _hierarchy(nodes):
 def _accessor(doc,binary,index):
     a=doc['accessors'][index];view=doc['bufferViews'][a['bufferView']]
     n={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}[a['type']]
-    fmt={5126:'f',5123:'H',5125:'I',5121:'B'}[a['componentType']]
+    fmt={5126:'f',5122:'h',5123:'H',5125:'I',5121:'B'}[a['componentType']]
     size=struct.calcsize(fmt)*n; stride=view.get('byteStride',size)
     offset=view.get('byteOffset',0)+a.get('byteOffset',0)
-    return [struct.unpack_from('<'+fmt*n,binary,offset+i*stride) for i in range(a['count'])]
+    values = [struct.unpack_from('<'+fmt*n,binary,offset+i*stride) for i in range(a['count'])]
+    if a['componentType'] == 5122 and a.get('normalized'):
+        return [tuple(max(-1., v/32767.) for v in row) for row in values]
+    return values
 
 
 def _sample(times,values,time,path):

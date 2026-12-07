@@ -9,6 +9,8 @@ const UNIT = 32;
 export const MARINE_BODY_RADIUS = .5;
 export const MARINE_BODY_OFFSET = MARINE_BODY_RADIUS * .35;
 export const MARINE_REACTION_SECONDS = .24;
+/** Receiver-local support-hand rest for weapons without an authored SUPPORT_WRIST. */
+const RELOAD_FOREGRIP: readonly [number, number, number] = [.05, -.08, .06];
 /** Forward, sideways, height offsets from shoulder, then torso pitch/yaw, stance and crouch.
  * Each ability owns its body gesture; these are presentation coordinates only. */
 const CAST_POSES: Record<string, readonly number[]> = {
@@ -55,6 +57,7 @@ export class MarineMotion {
   rifleLoad = 0;
   rig = '';
   shotgunShoulder = 0;
+  shotgunPump = 0;
   get actionName(){return this.action;}
   get actionNormalized(){return this.actionProgress;}
   private heldCast=false;
@@ -406,8 +409,8 @@ export class MarineMotion {
     this.rotate(this.spine,this.axis,(this.leanX*Math.cos(this.aim)+this.leanZ*Math.sin(this.aim))*.35*strength,this.yawQ);
     if (this.rifleLoad > .001 && !reload && !this.action) {
       const load = this.rifleLoad * strength;
-      this.rotate(this.spine, this.axis, .22 * load, this.yawQ);
-      this.rotate(this.ribs, this.up, -.15 * load, this.yawQ);
+      this.rotate(this.spine, this.axis, .08 * load, this.yawQ);
+      this.rotate(this.ribs, this.up, -.05 * load, this.yawQ);
     }
     if (!this.dead && (!this.action || this.action==='ram' || this.action==='afterburn') && !reload) {
       // Lift around the sight line's transverse axis, keeping both hands on the weapon.
@@ -428,13 +431,16 @@ export class MarineMotion {
     }
     const flinch=this.hitAmount*Math.sin(Math.PI*this.hitLife/MARINE_REACTION_SECONDS)*strength;
     if(flinch){this.axis.set(-Math.sin(this.hitAngle),0,Math.cos(this.hitAngle));this.rotate(this.ribs,this.axis,-flinch*.10,this.yawQ);}
-    if((this.moving||this.stoppedFor<.14)&&!this.action&&!flinch)for(const leg of this.legs)this.plant(leg);
+    // Moving boots follow the authored gait exactly. Only the first instants
+    // after a stop settle onto their contact, through the shin-attached ankle.
+    if(this.moving||this.action||flinch)for(const leg of this.legs){leg.planted=false;leg.weight=0;}
+    else if(this.stoppedFor<.14)for(const leg of this.legs)this.plant(leg);
     this.clampHips();
     // Cast silhouettes live in the torso and free arm. Keep the receiver hand
     // in a reachable firing pocket rather than twisting an overhead wrist to
     // bring its barrel back onto the native aim vector.
     if(this.action&&!this.dead){
-      this.castArm(this.rightArm,this.rightForearm,this.rightHand,.48,-.08,-.13,1);
+      this.castArm(this.rightArm,this.rightForearm,this.rightHand,.48,this.action==='seismic-slam'?-.22:-.08,-.13,1);
       // Retain free-hand height/spread, but never signal a cast backwards while
       // the marker, receiver and native ability are committed forwards.
       if(this.leftArm&&this.leftForearm&&this.leftHand){
@@ -446,29 +452,26 @@ export class MarineMotion {
     if(!this.dead){
       // This shared rib turn belongs to the original ram socket trajectory.
       if(this.rig==='breacher' && this.action==='ram')this.rotate(this.ribs,this.up,.43*Math.sin(Math.PI*this.actionProgress),this.yawQ);
-      if(this.shotgunShoulder>0)this.carryTorso(.31*this.shotgunShoulder,-.16*this.shotgunShoulder,this.rightHand);
+      if(this.shotgunShoulder>0)this.carryTorso(.14*this.shotgunShoulder,-.07*this.shotgunShoulder,this.rightHand);
       if(this.rig==='pyro'){
-        // Pivot the chest over the load, leaving the receiver on its firing line.
-        if(!reload){
-          this.carryTorso(-.52,-.29,this.rightHand);
-          this.stanceFeet(.22,.32);
-        }else{
-          this.carryTorso(-.27,-.16);
-          this.stanceFeet(.18,.12);
-        }
+        // Settle the chest over the load, leaving the receiver on its firing line.
+        if(!reload)this.carryTorso(-.13,-.10,this.rightHand);
+        else this.carryTorso(-.08,-.05);
+        this.stanceFeet(.06,.08);
       }
-      if(this.rig==='cryo'){this.carryTorso(.19,.07);this.stanceFeet(-.065,.03);}
-      if(this.rig==='arc'){this.carryTorso(.06,-.24);this.stanceFeet(.04,-.14);}
-      if(this.rig==='breacher')this.carryTorso(-.11,.19);
+      if(this.rig==='cryo'){this.carryTorso(.08,.04);this.stanceFeet(-.03,.02);}
+      if(this.rig==='arc'){this.carryTorso(.04,-.10);this.stanceFeet(.02,-.05);}
+      if(this.rig==='breacher')this.carryTorso(-.06,.10);
       if(!reload && (this.rig==='breacher'||this.rig==='pyro'))this.lowerGunElbow();
     }
     if(this.rig==='breacher' && !this.dead){
-      this.shieldCarry();
-      this.stanceFeet(.10,.20);
+      this.stanceFeet(.05,.07);
+      if(this.action==='ram' || this.action==='dash')this.shieldCarry();
+      else if(!this.action && !reload && !SUPPORT_WRIST[weapon])this.castArm(this.leftArm,this.leftForearm,this.leftHand,.34,-.18,-.24,.92);
     }else if(!this.dead && !this.action && !reload && !SUPPORT_WRIST[weapon]){
       if(this.rig==='arc'){
-        // A bent arm outside the chest leaves daylight under the plasma fork.
-        this.castArm(this.leftArm,this.leftForearm,this.leftHand,.18,-.77,.08,1);
+        // A relaxed ready guard: forearm across the belt line, elbow soft.
+        this.castArm(this.leftArm,this.leftForearm,this.leftHand,.34,-.26,-.10,1);
         for(const finger of this.openFingers)finger.bone.quaternion.slerp(finger.bind,.88);
       }
       if(this.rig==='pyro') this.castArm(this.leftArm,this.leftForearm,this.leftHand,.48,-.24,-.36,.96);
@@ -484,7 +487,7 @@ export class MarineMotion {
       this.leftArm.getWorldPosition(this.hip);
       this.leftHand.getWorldPosition(this.axis).sub(this.hip).normalize();
       this.leftHand.getWorldQuaternion(this.footQ);
-      this.rotate(this.leftArm,this.axis,.85,this.yawQ);
+      this.rotate(this.leftArm,this.axis,this.action ? .85 : .22,this.yawQ);
       this.leftHand.parent!.getWorldQuaternion(this.parentQ);
       this.leftHand.quaternion.copy(this.parentQ).invert().multiply(this.footQ);
     }
@@ -525,8 +528,12 @@ export class MarineMotion {
 
   private readonly shinEndpoint = new T.Vector3();
 
+  /** Rig-specific planted stance, only once the marine has come to rest.
+   * The ankle is carried as the shin's endpoint, so boots never separate. */
   private stanceFeet(width:number, stride:number){
-    const weight=1-.75*this.moving;
+    if(this.moving || this.action || this.dead || this.stoppedFor<=.05)return;
+    const weight=(1-T.MathUtils.smoothstep(this.moving,0,.15))*T.MathUtils.smoothstep(this.stoppedFor,.05,.35);
+    if(weight<=0)return;
     const c=Math.cos(this.aim), s=Math.sin(this.aim);
     for(const leg of this.legs){
       const x=(-c*stride-s*width)*leg.side*weight;
@@ -540,23 +547,23 @@ export class MarineMotion {
   private shieldCarry(){
     if(!this.leftArm||!this.leftForearm||!this.leftHand)return;
     const charging = this.action==='ram' || this.action==='dash';
-    // Keep the elbow under the shield and reach farther on the charge.
+    // Keep the outer-forearm buckler braced within anatomical reach during charge.
     const c=Math.cos(this.aim), s=Math.sin(this.aim);
     if(this.leftShoulder){
-      // Drive the left clavicle into the ram while the receiver stays on aim.
       this.leftShoulder.getWorldPosition(this.hip);
       this.leftArm.getWorldPosition(this.from).sub(this.hip);
-      const drive=this.action==='railbreaker' ? -.48*Math.sin(Math.PI*this.actionProgress) : charging ? .96 : .52;
-      this.to.set(c*drive+.65*s,.10,s*drive-.65*c);
+      const drive=this.action==='railbreaker' ? -.36*Math.sin(Math.PI*this.actionProgress) : charging ? .32 : .24;
+      this.to.set(c*drive+.42*s,.08,s*drive-.42*c);
       this.rotateToward(this.leftShoulder,this.from,this.to);
     }
     this.leftArm.getWorldPosition(this.target);
-    const reach=charging ? .82 : .56, side=charging ? -.29 : -.22;
+    const gait=charging ? 0 : Math.sin(this.gaitPhase*Math.PI*2)*this.moving;
+    const reach=(charging ? .42 : .34)+.03*gait, side=charging ? -.16 : -.18;
     this.target.x+=c*reach-s*side;
     this.target.z+=s*reach+c*side;
-    this.target.y+=charging ? -.14 : -.36;
-    this.solveChain(this.leftArm,this.leftForearm,this.leftHand,true);
-    // Roll the striking face toward world up, with a small outward rake.
+    this.target.y+=(charging ? -.18 : -.26)+.02*Math.sin(this.gaitPhase*Math.PI*4)*(charging ? 0 : this.moving);
+    this.solveChain(this.leftArm,this.leftForearm,this.leftHand,false);
+    // Roll the outer-forearm buckler face outward while keeping wrist connected.
     this.leftForearm.getWorldPosition(this.from);
     this.leftHand.getWorldPosition(this.axis).sub(this.from).normalize();
     this.leftForearm.getWorldQuaternion(this.parentQ);
@@ -566,17 +573,71 @@ export class MarineMotion {
     this.rotate(this.leftForearm,this.axis,roll,this.yawQ);
   }
 
+  private readonly reloadBase = new T.Vector3();
+  private readonly reloadForegrip = new T.Vector3();
+  private readonly reloadMagLow = new T.Vector3();
+  private readonly reloadMagSeat = new T.Vector3();
+  private readonly reloadBoltBack = new T.Vector3();
+  private readonly reloadBoltFront = new T.Vector3();
+  private readonly reloadPouch = new T.Vector3();
+
+  /** Receiver-local reload waypoint in world space; expects `parentQ` and
+   * `reloadBase` to hold the weapon socket's world rotation and position. */
+  private reloadPoint(out: T.Vector3, x: number, y: number, z: number, scale: number){
+    return out.set(x, y, z).multiplyScalar(scale).applyQuaternion(this.parentQ).add(this.reloadBase);
+  }
+
+  private reloadMix(a: T.Vector3, b: T.Vector3, r: number, t0: number, t1: number){
+    this.target.copy(a).lerp(b, T.MathUtils.smoothstep(r, t0, t1));
+  }
+
   /** The firing wrist has received its final aim correction. Place the free
-   * hand against the drawn receiver while the Breacher carries its shield. */
+   * hand against the drawn receiver; Breacher presents its forearm buckler cleanly with two-handed weapons. */
   supportGrip(weapon: WeaponId, reload: number){
-    const wrist = SUPPORT_WRIST[weapon];
-    if(!wrist || !this.authored || this.rig==='breacher' || this.dead || this.action || reload || this.hitRecover || this.switchedFor<=.18)return;
+    if(!this.authored || this.dead || this.action || this.hitRecover)return;
     if(!this.leftArm||!this.leftForearm||!this.leftHand||!this.weaponSocket)return;
-    const weight=T.MathUtils.smoothstep(this.switchedFor,.18,.35);
-    this.weaponSocket.getWorldQuaternion(this.parentQ);
-    this.offset.set(...wrist).multiplyScalar(WEAPON_FIT[weapon].scale).applyQuaternion(this.parentQ);
-    this.weaponSocket.getWorldPosition(this.target).add(this.offset);
-    this.leftHand.getWorldPosition(this.foot);this.target.lerp(this.foot,1-weight);
+    const wrist = SUPPORT_WRIST[weapon];
+    let weight = 1;
+    let useBracePole = false;
+    if(reload > 0 && this.hips){
+      useBracePole = true;
+      const scale = WEAPON_FIT[weapon].scale;
+      const r = T.MathUtils.clamp(reload, 0, 1);
+      // Build exact receiver-relative waypoints and belt-pouch world position
+      // in pooled scratch vectors: reload stays allocation-free every frame.
+      this.weaponSocket.getWorldQuaternion(this.parentQ);
+      this.weaponSocket.getWorldPosition(this.reloadBase);
+      const grip = wrist ?? RELOAD_FOREGRIP;
+      const foregrip = this.reloadPoint(this.reloadForegrip, grip[0], grip[1], grip[2], scale);
+      const magLow = this.reloadPoint(this.reloadMagLow, .07, -.28, .14, scale);
+      const magSeat = this.reloadPoint(this.reloadMagSeat, .07, -.12, .15, scale);
+      const boltBack = this.reloadPoint(this.reloadBoltBack, .09, -.05, .08, scale);
+      const boltFront = this.reloadPoint(this.reloadBoltFront, .09, -.05, .21, scale);
+      const c = Math.cos(this.aim), s = Math.sin(this.aim);
+      const pouch = this.hips.getWorldPosition(this.reloadPouch);
+      pouch.x += c * .14 + s * .22;
+      pouch.y += .06;
+      pouch.z += s * .14 - c * .22;
+      if(r < .22) this.reloadMix(foregrip, pouch, r, 0, .22);
+      else if(r < .30) this.target.copy(pouch);
+      else if(r < .48) this.reloadMix(pouch, magLow, r, .30, .48);
+      else if(r < .60) this.reloadMix(magLow, magSeat, r, .48, .60);
+      else if(r < .66) this.target.copy(magSeat);
+      else if(r < .75) this.reloadMix(magSeat, boltBack, r, .66, .75);
+      else if(r < .84) this.reloadMix(boltBack, boltFront, r, .75, .84);
+      else this.reloadMix(boltFront, foregrip, r, .84, 1);
+      if(!wrist && r > .84) weight = 1 - T.MathUtils.smoothstep(r, .84, 1);
+      this.leftHand.getWorldPosition(this.foot);
+      this.target.lerp(this.foot, 1 - weight);
+    } else {
+      if(!wrist || reload || this.switchedFor<=.18)return;
+      weight=T.MathUtils.smoothstep(this.switchedFor,.18,.35);
+      this.weaponSocket.getWorldQuaternion(this.parentQ);
+      const pumpOffset = weapon === 'shotgun' ? -.18 * this.shotgunPump : 0;
+      this.offset.set(wrist[0], wrist[1], wrist[2] + pumpOffset).multiplyScalar(WEAPON_FIT[weapon].scale).applyQuaternion(this.parentQ);
+      this.weaponSocket.getWorldPosition(this.target).add(this.offset);
+      this.leftHand.getWorldPosition(this.foot);this.target.lerp(this.foot,1-weight);
+    }
     // The retained rifle pose leaves its clavicle retracted: the short guard
     // target is beyond the two arm segments. Protract the existing shoulder
     // toward it before solving, rather than stretching the arm or moving the
@@ -596,16 +657,18 @@ export class MarineMotion {
         }
       }
     }
-    this.solveChain(this.leftArm,this.leftForearm,this.leftHand);
+    this.solveChain(this.leftArm,this.leftForearm,this.leftHand,useBracePole);
     // Swivel the support elbow around the shoulder-to-grip line. The rifle
     // keeps its two contact points while each rig carries its weight differently.
-    const swivel=this.rig==='arc' ? .42 : this.rig==='pyro' ? -.34 : .16;
-    this.leftArm.getWorldPosition(this.hip);
-    this.leftHand.getWorldPosition(this.axis).sub(this.hip).normalize();
-    this.leftHand.getWorldQuaternion(this.footQ);
-    this.rotate(this.leftArm,this.axis,swivel*weight,this.yawQ);
-    this.leftHand.parent!.getWorldQuaternion(this.parentQ);
-    this.leftHand.quaternion.copy(this.parentQ).invert().multiply(this.footQ);
+    if(reload === 0){
+      const swivel=this.rig==='arc' ? .20 : this.rig==='pyro' ? -.18 : this.rig==='breacher' ? .24 : .12;
+      this.leftArm.getWorldPosition(this.hip);
+      this.leftHand.getWorldPosition(this.axis).sub(this.hip).normalize();
+      this.leftHand.getWorldQuaternion(this.footQ);
+      this.rotate(this.leftArm,this.axis,swivel*weight,this.yawQ);
+      this.leftHand.parent!.getWorldQuaternion(this.parentQ);
+      this.leftHand.quaternion.copy(this.parentQ).invert().multiply(this.footQ);
+    }
   }
 
   private moveWorld(bone: T.Object3D, x: number, y: number, z: number) {
@@ -730,16 +793,12 @@ export class MarineMotion {
     if (leg.weight <= 0) return;
     this.offset.set(leg.anchor.x - px, 0, leg.anchor.y - pz).clampLength(0, MARINE_FOOT_CORRECTION).multiplyScalar(leg.weight);
     if (this.offset.lengthSq() < 1e-10) return;
-    this.target.copy(this.foot).add(this.offset);
-    this.solveChain(leg.thigh, leg.shin, leg.foot);
     // This source rig binds shoes to detached ankle controls under origin,
-    // rather than below the shin. Move that existing control by the same
-    // bounded world correction; source buffers and skeleton topology stay intact.
-    leg.foot.getWorldPosition(this.foot);
-    leg.ankle.getWorldPosition(this.offset);
-    this.offset.add(this.target).sub(this.foot);
-    leg.ankle.parent!.worldToLocal(this.offset);
-    leg.ankle.position.copy(this.offset);
+    // rather than below the shin. Solve the leg onto the ankle itself and carry
+    // it as the shin's endpoint, so the boot (foot is the ankle's child) moves
+    // by the same bounded correction without separating from the leg.
+    leg.ankle.getWorldPosition(this.target).add(this.offset);
+    this.solveChain(leg.thigh, leg.shin, leg.ankle, false, true);
   }
 
   /** Magazine-hand target lives below the real receiver; the gun remains on its
@@ -802,6 +861,7 @@ export class MarineMotion {
     this.hold = this.holdCooldown = this.hitLife = this.hitRecover = this.hitAmount = this.recoilLife = this.previousRecoil = 0;
     this.stoppedFor = this.switchedFor = 1;
     this.shotgunShoulder = 0;
+    this.shotgunPump = 0;
     this.weapon = undefined;
     this.action = '';
     this.dead = false;

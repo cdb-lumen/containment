@@ -70,66 +70,15 @@ export class EnemyMotion {
   private nativePhase: EnemyAttackPhase | undefined;
   private nativeProgress = 0;
   private recoveryAge = 0;
-  private biteContact?:{point:(out:T.Vector3)=>T.Vector3;anchor:T.Vector3;tip:T.Vector3;target:T.Vector3;loaded:boolean};
-
-  private shellAxis?:{prow:(out:T.Vector3)=>T.Vector3;tail:(out:T.Vector3)=>T.Vector3;front:T.Vector3;rear:T.Vector3};
-
-  bindShellAxis(prow:(out:T.Vector3)=>T.Vector3,tail:(out:T.Vector3)=>T.Vector3) {
-    this.shellAxis={prow,tail,front:new T.Vector3(),rear:new T.Vector3()};
-  }
-
-  private levelShell(load:number) {
-    const axis=this.shellAxis;
-    if(!axis)return;
-    const direction=axis.prow(axis.front).sub(axis.tail(axis.rear));
-    const pitch=Math.atan2(direction.y,Math.hypot(direction.x,direction.z));
-    // The running clip can tip the raised scutes toward the deck by 58°.
-    // Keep the prow slightly down, then give the bite clip back its pitch.
-    this.body.rotateX(T.MathUtils.clamp(pitch+.06,-1.10,0)*(1-load));
-  }
-
-  bindBiteContact(point:(out:T.Vector3)=>T.Vector3) {
-    this.biteContact={point,anchor:new T.Vector3(),tip:new T.Vector3(),target:new T.Vector3(),loaded:false};
-  }
-
-  private readonly bitePitch=new T.Quaternion();
-  private readonly lateralAxis=new T.Vector3(1,0,0);
+  // Keep the socket registration API while the authored clips own shell and jaw motion.
+  bindShellAxis(_prow:(out:T.Vector3)=>T.Vector3,_tail:(out:T.Vector3)=>T.Vector3) {}
+  bindBiteContact(_point:(out:T.Vector3)=>T.Vector3) {}
 
   get biteEdgeLight() {
     if(this.nativePhase==='strike')return 1;
     return this.nativePhase==='recovery'?1-T.MathUtils.smoothstep(this.recoveryAge,.12,.16):0;
   }
 
-  private clearBiteEdge(weight:number) {
-    const contact=this.biteContact;
-    if(!contact || weight<=0)return;
-    const tip=this.root.worldToLocal(contact.point(contact.tip)).sub(this.body.position);
-    const radius=Math.hypot(tip.y,tip.z),clearance=.12-this.body.position.y;
-    if(tip.y>=clearance || radius<.001 || tip.z<=0)return;
-    const pitch=Math.atan2(tip.y,tip.z)-Math.asin(T.MathUtils.clamp(clearance/radius,-1,1));
-    this.body.quaternion.premultiply(this.bitePitch.setFromAxisAngle(this.lateralAxis,pitch*weight));
-  }
-
-  private followBiteContact(striking:boolean) {
-    const contact=this.biteContact;
-    if(!contact)return;
-    contact.point(contact.tip);
-    if(striking){
-      contact.anchor.copy(contact.tip);
-      contact.loaded=true;
-      return;
-    }
-    if(!contact.loaded || this.recoveryAge>=.25)return;
-    const retreat=.05*T.MathUtils.smoothstep(this.recoveryAge,0,.12);
-    contact.target.copy(contact.anchor);
-    contact.target.x-=Math.cos(this.nativeAngle)*retreat;
-    contact.target.z-=Math.sin(this.nativeAngle)*retreat;
-    this.root.worldToLocal(contact.target);
-    this.root.worldToLocal(contact.tip);
-    const blend=1-T.MathUtils.smoothstep(this.recoveryAge,.12,.25);
-    this.body.position.x+=(contact.target.x-contact.tip.x)*blend;
-    this.body.position.z+=(contact.target.z-contact.tip.z)*blend;
-  }
   private muzzlePose?:{joint:T.Object3D;point:(out:T.Vector3)=>T.Vector3;rest:T.Quaternion;adjusted:boolean};
 
   bindMuzzlePose(joint:T.Object3D,point:(out:T.Vector3)=>T.Vector3) {
@@ -153,15 +102,11 @@ export class EnemyMotion {
     pose.adjusted=true;
   }
 
-  private biteHook?:T.Object3D;
-  private readonly hookRest=new T.Quaternion();
-  private hookOffset=false;
   private nativeAngle = 0;
   private strikeRange = 0;
 
   constructor(private root: T.Group, private body: T.Group, asset: T.Object3D, private family: string) {
     this.profile = PROFILES[family] ?? PROFILES.crawler;
-    if(family==='crawler')this.biteHook=asset.getObjectByName('antenna_right0');
     this.restY = body.position.y;
     this.head = asset.getObjectByName('head');
     if (family === 'brute') for (const side of [-1,1]) {
@@ -196,7 +141,6 @@ export class EnemyMotion {
   setAttackState(phase: EnemyAttackPhase, progress: number, angle: number, shape?: EnemyStrikeShape | null) {
     if (phase === 'strike' && this.nativePhase !== 'strike') this.attack();
     if (phase === 'approach' && this.nativePhase === 'windup') this.release = 0;
-    if (this.biteContact && (phase==='approach'||phase==='windup')) this.biteContact.loaded=false;
     if (phase === 'recovery' && this.nativePhase !== phase) this.recoveryAge = 0;
     this.nativePhase = phase;
     this.nativeProgress = T.MathUtils.clamp(progress, 0, 1);
@@ -239,7 +183,7 @@ export class EnemyMotion {
     const share = this.beamAngle !== undefined ? .68 : this.family === 'crawler' ? .50 : .22;
     const travel = share * this.state.offsetLimit * this.strength * (this.reduced ? .3 : 1);
     const slide = T.MathUtils.smoothstep(progress, 0, .53);
-    if (this.beamAngle !== undefined) this.body.scale.y = 1 - .24 * Math.sin(Math.PI * slide) * this.strength;
+    if (this.beamAngle !== undefined) this.body.scale.y = 1 - .04 * Math.sin(Math.PI * slide) * this.strength;
     // Interpolate from the planted impact, including its existing sideways offset.
     this.body.position.x = T.MathUtils.lerp(this.fallX, Math.sin(local) * travel, slide);
     this.body.position.z = T.MathUtils.lerp(this.fallZ, Math.cos(local) * travel, slide);
@@ -252,7 +196,6 @@ export class EnemyMotion {
       this.muzzlePose.joint.updateMatrix();
       this.muzzlePose.adjusted=false;
     }
-    if(this.hookOffset && this.biteHook){this.biteHook.quaternion.copy(this.hookRest);this.biteHook.updateMatrix();this.hookOffset=false;}
     if (this.restored) return;
     for (const joint of this.joints) joint.bone.quaternion.copy(joint.rest);
     this.restored = true;
@@ -298,59 +241,27 @@ export class EnemyMotion {
       const carry=beam ? T.MathUtils.smoothstep(this.beamAge,0,.10)*(1-T.MathUtils.smoothstep(this.beamAge,.415,.62))*motion : 0;
       const landing = beam ? Math.sin(Math.PI * T.MathUtils.smoothstep(this.beamAge,.21,.43)) * motion : 0;
       const offset=this.state.offsetLimit*Math.max(contact,carry)*share;
-      // Clips supply the limbs; the presentation parent carries the entire mass.
-      // Hold a readable silhouette from the first native warning frame, rather
-      // than waiting for the sampled clip to reach its anticipation extreme.
-      const staged=this.family==='stalker'||this.family==='brute'||this.family==='carrier';
-      const brace=winding?(staged?.18+.82*T.MathUtils.smoothstep(anticipation,0,.92):.72+.28*T.MathUtils.smoothstep(anticipation,0,.25)):0;
-      const recovery=this.nativePhase==='recovery'?.18+.82*(1-this.nativeProgress):0;
-      const strike=this.nativePhase==='strike'?1-this.nativeProgress*.55:0;
-      if(this.biteHook && (brace || strike || recovery)){
-        this.hookRest.copy(this.biteHook.quaternion);
-        const held = recovery ? 1 - T.MathUtils.smoothstep(this.nativeProgress, .46, .90) : 0;
-        this.biteHook.rotateZ(-.30*brace - .74*Math.max(strike,recovery,held));
-        this.biteHook.rotateX(.26*brace + .20*Math.max(strike,held));
-        this.biteHook.updateMatrix();
-        this.hookOffset=true;
-      }
-      const mass=1/Math.sqrt(p.weight);
-      const bend=contact*(this.heavy?.78:.55)*mass;
-      // Hit is accepted at strike entry, so extension is already at contact.
-      // The off-balance return follows the full native recovery, including elites.
-      const extension=this.nativePhase==='strike'?(this.family==='stalker'
-        ? .91+.09*Math.sin(Math.PI*this.nativeProgress)-.18*this.nativeProgress
-        : 1-.18*this.nativeProgress)
-        :this.nativePhase==='recovery'?(this.family==='stalker'?.73:.82*(1-.54*T.MathUtils.smoothstep(this.recoveryAge,0,.12)))*(1-T.MathUtils.smoothstep(this.nativeProgress,0,1)):0;
-      const lunging=this.family==='stalker'||this.family==='crawler';
-      const limit=lunging&&this.strikeRange>0?Math.max(0,this.strikeRange-(this.root.userData.colliderRadius??.5)):this.state.offsetLimit;
-      const strikeDirection=this.nativePhase&&this.nativePhase!=='approach'?aim-this.nativeAngle:0;
-      this.body.position.set(Math.sin(direction)*offset+Math.sin(strikeDirection)*limit*extension,this.restY,Math.cos(direction)*offset+Math.cos(strikeDirection)*limit*extension);
-      // The outer hook reaches around the boot at contact. Leave the shell
-      // beside the ankle so its cutting edge stays clear of the suit.
-      if(this.biteHook && extension>0){
-        const lateral=-limit*.58*(recovery>0?Math.max(extension,.72*(1-this.nativeProgress)):extension);
-        this.body.position.x+=Math.cos(strikeDirection)*lateral-Math.sin(strikeDirection)*limit*.18*extension;
-        this.body.position.z-=Math.sin(strikeDirection)*lateral+Math.cos(strikeDirection)*limit*.18*extension;
-      }
-      const length=Math.hypot(this.body.position.x,this.body.position.z),bound=extension>0?limit:this.state.offsetLimit;
+      const {smoothstep, lerp} = T.MathUtils;
+      const progress = this.nativeProgress;
+      // The phase edges share the same offsets: .15 into strike, .90 into recovery.
+      const extension = this.nativePhase==='windup' ? -.14*smoothstep(anticipation,0,.75)+.29*smoothstep(anticipation,.75,1)
+        : this.nativePhase==='strike' ? lerp(.15,1,smoothstep(progress,0,.78))*(1-.10*smoothstep(progress,.80,1))
+        : this.nativePhase==='recovery' ? .90*(1-smoothstep(progress,0,.90)) : 0;
+      const rawLimit = this.strikeRange>0
+        ? Math.max(0,this.strikeRange-(this.root.userData.colliderRadius??.5)) : this.state.offsetLimit;
+      const limit = this.family==='crawler' ? Math.min(.48,rawLimit)
+        : this.family==='stalker' ? Math.min(.88,rawLimit) : Math.min(.28,this.state.offsetLimit);
+      const strikeDirection = this.nativePhase && this.nativePhase!=='approach' ? aim-this.nativeAngle : 0;
+      const lunge = limit*extension*motion;
+      this.body.position.set(Math.sin(direction)*offset+Math.sin(strikeDirection)*lunge,
+        this.restY-contact*.025/p.weight,Math.cos(direction)*offset+Math.cos(strikeDirection)*lunge);
+      const length = Math.hypot(this.body.position.x,this.body.position.z);
+      const bound = this.inMeleePose ? limit : this.state.offsetLimit;
       if(length>bound){this.body.position.x*=bound/length;this.body.position.z*=bound/length;}
-      this.body.rotation.set(
-        Math.cos(direction)*bend+(brace*(this.family==='carrier'?0:p.rear*.90)+strike*p.strike*.44+recovery*.22)*motion,
-        (recovery*.12+(this.biteHook ? .46*extension : 0))*motion,-Math.sin(direction)*bend-recovery*.13*motion);
-      // Compression and release stay deliberately smaller than the authored
-      // poses; this layer must survive replacement meshes on the same rig.
-      this.body.scale.set(1+(brace*(this.family==='brute'?.18:p.squashX*.90)+strike*.10)*motion,
-        1+(brace*(this.family==='brute'?-.10:p.squashY*.90)-strike*.10-contact*.06)*motion - landing*.22,
-        1+(brace*p.squashZ*.90+strike*.16)*motion);
-      this.body.position.y-=contact*.045/p.weight;
-      this.body.position.y-=recovery*.025*motion;
-      if(this.shellAxis && (this.nativePhase==='approach' || this.nativePhase==='windup'))
-        this.levelShell(this.nativePhase==='windup'?T.MathUtils.smoothstep(this.nativeProgress,0,.25):0);
-      if(this.biteContact){
-        const loaded=this.nativePhase==='windup'?T.MathUtils.smoothstep(this.nativeProgress,0,.25):0;
-        this.clearBiteEdge(strike?1:recovery?1-T.MathUtils.smoothstep(this.recoveryAge,.12,.23):loaded);
-        if(strike || recovery)this.followBiteContact(strike>0);
-      }
+      const bend = contact*(this.heavy?.048:.032)/Math.sqrt(p.weight);
+      this.body.rotation.set(Math.cos(direction)*bend+.024*extension*motion,0,-Math.sin(direction)*bend);
+      this.body.scale.set(1+.012*extension*motion,
+        1-.014*Math.abs(extension)*motion-.010*contact-.014*landing,1+.012*extension*motion);
       this.state.offsetX=this.body.position.x;this.state.offsetZ=this.body.position.z;return;
     }
 
@@ -484,7 +395,6 @@ export class EnemyMotion {
   }
 
   reset() {
-    if(this.biteContact)this.biteContact.loaded=false;
     this.restore(); this.freeze(); this.previous = undefined;
     this.visualTime = this.cooldown = this.impact = this.release = this.emergence = 0;
     this.beamAge = 1; this.beamAngle = undefined; this.fallStarted = false; this.impactAge = 1; this.nativePhase = undefined; this.nativeProgress = this.nativeAngle = this.strikeRange = 0;

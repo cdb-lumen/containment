@@ -1,6 +1,6 @@
 """Original M10 creature actions baked onto the retained source armatures.
 
-Run: blender -b -P tools/assets/m10-motion/enemy_actions.py -- --families=crawler,brute
+Run: blender -b -P tools/assets/m10-motion/enemy_actions.py -- --families=crawler,brute --out-dir=tools/assets/m10-motion/.build/raw
 Only animation tracks are exported. Native roots, edit bones and source meshes
 are never edited. Pole-biased CCD uses the original named IK foot/claw controls.
 """
@@ -76,34 +76,40 @@ class Creature:
                 self.legs.append(self.chain(names,None,index))
             for side in ['R','L']:
                 self.arms.append(self.chain(tuple(f'{name}.{side}'for name in ['upper_arm','upper_arm.001','upper_arm.002','claw']),None,-1 if side=='R' else 1))
-        if family in ('crawler','stalker','brute'):
-            self.fit_blade()
+        if family == 'stalker':
+            for arm_chain in self.arms:
+                self.fit_tip(arm_chain, 'base', blade=True)
+        if family == 'brute':
+            # Different skin groups carry the same gesture on the two ranks.
+            # Measure each pad on its own V5 mesh rather than guessing a socket.
+            for arm_chain in self.arms:
+                self.fit_tip(arm_chain, 'base', joint=arm_chain['bones'][0])
+            for leg in self.legs[:2]:
+                self.fit_tip(leg, 'boss')
         self.antennae = [n for n in self.names if n.startswith('antenna_') and n.endswith('0')]
         self.reset()
         self.pose('m10-idle',0,3.2)
         self.idle_start={n:m.copy() for n,m in self.m.items()}
         self.reset()
 
-    def fit_blade(self):
-        # The fused crescent extends past the retained claw bone's tail and
-        # bends sideways. Measure the blade on the untouched production skin.
-        mesh=bpy.data.objects.get(f'k11-{self.family}-base')
-        claw=self.legs[0] if self.family=='crawler' else self.arms[0]
-        self.loaded_blade=dict(claw)
-        name=claw['bones'][-1]
+    def fit_tip(self, chain, rank, joint=None, blade=False):
+        name=joint or chain['bones'][-1]
+        mesh=bpy.data.objects.get(f'k11-{self.family}-{rank}')
         group=mesh.vertex_groups.get(name) if mesh else None
         if group is None:return
         to_arm=self.arm.matrix_world.inverted_safe() @ mesh.matrix_world
         points=np.array([tuple(to_arm @ v.co) for v in mesh.data.vertices
-                         if any(g.group==group.index and g.weight>.8 for g in v.groups)])
+                         if any(g.group==group.index and g.weight>.5 for g in v.groups)])
         if len(points)<3:return
-        rest=self.rest[name]
-        distances=np.linalg.norm(points-np.array(rest.translation),axis=1)
-        distal=points[distances>=np.percentile(distances,95)].mean(axis=0)
-        _,vectors=np.linalg.eigh(np.cov(points.T))
-        self.loaded_blade['tip_local']=rest.inverted_safe() @ Vector(distal)
-        self.loaded_blade['rest']=self.base_matrices[name] @ self.loaded_blade['tip_local']
-        self.loaded_blade['face_normal']=rest.to_quaternion().inverted() @ Vector(vectors[:,0])
+        if blade:
+            distance=np.linalg.norm(points-np.array(self.rest[name].translation),axis=1)
+            key=distance
+        else:
+            # +Y points down in the imported armature.
+            key=points[:,1]
+        point=Vector(points[key>=np.percentile(key,97)].mean(axis=0))
+        chain['tip_local']=self.rest[name].inverted_safe() @ point
+        chain['rest']=self.base_matrices[name] @ chain['tip_local']
 
     def add_leg(self, names, target, index):
         if all(n in self.base_matrices for n in names) and target in self.base_matrices:
@@ -143,8 +149,31 @@ class Creature:
         values=[forward,forward,forward];values[up_axis]=up;values[side_axis]=side
         self.transform(name,matrix@Matrix.Diagonal(Vector((*values,1.)))@matrix.inverted_safe())
 
+    def aim_joint(self, name, local_point, target, max_angle=math.pi):
+        origin=self.m[name].translation
+        a=self.m[name] @ local_point-origin
+        b=target-origin
+        if min(a.length,b.length)<1e-7:return
+        q=a.normalized().rotation_difference(b.normalized())
+        self.rotate(name,q.axis,min(q.angle,max_angle))
+
+    def face_forward(self, pitch=0., roll=0., yaw=0.):
+        # Keep the look locked to the strike line without moving the neck or skull joint.
+        name='head'
+        if name not in self.m:return
+        aim=Quaternion(UP,yaw) @ Quaternion(SIDE,pitch) @ Quaternion(FWD,roll)
+        delta=aim @ self.base_matrices[name].to_quaternion() @ self.m[name].to_quaternion().inverted()
+        self.rotate(name,delta.axis,delta.angle)
+        if self.family=='brute':
+            # Skull and mandible are siblings with coincident sockets on V5.
+            self.rotate('jaw',delta.axis,delta.angle)
+
     def solve(self, chain, target, iterations=9):
         names = chain['bones']
+        if self.family=='brute' and names[0].startswith('shoulder.'):
+            self.aim_joint(names[0],chain['tip_local'],target)
+            self.m[chain['target']].translation=target
+            return
         for _ in range(iterations):
             for name in reversed(names):
                 pivot = self.m[name].translation
@@ -156,14 +185,14 @@ class Creature:
                 self.transform(name, Matrix.Translation(pivot) @ q.to_matrix().to_4x4() @ Matrix.Translation(-pivot))
         # Keep the original named IK controller keyed as well as deformation bones.
         control = chain['target']
-        if control:self.m[control].translation = target
+        if control:self.m[control].translation = self.m[names[-1]] @ chain['tip_local']
 
     def plant(self, targets=None):
         for leg in self.legs:
             target = targets.get(leg['index'],leg['rest']) if targets else leg['rest']
             self.solve(leg,target,7)
 
-    def hammer(self, reach=1., strike=0., spread=1.):
+    def hammer(self, reach=1., strike=0.):
         if not self.arms: return
         if self.family!='brute':return self.family_reach(reach,strike)
         head = self.m.get('head',self.m[self.center]).translation
@@ -174,7 +203,6 @@ class Creature:
             raised = head + UP*self.height*.40 + SIDE*side*self.width*.42 - FWD*self.width*.05
             slam = self.m[self.center].translation + FWD*self.width*.53 - UP*self.height*.48 + SIDE*side*self.width*.22
             desired = arm['rest'].lerp(raised,reach).lerp(slam,strike)
-            self.rotate(arm['bones'][0],FWD,side*.12*reach*spread)
             self.solve(arm,desired,14)
 
     def family_reach(self, reach, strike):
@@ -189,23 +217,12 @@ class Creature:
                 ready=head-FWD*W*.12+SIDE*side*W*.28-UP*H*.35
                 release=head+FWD*W*.10+SIDE*side*W*.35-UP*H*.45
             else:
-                if getattr(self,'current_action','') in ['m10-windup','m10-strike']:
-                    ready=head-FWD*W*.08+SIDE*side*W*.35+UP*H*(.16 if side<0 else -.04)
-                else:ready=head-FWD*W*.05+SIDE*side*W*.27+UP*H*.10
+                ready=head-FWD*W*.05+SIDE*side*W*.27+UP*H*.10
                 release=head+FWD*W*.35+SIDE*side*W*.20-UP*H*.45
             self.solve(arm,arm['rest'].lerp(ready,reach).lerp(release,strike),14)
 
     def ram_jaw(self, opening):
-        # The original tyrant jaw pivots behind the rebuilt cheek. Bind the
-        # authored lower jaw to its actual hinge before opening it, so a head
-        # roll cannot swing the lip several metres away from the throat.
-        to_arm = self.arm.matrix_world.inverted_safe()
-        hinge = to_arm @ Vector((3.15, -5.99/1.8, 0))
-        head_skin = self.m['head'] @ self.rest['head'].inverted_safe()
-        pivot = Matrix.Translation(hinge) @ Quaternion(SIDE, .29*opening).to_matrix().to_4x4()
-        slide = Matrix.Translation(FWD*.32*opening)
-        desired = head_skin @ slide @ pivot @ Matrix.Translation(-hinge) @ self.rest['jaw']
-        self.transform('jaw', desired @ self.m['jaw'].inverted_safe())
+        self.rotate('jaw',SIDE,.52*opening)
 
     def mouth(self, amount, time=0.):
         self.rotate('jaw',SIDE,.65*amount)
@@ -216,7 +233,7 @@ class Creature:
                     self.rotate(name,UP,side*.28*amount)
         for n in self.antennae:
             sign=-1 if 'right' in n else 1
-            self.rotate(n,UP,sign*(.24*amount+.07*math.sin(time*3.)))
+            self.rotate(n,UP,sign*(.24*amount+.035*math.sin(time*3.)))
 
     def commit(self):
         for bone in self.arm.pose.bones:
@@ -289,406 +306,292 @@ class Creature:
         posed=Matrix.LocRotScale(target,orientation,head.to_scale())
         self.transform('head',posed @ head.inverted_safe())
 
-    def load_cleaver(self, arm, weight):
-        # Turn each link from the shoulder out. A tip-only solve can leave
-        # the elbow tucked against the ribs even with the tip above the crown.
-        bones=arm['bones']
-        self.move(bones[0],(-SIDE*.24+FWD*.30)*self.width*weight)
-        for i,direction in enumerate((-SIDE+.18*UP+.95*FWD,
-                                       -SIDE-.27*UP+1.35*FWD,
-                                       -SIDE+.24*UP+1.28*FWD)):
-            name=bones[i]
-            pivot=self.m[name].translation
-            end=self.m[bones[i+1]].translation if i+1<len(bones) else self.m[name] @ arm['tip_local']
-            turn=(end-pivot).normalized().rotation_difference(direction.normalized())
-            self.rotate(name,turn.axis,turn.angle*weight)
+    def attack_envelope(self, action, t):
+        # One continuous sequence on three independently sampled native clocks.
+        if action=='m10-windup':
+            release=.15*smooth((t-.84)/.16) if t>.84 else 0.
+            return smooth(t/.84)*(1.-release),release
+        if action=='m10-strike':
+            drive=.15+.85*smooth(t/.82)
+            return 1.-drive,drive
+        # Both recovery carriers start from the exact contact pose.
+        hold=.14 if self.family=='brute' else .16 if action=='m10-exposed' else .06
+        return 0.,1.-smooth((t-hold)/(1.-hold))
 
-    def club_hook(self, load, creep):
-        # Frame the sculpted upper arm and club in the deck plane. These three
-        # centres are expressed in armature space, with the sculpt's Z aspect removed.
-        shoulder = FWD*.30 - SIDE*1.70 + UP*(6.90/1.8)
-        elbow = -FWD*.21 - SIDE*3.28 + UP*(6.02/1.8)
-        fist = FWD*2.15 - SIDE*3.00 + UP*(4.57/1.8)
-        def basis(upper, distal):
-            x = upper.normalized()
-            z = x.cross(distal).normalized()
-            return Matrix((x, z.cross(x), z)).transposed()
-        source = basis(elbow-shoulder, fist-elbow)
-        target = basis(-SIDE + FWD*(.92-.26*creep) + UP*.10, -FWD - SIDE*.45 + UP*.25)
-        swing = (target @ source.transposed()).to_quaternion()
-        anchor = shoulder - SIDE*(.76+.36*creep) - FWD*(.48+.48*creep) + UP*.18
-        hook = Matrix.Translation(anchor) @ swing.to_matrix().to_4x4() @ Matrix.Scale(1.13, 4) @ Matrix.Translation(-shoulder)
-        name = 'shoulder.r'
-        posed = self.m[name].lerp(hook @ self.rest[name], load)
-        self.transform(name, posed @ self.m[name].inverted_safe())
+    def heavy_forelimb(self, index, targets, travel, raised=0., grounded=0.):
+        """One anatomical gesture, retargeted to each rank's own weighted pad."""
+        leg, arm=self.legs[index],self.arms[index]
+        side=-1 if index==0 else 1
+        shoulder=arm['bones'][0]
+        elevation=math.radians(58)
+        plane=(FWD*.22+SIDE*side).normalized()
+        direction=plane*math.cos(elevation)+UP*math.sin(elevation)
+
+        def goal(chain, joint, overhead):
+            rest=chain['rest']
+            pivot=self.m[joint].translation
+            reach=(rest-self.base_matrices[joint].translation).length
+            contact=rest+travel
+            contact.y+=(-.035-rest.y)*grounded
+            if overhead:
+                return contact.lerp(pivot+direction*reach,raised)
+            warden_lift=rest+(FWD*.22+SIDE*side*.08)*self.width+UP*self.height*.32
+            return contact.lerp(warden_lift,raised)
+
+        self.solve(arm,goal(arm,shoulder,True))
+        targets[index]=goal(leg,leg['bones'][0],False)
 
     def club_swing(self, action, t, targets):
-        # Both rebuilt clubs skin to the shoulder. Pose that joint directly;
-        # moving the legacy wrist IK alone barely moves the drawn knuckles.
         H,W=self.height,self.width
-        load=(.78+.28*smooth(t)) if action=='m10-windup' else 0.
-        drive=between(t,[(0,.80),(.28,1.10),(.72,1.),(1,1.)]) if action=='m10-strike' else 1.-smooth(t/.58) if action=='m10-recovery' else 0.
-        slump=1.-smooth((t-.58)/.42) if action=='m10-recovery' else 0.
-        self.move(self.center,(-FWD*W*.14+UP*H*.09)*load + SIDE*W*.09*load+FWD*W*.12*drive-UP*H*(.07*load+.12*drive))
-        self.rotate(self.center,UP,-.60*load+.43*drive-.18*slump)
-        self.rotate(self.center,SIDE,.14*load+.31*drive)
-        support='shoulder.l'
-        self.transform(support,self.base_matrices[support] @ self.m[support].inverted_safe())
-        self.rotate('shoulder.r',FWD,-.88*load-.28*drive)
-        self.rotate('shoulder.r',SIDE,.68*load-.55*drive)
-        self.move('shoulder.r',-SIDE*W*(.34*load+.26*drive)
-                  +FWD*W*(-.18*load+.51*drive)+UP*H*(.22*load-.07*drive))
-        if action=='m10-recovery':
-            retreat=smooth(t/.48)*(1.-smooth((t-.68)/.32))
-            self.move('shoulder.r',(-FWD*.29-SIDE*.22)*W*retreat)
-            self.rotate(self.center,UP,.26*retreat)
-        hook = 1. if action=='m10-windup' else 1.-smooth(t/.43) if action=='m10-strike' else 0.
-        if hook:
-            self.club_hook(hook, smooth(t) if action=='m10-windup' else 1.)
-        self.move(support, (FWD*W*.08-UP*H*.16)*slump)
-        self.rotate(support,SIDE,.28*slump)
-        self.move('head',FWD*W*.08*(load+drive)-UP*H*(.10*load+.09*drive+.23*slump))
-        self.rotate('head',UP,.60*load-.21*drive)
-        for leg in self.legs:
-            targets[leg['index']]=leg['rest']
+        load,drive=self.attack_envelope(action,t)
+        self.move(self.center,-FWD*W*.065*load+FWD*W*.075*drive-UP*H*(.035*load+.15*drive))
+        self.rotate(self.center,SIDE,-.28*load+.26*drive)
+        self.rotate(self.center,UP,-.26*load+.28*drive)
+        self.face_forward(-.03*load+.11*drive)
+        self.ram_jaw(.90*load+.26*drive)
+        self.heavy_forelimb(0,targets,FWD*W*.19*drive-SIDE*W*.04*drive,raised=load,grounded=drive)
+        self.heavy_forelimb(1,targets,SIDE*W*.12*(load+drive)+FWD*W*.025*drive,grounded=load+drive)
+        for leg in self.legs[2:]:
+            side=-1 if leg['index']==2 else 1
+            targets[leg['index']]=leg['rest']+(-FWD*.085+SIDE*side*.096)*W*(load+drive)
 
-    def aiming_limbs(self, action, t, targets):
-        # Crawler has a front leg pair; the Spitter aims with its neck/jaw
-        # and carries the leading forelimb clear of the firing line.
-        wind=action=='m10-windup'
-        if wind:
-            load=.94+.06*t;reach=0
-        elif action=='m10-strike':
-            load=0;reach=between(t,[(0,1),(.26,1.14),(1,.86)])
-        else:
-            load=0;reach=between(t,[(0,.86),(.32,1),(.64,.67),(1,0)])
+    def crawler_bite(self, load, drive, targets):
         H,W=self.height,self.width
-        if self.family=='crawler':self.rotate(self.center,UP,.14*load-.31*reach)   # CREATURE23: face the victim
-        self.rotate(self.center,FWD,-.32*load+.27*reach)
-        self.rotate(self.center,SIDE,.29*load+.32*reach)
-        if self.family=='crawler':self.rotate('head',UP,-.39*load+.24*reach)
-        self.move(self.center,(-UP*H*.10+(SIDE*W*.16 if self.family=='crawler' else -FWD*W*.10))*load-UP*H*.12*reach)
-        self.mouth(.98*load+.87*reach)
-        if self.family=='crawler':
-            self.move('tail',UP*H*.48*load-FWD*W*.12*load)
-            self.rotate('tail',SIDE,.40*load)
-            self.move(self.center,FWD*W*.23*reach)
-            self.rotate(self.center,UP,.12*load-.47*reach)
-            self.rotate(self.center,FWD,-.34*load+.43*reach)
-            for leg in self.legs:
-                i=leg['index']
-                if i in (0,5):
-                    lead=i==0
-                    # Spread both front hooks along the deck.
-                    targets[i]=leg['rest']+SIDE*W*(-.70 if lead else .61)*load+SIDE*W*(-.29 if lead else .09)*reach
-                    targets[i]+=FWD*W*((.17 if lead else .13)*load+(.76 if lead else .35)*reach)
-                    targets[i]+=UP*H*((.36 if lead else .26)*load+.07*reach)
-            if load>0:self.move('head',FWD*W*.10*load)
-        else:
-            self.squash('bum',1+.28*load,1+.26*load,1-.10*load)
-            self.rotate('spine2',SIDE,.23*load-.15*reach)
-            self.move('neck',FWD*W*(.38*reach-.16*load)-UP*H*.14*load)
-            self.rotate('head',SIDE,.22*load-.14*reach)
-            for arm in self.arms:
-                side=arm['index']
-                self.solve(arm,arm['rest']+SIDE*W*side*(.23*load+.07*reach)+
-                           UP*H*(.45 if side<0 else .10)*load+FWD*W*(.31*reach-.11*load),14)
+        self.rotate(self.center,SIDE,-.16*load+.14*drive)
+        self.move(self.center,FWD*W*(-.045*load+.11*drive)+UP*H*(.045*load-.07*drive))
+        # Open and close both bite hooks on the same beat, no leading-side roll.
+        for side, name in [(-1,'antenna_right0'),(1,'antenna_left0')]:
+            self.rotate(name,UP,side*(.29*load-.07*drive))
+            self.rotate(name,SIDE,-.12*load+.17*drive)
+        for leg in (self.legs[0],self.legs[5]):
+            side=1 if leg['rest'].dot(SIDE)>0 else -1
+            targets[leg['index']]=leg['rest']+SIDE*side*W*(.18*load-.035*drive)
+            targets[leg['index']]+=UP*H*(.30*load+.025*drive)+FWD*W*(.06*load+.24*drive)
 
-    def carrier_brace(self, load, drive, targets):
+    def stalker_slash(self, load, drive, targets):
         H,W=self.height,self.width
-        self.move(self.center,FWD*W*(.24*drive-.13*load)-UP*H*.15*drive)
-        self.rotate(self.center,SIDE,.30*load+.18*drive)
-        self.rotate('body.002',SIDE,.23*load-.31*drive)
-        self.rotate('tail',SIDE,.53*load-.46*drive)
-        self.move('tail',UP*H*.22*load-FWD*W*.10*load)
-        self.squash('tail',1+.15*load,1+.10*load,1-.08*load)
-        self.move('head',FWD*W*.16*drive)
-        for leg in self.legs:
-            i=leg['index']
-            goal=leg['rest'].copy()
-            if i<2:
-                side=1 if i else -1
-                goal+=SIDE*W*side*(.34*load+.12*drive)
-                goal+=UP*H*(.39 if i==0 else .28)*load+FWD*W*(.37*drive-.14*load)
-            targets[i]=goal
-        for arm in self.arms:
-            side=arm['index']
-            self.solve(arm,arm['rest']+SIDE*W*side*.23*load+UP*H*.38*load+FWD*W*.36*drive,14)
-
-    def commitment(self, action, t, targets):
-        """Cock, open, release, bury, then extract on the three native clocks."""
-        H,W=self.height,self.width
-        stalker=self.family=='stalker'
-        brute=self.family=='brute'
-        wind=action=='m10-windup'
-        striking=action=='m10-strike'
-        if wind:
-            load=between(t,[(0,.13),(.23,.44),(.50,.62),(.76,1),(1,.91)])
-            open_arm=between(t,[(0,.12),(.22,.59),(.48,.86),(.79,1),(1,.96)])
-            pull=between(t,[(0,0),(.27,.60),(.53,.36),(.85,1),(1,.88)])
-            drive=bury=0
-        elif striking:
-            load=open_arm=0
-            pull=between(t,[(0,-.67),(.35,-1),(1,-.75)])
-            drive=between(t,[(0,.93),(.17,1.16),(.43,1),(1,.84)])
-            bury=between(t,[(0,.15),(.37,.48),(1,.88)])
-        else:
-            load=open_arm=0
-            drive=between(t,[(0,.84),(.23,.90),(.55,.70),(.76,.35),(1,0)])
-            bury=between(t,[(0,.88),(.24,1),(.58,.84),(.78,.40),(1,0)])
-            pull=between(t,[(0,-.75),(.20,-1),(.55,-.61),(.83,.13),(1,0)])
-        pitch= (.38 if stalker else -.40 if brute else -.33)*load
-        self.rotate(self.center,SIDE,pitch+(.33 if brute else -.19)*drive+.28*bury)
-        self.rotate(self.center,UP,(.48 if brute else .23)*pull*(.3 if wind else 1))
-        self.rotate(self.center,FWD,(-.20 if brute else .19)*load-.22*bury)
-        self.move(self.center,-UP*H*((.23 if stalker else .12)*load+.18*bury)
-                  +(SIDE*.18-FWD*.043)*W*load)
-        if stalker and wind:   # CREATURE22: head and leading plate thrust forward clear of the body
-            self.move('neck_hi',FWD*W*.30*load)
-            self.rotate('neck_lo',SIDE,.30*load)
-        if stalker:
-            self.squash(self.center,1-.20*load-.08*drive,1+.10*load,1-.09*load+.19*drive)
-            self.rotate('big_butt',SIDE,-.33*load+.22*bury)
-            self.rotate('neck_lo',SIDE,-.45*load+.42*bury)
-            self.rotate('chest',FWD,-.25*load-.36*bury)
-            self.rotate('chest',UP,-.55*pull)
-        self.rotate('head',SIDE,.26*load+.39*bury)
-        self.mouth(.65*load+.75*drive+.25*bury)
+        self.move(self.center,-UP*H*(.13*load+.09*drive)+FWD*W*(-.075*load+.10*drive))
+        self.rotate(self.center,SIDE,-.13*load+.11*drive)
+        self.rotate(self.center,UP,-.10*load+.14*drive)
+        self.face_forward(.04*drive)
+        self.mouth(.54*load+.28*drive)
         head=self.m['head'].translation
         for arm in self.arms:
             side=arm['index']
-            lead=side<0
-            if stalker:
-                if lead:arm=self.loaded_blade
-                self.rotate(arm['bones'][0],FWD,side*((.80 if lead else .36)*open_arm-.20*bury))   # CREATURE22: loaded shoulder rolls out
-                # Swing the wrist away from the crown before raising the edge.
-                sweep=between(t,[(0,.26),(.32,.42),(.64,.62),(1,.70)]) if wind else 0
-                # Draw the leading blade back and high above the outside shoulder.
-                ready=head+FWD*W*(-sweep if lead else .22)+SIDE*W*side*(.86 if lead else .38)+UP*H*(.60 if lead else -.41)
-                contact=head+FWD*W*(1.02 if lead else .13)+SIDE*W*side*(.54 if lead else -.02)-UP*H*(.34+.31*bury)
-            elif brute:
-                ready=head-FWD*W*(.24 if lead else .11)+SIDE*W*side*(.61 if lead else .36)+UP*H*(.62 if lead else .12)
-                bed=self.base_matrices['head'].translation
-                contact=bed+FWD*W*(.55 if lead else .12)+SIDE*W*side*(.37 if lead else .46)-UP*H*(.84 if lead else .24)
-                self.rotate('head',SIDE,.13*bury if lead else 0)
-            else:
-                ready=head+FWD*W*(.58 if lead else -.10)+SIDE*W*side*(.48 if lead else .24)+UP*H*(.58 if lead else .42)
-                contact=head+FWD*W*(.68 if lead else .33)+SIDE*W*side*(.05 if lead else .36)-UP*H*.38
-            reach=open_arm if lead else open_arm**1.5
-            self.solve(arm,arm['rest'].lerp(ready,reach).lerp(contact,min(1.12,drive+.26*bury)),14)
-        for leg in self.legs:
-            i=leg['index'];side=-1 if i%2==0 else 1
-            rest=leg['rest']
-            if self.family=='carrier':
-                splay=between(t,[(0,0),(.25 if i%2==0 else .48,.72),(.77,1),(1,.98)]) if wind else drive
-                targets[i]=rest+SIDE*W*side*(.19 if i<2 else .13)*splay-FWD*W*.05*splay
-            elif i<2:
-                catch=bury if i==0 else .25*bury
-                targets[i]=rest+FWD*W*(.19*catch-.08*load)+SIDE*side*W*.075*load
-                if not wind:targets[i]+=UP*H*(.12*math.sin(math.pi*t) if i==1 else 0)
-            else:
-                targets[i]=rest-FWD*W*.08*load+SIDE*side*W*.065*load
-            if stalker and not wind and not striking and i==1:
-                # The trailing foot drags, then crosses and catches the hips
-                # while the leading scythe is still in the deck.
-                step=between(t,[(0,0),(.20,.18),(.45,1),(.68,.40),(.78,0),(1,0)])
-                targets[i]+=UP*H*.32*step+SIDE*W*.19*step-FWD*W*.24*step
-                self.rotate('big_butt',FWD,-.26*step)
-
-    def show_edge(self, action, t):
-        # Roll about the actual blade axis after FK/IK. Neither socket nor tip
-        # is translated by exposing the broad face of the loaded limb.
-        if self.family=='crawler':limb=self.loaded_blade
-        elif self.family in ('stalker','brute'):limb=self.loaded_blade
-        else:limb=next((a for a in self.arms if a['index']<0),None)
-        if not limb:return
-        name=limb['bones'][-1]
-        axis=self.m[name] @ limb['tip_local']-self.m[name].translation
-        if axis.length>.0001:
-            face=between(t,[(0,.15),(.42,.82),(1,1)]) if action=='m10-windup' else -(.58 if action=='m10-strike' else .58*(1-t))
-            if action=='m10-windup' and self.family=='brute':
-                face*=.35   # CREATURE23: edge toward the camera less; the cleaver reads as a pointer, not a sail
-                self.rotate(name,SIDE,.85*smooth(min(1,t/.6)))   # pitch the cleaver tip forward at the victim
-            axis.normalize()
-            if 'face_normal' in limb and action=='m10-windup':
-                normal=self.m[name].to_quaternion() @ limb['face_normal']
-                across=normal-axis*normal.dot(axis)
-                above=UP-axis*UP.dot(axis)
-                if above.dot(across)<0:above.negate()
-                roll=math.atan2(axis.dot(across.cross(above)),across.dot(above))
-                self.rotate(name,axis,face*roll)
-            else:
-                self.rotate(name,axis,face*.82)
-
-    def club_stride(self, t):
-        # The visible club skins to the shoulder. Pivot its skin transform
-        # about the authored palm, rather than solving the unused claw IK tip.
-        for side, sign in [('r', -1), ('l', 1)]:
-            phase = (t + (.5 if sign > 0 else 0)) % 1
-            support = .58
-            swing = max(0., (phase-support)/(1-support))
-            lift = math.sin(math.pi*swing)**2
-            reach = .5-phase/support if phase < support else smooth(swing)-.5
-            name = 'shoulder.'+side
-            palm = FWD*2.15 + SIDE*(3.00*sign) + UP*(4.57/1.8)
-            skin = self.base_matrices[name] @ self.rest[name].inverted_safe()
-            anchor = skin @ palm
-            travel = FWD*(1.72*reach) + UP*(.74*lift-.18)
-            spread = Matrix.Diagonal(Vector((1., .87+.20*lift, 1.08-.13*lift, 1.)))
-            roll = Quaternion(SIDE, -.40*lift).to_matrix().to_4x4()
-            desired = Matrix.Translation(anchor+travel) @ roll @ spread @ Matrix.Translation(-anchor) @ self.base_matrices[name]
-            self.transform(name, desired @ self.m[name].inverted_safe())
-
-    # HEAVY46: a loaded knuckle walk. Each club support runs s in [0,.58):
-    # contact ahead of its shoulder, the chest passes over the wrist at
-    # mid-stance and the hand leaves from behind the socket, knuckles last.
-    # The armature is fitted ~1.9x taller than wide in play, so vertical
-    # mass travel reads strongly and fore-aft reach weakly.
-    STRIDE_SUPPORT=.58
-    STRIDE_KEYS={'contact':0.,'load':.16,'pass':.30,'release':.52}
-    # Pad travel relative to the stand-pose socket: 2.1 units in .58 of a
-    # .64 s cycle is the native Brute's ~1.9 m/s at the in-play .333 fit.
-    # The wrist (.95 behind the pad) lands ahead of the breast (fwd 1.7)
-    # and leaves about .8 m behind it.
-    STRIDE_AHEAD,STRIDE_BEHIND=2.85,.75
-
-    def stride_load(self, s):
-        """Weight carried by one club: falls on fast after contact, peaks
-        through mid-stance and bleeds off as the heel peels."""
-        if s>=self.STRIDE_SUPPORT:return 0.
-        return smooth(min(1.,s/.14))*(1.-smooth(max(0.,(s-.36)/(self.STRIDE_SUPPORT-.36))))
-
-    def stride_body(self, t):
-        H,W=self.height,self.width
-        sr=t%1; sl=(t+.5)%1
-        lr,ll=self.stride_load(sr),self.stride_load(sl)
-        # Impact sag lags contact slightly: deepest at the load key, then the
-        # chest vaults up over the wrist and drops again on the other hand.
-        # Weight falls fast and is lifted slowly; both hands swap at the top.
-        sag=lambda s:smooth(s/.12) if s<.12 else (1.-smooth((s-.12)/.36) if s<.48 else 0.)
-        dr,dl=sag(sr),sag(sl)
-        drop=max(dr,dl)
-        # Carriage: lower and pitched onto the clubs for the whole gait.
-        self.move(self.center,-UP*(.22+.62*drop)+SIDE*.34*(dl-dr)+FWD*(.25+.20*drop))
-        self.rotate(self.center,SIDE,.24)
-        # Loaded shoulder low, free shoulder high; pitch the breast down onto the hand.
-        self.rotate(self.center,FWD,.30*(dr-dl))
-        self.rotate(self.center,SIDE,.16*drop)
-        # The free shoulder rides forward with its swinging club.
-        self.rotate('chest',UP,.16*(lr-ll))
-        self.rotate('tail',UP,-.12*(lr-ll))
-        self.move('tail',UP*.16*drop)
-        # Head stays level against the roll and dips late, after the chest.
-        late=max(sag((sr-.10)%1),sag((sl-.10)%1))
-        self.rotate('neck',FWD,-.14*(dr-dl))
-        self.rotate('neck',SIDE,-.16)
-        self.rotate('head',SIDE,.12*late)
-
-    def stride_settle(self, t, targets=None):
-        """HEAVY47: the back and head settle on their own after the clubs are solved.
-        The trunk sinks between the shoulder sockets while the loaded club stays where
-        the stride put it, so the shoulder cap slides over the upper arm instead of the
-        whole torso riding the club; the hind legs re-plant and fold under it. The neck and head trail the chest: they hold up as
-        the weight falls, stay low as it lifts, and turn after the chest turns."""
-        sr=t%1; sl=(t+.5)%1
-        lr,ll=self.stride_load(sr),self.stride_load(sl)
-        sag=lambda s:smooth(s/.12) if s<.12 else (1.-smooth((s-.12)/.36) if s<.48 else 0.)
-        clubs={name:self.m[name].copy() for name in ('shoulder.r','shoulder.l') if name in self.m}
-        sink=.17*max(lr,ll)
-        # Lower the chest and roll it a little further onto the bearing side.
-        self.move('chest',-UP*sink)
-        self.rotate('chest',FWD,.07*(lr-ll))
-        # The hind feet stay on their deck targets; the knees take the sink.
-        self.plant(targets)
-        # The bearing club keeps its solved pose; the free club rides with the chest.
-        for side,load in (('r',lr),('l',ll)):
-            name='shoulder.'+side
-            if name not in clubs or load<=0.:continue
-            # The restoring delta (world space), blended by the club's share of the weight.
-            loc,rot,_=(clubs[name] @ self.m[name].inverted_safe()).decompose()
-            self.transform(name,Matrix.Translation(loc*load) @ Quaternion().slerp(rot,load).to_matrix().to_4x4())
-        # Head lag: the drop and the yaw reach the head about .1 of a cycle late.
-        drop=max(sag(sr),sag(sl))
-        trail=max(sag((sr-.16)%1),sag((sl-.16)%1))
-        late_r,late_l=self.stride_load((sr-.12)%1),self.stride_load((sl-.12)%1)
-        self.rotate('neck',SIDE,.26*(trail-drop))
-        self.move('head',-UP*.10*trail)
-        self.rotate('head',UP,-.12*(lr-ll)+.12*(late_r-late_l))
-
-    def stride_clubs(self, t):
-        """Plant each club on a deck point that moves back at ground speed. The
-        club tilts back about its shoulder socket as the chest passes over the
-        wrist; the rest of the reach is a slide, since the club is shorter than
-        the socket height and has always been lowered to the deck."""
-        for side, sign in [('r', -1), ('l', 1)]:
-            s=(t + (.5 if sign > 0 else 0)) % 1
-            name='shoulder.'+side
-            if name not in self.m:continue
-            skin=self.m[name] @ self.rest[name].inverted_safe()
-            socket=skin @ (FWD*.30+UP*3.83+SIDE*1.70*sign)
-            pad=skin @ (FWD*2.40+UP*2.40+SIDE*3.00*sign)
-            base=self.base_matrices[name] @ self.rest[name].inverted_safe() @ (FWD*.30+UP*3.83+SIDE*1.70*sign)
-            ahead,behind=self.STRIDE_AHEAD,self.STRIDE_BEHIND
-            support=self.STRIDE_SUPPORT
-            if s<support:
-                u=s/support
-                along=ahead+(behind-ahead)*u
-                lift=0.
-                peel=smooth(max(0.,(s-.42)/(support-.42)))
-            else:
-                w=(s-support)/(1-support)
-                along=behind+(ahead-behind)*smooth(w)
-                lift=.55*math.sin(math.pi*w)**1.3
-                peel=1.-smooth(min(1.,w/.30))
-            target=Vector((base.x+along,-(.06+lift),pad.z))
-            # The runtime contact solve's construction: aim the club from its
-            # socket at the deck point, then slide it along that line.
-            a=pad-socket;b=target-socket
-            q=a.normalized().rotation_difference(b.normalized())
-            desired=Matrix.Translation(b.normalized()*(b.length-a.length)) @ Matrix.Translation(socket) @ q.to_matrix().to_4x4() @ Matrix.Translation(-socket)
-            # Release: the heel rises about the knuckles, which stay down last.
-            knuckle=desired @ (skin @ (FWD*3.35+UP*2.05+SIDE*3.05*sign))
-            if peel>1e-5:
-                desired=Matrix.Translation(knuckle) @ Quaternion(SIDE,.50*peel).to_matrix().to_4x4() @ Matrix.Translation(-knuckle) @ desired
-            self.transform(name, desired)
-
-    def ram_lean(self, l):
-        """WARDEN25: lead with the right ram shoulder: low, nose down, yawed left so the ram comes forward, rolled
-        onto the ram side. Body rotations only; planted feet are solved afterwards."""
-        H,W=self.height,self.width
-        self.move(self.center,-UP*H*.10*l-FWD*W*.03*l)
-        self.rotate(self.center,SIDE,.20*l)
-        self.rotate(self.center,UP,.36*l)
-        self.rotate(self.center,FWD,.12*l)
-        self.rotate('head',UP,-.30*l)
-        self.rotate('head',SIDE,.18*l)
-
-    def ram_load(self, t, targets):
-        """WARDEN25 charge wind-up (sampled by anticipation): coil low behind the ram, hind legs set back and wide,
-        the left hind foot scrapes twice, the club forefoot braces forward."""
-        H,W=self.height,self.width
-        l=.71+.36*smooth(t)
-        # Pitch around the midpoint of the two planted club fists. Their
-        # common transverse axis stays fixed while the hips fold behind them.
-        pivot=self.base_matrices[self.center].translation+FWD*W*.40-UP*H*.62
-        self.transform(self.center,Matrix.Translation(pivot) @ Quaternion(SIDE,.30*l).to_matrix().to_4x4() @ Matrix.Translation(-pivot))
-        self.move('tail',-FWD*W*.23*l-UP*H*.11*l)
-        self.move('head',-FWD*W*.11*l-UP*H*.045*l)
-        self.rotate('head',SIDE,-.12*l)
-        scrape=max(0.,math.sin(math.pi*min(1,max(0,(t-.35)/.5))*2)) if t>.35 else 0
+            ready=head-FWD*W*.16+SIDE*W*side*.52+UP*H*(.56 if side<0 else .46)
+            contact=head+FWD*W*(.58 if side<0 else .46)+SIDE*W*side*.64-UP*H*(.20 if side<0 else .38)
+            # Sweep each blade outside its own shoulder lane so the curved tips never scissor across Z=0.
+            self.solve(arm,arm['rest'].lerp(ready,load).lerp(contact,drive),16)
         for leg in self.legs:
             i=leg['index']
-            if i>=2:
-                targets[i]=leg['rest']-FWD*W*.14*l+SIDE*W*(.05 if i==3 else -.05)*l
-                if i==3 and scrape>0:
-                    targets[i]=targets[i]-FWD*W*.16*scrape+UP*H*.05*scrape
-            else:
-                targets[i]=leg['rest']+FWD*W*.05*l
+            side=-1 if i%2==0 else 1
+            reach=.06 if i<2 else -.07
+            targets[i]=leg['rest']+(SIDE*side*.08+FWD*reach)*W*(load+drive)
+
+    def spitter_melee(self, load, drive, targets):
+        H,W=self.height,self.width
+        self.move(self.center,-FWD*W*.045*load+FWD*W*.075*drive-UP*H*.05*(load+drive))
+        self.rotate('spine1',SIDE,-.05*load+.07*drive)
+        self.rotate('spine2',SIDE,-.09*load+.14*drive)
+        self.move('neck',FWD*W*(.14*drive-.06*load))
+        self.face_forward(-.07*load+.095*drive)
+        self.mouth(.53*load+.42*drive)
         for arm in self.arms:
-            if arm['index']<0:
-                self.solve(arm,arm['rest']+FWD*W*.18*l-UP*H*.10*l,14)
+            side=arm['index']
+            swipe=1. if side<0 else .60
+            target=arm['rest']+SIDE*W*side*(.13*load-.045*drive)
+            target+=UP*H*(.22*load-.045*drive)+FWD*W*(.23*drive*swipe-.065*load)
+            self.solve(arm,target,14)
+        for leg in self.legs:
+            i=leg['index']
+            targets[i]=leg['rest']+SIDE*(-1 if i%2==0 else 1)*W*.05*(load+drive)
+
+    def spitter_spit(self, action, t, targets):
+        H,W=self.height,self.width
+        if action=='m10-spit-windup':
+            sac=smooth(t/.42)
+            torso=smooth((t-.18)/.47)
+            throat=smooth((t-.40)/.53)
+            expel=kick=0.
+            brace=smooth(t/.70)
+        else:
+            sac=1.-smooth(t/.30)
+            torso=1.-smooth(t/.34)
+            throat=1.-smooth(t/.36)
+            expel=between(t,[(0,0),(.12,1),(.42,.88),(.60,0),(1,0)])
+            kick=between(t,[(0,0),(.44,0),(.64,1),(.82,.55),(1,0)])
+            brace=1.-smooth((t-.55)/.45)
+        self.move('bum',FWD*W*(-.32*torso+.42*expel-.16*kick)+UP*H*(.36*sac-.22*expel+.10*kick))
+        self.squash('bum',1+.20*sac-.10*expel,1+.14*sac,1-.10*sac)
+        self.rotate('bum',SIDE,-.42*torso+.48*expel-.16*kick)
+        self.rotate('spine',SIDE,-.18*torso+.22*expel-.08*kick)
+        self.rotate('spine1',SIDE,-.22*torso+.28*expel-.10*kick)
+        self.rotate('spine2',SIDE,-.20*throat+.26*expel-.08*kick)
+        self.move('neck',FWD*W*(.28*expel-.12*kick)+UP*H*.12*throat)
+        self.face_forward(-.52*throat+.38*expel-.24*kick)
+        self.mouth(.75*throat+.80*expel+.15*kick)
+        for arm in self.arms:
+            side=arm['index']
+            target=arm['rest']+SIDE*W*side*(.38*torso+.14*expel)+UP*H*(.92*torso-.42*expel)+FWD*W*(-.16*torso+.38*expel)
+            self.solve(arm,target,14)
+        for leg in self.legs:
+            i=leg['index']
+            side=-1 if i%2==0 else 1
+            targets[i]=leg['rest']+SIDE*side*W*.14*brace+FWD*W*(-.16*torso+.24*expel if i<2 else -.08*brace)+UP*H*(.22*torso if i<2 else 0)
+
+    def carrier_brace(self, load, drive, targets):
+        H,W=self.height,self.width
+        self.move(self.center,FWD*W*(.13*drive-.060*load)+UP*H*(.08*load-.145*drive))
+        self.rotate(self.center,SIDE,-.22*load+.21*drive)
+        self.face_forward(.045*load+.13*drive)
+        # Counter-rotate the rear hinge so the thorax rises without tipping the sac.
+        self.rotate('body.002',SIDE,.13*load-.15*drive)
+        self.rotate('tail',SIDE,-.05*load-.055*drive)
+        self.move('tail',-UP*H*.115*load-FWD*W*.025*load)
+        for leg in self.legs:
+            i=leg['index']
+            side=-1 if i%2==0 else 1
+            if i<2:
+                targets[i]=leg['rest']+SIDE*W*side*(.15*load+.06*drive)
+                targets[i]+=UP*H*.30*load+FWD*W*(.20*drive-.065*load)
             else:
-                self.solve(arm,arm['rest']-FWD*W*.10*l+SIDE*W*.05*l,14)
+                targets[i]=leg['rest']+(SIDE*W*side*.055-FWD*W*.035)*(load+drive)
+        for arm in self.arms:
+            side=arm['index']
+            self.solve(arm,arm['rest']+SIDE*W*side*(.14*load+.05*drive)
+                       +UP*H*(.29*load-.10*drive)+FWD*W*(.20*drive-.05*load),14)
+
+    def carrier_brood(self, t, targets):
+        H,W=self.height,self.width
+        brace=smooth(t/.27)*(1.-smooth((t-.76)/.24))
+        pulse=(.5-.5*math.cos(t*math.tau*2.5))*brace
+        self.move(self.center,-UP*H*.065*brace)
+        self.rotate('tail',SIDE,.18*pulse)
+        self.squash('tail',1+.069*pulse,1+.05*pulse,1-.044*pulse)
+        self.rotate('tail.001',SIDE,-.06*pulse)
+        for leg in self.legs:
+            i=leg['index']
+            side=-1 if i%2==0 else 1
+            targets[i]=leg['rest']+SIDE*side*W*.10*brace
+        for arm in self.arms:
+            self.solve(arm,arm['rest']+SIDE*arm['index']*W*.07*brace-UP*H*.05*brace,12)
+
+    @staticmethod
+    def step(phase,stance):
+        phase%=1.
+        if phase<stance:
+            return .5-phase/stance,0.
+        swing=(phase-stance)/(1.-stance)
+        return smooth(swing)-.5,math.sin(math.pi*swing)**2
+
+    def gait(self,t,targets,pace=0):
+        H,W=self.height,self.width
+        phase=t*math.tau
+        pulse=math.cos(phase*2)
+        swing=math.sin(phase)
+        family=self.family
+        if family=='brute':
+            sag=.5+.5*math.cos(phase*2-.55)
+            roll=.14*math.cos(phase-.27)
+            self.move(self.center,-UP*H*(.10+.10*sag)-SIDE*W*.035*math.sin(phase))
+            self.rotate(self.center,FWD,roll)
+            self.rotate(self.center,SIDE,.085+.045*sag)
+            self.rotate(self.center,UP,.065*swing)
+            self.face_forward(.025*math.cos(phase-.4))
+            for leg in self.legs:
+                i=leg['index']
+                stride,lift=self.step(t+(.5 if i%2 else 0)+(.32 if i>=2 else 0),.61)
+                travel=FWD*W*stride*(.35 if i<2 else .31)+UP*H*lift*(.28 if i<2 else .18)
+                if i<2:self.heavy_forelimb(i,targets,travel,grounded=1.-lift)
+                else:targets[i]=leg['rest']+travel
+            return
+
+        group={'crawler':(0,2,4),'stalker':(0,3),'spitter':(0,3),'carrier':(0,3,4)}[family]
+        stride,lift,stance={
+            'crawler':(.50,.24,.58),'stalker':(.50,.18,.55),
+            'spitter':(.35,.15,.61),'carrier':(.32,.14,.67),
+        }[family]
+        if family=='crawler':
+            self.move(self.center,UP*H*.012*pulse)
+            self.rotate(self.center,SIDE,.02)
+            self.mouth(.04+.025*swing)
+        elif family=='stalker':
+            self.move(self.center,UP*H*(-.044+.022*pulse))
+            self.rotate(self.center,SIDE,.026*pulse)
+            self.rotate('big_butt',UP,-.08*swing)
+            self.face_forward(.02*pulse,yaw=.09*pace)
+            for arm in self.arms:
+                side=arm['index']
+                # Gather the folded tips in front of the ribs, with only a small sway.
+                folded=arm['rest']+FWD*W*.10-SIDE*W*side*.044+UP*H*(.19+.03*swing*side)
+                self.solve(arm,folded,12)
+        elif family=='spitter':
+            self.move(self.center,UP*H*(.018*pulse-.012))
+            self.rotate(self.center,FWD,.035*swing)
+            self.squash('bum',1+.028*pulse,1+.018*pulse,1-.012*pulse)
+            self.face_forward(.035*pulse)
+        else:
+            lagged=math.cos(phase*2-.48)
+            self.move(self.center,UP*H*(-.065-.048*lagged))
+            self.rotate(self.center,FWD,.07*swing)
+            self.rotate(self.center,SIDE,.043+.029*lagged)
+            self.face_forward(.033*lagged)
+            for arm in self.arms:
+                self.solve(arm,arm['rest']+UP*H*(.06+.06*arm['index']*swing)+FWD*W*.05*pulse,10)
+        for leg in self.legs:
+            i=leg['index']
+            travel,arc=self.step(t+(0 if i in group else .5),stance)
+            direction=(.23*FWD+SIDE*pace).normalized() if pace else FWD
+            targets[i]=leg['rest']+direction*W*stride*travel+UP*H*lift*arc
+
+    def ram_load(self,t,targets):
+        H,W=self.height,self.width
+        load=smooth(t/.77)
+        self.move(self.center,-UP*H*.19*load-FWD*W*.035*load)
+        self.rotate(self.center,SIDE,.22*load)
+        self.face_forward(.05*load)
+        self.ram_jaw(.24*load)
+        for i in range(2):
+            side=-1 if i==0 else 1
+            self.heavy_forelimb(i,targets,(SIDE*side*.11+FWD*.075)*W*load,grounded=load)
+        for leg in self.legs[2:]:
+            i=leg['index']
+            side=-1 if i==2 else 1
+            scrape=between(t,[(0,0),(.23,0),(.48,1),(.71,0),(1,0)]) if i==3 else 0.
+            targets[i]=leg['rest']+W*(-FWD*(.15*load+.070*scrape)+SIDE*side*.068*load)
+            targets[i]+=UP*H*.045*scrape
+
+    def ram_charge(self,t,targets):
+        H,W=self.height,self.width
+        phase=t*math.tau
+        thrust=.5-.5*math.cos(phase)
+        self.move(self.center,UP*H*(-.15+.22*thrust)+FWD*W*.065*thrust)
+        self.rotate(self.center,SIDE,.13+.075*math.sin(phase))
+        self.face_forward(.015)
+        self.ram_jaw(.22)
+        for leg in self.legs:
+            i=leg['index']
+            shift=(.46 if i>=2 else 0)+(.08 if i%2 else 0)
+            travel,lift=self.step(t+shift,.47)
+            swing=FWD*W*travel*(.59 if i<2 else .47)+UP*H*lift*(.27 if i<2 else .21)
+            if i<2:self.heavy_forelimb(i,targets,swing,grounded=1.-lift)
+            else:targets[i]=leg['rest']+swing
+
+    def wall_stun(self,t,targets):
+        H,W=self.height,self.width
+        recoil=between(t,[(0,0),(.3,1),(.72,.76),(1,.78)])
+        slump=smooth(t)
+        self.move(self.center,-FWD*W*(.09+.13*recoil)-UP*H*(.09+.09*slump))
+        self.rotate(self.center,SIDE,-.10*recoil+.13*slump)
+        self.rotate(self.center,FWD,.07*slump)
+        self.face_forward(-.14-.21*recoil-.035*slump,roll=.07*slump)
+        self.ram_jaw(.38+.45*recoil)
+        for i in range(2):
+            side=-1 if i==0 else 1
+            self.heavy_forelimb(i,targets,(FWD*.075+SIDE*side*.12)*W,grounded=1.)
+        for leg in self.legs[2:]:
+            i=leg['index']
+            targets[i]=leg['rest']+(-FWD*.10+SIDE*(-1 if i==2 else 1)*.08)*W
 
     def lag_brood(self, history):
         # The rear mantle skins to tail / tail.001 / tip. Let the thorax
@@ -751,144 +654,51 @@ class Creature:
 
     def pose(self, action, t, seconds):
         self.reset()
-        self.current_action=action
         H,W = self.height,self.width
         crawler = self.family == 'crawler'
         targets = {}
-        if action=='m10-exposed' and self.family=='brute':
-            self.club_swing('m10-recovery',t,targets)
-            self.plant(targets)
-            self.commit()
-            return
-        if action=='m10-feint' and self.family!='stalker':
-            self.pose('m10-windup',0,1.)
-            half_load=.52*between(t,[(0,0),(.34,1),(.48,.92),(.83,0),(1,0)])
-            self.m={n:self.idle_start[n].lerp(m,half_load) for n,m in self.m.items()}
-            back=between(t,[(0,0),(.40,0),(.65,1),(.94,0)])
-            self.rotate(self.center,UP,-.17*back)
-            self.move(self.center,(-FWD*.08+SIDE*.07)*W*back)
-            self.commit()
-            return
-        if action=='m10-exposed':
-            # Keep the impact footprint until the final fifth of native recovery.
-            release=smooth((t-.79)/.21)
-            self.pose('m10-recovery',.14*smooth(t/.27)+.86*release,seconds)
-            limb=getattr(self,'loaded_blade',None) or self.arms[0]
-            tip=self.m[limb['bones'][-1]] @ limb['tip_local']
-            feet={leg['index']:self.m[leg['bones'][-1]] @ leg['tip_local'] for leg in self.legs}
-            weight=smooth(t/.16)*(1-release)
-            roll={'crawler':.38,'stalker':-.44,'brute':.42,'spitter':-.35,'carrier':.32}[self.family]
-            self.rotate(self.center,FWD,roll*weight)
-            self.move(self.center,(-UP*H*.13+SIDE*W*roll*.22)*weight)
-            if self.family=='brute':
-                self.brute_head(1-release,.21*(1-release))
-            else:
-                self.rotate('head',UP,-.43*weight)
-            if self.family=='carrier':self.rotate('tail',SIDE,-.39*weight)
-            if self.family=='spitter':self.mouth(.73*weight)
-            self.plant(feet)
-            self.solve(limb,tip,14)
-            if release:
-                self.m={n:m.lerp(self.idle_start[n],release) for n,m in self.m.items()}
-            self.commit()
-            return
         if action=='m10-feint':
-            self.pose('m10-windup',min(1,t/.54)/3,1.)
-            release=smooth((t-.54)/.46)
-            recoil=between(t,[(0,0),(.45,0),(.68,1),(.79,.9),(1,0)])
-            self.move(self.center,-FWD*W*.31*recoil+UP*H*.14*recoil)
-            self.rotate(self.center,SIDE,-.38*recoil)
-            self.m={n:m.lerp(self.idle_start[n],release) for n,m in self.m.items()}
+            # Borrow the actual loaded pose, then withdraw without entering strike.
+            self.pose('m10-windup',.60,1.)
+            feint=between(t,[(0,0),(.34,1),(.48,.92),(.83,0),(1,0)])
+            self.m={n:self.idle_start[n].lerp(m,.63*feint) for n,m in self.m.items()}
             self.commit()
             return
-        ram = action if action in ('m10-ram-load', 'm10-ram-charge') else ''
-        if ram == 'm10-ram-charge' or action.startswith('m10-pace-'):
-            action = 'm10-run'
-        if ram == 'm10-ram-load':
-            self.ram_load(t, targets)
-            self.ram_jaw(smooth(t))
+        if action=='m10-ram-load':
+            self.ram_load(t,targets)
+        elif action=='m10-ram-charge':
+            self.ram_charge(t,targets)
+        elif action=='m10-wall-stun':
+            self.wall_stun(t,targets)
         elif action in ('m10-waiting','m10-waiting-low'):
             if action=='m10-waiting-low':
                 self.move(self.center,-SIDE*W*.22-UP*H*.21)
                 self.rotate(self.center,FWD,-.32)
             self.waiting(t,targets)
-        elif action == 'm10-idle':
-            breath=math.sin(t*math.tau)
-            shift=math.sin(t*math.tau*.5)
-            self.rotate(self.center,FWD,.055*shift)
-            self.rotate(self.center,SIDE,.035*breath)
-            self.move(self.center,UP*H*.035*(1+breath))
-            self.scale(self.center,1+.018*breath)
-            self.rotate('head',UP,.20*math.sin(t*math.tau))
-            self.rotate('neck',SIDE,-.05*breath)
-            self.mouth(.12+.06*breath,t*seconds)
-            if crawler:
-                for leg in self.legs:
-                    i=leg['index']
-                    if i in [0,5]:
-                        lift=max(0.,math.sin(t*math.tau*2+(0 if i==0 else math.pi)))
-                        targets[i]=leg['rest']+UP*H*.15*lift+FWD*W*.06*lift
+        elif action=='m10-idle':
+            # The footprint fitter samples at exactly .5 s. Preserve the
+            # untouched source standing pose there and across adjacent keys.
+            distance=abs((t*seconds-.5+seconds*.5)%seconds-seconds*.5)
+            breath=smooth((distance-.10)/.52)*math.sin(t*math.tau)
+            self.move(self.center,UP*H*.008*breath)
+            self.scale(self.center,1+.008*breath)
+            self.rotate('head',SIDE,.018*breath)
+            self.mouth(.032*(1-math.cos(t*math.tau))*smooth((distance-.10)/.52))
+            self.commit()
+            return
+        elif action=='m10-run' or action.startswith('m10-pace-'):
+            self.gait(t,targets,1 if action.endswith('-right') else -1 if action.endswith('-left') else 0)
+        elif action in ('m10-windup','m10-strike','m10-recovery','m10-exposed'):
+            if self.family=='brute':
+                self.club_swing(action,t,targets)
             else:
-                for arm in self.arms:
-                    desired=arm['rest']+UP*H*.10*(.5+.5*breath)+SIDE*arm['index']*W*.025*shift
-                    self.solve(arm,desired)
-        elif action == 'm10-run':
-            phase=t*math.tau
-            if not (self.family=='brute' and self.current_action=='m10-run'):
-                self.move(self.center,UP*H*(.025+.025*math.cos(phase*2)))
-                self.rotate(self.center,FWD,.075*math.sin(phase))
-                self.rotate(self.center,SIDE,.11 if crawler else .07)
-            if self.family=='brute' and self.current_action=='m10-run':
-                self.stride_body(t)
-            elif self.family=='brute':
-                plant=math.sin(phase+.22*math.pi)
-                self.move(self.center,SIDE*W*.15*plant-UP*H*.065*abs(plant))
-                self.rotate(self.center,FWD,.16*plant)
-                self.rotate('chest',UP,.22*plant)
-                self.rotate('tail',UP,-.18*plant)
-            for leg in self.legs:
-                i=leg['index'];opposite=(i%2) if crawler else (0 if i in [0,3] else 1)
-                cycle=(t+.5*opposite-(.14 if self.family=='brute' else 0))%1
-                swing=cycle<.42
-                x=between(cycle,[(0,-.5),(.42,.5),(1,-.5)])
-                lift=math.sin(math.pi*cycle/.42) if swing else 0
-                targets[i]=leg['rest']+FWD*x*W*(.68 if crawler else .62)+UP*max(0,lift)*H*(.28 if crawler else .13)
-            self.rotate('head',SIDE,-.08*math.sin(phase*2))
-            if not crawler:
-                for arm in self.arms:
-                    desired=arm['rest']+UP*H*.12+FWD*W*.09*math.sin(phase+arm['index']*math.pi/2)
-                    self.solve(arm,desired)
-        elif action=='m10-wall-stun':
-            slump=smooth(t)
-            self.move(self.center,FWD*W*(.18-.20*slump)-UP*H*(.10+.06*slump))
-            self.rotate(self.center,SIDE,.16+.04*slump)
-            self.rotate(self.center,UP,.34*slump)
-            self.rotate(self.center,FWD,.10+.20*slump)
-            self.move('tail',FWD*W*.26*(1-slump))
-            self.move('head',-FWD*W*(.12+.07*slump)+UP*H*(.06+.04*slump)+SIDE*W*.05*slump)
-            self.rotate('head',UP,1.04+1.06*slump)
-            self.rotate('head',SIDE,-.44-.10*slump)
-            self.rotate('head',FWD,.28+.16*slump)
-            self.ram_jaw(1.1+.39*slump)
-            for arm in self.arms:
-                if arm['index']<0:   # club forefoot braced on the wall foot
-                    self.solve(arm,arm['rest']+FWD*W*.22-UP*H*.12,16)
-                else:                # small left arm hangs off the raised flank
-                    self.solve(arm,arm['rest']+SIDE*W*.14-UP*H*.04,16)
-            for leg in self.legs:
-                i=leg['index']
-                left=leg['rest'].dot(SIDE)>self.base_matrices[self.center].translation.dot(SIDE)
-                targets[i]=leg['rest']+SIDE*W*(.16 if left else -.04)+FWD*W*(.08 if i<2 else -.06)
-        elif action in ('m10-windup','m10-strike','m10-recovery'):
-            if self.family=='brute':self.club_swing(action,t,targets)
-            elif self.family=='carrier':
-                load=.94+.06*t if action=='m10-windup' else 0.
-                drive=between(t,[(0,.80),(.28,1.10),(.72,1.),(1,1.)]) if action=='m10-strike' else 1.-smooth(t) if action=='m10-recovery' else 0.
-                self.carrier_brace(load,drive,targets)
-            elif self.family in ('crawler','spitter'):self.aiming_limbs(action,t,targets)
-            else:self.commitment(action,t,targets)
-        elif self.family=='carrier' and action=='m10-brood':
-            self.carrier_brace(1.-smooth((t-.70)/.30),smooth((t-.70)/.30),targets)
+                load,drive=self.attack_envelope(action,t)
+                {'crawler':self.crawler_bite,'stalker':self.stalker_slash,
+                 'spitter':self.spitter_melee,'carrier':self.carrier_brace}[self.family](load,drive,targets)
+        elif action in ('m10-spit-windup','m10-spit-release'):
+            self.spitter_spit(action,t,targets)
+        elif action=='m10-brood':
+            self.carrier_brood(t,targets)
         elif self.family=='carrier' and action=='m10-stagger':
             tip=between(t,[(0,0),(.12,.82),(.28,1),(.49,.91),(.73,.61),(.89,-.10),(1,0)])
             step=between(t,[(0,0),(.18,0),(.37,1),(.65,.85),(1,0)])
@@ -1068,22 +878,7 @@ class Creature:
                 tip=self.m[arm['bones'][-1]] @ arm['tip_local']
                 land=arm['rest']+SIDE*W*side*.29+FWD*W*(.27 if side<0 else -.13)
                 self.solve(arm,tip.lerp(land,fall))
-        if self.current_action.startswith('m10-pace-'):
-            side=1 if self.current_action.endswith('right') else -1
-            self.rotate('chest',UP,.73*side)
-            self.rotate('neck_lo',UP,-.50*side)
-            self.move(self.center,SIDE*W*.14*side-UP*H*.1)
-        if ram == 'm10-ram-charge':
-            self.ram_jaw(1.)
-            self.move(self.center,FWD*W*(.23+.035*math.cos(t*math.tau))-UP*H*.05)
-            self.move('head',FWD*W*.13+UP*H*.025)
-            self.rotate('head',SIDE,-.11)
-            self.move('tail',-FWD*W*.13)
         self.plant(targets)
-        if self.family=='brute' and self.current_action=='m10-run':
-            self.stride_clubs(t)
-            self.stride_settle(t, targets)
-        if self.family!='brute' and action in ('m10-windup','m10-strike','m10-recovery'):self.show_edge(action,t)
         if action=='m10-spawn' and hasattr(self,'idle_start'):
             settle=smooth((t*seconds-(seconds-.08))/.08)
             if settle>0:
@@ -1104,19 +899,18 @@ DURATIONS = {
 FAMILY_CLIPS = {
     'crawler': {'m10-waiting-low':1.6},
     'stalker': {'m10-waiting-low':1.6, 'm10-pace-left':.64, 'm10-pace-right':.64},
-    'brute': {'m10-waiting-low':1.6, 'm10-ram-load':1.0, 'm10-ram-charge':.5},
+    'brute': {'m10-run':.68, 'm10-waiting-low':1.6, 'm10-ram-load':1.0, 'm10-ram-charge':.50, 'm10-wall-stun':.10},
+    'spitter': {'m10-spit-windup':.50, 'm10-spit-release':.48},
     'carrier': {'m10-brood':.6},
 }
 
 
-def author(family, patterns=None):
+def author(family, patterns=None, out_dir=None):
     arm=import_rig(family)
     creature=Creature(arm,family)
     takes = {name: seconds for name,seconds in DURATIONS.items() if not patterns or any(fnmatchcase(name,p) for p in patterns)}
     for name,seconds in FAMILY_CLIPS.get(family,{}).items():
         if not patterns or any(fnmatchcase(name,p) for p in patterns):takes[name]=seconds
-    if family=='brute' and (not patterns or any(fnmatchcase('m10-wall-stun',p) for p in patterns)):
-        takes['m10-wall-stun']=.10
     if family in ('stalker','crawler','brute','carrier','spitter'):
         for direction in ('front','right','back','left'):
             name=f'm10-hit-rifle-{direction}'
@@ -1124,16 +918,27 @@ def author(family, patterns=None):
     for name,seconds in takes.items():
         new_action(arm,name,seconds)
         last=1+round(seconds*60)
-        # Actual bone keys at30Hz; exporter resamples the keyed animation at60Hz.
-        frames=list(range(1,last+1,2))
+        # Keep the quick release and rebound beats at the full native rate.
+        step=1 if name in ('m10-strike','m10-wall-stun','m10-spit-release') else 2
+        frames=list(range(1,last+1,step))
         if frames[-1]!=last:frames.append(last)
         history=[]
+        if family=='carrier' and name=='m10-run':
+            # Prime the two-sample pendulum across the seamless stride boundary.
+            for frame in (-3,-1):
+                creature.pose(name,(frame-1)/(last-1)+1.,seconds)
+                history.append(creature.m[creature.center].copy())
         for frame in frames:
             bpy.context.scene.frame_set(frame)
             creature.pose(name,(frame-1)/(last-1),seconds)
-            if family=='carrier':creature.lag_brood(history)
+            if family=='carrier' and (name=='m10-run' or name=='m10-stagger' or name.startswith(('m10-hit-','m10-death-'))):
+                creature.lag_brood(history)
             key_pose(arm,frame)
         print('M10 authored',family,name,seconds,flush=True)
+    if out_dir is not None:
+        out_dir.mkdir(parents=True,exist_ok=True)
+        export_motion(arm,out_dir/f'{family}-motion.glb',list(takes))
+        return
     output=ROOT/'public/assets/models/motion'/f'{family}-motion.glb'
     if output.exists():
         selected=ROOT/'tools/assets/m10-motion/.build'/output.name
@@ -1148,4 +953,5 @@ if __name__=='__main__':
     args=sys.argv[sys.argv.index('--')+1:] if '--'in sys.argv else []
     families=next((a.split('=',1)[1] for a in args if a.startswith('--families=')),'crawler,brute').split(',')
     selection=next((a.split('=',1)[1].split(',') for a in args if a.startswith('--clips=')),None)
-    for family in families:author(family,selection)
+    out_dir=next((Path(a.split('=',1)[1]) for a in args if a.startswith('--out-dir=')),None)
+    for family in families:author(family,selection,out_dir)

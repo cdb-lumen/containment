@@ -18,12 +18,16 @@ from mathutils import Matrix, Quaternion, Vector
 
 ROOT = Path(__file__).resolve().parents[3]
 FPS = 60
-CYCLE_SECONDS = 19 / FPS
+# 28 frames per two steps: a ~4.3 steps/s armoured tactical run.
+CYCLE_SECONDS = 28 / FPS
 NOMINAL_SIM_SPEED = 220.0
 UP = Vector((0, -1, 0))
 FORWARD = Vector((1, 0, 0))
 # The imported armature is Rx(-90deg): local-Z is source glTF+Z.
 RIGHT = Vector((0, 0, -1))
+# Ankle targets never ask the two-bone chain for more than this fraction of
+# its length: 2*acos(.975) keeps at least ~25deg of knee flexion everywhere.
+REACH = .975
 
 
 def smooth(value):
@@ -47,36 +51,53 @@ def arc(keys, time):
 
 
 # These are individual stance/airborne paths, not an eight-way rotation of one run.
-# Each tuple holds stance fraction, lift, forward swing bow, lateral swing bow,
-# lead offset, foot yaw, pelvic crouch and hip counter-rotation amplitude.
+# Each tuple holds: desired stance fraction, lift, forward swing bow, lateral
+# swing bow, lead offset, foot yaw (+ = right), mean pelvic crouch, hip yaw
+# oscillation amplitude, directional pelvic turn (+ = right) and the half-stride
+# cap. All lengths are source units (~6.8 per metre). The cap bounds every
+# contact excursion inside the leg's reach; the stance fraction shortens to
+# keep the planted boot exactly at ground speed.
 GAITS = {
-    0: (.36, 1.56, -.32, .12, .50, .015, 1.50, .10),
-    45: (.45, 1.72, .75, .55, .53, .13, 1.72, .16),
-    90: (.45, 1.54, 1.70, .32, .56, .22, 1.90, .24),
-    135: (.45, 1.28, 1.15, -.42, .54, .16, 1.82, .19),
-    180: (.35, 1.82, -.55, .18, .50, -.04, 1.60, .12),
-    225: (.45, 1.28, 1.15, .42, .46, -.16, 1.82, .19),
-    270: (.45, 1.54, 1.70, -.32, .44, -.22, 1.90, .24),
-    315: (.45, 1.72, .75, -.55, .47, -.13, 1.72, .16),
+    0: (.36, 1.10, -.20, .10, .50, .015, .80, .11, 0.0, 2.55),
+    45: (.40, 1.05, .45, .40, .53, .20, .84, .12, .38, 2.25),
+    90: (.40, 1.00, .55, .30, .56, .25, .90, .10, .46, 2.25),
+    135: (.40, .98, .50, -.35, .54, -.20, .86, .11, -.38, 2.25),
+    180: (.35, 1.15, -.40, .14, .50, -.02, .74, .09, 0.0, 2.15),
+    225: (.40, .98, .50, .35, .46, .20, .86, .11, .38, 2.25),
+    270: (.40, 1.00, .55, -.30, .44, -.25, .90, .10, -.46, 2.25),
+    315: (.40, 1.05, .45, -.40, .47, -.20, .84, .12, -.38, 2.25),
 }
 
 
+def stride(direction, source_speed):
+    """Half stride (source units) and the contact fraction that matches it."""
+    stance, *_, cap = GAITS[direction]
+    travel = source_speed * CYCLE_SECONDS
+    half = min(cap, travel * stance * .5)
+    return half, 2 * half / travel
+
+
+def travel_vector(direction):
+    angle = math.radians(direction)
+    return FORWARD * math.cos(angle) + RIGHT * math.sin(angle)
+
+
 def foot_path(direction, side, phase, source_speed):
-    stance, lift, forward_bow, side_bow, offset, yaw, _, _ = GAITS[direction]
+    _, lift, forward_bow, side_bow, offset, yaw, *_ = GAITS[direction]
+    half_stride, stance = stride(direction, source_speed)
     phase = (phase + (offset if side == 'L' else 0.0)) % 1.0
     angle = math.radians(direction)
-    travel = FORWARD * math.cos(angle) + RIGHT * math.sin(angle)
-    half_stride = source_speed * CYCLE_SECONDS * stance * .5
+    travel = travel_vector(direction)
     # The contact segment is strictly linear: its velocity cancels native travel.
     if phase < stance:
         along = half_stride - source_speed * CYCLE_SECONDS * phase
         displacement = travel * along
-        pitch = arc(((0, -.14), (.18, 0), (.60, .025), (.84, .15), (1, .34)), phase / stance)[0]
+        pitch = arc(((0, -.12), (.18, 0), (.60, .02), (.84, .12), (1, .28)), phase / stance)[0]
         if direction in (135, 180, 225):
-            pitch = arc(((0, .22), (.26, .03), (.76, -.04), (1, -.13)), phase / stance)[0]
+            pitch = arc(((0, .18), (.26, .03), (.76, -.03), (1, -.11)), phase / stance)[0]
         return displacement, pitch, yaw, True
     swing = (phase - stance) / (1 - stance)
-    along, height = arc(((0, -half_stride, 0), (.19, -half_stride * 1.12, lift * .58),
+    along, height = arc(((0, -half_stride, 0), (.19, -half_stride * 1.08, lift * .58),
         (.49, -half_stride * .04, lift), (.79, half_stride * .91, lift * .54),
         (1, half_stride, 0)), swing)
     if direction == 180:
@@ -91,7 +112,7 @@ def foot_path(direction, side, phase, source_speed):
     # separates the two shoes in the crossing interval instead of intersecting.
     leading = side == ('L' if math.sin(angle) >= 0 else 'R')
     if direction in (90, 270):
-        displacement += FORWARD * envelope * (.70 * forward_bow if not leading else -.57)
+        displacement += FORWARD * envelope * (forward_bow if not leading else -.45 * forward_bow)
         displacement += RIGHT * envelope * side_bow * (1 if leading else -.6)
     elif direction in (45, 135, 225, 315):
         displacement += FORWARD * envelope * forward_bow * (1 if not leading else -.35)
@@ -99,10 +120,10 @@ def foot_path(direction, side, phase, source_speed):
     else:
         displacement += FORWARD * envelope * forward_bow
         displacement += RIGHT * envelope * side_bow * (-1 if side == 'R' else 1)
-    pitch = arc(((0, .34), (.30, -.30), (.66, -.22), (1, -.14)), swing)[0]
+    pitch = arc(((0, .30), (.30, -.26), (.66, -.18), (1, -.12)), swing)[0]
     if direction in (135, 180, 225):
-        pitch = arc(((0, -.13), (.34, .30), (.72, .24), (1, .22)), swing)[0]
-    return displacement, pitch, yaw * .78 + envelope * (.065 if leading else -.05), False
+        pitch = arc(((0, -.11), (.34, .26), (.72, .20), (1, .18)), swing)[0]
+    return displacement, pitch, yaw * .78 + envelope * (.05 if leading else -.04), False
 
 
 class MarineFootRig:
@@ -113,9 +134,12 @@ class MarineFootRig:
         self.source_speed = NOMINAL_SIM_SPEED / 32 * source_height / 2.05
         self.legs = {}
         self.constraints = []
+        self.clamped = 0
         bpy.context.view_layer.update()
         self.base = {bone.name: bone.matrix.copy() for bone in armature.pose.bones}
+        hips_head = armature.pose.bones['hips'].head.copy()
         for side in ('L', 'R'):
+            thigh = armature.pose.bones['thigh.' + side]
             shin = armature.pose.bones['shin.' + side]
             ankle = armature.pose.bones['ankle.' + side]
             target = bpy.data.objects.new('M10_foot_IK.' + side, None)
@@ -148,10 +172,17 @@ class MarineFootRig:
                     best = (error, angle)
             constraint.pole_angle = best[1]
             self.constraints.append(constraint)
-            self.legs[side] = dict(target=target, pole=pole, ankle=ankle,
-                foot=self.base[ankle.name].translation.copy(),
-                tip_offset=shin.tail.copy() - ankle.matrix.translation,
-                knee=knee)
+            ankle_base = self.base[ankle.name]
+            tip_offset = shin.tail.copy() - ankle_base.translation
+            # The idle stance is a staggered firing stance. Running centres each
+            # boot under its own hip with a narrow athletic track width.
+            outward = .80 if side == 'L' else -.80
+            centre = Vector((hips_head.x + .10 - shin.tail.x, 0, hips_head.z + outward - shin.tail.z))
+            self.legs[side] = dict(target=target, pole=pole, ankle=ankle, thigh=thigh.name,
+                foot=ankle_base.translation.copy(), tip_offset=tip_offset,
+                # Shin tip expressed in the ankle's own frame, for exact pinning.
+                tip_local=ankle_base.to_3x3().inverted() @ tip_offset,
+                reach=REACH * (thigh.length + shin.length), centre=centre, knee=knee)
 
     def reset(self):
         for name, basis in self.base_basis.items():
@@ -161,21 +192,35 @@ class MarineFootRig:
         leg = self.legs[side]
         target_position = leg['foot'] + displacement
         rotation = Quaternion(UP, -yaw) @ Quaternion(RIGHT, -pitch)
+        tip = target_position + rotation @ leg['tip_offset']
+        # Keep the planted/swing boot inside the bent leg's reach.
+        hip = self.armature.pose.bones[leg['thigh']].head
+        reach = tip - hip
+        if reach.length > leg['reach']:
+            correction = reach.normalized() * leg['reach'] - reach
+            target_position += correction
+            tip += correction
+            self.clamped += 1
         matrix = rotation.to_matrix().to_4x4() @ self.base[leg['ankle'].name]
         matrix.translation = target_position
         leg['ankle'].matrix = matrix
-        leg['target'].location = self.armature.matrix_world @ (target_position + rotation @ leg['tip_offset'])
+        leg['target'].location = self.armature.matrix_world @ tip
         pole = leg['knee'] + FORWARD * 5 + RIGHT * knee_open
         leg['pole'].location = self.armature.matrix_world @ pole
 
-    def torso(self, crouch, yaw, lean, lateral, phase, bank=0):
+    def torso(self, crouch, sway, lean, lateral, phase, bank=0, turn=0.0, pelvis=None):
+        """Pelvis turns into the travel lane (turn, + = right) and oscillates by
+        sway; spine and ribs counter-rotate both so chest and weapon stay aimed."""
         hips = self.armature.pose.bones['hips']
+        yaw = -turn + sway
         matrix = Quaternion(UP, yaw).to_matrix().to_4x4() @ self.base['hips']
         matrix.translation = self.base['hips'].translation + UP * -crouch + RIGHT * lateral
+        if pelvis is not None:
+            matrix.translation += pelvis
         hips.matrix = matrix
         bpy.context.view_layer.update()
         # Rotate about each joint, preserving its connected translation.
-        def turn(name, rotation):
+        def rotate(name, rotation):
             bone = self.armature.pose.bones[name]
             matrix = bone.matrix.copy()
             pivot = matrix.translation.copy()
@@ -183,74 +228,80 @@ class MarineFootRig:
             matrix.translation = pivot
             bone.matrix = matrix
 
-        turn('spine', Quaternion(FORWARD, bank) @ Quaternion(RIGHT, lean) @ Quaternion(UP, -1.90 * yaw))
+        rotate('spine', Quaternion(FORWARD, bank) @ Quaternion(RIGHT, lean)
+               @ Quaternion(UP, .72 * turn - .85 * sway))
         bpy.context.view_layer.update()
         # The pack rides the rib cage. Both hands absorb the descending stock
         # a little later, while the head keeps its firing orientation.
-        lag = math.sin((phase - .09) * math.tau) * min(1., abs(yaw) * 5 + crouch * .18)
-        turn('ribs', Quaternion(FORWARD, -.46 * yaw) @ Quaternion(UP, -.35 * yaw))
+        lag = math.sin((phase - .09) * math.tau) * min(1., abs(sway) * 4 + crouch * .15)
+        rotate('ribs', Quaternion(FORWARD, -.18 * sway) @ Quaternion(UP, .28 * turn - .15 * sway))
         bpy.context.view_layer.update()
         for side in ('L', 'R'):
             side_sign = 1 if side == 'L' else -1
-            turn('shoulder.' + side, Quaternion(UP, (.13 + side_sign * .10) * lag)
-                 @ Quaternion(RIGHT, -.18 * lag))
+            rotate('shoulder.' + side, Quaternion(UP, (.07 + side_sign * .05) * lag)
+                   @ Quaternion(RIGHT, -.09 * lag))
         bpy.context.view_layer.update()
         head = self.armature.pose.bones['head']
         level = self.base['head'].copy()
         level.translation = head.matrix.translation
         head.matrix = level
 
-    def pose_cycle(self, direction, phase, weight=1.0, brake=0):
-        self.reset()
-        _, _, _, _, _, _, crouch, rotation = GAITS[direction]
+    def cycle_torso(self, direction, phase, weight=1.0, brake=0, pelvis=None):
+        _, _, _, _, _, _, crouch, rotation, turn, _ = GAITS[direction]
+        _, stance = stride(direction, self.source_speed)
         # Heel arrives ahead of the weight. Pelvis sinks on the loaded foot,
         # followed by a narrower passing position and a rising push-off.
-        beat = math.cos((phase - .13) * math.tau)
-        load = (1 + math.cos((phase - .12) * math.tau * 2)) * .5
-        dip = -.075 + crouch * .22 + .72 * load
+        beat = math.cos((phase - stance * .5) * math.tau)
+        load = (1 + math.cos((phase - stance * .5) * math.tau * 2)) * .5
+        dip = crouch + .34 * (load - .5)
         angle = math.radians(direction)
-        lean = -.215 * math.cos(angle) + .045 * (load - .5)
-        self.torso(dip * weight, beat * (rotation + .25) * weight, lean * weight - .30 * brake * math.cos(angle),
-            beat * (.45 + .17 * abs(math.sin(angle))) * weight, phase, .21 * math.sin(angle) * weight - .24 * brake)
+        forward = math.cos(angle)
+        lean = (-.17 if forward > 0 else -.08) * forward + .03 * (load - .5)
+        self.torso(dip * weight, beat * rotation * weight,
+            lean * weight - .22 * brake * forward,
+            beat * (.15 + .06 * abs(math.sin(angle))) * weight, phase,
+            .10 * math.sin(angle) * weight - .14 * brake, turn * weight, pelvis)
+
+    def cycle_feet(self, direction, phase, weight=1.0):
+        angle = math.radians(direction)
         for side in ('L', 'R'):
-            displacement, pitch, yaw, planted = foot_path(direction, side, phase, self.source_speed)
-            self.control(side, displacement * weight, pitch * weight, yaw * weight,
-                math.sin(angle) * (-.78 if side == 'R' else .32))
+            displacement, pitch, yaw, _ = foot_path(direction, side, phase, self.source_speed)
+            self.control(side, (displacement + self.legs[side]['centre']) * weight,
+                pitch * weight, yaw * weight, math.sin(angle) * (-.60 if side == 'R' else .25))
+
+    def pose_cycle(self, direction, phase, weight=1.0, brake=0, pelvis=None):
+        self.reset()
+        self.cycle_torso(direction, phase, weight, brake, pelvis)
+        self.cycle_feet(direction, phase, weight)
 
     def pose_transition(self, direction, kind, progress):
+        travel = travel_vector(direction)
         if kind == 'start':
             amount = smooth(progress)
-            self.pose_cycle(direction, .62 + progress * .38, amount)
-            # A visible compression precedes the first airborne step.
-            if progress < .55:
-                hips = self.armature.pose.bones['hips']
-                matrix = hips.matrix.copy()
-                push = math.sin(math.pi * progress / .55)
-                travel = FORWARD * math.cos(math.radians(direction)) + RIGHT * math.sin(math.radians(direction))
-                matrix.translation += (-UP * 1.05 + travel * .48) * push
-                hips.matrix = matrix
+            # A compact load-and-drive precedes the first airborne step.
+            push = math.sin(math.pi * progress / .55) if progress < .55 else 0
+            self.pose_cycle(direction, .62 + progress * .38, amount,
+                pelvis=(-UP * .55 + travel * .35) * push)
             return
         if kind == 'stop':
             amount = 1 - smooth(progress)
             settle = arc(((0, 0), (.32, .75), (.66, -.15), (1, 0)), progress)[0]
-            self.pose_cycle(direction, .12 + progress * .34, amount, brake=settle)
-            hips = self.armature.pose.bones['hips']
-            matrix = hips.matrix.copy()
-            travel = FORWARD * math.cos(math.radians(direction)) + RIGHT * math.sin(math.radians(direction))
-            matrix.translation += (travel * 1.75 - UP * 2.85 - RIGHT * .62) * settle
-            hips.matrix = matrix
+            self.reset()
+            self.cycle_torso(direction, .12 + progress * .34, amount, brake=settle,
+                pelvis=(travel * .55 - UP * .70 - RIGHT * .15) * settle)
             # The final braking plant widens by a small amount before settling.
             for side in ('L', 'R'):
                 plant_phase = .04 if side == 'R' else .12 + progress * .34
                 displacement, pitch, yaw, _ = foot_path(direction, side, plant_phase, self.source_speed)
+                displacement = displacement + self.legs[side]['centre']
                 if side == 'R':
                     displacement *= 1 - smooth((progress - .45) / .55)
                 else:
-                    displacement = displacement * amount + RIGHT * .32 * math.sin(math.pi * progress)
+                    displacement = displacement * amount - RIGHT * .18 * math.sin(math.pi * progress)
                 self.control(side, displacement, pitch * amount, yaw * amount)
             return
         # The old lead shoe stays planted for the first third of the reversal;
-        # the second shoe makes a high pivot/crossover before the new push-off.
+        # the second shoe makes a low pivot/crossover before the new push-off.
         old = (direction + 180) % 360
         self.reset()
         amount = smooth(progress)
@@ -258,17 +309,19 @@ class MarineFootRig:
         old_profile = GAITS[old]
         beat = math.sin(math.pi * progress)
         angle = math.radians(direction)
-        self.torso(old_profile[6] * (1 - amount) + new_profile[6] * amount + .7 * beat,
-            old_profile[7] * (1 - amount) + math.sin(angle) * .40 * beat,
-            -.13 * math.cos(angle) * (2 * amount - 1) - .15 * math.cos(angle) * beat,
-            -math.sin(angle) * .22 * (1 - amount), progress)
+        self.torso(old_profile[6] * (1 - amount) + new_profile[6] * amount + .45 * beat,
+            math.sin(angle) * .10 * beat,
+            -.10 * math.cos(angle) * (2 * amount - 1) - .10 * math.cos(angle) * beat,
+            -math.sin(angle) * .15 * (1 - amount), progress, 0,
+            old_profile[8] * (1 - amount) + new_profile[8] * amount,
+            -travel * .30 * beat)
         for side in ('L', 'R'):
             previous, old_pitch, old_yaw, _ = foot_path(old, side, .25, self.source_speed)
             following, new_pitch, new_yaw, _ = foot_path(direction, side, 0, self.source_speed)
             transfer = smooth((progress - (.22 if side == 'L' else 0)) / (.78 if side == 'L' else .72))
-            displacement = previous.lerp(following, transfer)
-            displacement += UP * (math.sin(math.pi * transfer) * (1.8 if side == 'L' else .9))
-            displacement += FORWARD * math.sin(math.pi * transfer) * (1.1 if side == 'L' else -.5)
+            displacement = previous.lerp(following, transfer) + self.legs[side]['centre']
+            displacement += UP * (math.sin(math.pi * transfer) * (1.10 if side == 'L' else .60))
+            displacement += FORWARD * math.sin(math.pi * transfer) * (.50 if side == 'L' else -.30)
             self.control(side, displacement, old_pitch * (1 - transfer) + new_pitch * transfer,
                 old_yaw * (1 - transfer) + new_yaw * transfer)
 
@@ -322,11 +375,22 @@ def build(common, args):
         sampled = []
         for constraint in rig.constraints:
             constraint.mute = False
+        flexion = float('inf')
         for tick in range(frames + 1):
             pose(tick / frames)
             bpy.context.view_layer.update()
             evaluated = armature.evaluated_get(bpy.context.evaluated_depsgraph_get())
-            sampled.append({bone.name: bone.matrix.copy() for bone in evaluated.pose.bones})
+            matrices = {bone.name: bone.matrix.copy() for bone in evaluated.pose.bones}
+            # Hard ankle-to-shin pin: the boot chain hangs from origin, so snap
+            # it onto wherever the evaluated IK shin actually ended.
+            for side in ('L', 'R'):
+                shin = evaluated.pose.bones['shin.' + side]
+                thigh = evaluated.pose.bones['thigh.' + side]
+                ankle = matrices['ankle.' + side]
+                ankle.translation = shin.tail - ankle.to_3x3() @ rig.legs[side]['tip_local']
+                bend = (thigh.tail - thigh.head).angle(shin.tail - shin.head)
+                flexion = min(flexion, math.degrees(bend))
+            sampled.append(matrices)
         for constraint in rig.constraints:
             constraint.mute = True
         common.new_action(armature, name, seconds, FPS)
@@ -349,9 +413,21 @@ def build(common, args):
                     bone.matrix_basis = bone.bone.convert_local_to_pose(
                         matrices[bone.name], bone.bone.matrix_local, invert=True)
             common.key_pose(armature, tick + 1)
+        # Re-evaluate the keyed (constraint-free) action and measure the gap
+        # between each shin tip and its boot's attachment point.
+        gap = 0.0
+        for tick in range(frames + 1):
+            bpy.context.scene.frame_set(tick + 1)
+            for side in ('L', 'R'):
+                ankle = armature.pose.bones['ankle.' + side].matrix
+                tip = ankle.translation + ankle.to_3x3() @ rig.legs[side]['tip_local']
+                gap = max(gap, (armature.pose.bones['shin.' + side].tail - tip).length)
+        pin_report[name] = (gap, flexion)
         names.append(name)
-        print('M10 authored', name, 'seconds', frames / FPS, 'keys', frames + 1, flush=True)
+        print('M10 authored', name, 'seconds', frames / FPS, 'keys', frames + 1,
+              'ankleGap', f'{gap:.2e}', 'minKneeFlexionDeg', round(flexion, 2), flush=True)
 
+    pin_report = {}
     directions = [int(d) for d in args.directions.split(',')]
     if not args.stops_only:
         for direction in directions:
@@ -364,6 +440,11 @@ def build(common, args):
                 record(f'm10-{kind}-{direction}', seconds,
                     lambda progress, direction=direction, kind=kind:
                         rig.pose_transition(direction, kind, progress))
+    worst = max(gap for gap, _ in pin_report.values())
+    print('M10 ankle pin max gap', f'{worst:.3e}', 'source units; min knee flexion',
+          round(min(f for _, f in pin_report.values()), 2), 'deg; reach clamps', rig.clamped, flush=True)
+    if worst >= 1e-4:
+        raise RuntimeError(f'ankle-to-shin pin gap {worst} exceeds 1e-4 source units')
     # Constraints served their authoring purpose; the export contains the baked
     # original-bone keys and does not need a second solve during glTF sampling.
     for bone in armature.pose.bones:
@@ -377,12 +458,16 @@ def build(common, args):
     data = pending.read_bytes()
     length = struct.unpack_from('<I', data, 12)[0]
     document = json.loads(data[20:20 + length])
+    units_per_metre = source_height / 2.05
     for clip in document['animations']:
         direction = int(clip['name'].rsplit('-', 1)[1])
+        half_stride, stance = stride(direction, rig.source_speed)
         clip['extras'] = dict(nominalSimulationSpeed=NOMINAL_SIM_SPEED,
             nominalSourceUnitsPerSecond=rig.source_speed, sourceStandingHeight=source_height,
             runtimeStandingHeight=2.05, fps=FPS, gameDirectionDegrees=direction,
-            loop=clip['name'].startswith('m10-run-'), authoredFootControls='two-bone IK with pole targets')
+            loop=clip['name'].startswith('m10-run-'),
+            strideMetres=round(2 * half_stride / units_per_metre / stance, 4),
+            authoredFootControls='two-bone IK with pole targets; ankle pinned to shin tip')
     metadata = json.dumps(document, separators=(',', ':')).encode()
     metadata += b' ' * ((-len(metadata)) % 4)
     remainder = data[20 + length:]

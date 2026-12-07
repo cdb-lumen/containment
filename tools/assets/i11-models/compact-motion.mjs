@@ -8,7 +8,7 @@ import {join} from 'node:path';
 const directory = 'public/assets/models/motion';
 const io = new NodeIO();
 const sourceDirectory = process.argv[2] ?? directory;
-for (const name of (await readdir(directory)).filter(file => file.endsWith('.glb'))) {
+for (const name of (await readdir(sourceDirectory)).filter(file => file.endsWith('.glb'))) {
  const path = join(directory, name);
  const input = await readFile(join(sourceDirectory, name));
  const source = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)));
