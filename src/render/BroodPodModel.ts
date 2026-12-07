@@ -34,8 +34,14 @@ export function broodPodModel(): ActorModel {
   }
   function reset() {
     previous = -1;
+    root.position.set(0, 0, 0);
+    root.visible = true;
     root.scale.setScalar(1);
     root.rotation.set(0, 0, 0);
+    body.position.set(0, 0, 0);
+    body.rotation.set(0, 0, 0);
+    body.scale.setScalar(1);
+    body.visible = true;
     source.root.traverse(node => {
       if (node instanceof T.Bone) node.matrixAutoUpdate = true;
       if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true;

@@ -24,6 +24,9 @@ import {BOT_NAVIGATION_VERSION,botPursuitLookAhead,botWaypoint as observeBotWayp
 import {observeAbilityAims, type AimEnemy} from './playtest/ability-aim';
 import {BOT_POLICY_VERSION} from './playtest/bot-navigation-version.mjs';
 import {I5_ENCOUNTER_TUNING_ENABLED} from '../../src/game/roguelike/i5Tuning';
+import {weightedSlots} from '../../src/render/ActorSkeletonScheduling';
+import {clearPolygonTopology} from '../../src/game/world/polygonGeometry';
+import * as T from 'three';
 
 export type PresentationDebug = {
  setEnabled(value:boolean):void;
@@ -286,6 +289,112 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
   presentation(value:boolean){if(liveObservation){if(!value)throw Error('Production presentation stays enabled in live observation mode');return;}presentationEnabled=value;presentation?.setEnabled(value);refresh();},
   presentationEvent(event:Record<string,unknown>){if(!presentationEnabled)throw Error('Enable presentation first');presentation?.effect(event);refresh();},
   refresh,
+  /** Read-only actor/corpse persistence audit: detects vanished combatants, zeroed GPU bones, culled on-screen enemies, and sub-deck sinks. */
+  inspectActorVisibility(options:{fast?:boolean}={}){
+   const internal=renderer as unknown as {
+    roomKey?:string;
+    actors?:Map<number,import('../../src/render/models').ActorModel>;
+    corpses?:Array<{model:import('../../src/render/models').ActorModel;id:number;x:number;y:number;age:number;podFall?:unknown;evictAge?:number}>;
+    ragdolls?:{position(id:number):T.Vector3|undefined;snapshot?:()=>unknown};
+   };
+   const sim=game.safeguardStats;
+   const unaccountedEnemyIds=[...sim.unaccountedIds];
+   const missingLiveActors:number[]=[];
+   const onscreenCulledLiveActors:number[]=[];
+   const zeroBoneMatrixActors:number[]=[];
+   const subDeckActors:Array<{id:number;kind:'live'|'corpse';minY:number;maxY:number}>=[];
+   let roomId='unknown';
+   try{roomId=game.node?.templateId??game.node?.id??'unknown';}catch{/* no active room */}
+   if(game.status==='playing'&&!renderer.roomLoading&&internal.roomKey===game.node.id){
+    const bounds=game.geometry.bounds;
+    const solidDeck=(x:number,y:number)=>Number.isFinite(x)&&Number.isFinite(y)&&x>=4&&y>=4&&x<=bounds.width-4&&y<=bounds.height-4&&clearPolygonTopology(game.geometry,{x,y},{x,y},4);
+    const probe=new T.Vector3();
+    const box=new T.Box3();
+    const measureVisibleBounds=(root:T.Object3D)=>{
+     box.makeEmpty();
+     root.traverseVisible(node=>{
+      if(node instanceof T.Mesh&&node.name!=='debug-collider-disc'&&node.name!=='elite-ground-halo')box.expandByObject(node,true);
+     });
+     return box;
+    };
+    const hasZeroWeightedBone=(root:T.Object3D)=>{
+     let zero=false;
+     root.traverseVisible(object=>{
+      if(zero||!(object instanceof T.SkinnedMesh)||!object.skeleton?.boneMatrices)return;
+      const matrices=object.skeleton.boneMatrices;
+      let nonZero=false;
+      for(let i=0;i<matrices.length;i++)if(matrices[i]!==0){nonZero=true;break;}
+      if(!nonZero)return;
+      const slots=weightedSlots(object.geometry);
+      if(!slots)return;
+      for(const slot of slots){
+       const base=slot*16;
+       if(base+15>=matrices.length)continue;
+       let allZero=true;
+       for(let c=0;c<16;c++)if(matrices[base+c]!==0){allZero=false;break;}
+       if(allZero){zero=true;return;}
+      }
+     });
+     return zero;
+    };
+    const seenZero=new Set<number>();
+    for(const enemy of game.enemies.snapshot.enemies){
+     if(enemy.health<=0)continue;
+     const model=internal.actors?.get(enemy.id);
+     const pos=model?.root.position;
+     if(!model||!model.root.parent||!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y)||!Number.isFinite(pos.z)){
+      missingLiveActors.push(enemy.id);
+      continue;
+     }
+     probe.set(enemy.x/32,(model.height||1.2)*.5,enemy.y/32).project(renderer.camera);
+     if(!model.root.visible&&Math.abs(probe.x)<=.85&&Math.abs(probe.y)<=.85&&probe.z>-1&&probe.z<1){
+      onscreenCulledLiveActors.push(enemy.id);
+     }
+     if(model.root.visible&&hasZeroWeightedBone(model.root)){
+      seenZero.add(enemy.id);
+      zeroBoneMatrixActors.push(enemy.id);
+     }
+     if(solidDeck(enemy.x,enemy.y)){
+      if(options.fast){
+       if(pos.y<-0.45)subDeckActors.push({id:enemy.id,kind:'live',minY:pos.y,maxY:pos.y});
+      }else if(model.root.visible){
+       const visibleBounds=measureVisibleBounds(model.root);
+       const minTop=Math.min(0.18,Math.max(0.08,(model.height||1)*.18));
+       if(!visibleBounds.isEmpty()&&(pos.y<-0.45||visibleBounds.max.y<minTop||(visibleBounds.min.y+visibleBounds.max.y)*.5<-0.05)){
+        subDeckActors.push({id:enemy.id,kind:'live',minY:+visibleBounds.min.y.toFixed(4),maxY:+visibleBounds.max.y.toFixed(4)});
+       }
+      }
+     }
+    }
+    for(const corpse of internal.corpses??[]){
+     if(corpse.evictAge!==undefined||corpse.podFall)continue;
+     if(corpse.model.root.visible&&!seenZero.has(corpse.id)&&hasZeroWeightedBone(corpse.model.root)){
+      zeroBoneMatrixActors.push(corpse.id);
+     }
+     const anchor=internal.ragdolls?.position(corpse.id);
+     const cx=(anchor?.x??corpse.x)*32,cy=(anchor?.z??corpse.y)*32;
+     if(!solidDeck(cx,cy))continue;
+     const ry=anchor?.y??corpse.model.root.position.y;
+     if(options.fast){
+      if(ry<-0.45)subDeckActors.push({id:corpse.id,kind:'corpse',minY:ry,maxY:ry});
+     }else if(corpse.model.root.visible){
+      const visibleBounds=measureVisibleBounds(corpse.model.root);
+      if(!visibleBounds.isEmpty()&&(ry<-0.45||visibleBounds.max.y<0.03||(visibleBounds.min.y+visibleBounds.max.y)*.5<-0.15)){
+       subDeckActors.push({id:corpse.id,kind:'corpse',minY:+visibleBounds.min.y.toFixed(4),maxY:+visibleBounds.max.y.toFixed(4)});
+      }
+     }
+    }
+   }
+   return {
+    roomId,
+    unaccountedEnemyIds,
+    missingLiveActors,
+    onscreenCulledLiveActors,
+    zeroBoneMatrixActors,
+    subDeckActors,
+    safeguards:{sim,ragdolls:internal.ragdolls?.snapshot?.()??null},
+   };
+  },
  };
  Object.defineProperty(window,'__containmentDebug',{value:api,configurable:true});
 }

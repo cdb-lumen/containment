@@ -63,6 +63,6 @@ export function instantiateAsset(name:AssetName){
   o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);
   if(o instanceof T.SkinnedMesh){const own=o.skeleton,shared=skeletons.find(s=>s.bones.length===own.bones.length&&s.bones.every((b,i)=>b===own.bones[i]&&s.boneInverses[i].equals(own.boneInverses[i])));if(shared)o.skeleton=shared;else skeletons.push(own);}
  }});
- scheduleActorSkeletons(root);
+ scheduleActorSkeletons(root,name);
  return{root,clips:asset.animations,materials};
 }

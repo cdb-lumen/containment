@@ -71,6 +71,9 @@ export function detectSnapshotDefects(s, previous) {
     if (lingering.length) add('ability-objects-after-room-exit', 'sim', 'medium', {status: s.status, lingering});
   }
   if (s.performance?.graphicsLost === true && s.status === 'playing' && !s.loading) add('context-lost-combat-active', 'render', 'high', {});
+  for (const id of s.actorVisibility?.unaccountedEnemyIds ?? []) {
+    add('unaccounted-enemy-vanish', 'sim', 'high', {entity: `enemy:${id}`});
+  }
   const settled = s.status === 'playing' && previous?.status === 'playing' && sameRoom(s, previous) && !s.loading && !previous.loading;
   if (settled) {
     for (const slot of ['dash', 'tactical', 'power', 'overdrive']) {
@@ -83,6 +86,26 @@ export function detectSnapshotDefects(s, previous) {
     for (const panel of s.hud?.opaqueBounds ?? []) {
       const area = overlapArea(s.hud.marine, panel.bounds);
       if (area > 0) add('hud-covers-marine', 'ui', 'medium', {panel: panel.id, overlapPixels: area, marine: s.hud.marine, bounds: panel.bounds});
+    }
+    const vis = s.actorVisibility, prevVis = previous.actorVisibility;
+    if (vis && prevVis) {
+      const persistent = (listA, listB) => {
+        const seen = new Set(listB ?? []);
+        return (listA ?? []).filter(id => seen.has(id));
+      };
+      for (const id of persistent(vis.missingLiveActors, prevVis.missingLiveActors)) {
+        add('live-enemy-missing-model', 'render', 'high', {entity: `enemy:${id}`});
+      }
+      for (const id of persistent(vis.onscreenCulledLiveActors, prevVis.onscreenCulledLiveActors)) {
+        add('onscreen-enemy-culled', 'render', 'high', {entity: `enemy:${id}`});
+      }
+      for (const id of persistent(vis.zeroBoneMatrixActors, prevVis.zeroBoneMatrixActors)) {
+        add('zero-gpu-bone-matrix', 'render', 'high', {entity: `actor:${id}`});
+      }
+      const prevSubDeck = new Set((prevVis.subDeckActors ?? []).map(entry => `${entry.kind}:${entry.id}`));
+      for (const entry of vis.subDeckActors ?? []) {
+        if (prevSubDeck.has(`${entry.kind}:${entry.id}`)) add('actor-sunk-below-deck', 'render', 'high', {entity: `${entry.kind}:${entry.id}`, elevation: entry});
+      }
     }
   }
   return defects;

@@ -5,7 +5,7 @@ import { sweptCircle } from '../combat/enemyContact';
 import { BUILD_LIMITS, familyBonuses } from './builds';
 import type { BuildCause, BuildCommand, BuildEvent, BuildWeapon } from './builds';
 
-export type MutationTarget = Readonly<{ id: number; x: number; y: number; radius: number; health: number; maxHealth?:number; immovable?:boolean; resistant?:boolean }>;
+export type MutationTarget = Readonly<{ id: number; x: number; y: number; radius: number; health: number; maxHealth?:number; immovable?:boolean; resistant?:boolean; arrivalProtected?:true }>;
 export type MutationHost = Readonly<{
   targets: () => readonly MutationTarget[];
   player?:()=>{x:number;y:number};
@@ -25,6 +25,7 @@ export type MutationHost = Readonly<{
   wallSlam?: (from: MutationTarget, to: Readonly<{x:number;y:number}>, impulse:number) => void;
 }>;
 type Launch = { x: number; y: number; cause: BuildCause; commandId: string; remainingMs: number; touched: Set<number>; ghost?: MutationTarget };
+const MAX_LAUNCH_SPEED=2400;
 
 /** Engine-independent host for all nonterminal build commands. */
 export class MutationRuntime {
@@ -34,7 +35,7 @@ export class MutationRuntime {
   readonly #chill = new Map<number, { stacks: number; expiresAt: number }>();
   readonly #launches = new Map<number, Launch>();
   readonly #killed = new Set<number>();
-  readonly #hits = new Set<string>();
+  readonly #hits = new Map<string, 'rejected' | 'hit'>();
   readonly #commands: BuildCommand[] = [];
   #elements:ElementalRuntime;
   #slow=new Map<number,number>();private secondaryBudget=new Map<string,number>();
@@ -53,7 +54,10 @@ export class MutationRuntime {
       stacks:id=>this.#stacks(id),burning:id=>(this.#burns.get(id)?.expiresAt??0)>this.#time,clearChill:id=>{this.#chill.delete(id);this.#elements.clearFreeze(id);},clearBurn:id=>{this.#burns.delete(id);},
       chill:(t,stacks,duration)=>this.#addChill(t,stacks,duration),effect:(...args)=>host.boonEffect?.(...args),
       damage:(t,n,cause,id,source)=>{try{this.#damage(t,n,{type:'damage',targetId:String(t.id),amount:n,source:'secondary',cause,id},source);}finally{if(source==='status')this.secondaryBudget.delete(cause.chainId);}},
-      push:(t,x,y,cause,id)=>{if(t.immovable||t.resistant){this.#elements.stagger(t);this.#refreshSlow(t);return;}const old=this.#launches.get(t.id);if(!old||Math.hypot(x,y)>Math.hypot(old.x,old.y))this.#launches.set(t.id,{x,y,cause,commandId:id,remainingMs:700,touched:new Set([t.id])});},
+      push:(t,x,y,cause,id)=>{
+        const live=host.targets().find(target=>target.id===t.id&&target.health>0);
+        if(live)this.#startLaunch(live,x,y,cause,id,700);
+      },
     });
   }
 
@@ -83,13 +87,32 @@ export class MutationRuntime {
   /** Crowd constraints yield to the existing swept launch/body-chain solver. */
   isLaunched(id:number):boolean { return this.#launches.has(id); }
 
+  #startLaunch(target:MutationTarget,x:number,y:number,cause:BuildCause,commandId:string,remainingMs:number,dead=false):boolean {
+    const largest=Math.max(Math.abs(x),Math.abs(y));
+    if(target.arrivalProtected||!Number.isFinite(largest)||largest===0)return false;
+    if(target.immovable||target.resistant){
+      if(!dead){this.#elements.stagger(target);this.#refreshSlow(target);}
+      return false;
+    }
+    // Normalize first so even very large finite components keep their direction.
+    const length=Math.hypot(x/largest,y/largest);
+    if(largest>MAX_LAUNCH_SPEED/length){x=x/largest/length*MAX_LAUNCH_SPEED;y=y/largest/length*MAX_LAUNCH_SPEED;}
+    const old=this.#launches.get(target.id);
+    if(old&&Math.hypot(x,y)<=Math.hypot(old.x,old.y)+1e-6)return false;
+    this.#launches.set(target.id,{x,y,cause,commandId,remainingMs,
+      touched:new Set([target.id]),
+      ghost:dead?(old?.ghost??{...target,health:0}):undefined,
+    });
+    return true;
+  }
+
   /** Launch abilities use the ordinary wall/body collision reaction path. */
   launchAbility(target:MutationTarget,x:number,y:number):void {
-    if(!Number.isFinite(x)||!Number.isFinite(y)||!Math.hypot(x,y)||!this.#host.targets().some(t=>t.id===target.id&&t.health>0))return;
-    if(target.immovable||target.resistant){this.#elements.stagger(target);this.#refreshSlow(target);return;}
-    this.#remember(target);
+    if(!Number.isFinite(x)||!Number.isFinite(y)||(!x&&!y))return;
+    const live=this.#host.targets().find(t=>t.id===target.id&&t.health>0);
+    if(!live)return;
     const id=this.#combat.nextMutationEventId('ability-launch');
-    this.#launches.set(target.id,{x,y,cause:{chainId:id,depth:0},commandId:id,remainingMs:900,touched:new Set([target.id])});
+    this.#startLaunch(live,x,y,{chainId:id,depth:0},id,900);
   }
 
   /** Feed ability arcs into Cryo Conductor and Ball Lightning without Arc Filament. */
@@ -99,11 +122,12 @@ export class MutationRuntime {
     this.#elements.arc(origin,active,{chainId:id,depth:0},id);
   }
 
-  /** Call after base projectile damage, with the pre-damage target snapshot. */
-  hit(shotId: string, weapon: BuildWeapon, target: MutationTarget, direction: Readonly<{ x: number; y: number }>,primed=false): void {
+  /** Call after base projectile damage, preserving the target even when the hit was lethal. */
+  hit(shotId: string, weapon: BuildWeapon, target: MutationTarget, direction: Readonly<{ x: number; y: number }>,primed=false, knockback=0): void {
     const eventId=`${shotId}:hit:${target.id}`;
+    // A later shotgun pellet cannot refresh or upgrade the shove.
     if(this.#hits.has(eventId)||this.#hits.size>=BUILD_LIMITS.maxEncounterEvents)return;
-    this.#hits.add(eventId);
+    this.#hits.set(eventId,'rejected');
     this.#shotWeapons.set(shotId,weapon);
     this.#elements.registerShot(shotId,primed);
     this.#activeShot=shotId;
@@ -114,9 +138,16 @@ export class MutationRuntime {
     const before={chill:chilledStacks,burn:(this.#burns.get(target.id)?.expiresAt??0)>this.#time};
     if(!this.#dispatch({ id: eventId, cause: { chainId: shotId, depth: 0 }, type: 'hit',
       weapon, targetId: String(target.id), direction, chilledStacks }))return;
+    this.#hits.set(eventId,'hit');
     const reaction=this.#elements.hit(shotId,weapon,target,direction,before,primed);
     this.#hitCount++;
     const has=(id:import('./types').MutationId)=>this.#combat.hasMutation(id);
+    if(weapon==='shotgun'&&!has('breacher')&&knockback>0){
+     // At 4/s velocity decay, four times the pellet allowance travels about one pellet's distance.
+     const live=this.#host.targets().find(t=>t.id===target.id&&t.health>0);
+     if(live)this.#startLaunch(live,direction.x*knockback*4,direction.y*knockback*4,
+      {chainId:shotId,depth:1},`${eventId}:launch`,700);
+    }
     const command:BuildCommand={type:'damage',targetId:String(target.id),amount:0,source:'secondary',id:`${eventId}:proc`,cause:{chainId:shotId,depth:1}};
     if(has('pressure-point')&&this.#hitCount%5===0){this.#host.boonEffect?.('impact',target.x,target.y);this.#damage(target,24,command);}
     if(has('arc-filament')&&this.#hitCount%4===0){
@@ -144,7 +175,7 @@ export class MutationRuntime {
     this.#killed.add(target.id);
     this.#remember(target);
     const launch = this.#launches.get(target.id);
-    if (launch) { launch.ghost = { ...target, health: 0 }; launch.remainingMs = Math.max(500, launch.remainingMs); }
+    if (launch) { launch.ghost ??= { ...target, health: 0 }; launch.remainingMs = Math.max(500, launch.remainingMs); }
     if(this.#stacks(target.id)>0&&this.#combat.build.mutations.includes('frost-armor')){this.#combat.restoreArmor(3);this.#host.boonEffect?.('shield',target.x,target.y);}
     if(source==='direct'&&++this.#directKills<=24&&this.#directKills%4===0&&this.#combat.build.mutations.includes('leech-rounds')){this.#combat.restoreHealth(4);this.#host.boonEffect?.('leech',target.x,target.y);}
     const killCause=cause??{chainId:eventId??this.#combat.nextMutationEventId('kill-element'),depth:0};
@@ -248,8 +279,7 @@ export class MutationRuntime {
     } else if (command.type === 'impulse') {
       const target = live ?? this.#positions.get(targetId);
       if (!target) return;
-      if(target.immovable||target.resistant){if(live){this.#elements.stagger(target);this.#refreshSlow(target);}return;}
-      this.#launches.set(targetId, { x: command.x, y: command.y, cause: command.cause, commandId: command.id, remainingMs: 900, touched: new Set([targetId]), ...(!live ? { ghost: { ...target, health: 0 } } : {}) });
+      this.#startLaunch(target,command.x,command.y,command.cause,command.id,900,!live);
     } else if (command.type === 'damage') {
       if (live){if(!command.visual)this.#host.boonEffect?.('impact',live.x,live.y);this.#damage(live, command.amount, command);}
     } else if (command.type === 'explosion') {
@@ -274,13 +304,15 @@ export class MutationRuntime {
 
   #stepLaunches(deltaMs: number): void {
     for (const [id, launch] of [...this.#launches]) {
+      if (this.#launches.get(id) !== launch) continue;
       const before = launch.ghost ?? this.#host.targets().find((target) => target.id === id && target.health > 0);
-      if (!before) { this.#launches.delete(id); continue; }
+      if (!before||before.arrivalProtected) { this.#launches.delete(id); continue; }
       this.#remember(before);
       const from=this.#positions.get(id)!;
       const speed = Math.hypot(launch.x, launch.y);
       const dx = launch.x * deltaMs / 1000;
       const dy = launch.y * deltaMs / 1000;
+      if(!Number.isFinite(dx)||!Number.isFinite(dy)){this.#launches.delete(id);continue;}
       let blocked: boolean;
       if (launch.ghost) {
         const moved = this.#host.moveCorpse(before, dx, dy);
@@ -288,18 +320,21 @@ export class MutationRuntime {
         blocked = moved.blocked;
       } else blocked = this.#host.move(id, dx, dy).blocked;
       const current = launch.ghost ?? this.#host.targets().find((target) => target.id === id && target.health > 0);
-      if (!current) { this.#launches.delete(id); continue; }
+      if (!current) { if(this.#launches.get(id)===launch)this.#launches.delete(id); continue; }
       this.#remember(current);
       const contacts:Array<{target:MutationTarget;entry:number}>=[];
-      const targets=this.#host.targets();
-      for(let i=0;i<Math.min(targets.length,BUILD_LIMITS.maxEncounterEvents);i++){
-        const other=targets[i];
-        if(other.health<=0||launch.touched.has(other.id))continue;
-        const entry=sweptCircle(from,current,other,other.radius+current.radius);
-        if(entry===null)continue;
-        const contact={x:from.x+(current.x-from.x)*entry,y:from.y+(current.y-from.y)*entry};
-        if(this.#host.canAffect?.(from,contact)===false||this.#host.canAffect?.(contact,other)===false)continue;
-        contacts.push({target:other,entry});
+      const travelledX=current.x-from.x,travelledY=current.y-from.y;
+      if(travelledX||travelledY){
+        const targets=this.#host.targets();
+        for(let i=0;i<Math.min(targets.length,BUILD_LIMITS.maxEncounterEvents);i++){
+          const other=targets[i];
+          if(other.health<=0||launch.touched.has(other.id))continue;
+          const entry=sweptCircle(from,current,other,other.radius+current.radius);
+          if(entry===null||entry===0&&travelledX*(other.x-from.x)+travelledY*(other.y-from.y)<=0)continue;
+          const contact={x:from.x+travelledX*entry,y:from.y+travelledY*entry};
+          if(this.#host.canAffect?.(from,contact)===false||this.#host.canAffect?.(contact,other)===false)continue;
+          contacts.push({target:other,entry});
+        }
       }
       contacts.sort((a,b)=>a.entry-b.entry||a.target.id-b.target.id);
       for(const {target:other}of contacts){
@@ -310,8 +345,13 @@ export class MutationRuntime {
         this.#dispatch({ id: `${launch.commandId}:body:${other.id}`, cause: launch.cause, type: 'body-collision', targetId: String(other.id), impulse: speed, direction: { x: launch.x, y: launch.y } });
       }
       if (blocked) {
-        this.#launches.delete(id);
-        if(!launch.ghost)this.#host.launchCollision?.(from,current,true);
+        if(!launch.ghost){
+          this.#host.launchCollision?.(from,current,true);
+          // A lethal environmental collision can hand off the body at its final wall pose.
+          const stopped=this.#launches.get(id);
+          if(stopped===launch&&stopped.ghost)this.#host.moveCorpse(stopped.ghost,0,0);
+        }
+        if(this.#launches.get(id)===launch)this.#launches.delete(id);
         this.#dispatch({ id: `${launch.commandId}:wall`, cause: launch.cause, type: 'wall-hit', targetId: String(id), impulse: speed },()=>this.#host.wallSlam?.(current,{x:from.x+dx,y:from.y+dy},speed));
         continue;
       }
@@ -319,7 +359,7 @@ export class MutationRuntime {
       const decay = Math.exp(-4 * deltaMs / 1000);
       launch.x *= decay;
       launch.y *= decay;
-      if (launch.remainingMs <= 0 || !launch.ghost && speed < 10) this.#launches.delete(id);
+      if ((launch.remainingMs <= 0 || !launch.ghost && speed < 10)&&this.#launches.get(id)===launch) this.#launches.delete(id);
     }
   }
 }

@@ -29,14 +29,15 @@ export class DeathRagdolls {
   setQuality(tier:'high'|'low'): void {this.tier=tier;this.delegate?.setQuality(tier);}
   setRoom(...args:Parameters<PhysicsRagdolls['setRoom']>): void {this.room=args;this.delegate?.setRoom(...args);}
   refreshStatic(...args:Parameters<PhysicsRagdolls['refreshStatic']>): void {this.delegate?.refreshStatic(...args);}
-  add(...args:Parameters<PhysicsRagdolls['add']>): void {this.delegate?.add(...args);}
+  add(...args:Parameters<PhysicsRagdolls['add']>): boolean {return this.delegate?.add(...args)??false;}
   update(...args:Parameters<PhysicsRagdolls['update']>): void {this.delegate?.update(...args);}
   has(id:number): boolean {return this.delegate?.has(id)??false;}
+  isActive(id:number): boolean {return this.delegate?.isActive(id)??false;}
   position(id:number) {return this.delegate?.position(id);}
   sync(id:number,x:number,z:number): void {this.delegate?.sync(id,x,z);}
   remove(id:number): void {this.delegate?.remove(id);}
   inspect(id:number) {return this.delegate?.inspect(id);}
   maxJointError(id:number): number {return this.delegate?.maxJointError(id)??0;}
-  snapshot(contacts=false) {return this.delegate?.snapshot(contacts)??{active:0,falling:0,bodies:0,joints:0,settled:0,budget:this.tier==='high'?6:3,collisionGroups:0x00020001,staticColliders:0,stepMs:0,physicsMs:0,starts:0,contacts:0,steps:0,overflow:0};}
+  snapshot(contacts=false) {return this.delegate?.snapshot(contacts)??{active:0,falling:0,bodies:0,joints:0,settled:0,budget:this.tier==='high'?6:3,collisionGroups:0x00020001,staticColliders:0,stepMs:0,physicsMs:0,starts:0,contacts:0,steps:0,overflow:0,subDeckRecoveries:0};}
   dispose(): void {this.room=undefined;this.delegate?.dispose();}
 }

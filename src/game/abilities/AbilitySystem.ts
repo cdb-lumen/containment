@@ -11,6 +11,11 @@ const countdown = (remaining: number, ms: number): number => remaining - ms <= T
 
 /** Coordinates in deterministic world units. */
 export type AbilityPoint = Readonly<{ x: number; y: number }>;
+function wallClearance(d: DeployableSnapshot, point: AbilityPoint): number {
+  const c = Math.cos(d.angle), s = Math.sin(d.angle), x = point.x - d.x, y = point.y - d.y;
+  const dx = Math.abs(x * c + y * s) - d.thickness / 2, dy = Math.abs(-x * s + y * c) - d.length / 2;
+  return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + Math.min(0, Math.max(dx, dy));
+}
 export function deployableContact(d: DeployableSnapshot, from: AbilityPoint, to: AbilityPoint, radius: number): number | null {
   if (d.kind === 'pylon') return sweptCircle(from, to, d, d.radius + radius);
   // Exact swept circle against an oriented wall: flat faces plus four rounded corners.
@@ -786,7 +791,11 @@ export class AbilitySystem {
   private touches(d: Deployable, from: AbilityPoint, to: AbilityPoint, radius: number): boolean { return deployableContact(d, from, to, radius) !== null; }
   /** Hostile movement only: the marine and friendly projectiles never collide with rig walls. */
   blocksMovement(from: AbilityPoint, to: AbilityPoint, radius: number): boolean {
-    return this.deployables.some(d => d.kind !== 'pylon' && d.health > 0 && this.touches(d, from, to, radius));
+    return this.deployables.some(d => {
+      if (d.kind === 'pylon' || d.health <= 0) return false;
+      if (this.touches(d, from, from, radius)) return wallClearance(d, to) <= wallClearance(d, from) + 1e-6;
+      return this.touches(d, from, to, radius);
+    });
   }
   /** Intercept a hostile swept projectile and damage its first blocking wall. */
   interceptProjectile(from: AbilityPoint, to: AbilityPoint, radius: number, damage: number): boolean {

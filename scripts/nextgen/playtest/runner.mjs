@@ -172,6 +172,7 @@ async function snapshot(stagnantSince=Infinity) {
       pursuitRecovery,storyHoldPrompt:g.storyHoldPrompt,storyHoldGrace:g.storyHoldGrace,recoveryGrille:grille&&(r.visible(grille.x,grille.y)||!!grille.returnPosition&&r.visible(grille.returnPosition.x,grille.returnPosition.y))?{...grille,waypoint:readGrille&&(grille.returnPosition||grille.returnRange!==undefined||grille.returnArcCosine!==undefined||grille.returnAisleSide)?d.botWaypoint(returnPoint)??returnPoint:undefined}:undefined,drawnExchange:marks,manualExchange:g.manualExchange,markedClosedEntry:g.markedClosedEntry?.id,delayedPincerHatch:hatch&&{...hatch,visible:r.visible(hatch.breach.x,hatch.breach.y)},relayShelter:g.relayShelter,relayCoverPreview:g.relayCoverPreview,plateLessonTarget:g.weaponLessonPrompt?.target?.id,edgeTells:[...document.querySelectorAll('[data-ranged-shot="true"]:not([hidden])')].map(el=>Number(el.dataset.enemyId)),gate,shutterBait,siege,encounter:g.encounter,run:g.expedition.run,build:g.expedition.build,node:g.node,elapsed:g.elapsed,difficulty:g.difficulty,player:{...g.player,screen:project(g.player.x,g.player.y)},
       weaponRange:d.botWeaponRange(),combat:{...g.combat.snapshot,weapon:g.combat.snapshot.weaponId},resources:g.combat.getRunResources(),reloadingWeapons:Object.keys(g.combat.getRunResources().ammo).filter(id=>g.combat.isWeaponReloading(id)),abilities:g.abilities.snapshot,abilityAims:Object.fromEntries(Object.entries(d.botAbilityAims(enemies)).map(([slot,aim])=>[slot,aim?{...aim,screen:project(aim.x,aim.y,0)}:null])),enemies,candidates,
       hazards:[...(g.boss.snapshot.pendingTelegraph?[{x:g.boss.snapshot.pendingTelegraph.targetX,y:g.boss.snapshot.pendingTelegraph.targetY,radius:g.boss.snapshot.pendingTelegraph.radius,kind:'warning',visible:r.visible(g.boss.snapshot.pendingTelegraph.targetX,g.boss.snapshot.pendingTelegraph.targetY)}]:[]),...g.pools.map(p=>({id:`pool:${p.id}`,x:p.x,y:p.y,radius:p.radius,kind:'pool',visible:r.visible(p.x,p.y),warningRemainingMs:Math.max(0,p.warning)*1000})),...g.bullets.filter(b=>b.kind==='hazard'&&!b.preview).map(b=>({id:`shot:${b.sourceX}:${b.sourceY}:${b.request.angle}`,x:b.x,y:b.y,radius:35,collisionRadius:b.request.radius,kind:'projectile',visible:r.visible(b.x,b.y),vx:Math.cos(b.request.angle)*b.request.speed*g.abilities.hostileTimeScale,vy:Math.sin(b.request.angle)*b.request.speed*g.abilities.hostileTimeScale})),...enemies.filter(e=>e.pendingAttack==='spit'&&e.windupMs>0).map(e=>({id:`native:${e.id}`,x:e.lockX,y:e.lockY,radius:9,kind:'warning',warningRemainingMs:e.windupMs,visible:r.visible(e.lockX,e.lockY)})),...d.events.filter(e=>e.type==='enemy-warning'&&!e.meleeShape&&e.id===undefined&&g.elapsed-e.at<(e.durationMs??800)/1000).map(e=>({x:e.targetX??e.x,y:e.targetY??e.y,radius:e.radius??50,kind:'warning',warningRemainingMs:Math.max(0,(e.durationMs??800)-(g.elapsed-e.at)*1000),visible:r.visible(e.targetX??e.x,e.targetY??e.y)}))],
+      actorVisibility:d.inspectActorVisibility?.({fast:true})??null,
       feintsStarted:g.enemies.feintsStarted,boss:g.boss.snapshot,remaining:g.encounterRemaining,stats:g.stats,topDamageSources:g.roomDamage,deathExchange:g.deathExchange,events:d.events,performance:perf,preparation:r.preparationDiagnostics??[],
       memory:{heap:performance.memory?.usedJSHeapSize??null,geometries:perf.geometries,textures:perf.textures,programs:r.renderer.info.programs?.length??null},
       visualOverlays:['#presentation-beat','#contextual-onboarding'].flatMap(selector=>{const el=document.querySelector(selector);if(!el||el.hidden||!el.getClientRects().length)return [];const b=el.getBoundingClientRect();return [{left:b.left,top:b.top,right:b.right,bottom:b.bottom}];}),
@@ -185,6 +186,7 @@ async function snapshot(stagnantSince=Infinity) {
   committedToCover=state.siege?.choosing===true&&state.siege.coveredIntent===true;
   return state;
 }
+const foundDefects=new Set();
 async function shot(name,s,options={}) {
   const file=`${name}.png`,bytes=await page.screenshot({path:resolve(out,file),timeout:screenshotTimeout,...options});
   report.screenshots.push(file);
@@ -206,11 +208,25 @@ async function shot(name,s,options={}) {
       return {target:node.dataset.target,source:node.dataset.source,element:node.dataset.element,total:Number(node.dataset.total),ticks:Number(node.dataset.ticks??0),
         nearWarning:r.warningObstructs?.(rect.left-8,rect.top-8,rect.right+8,rect.bottom+8)??null};
     });
-    return{contacts,damageReceipts,insets:{...i},marine:r.playerScreenBounds(g.player.radius),framing:r.combatFramingDiagnostics,roomFraming:r.roomCombatFraming?{...r.roomCombatFraming.diagnostics}:null};
+    return{contacts,damageReceipts,actorVisibilityFull:d.inspectActorVisibility?.()??null,insets:{...i},marine:r.playerScreenBounds(g.player.radius),framing:r.combatFramingDiagnostics,roomFraming:r.roomCombatFraming?{...r.roomCombatFraming.diagnostics}:null};
   });
   await writeFile(resolve(out,`${name}.json`),JSON.stringify(s,null,2));
   try{samplePng(bytes);}catch(error){report.defects.push({kind:'black-frame',area:'render',severity:'high',evidence:file,error:String(error)});}
-  if(s.status==='playing'&&!s.loading){const world=sampleWorldPng(bytes,[...(s.hud?.opaqueBounds??[]),...(s.visualOverlays??[])]);if(world.likelyBlank)report.defects.push({kind:'blank-world-behind-hud',area:'render',severity:'high',evidence:file,samples:world});}
+  if(s.status==='playing'&&!s.loading){
+    const world=sampleWorldPng(bytes,[...(s.hud?.opaqueBounds??[]),...(s.visualOverlays??[])]);
+    if(world.likelyBlank)report.defects.push({kind:'blank-world-behind-hud',area:'render',severity:'high',evidence:file,samples:world});
+    const fullVisibility=s.framingEvidence?.actorVisibilityFull;
+    if(fullVisibility){
+      for(const id of fullVisibility.zeroBoneMatrixActors??[]){
+        const entity=`actor:${id}`,key=`zero-gpu-bone-matrix:${s.node?.templateId}:${entity}`;
+        if(!foundDefects.has(key)){foundDefects.add(key);report.defects.push({kind:'zero-gpu-bone-matrix',area:'render',severity:'high',room:s.node?.templateId,elapsed:s.elapsed,entity,evidence:file});}
+      }
+      for(const entry of fullVisibility.subDeckActors??[]){
+        const entity=`${entry.kind}:${entry.id}`,key=`actor-sunk-below-deck:${s.node?.templateId}:${entity}`;
+        if(!foundDefects.has(key)){foundDefects.add(key);report.defects.push({kind:'actor-sunk-below-deck',area:'render',severity:'high',room:s.node?.templateId,elapsed:s.elapsed,entity,elevation:entry,evidence:file});}
+      }
+    }
+  }
   return bytes;
 }
 /** Register an existing evidence frame without changing native input or advancing the clock. */
@@ -298,7 +314,7 @@ try {
   assert.equal((await snapshot()).run.seed,seed,'Native Start must honor diagnostic seed');
   page.setDefaultTimeout(20000);
   assert.equal(await page.evaluate(()=>window.__containmentDebug.game.difficulty),difficulty,'Native start must honor selected difficulty');
-  let previousSnapshot=null;const foundDefects=new Set();
+  let previousSnapshot=null;
   let loadingSince=null,loadingHost=null,loadingRecorded=false,screenSince=performance.now(),screenKey='',steps=0,stagnantSince=0,previousProgress='',probed=new Set();
   while(performance.now()-wallStart<maxWallSeconds*1000) {
     let s=await snapshot(stagnantSince);last=s;

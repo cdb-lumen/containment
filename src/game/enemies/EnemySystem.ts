@@ -37,6 +37,8 @@ const CAMOUFLAGED_ALPHA = 0.35;
 const MAX_KNOCKBACK = 120;
 
 
+export type EnemyRemovalReason = 'breach-departure' | 'brood-interrupted' | 'drill-reset' | 'fixture';
+
 export type EnemyPlayerState = {
   readonly x: number;
   readonly y: number;
@@ -296,6 +298,10 @@ export class EnemySystem {
   readonly #immovables?: EnemySystemOptions['immovables'];
   #nextId = 1;
   #reservedCount = 0;
+  readonly #spawnedIds = new Set<number>();
+  readonly #retired = new Map<number, 'death' | EnemyRemovalReason>();
+  #blockedRemovals = 0;
+  #recoveredPositions = 0;
   #readyTimeMs=0;
   readonly #marineTrail:{x:number;y:number;time:number}[]=[];
   readonly #laneStalkers=new Map<number|undefined,number>();
@@ -372,9 +378,10 @@ export class EnemySystem {
 
   /** Swept movement for mutation impulses, using the same collision policy as AI. */
   moveBy(id:number,dx:number,dy:number,cancelAttack=true):{blocked:boolean} {
-    this.#cachedSnapshot=null;
     const enemy=this.#enemies.get(id);
-    if(!enemy||enemy.arrivalSwing||!Number.isFinite(dx)||!Number.isFinite(dy))return {blocked:true};
+    if(!enemy||enemy.pod||enemy.arrivalSwing)return {blocked:false};
+    if(!Number.isFinite(dx)||!Number.isFinite(dy))return {blocked:true};
+    this.#cachedSnapshot=null;
     const resist=enemy.champion?BRUTE_KNOCKBACK_RESISTANCE:1;
     dx*=resist;dy*=resist;
     if(cancelAttack&&(dx!==0||dy!==0))this.#cancelMelee(enemy);
@@ -454,6 +461,7 @@ export class EnemySystem {
     if(options.lesson==='crawler'){state.speed*=.55;state.baseSpeed=state.speed;}
     if(options.pod){state.health=state.maxHealth=30;state.speed=0;state.alpha=1;}
     this.#enemies.set(state.id, state);
+    this.#spawnedIds.add(state.id);
     const spatialEnemy: SpatialEnemy = {
       id: String(state.id),
       x: state.x,
@@ -622,6 +630,7 @@ export class EnemySystem {
       let largestRadius=28;for(const enemy of this.#enemies.values())if(enemy.radius>largestRadius)largestRadius=enemy.radius;
       this.#resolveCrowd(largestRadius);this.#clearCongestion(movementDelta,largestRadius);
     }
+    this.#sanitizePositions();
     const candidates=combatants.sort((a,b)=>
       Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y)||a.id-b.id);
     for(const enemy of candidates){
@@ -702,6 +711,7 @@ export class EnemySystem {
         }
       }
       this.#reservedCount -= enemy.reservedChildren;
+      this.#retired.set(enemy.id, 'death');
       this.#enemies.delete(enemy.id);
       const spatialEnemy = this.#spatialEnemies.get(enemy.id);
       if (spatialEnemy) this.#spatialHash.remove(spatialEnemy);
@@ -720,9 +730,16 @@ export class EnemySystem {
     return result;
   }
 
-  beginRush(id:number):void {
+  beginRush(id:number,lockCombat=false):void {
     const enemy=this.#enemies.get(id);
-    if(enemy){enemy.rushing=true;enemy.decisionCooldownRemainingMs=0;}
+    if(!enemy)return;
+    if(lockCombat)enemy.withdrawalCancelled=true;
+    if(!enemy.rushing){enemy.rushing=true;enemy.decisionCooldownRemainingMs=0;}
+  }
+
+  canWithdraw(id:number):boolean {
+    const enemy=this.#enemies.get(id);
+    return Boolean(enemy&&!enemy.arrivalSwing&&!enemy.withdrawalCancelled);
   }
 
   releaseStagger(id:number):void {
@@ -737,6 +754,7 @@ export class EnemySystem {
     const enemy=this.#enemies.get(id);
     if(!enemy||enemy.arrivalSwing||enemy.withdrawalCancelled)return false;
     enemy.withdrawing=true;
+    enemy.rushing=false;
     enemy.recoveryFloorMs=undefined;
     this.#cancelMelee(enemy);
     enemy.velocityX=enemy.velocityY=enemy.stunRemainingMs=0;
@@ -777,11 +795,20 @@ export class EnemySystem {
     this.#cachedSnapshot = null;
   }
 
-  remove(id: number): boolean {
+  remove(id: number, reason: EnemyRemovalReason = 'fixture'): boolean {
     this.#cachedSnapshot=null;
     if (!Number.isSafeInteger(id)) return false;
     const enemy = this.#enemies.get(id);
     if (!enemy) return false;
+    if (reason === 'breach-departure' && !enemy.withdrawing) {
+      this.#blockedRemovals++;
+      return false;
+    }
+    if (reason === 'brood-interrupted' && !enemy.pod) {
+      this.#blockedRemovals++;
+      return false;
+    }
+    this.#retired.set(id, reason);
     this.#reservedCount -= enemy.reservedChildren;
     this.#enemies.delete(id);
     const spatialEnemy = this.#spatialEnemies.get(id);
@@ -790,11 +817,45 @@ export class EnemySystem {
     return true;
   }
 
+  get safeguardDiagnostics() {
+    const unaccountedIds: number[] = [];
+    for (const id of this.#spawnedIds) {
+      if (!this.#enemies.has(id) && !this.#retired.has(id)) unaccountedIds.push(id);
+    }
+    return Object.freeze({
+      spawned: this.#spawnedIds.size,
+      active: this.#enemies.size,
+      retired: this.#retired.size,
+      blockedRemovals: this.#blockedRemovals,
+      recoveredPositions: this.#recoveredPositions,
+      unaccountedIds: Object.freeze(unaccountedIds),
+    });
+  }
+
+  #sanitizePositions(): void {
+    for (const enemy of this.#enemies.values()) {
+      if (!Number.isFinite(enemy.velocityX)) enemy.velocityX = 0;
+      if (!Number.isFinite(enemy.velocityY)) enemy.velocityY = 0;
+      if (Number.isFinite(enemy.x) && Number.isFinite(enemy.y)) continue;
+      const fallbackX = Number.isFinite(enemy.stepStartX) ? enemy.stepStartX! : WORLD_WIDTH / 2;
+      const fallbackY = Number.isFinite(enemy.stepStartY) ? enemy.stepStartY! : WORLD_HEIGHT / 2;
+      enemy.x = clamp(fallbackX, enemy.radius, WORLD_WIDTH - enemy.radius);
+      enemy.y = clamp(fallbackY, enemy.radius, WORLD_HEIGHT - enemy.radius);
+      enemy.velocityX = enemy.velocityY = 0;
+      this.#recoveredPositions++;
+      this.#cachedSnapshot = null;
+    }
+  }
+
   reset(): void {
     this.#cachedSnapshot=null;
     this.#enemies.clear();
     this.#spatialHash.clear();
     this.#spatialEnemies.clear();
+    this.#spawnedIds.clear();
+    this.#retired.clear();
+    this.#blockedRemovals = 0;
+    this.#recoveredPositions = 0;
     this.#reservedCount = 0;
     this.#nextId = 1;this.#readyTimeMs=0;this.#marineTrail.length=0;this.#laneStalkers.clear();this.#feintsStarted=0;this.#packFeintMs=1800;this.#engagement.reset();this.#meleeStrikeGapMs=this.#meleeStartGapMs=this.#smallMeleeActive=this.#heavyMeleeActive=0;
   }
@@ -921,6 +982,8 @@ export class EnemySystem {
       const heading=normalized(aim.x-enemy.x,aim.y-enemy.y);
       enemy.velocityX=heading.x*enemy.speed*1.6;
       enemy.velocityY=heading.y*enemy.speed*1.6;
+      enemy.targetX=clamp(aim.x,0,WORLD_WIDTH);
+      enemy.targetY=clamp(aim.y,0,WORLD_HEIGHT);
       return;
     }
 
@@ -1543,7 +1606,7 @@ export class EnemySystem {
     cancelAttack:boolean,
   ): Readonly<{ x: number; y: number }> {
     if (
-      !knockback ||
+      enemy.pod || !knockback ||
       !Number.isFinite(knockback.x) ||
       !Number.isFinite(knockback.y)
     ) {
@@ -1559,24 +1622,31 @@ export class EnemySystem {
     const appliedY = (knockback.y / magnitude) * clampedMagnitude * resistance;
     const previousX = enemy.x;
     const previousY = enemy.y;
-    const candidates = [
-      {
-        x: clamp(previousX + appliedX, 0, WORLD_WIDTH),
-        y: clamp(previousY + appliedY, 0, WORLD_HEIGHT),
-      },
-      { x: clamp(previousX + appliedX, 0, WORLD_WIDTH), y: previousY },
-      { x: previousX, y: clamp(previousY + appliedY, 0, WORLD_HEIGHT) },
-    ];
-    for (const candidate of candidates) {
-      if (
-        (candidate.x === previousX && candidate.y === previousY) ||
-        !this.#movementAllowed(enemy, candidate.x, candidate.y)
-      ) {
-        continue;
+    const steps = Math.max(1, Math.ceil(Math.hypot(appliedX, appliedY) / 8));
+    const stepX = appliedX / steps;
+    const stepY = appliedY / steps;
+    for (let i = 0; i < steps; i++) {
+      const targetX = clamp(enemy.x + stepX, 0, WORLD_WIDTH);
+      const targetY = clamp(enemy.y + stepY, 0, WORLD_HEIGHT);
+      const candidates = [
+        { x: targetX, y: targetY },
+        { x: targetX, y: enemy.y },
+        { x: enemy.x, y: targetY },
+      ];
+      let moved = false;
+      for (const candidate of candidates) {
+        if (
+          (candidate.x === enemy.x && candidate.y === enemy.y) ||
+          !this.#movementAllowed(enemy, candidate.x, candidate.y)
+        ) {
+          continue;
+        }
+        enemy.x = candidate.x;
+        enemy.y = candidate.y;
+        moved = true;
+        break;
       }
-      enemy.x = candidate.x;
-      enemy.y = candidate.y;
-      break;
+      if (!moved) break;
     }
     if(cancelAttack)this.#cancelDisplacedWindup(enemy);
     return Object.freeze({ x: enemy.x - previousX, y: enemy.y - previousY });

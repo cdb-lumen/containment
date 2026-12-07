@@ -69,7 +69,7 @@ function fitSkin(root:T.Object3D,bones:T.Bone[]){
 type BonePose={bone:T.Bone;position:T.Vector3;rotation:T.Quaternion;scale:T.Vector3;auto:boolean};
 type Part={bone:T.Bone;body:RAPIER.RigidBody;bindLinear:T.Matrix4;localAnchor?:T.Vector3};
 type PoseNode={node:T.Object3D;part:Part|undefined};
-type RagdollRecord={skinFloorCheckAt?:number;model:ActorModel;cue:DeathCue;terminalTime:number;terminalPulse:number;parts:Part[];hierarchy:PoseNode[];joints:RAPIER.ImpulseJoint[];poses:BonePose[];age:number;holdTicks:number;settled:boolean;falling:boolean;fallSpeed:number;support:T.Vector3;supportLift:number;rootPosition:T.Vector3;anchor:T.Vector3};
+type RagdollRecord={skinFloorCheckAt?:number;model:ActorModel;cue:DeathCue;terminalTime:number;terminalPulse:number;parts:Part[];hierarchy:PoseNode[];joints:RAPIER.ImpulseJoint[];poses:BonePose[];age:number;holdTicks:number;settled:boolean;falling:boolean;fallSpeed:number;support:T.Vector3;supportLift:number;rootPosition:T.Vector3;anchor:T.Vector3;anchorOffset:T.Vector2};
 type AuthoredDeath={id:number;model:ActorModel;family:string;velocity:{x:number;z:number};cue:DeathCue;hold:number;age:number;duration:number;poses:BonePose[];rootPosition:T.Vector3;anchor:T.Vector3};
 type Room=Pick<RoomTemplate,'width'|'height'|'obstacles'|'boundary'|'voids'>;
 
@@ -80,7 +80,7 @@ export class DeathRagdolls {
  private authored=new Map<number,AuthoredDeath>();
  private tier:'high'|'low'='high';private accumulator=0;
  private q=new T.Quaternion();private inverse=new T.Matrix4();private rigidWorld=new T.Matrix4();
- private stepEstimateMs=0;private elapsedMs=0;private physicsMs=0;private starts=0;private steps=0;private overflow=0;
+ private stepEstimateMs=0;private elapsedMs=0;private physicsMs=0;private starts=0;private steps=0;private overflow=0;private subDeckRecoveries=0;
  private physicsVelocity={x:0,y:0,z:0};
  private skinFloorBounds=new T.Box3();
  setQuality(tier:'high'|'low'){
@@ -92,7 +92,11 @@ export class DeathRagdolls {
    bodies-=record.parts.length;
    this.retire(record);
   }
-  while(this.authored.size>RAGDOLL_BUDGET[tier])this.remove(this.authored.keys().next().value!);
+  for(const [id,death] of this.authored){
+   if(this.authored.size<=RAGDOLL_BUDGET[tier])break;
+   this.authored.delete(id);
+   this.settleWithoutPhysics(id,death);
+  }
  }
  private statics:RAPIER.Collider[]=[];
  private fallLimit=-32;
@@ -101,7 +105,7 @@ export class DeathRagdolls {
  setRoom(room:Room,world?:T.Object3D){
   this.dispose();if(!ready)return;
   this.world=new RAPIER.World({x:0,y:-9.81,z:0});this.world.integrationParameters.numSolverIterations=12;
-  this.accumulator=0;this.elapsedMs=0;this.steps=0;this.starts=0;this.physicsMs=0;this.stepEstimateMs=0;this.overflow=0;
+  this.accumulator=0;this.elapsedMs=0;this.steps=0;this.starts=0;this.physicsMs=0;this.stepEstimateMs=0;this.overflow=0;this.subDeckRecoveries=0;
   if(world){this.refreshStatic(world);return;}
   // Compatibility proxy only. Without rendered geometry furniture heights are
   // unknown, so do not fabricate them. Polygon voids remain floor holes.
@@ -152,7 +156,7 @@ export class DeathRagdolls {
  }
  add(id:number,model:ActorModel,family:string,velocity:{x:number;z:number},cue:DeathCue=model.root.userData.motionDeathCue??'none',holdSeconds=0,skipAuthored=false){
   if(!this.world||this.records.has(id)||this.authored.has(id))return false;
-  if(this.snapshot().active>=RAGDOLL_BUDGET[this.tier]){this.overflow++;return false;}
+  if(this.snapshot().active>=RAGDOLL_BUDGET[this.tier]&&!this.retireOldestActive()){this.overflow++;return false;}
   if(!skipAuthored&&model.poseDeath){
     const poses:BonePose[]=[];model.root.traverse(node=>{if(node instanceof T.Bone){poses.push({bone:node,position:node.position.clone(),rotation:node.quaternion.clone(),scale:node.scale.clone(),auto:node.matrixAutoUpdate});node.matrixAutoUpdate=true;}});
     const duration=model.poseDeath(cue,0);
@@ -166,8 +170,27 @@ export class DeathRagdolls {
   if(bones.length<3||bones.length>20)return false;
   let bodies=0;
   for(const record of this.records.values())bodies+=record.parts.length;
-  if(bodies+bones.length>BODY_BUDGET[this.tier]){this.overflow++;return false;}
+  while(bodies+bones.length>BODY_BUDGET[this.tier]){
+   const freed=this.retireOldestActive();
+   if(!freed){this.overflow++;return false;}
+   bodies-=freed;
+  }
   model.freeze?.();
+  const rootPosition=model.root.position.clone();
+  model.root.updateMatrixWorld(true);
+  const preBounds=this.skinFloorBounds.setFromObject(model.root,true);
+  if(!preBounds.isEmpty()){
+   const origin=this.supportRay.origin;
+   origin.x=rootPosition.x;origin.y=rootPosition.y+.35;origin.z=rootPosition.z;
+   const hit=this.world.castRay(this.supportRay,.45+Math.max(0,rootPosition.y-preBounds.min.y),true,RAPIER.QueryFilterFlags.ONLY_FIXED,GROUPS);
+   if(hit){
+    const floorY=origin.y-hit.timeOfImpact;
+    if(floorY<=rootPosition.y+.08&&preBounds.min.y<floorY){
+     model.root.position.y+=floorY-preBounds.min.y;
+     model.root.updateMatrixWorld(true);
+    }
+   }
+  }
   const parts:Part[]=[],joints:RAPIER.ImpulseJoint[]=[],mass=family==='brute'?3.5:family==='carrier'?1.8:1;
   const posture=DEATH_POSTURE[family]??DEATH_POSTURE.crawler;
   const lift=skipAuthored?0:cue==='frost'?.55:cue==='burn'?.08:cue==='acid'?.04:cue==='arc'?.45:posture.lift;
@@ -219,7 +242,10 @@ export class DeathRagdolls {
   const holdTicks=Number.isFinite(holdSeconds)?Math.floor(Math.min(.032,Math.max(0,holdSeconds))/STEP):0;
   if(holdTicks>0)for(const part of parts)part.body.setEnabled(false);
   this.starts++;
-  this.records.set(id,{skinFloorCheckAt:(family==='carrier'&&originalCreature&&cue!=='frost'&&model.height>=4) ? .75 : undefined,model,cue,terminalTime:0,terminalPulse:0,parts,hierarchy,joints,poses,age:0,holdTicks,settled:false,falling:false,fallSpeed:0,support:new T.Vector3(),supportLift:.25,rootPosition:model.root.position.clone(),anchor:new T.Vector3().copy(parts[0].body.translation())});return true;
+  const first=parts[0].body.translation();
+  const anchor=new T.Vector3(rootPosition.x,first.y,rootPosition.z);
+  const anchorOffset=new T.Vector2(anchor.x-first.x,anchor.z-first.z);
+  this.records.set(id,{skinFloorCheckAt:(family==='carrier'&&originalCreature&&cue!=='frost'&&model.height>=4) ? .75 : undefined,model,cue,terminalTime:0,terminalPulse:0,parts,hierarchy,joints,poses,age:0,holdTicks,settled:false,falling:false,fallSpeed:0,support:new T.Vector3(),supportLift:.25,rootPosition,anchor,anchorOffset});return true;
  }
  update(dt:number,marineX?:number,marineZ?:number){
   this.elapsedMs=this.physicsMs=0;if(!this.world||dt<=0)return;
@@ -242,7 +268,13 @@ export class DeathRagdolls {
     death.model.root.position.x+=dx;death.model.root.position.z+=dz;
     death.anchor.x+=dx;death.anchor.z+=dz;
     death.model.root.updateMatrixWorld(true);
-    if(death.age>=death.duration){this.authored.delete(id);this.add(id,death.model,death.family,death.velocity,death.cue,death.hold,true);}
+    if(death.age>=death.duration){
+     this.authored.delete(id);
+     if(this.add(id,death.model,death.family,death.velocity,death.cue,death.hold,true)){
+      const record=this.records.get(id)!;
+      record.poses=death.poses;record.rootPosition=death.rootPosition;
+     }else this.settleWithoutPhysics(id,death);
+    }
   }
   let active=false,falling=false;for(const r of this.records.values()){active ||= !r.settled;falling ||= r.falling;}
   if(!active&&!falling)return;const start=performance.now(),delta=Math.min(dt,.05);
@@ -289,6 +321,7 @@ export class DeathRagdolls {
   }else this.accumulator=0;
   for(const r of this.records.values()){
    r.age+=delta;r.model.setDeathAge?.(r.age);if(r.falling){this.fall(r,delta);continue;}if(r.settled)continue;if(r.holdTicks>0)continue;this.apply(r);
+   if(r.anchor.y<r.rootPosition.y-.85&&this.recoverSubDeck(r))continue;
    // I13: tall Matron proxies can support empty space after connected-skin
    // joint offsets are restored. Check the drawn bottom once, then hand a
    // genuinely suspended skin to the existing support-aware frozen fall.
@@ -296,8 +329,8 @@ export class DeathRagdolls {
     r.skinFloorCheckAt=undefined;
     if(this.skinSuspendedAboveSupport(r)){this.retire(r,true);continue;}
    }
-   const distant=marineX!==undefined&&marineZ!==undefined&&!r.model.root.visible&&r.age>=1.5&&
-    (r.anchor.x-marineX)**2+(r.anchor.z-marineZ)**2>14**2;
+   const distant=marineX!==undefined&&marineZ!==undefined&&r.age>=1.5&&
+    (r.anchor.x-marineX)**2+(r.anchor.z-marineZ)**2>18**2;
    if(r.parts.every(p=>p.body.isSleeping())||r.age>=6||distant&&this.quiet(r))this.retire(r,true);
   }
   this.elapsedMs=performance.now()-start;
@@ -332,6 +365,14 @@ export class DeathRagdolls {
   const hit=this.world!.castRay(this.supportRay,lift-dy,true,RAPIER.QueryFilterFlags.ONLY_FIXED,GROUPS);
   r.supportLift=.25;
   if(hit){dy=lift-hit.timeOfImpact;r.falling=false;r.fallSpeed=0;}
+  else if(r.support.y+dy<r.rootPosition.y-.15){
+   origin.x=r.anchor.x;origin.y=r.rootPosition.y+.25;origin.z=r.anchor.z;
+   const anchorHit=this.world!.castRay(this.supportRay,.45,true,RAPIER.QueryFilterFlags.ONLY_FIXED,GROUPS);
+   const floorY=anchorHit?origin.y-anchorHit.timeOfImpact:Infinity;
+   if(anchorHit&&floorY<=r.rootPosition.y+.08){
+    dy=floorY-r.support.y;r.falling=false;r.fallSpeed=0;this.subDeckRecoveries++;
+   }
+  }
   r.model.root.position.y+=dy;r.anchor.y+=dy;r.support.y+=dy;r.model.root.updateMatrixWorld(true);
   // Stop retained renderer-owned corpses below every static, including real pits.
   if(r.support.y<this.fallLimit){r.falling=false;r.fallSpeed=0;}
@@ -363,25 +404,69 @@ export class DeathRagdolls {
    // matrix to follow the already updated parent while retaining their locals.
    node.matrixWorldNeedsUpdate=true;node.updateWorldMatrix(false,false);
   }
-  r.anchor.copy(r.parts[0].body.translation());
+  const first=r.parts[0].body.translation();
+  r.anchor.set(first.x+r.anchorOffset.x,first.y,first.z+r.anchorOffset.y);
+ }
+ private cacheSupport(r:RagdollRecord){
+  r.model.root.updateMatrixWorld(true);const bounds=this.skinFloorBounds.setFromObject(r.model.root,true);
+  if(bounds.isEmpty())r.support.copy(r.anchor).y-=.05;
+  else {bounds.getCenter(r.support);r.support.y=bounds.min.y;}
+  // Reach the deck even when the terminal skin is embedded, staying below overhead fixtures.
+  r.supportLift=T.MathUtils.clamp(r.rootPosition.y+.25-r.support.y,.25,1.1);
+ }
+ private settleWithoutPhysics(id:number,death:AuthoredDeath){
+  death.model.poseDeath?.(death.cue,1);
+  const record:RagdollRecord={model:death.model,cue:death.cue,terminalTime:0,terminalPulse:0,parts:[],hierarchy:[],joints:[],poses:death.poses,age:death.age,holdTicks:0,settled:true,falling:true,fallSpeed:0,support:new T.Vector3(),supportLift:.25,rootPosition:death.rootPosition,anchor:death.anchor.clone(),anchorOffset:new T.Vector2()};
+  this.cacheSupport(record);
+  this.records.set(id,record);
+ }
+ private retireOldestActive():number{
+  for(const r of this.records.values())if(!r.settled){
+   const freed=r.parts.length;
+   this.retire(r,true);
+   return freed;
+  }
+  return 0;
+ }
+ private recoverSubDeck(r:RagdollRecord):boolean {
+  const origin=this.supportRay.origin;
+  origin.x=r.anchor.x;origin.y=r.rootPosition.y+.35;origin.z=r.anchor.z;
+  const hit=this.world!.castRay(this.supportRay,.55,true,RAPIER.QueryFilterFlags.ONLY_FIXED,GROUPS);
+  if(!hit)return false;
+  const floorY=origin.y-hit.timeOfImpact;
+  if(floorY>r.rootPosition.y+.08)return false;
+  this.retire(r,true);
+  r.model.root.updateMatrixWorld(true);
+  const bounds=this.skinFloorBounds.setFromObject(r.model.root,true);
+  const bottom=bounds.isEmpty()?r.anchor.y:bounds.min.y;
+  const lift=floorY-bottom;
+  if(lift>0){
+   r.model.root.position.y+=lift;r.anchor.y+=lift;r.support.y+=lift;
+   r.model.root.updateMatrixWorld(true);
+  }
+  r.falling=false;r.fallSpeed=0;
+  this.subDeckRecoveries++;
+  return true;
  }
  private retire(r:RagdollRecord,poseCurrent=false){
   if(r.settled)return;
   if(!poseCurrent)this.apply(r);
-  r.model.root.updateMatrixWorld(true);const bounds=this.skinFloorBounds.setFromObject(r.model.root,true);
-  if(bounds.isEmpty())r.support.copy(r.anchor).y-=.05;
-  else {bounds.getCenter(r.support);r.support.y=bounds.min.y;}
-  // Recover only shallow contact slop. A ray above the whole body can catch an overhead table.
-  r.supportLift=.25;
+  this.cacheSupport(r);
   for(const p of r.parts){p.body.sleep();this.world!.removeRigidBody(p.body);}r.parts=[];r.hierarchy=[];r.joints=[];r.settled=true;r.falling=true;r.fallSpeed=0;
  }
  has(id:number){return this.records.has(id)||this.authored.has(id);}
+ isActive(id:number){return this.authored.has(id)||this.records.get(id)?.settled===false;}
  position(id:number){return this.records.get(id)?.anchor??this.authored.get(id)?.anchor;}
  sync(id:number,x:number,z:number){
   const pending=this.authored.get(id);if(pending){pending.model.root.position.x+=x-pending.anchor.x;pending.model.root.position.z+=z-pending.anchor.z;pending.anchor.x=x;pending.anchor.z=z;pending.velocity.x=pending.velocity.z=0;return;}
   const r=this.records.get(id);if(!r)return;const dx=x-r.anchor.x,dz=z-r.anchor.z;
   if(r.settled){r.model.root.position.x+=dx;r.model.root.position.z+=dz;r.support.x+=dx;r.support.z+=dz;r.falling=true;r.fallSpeed=0;}else{
-   for(const p of r.parts){const v=p.body.translation();p.body.setTranslation({x:v.x+dx,y:v.y,z:v.z+dz},true);p.body.setLinvel({x:0,y:0,z:0},true);}this.apply(r);
+   for(const p of r.parts){
+    const v=p.body.translation(),velocity=p.body.linvel(this.physicsVelocity);
+    p.body.setTranslation({x:v.x+dx,y:v.y,z:v.z+dz},true);
+    p.body.setLinvel({x:0,y:velocity.y,z:0},true);
+   }
+   this.apply(r);
   }
   r.anchor.x=x;r.anchor.z=z;
  }
@@ -396,6 +481,6 @@ export class DeathRagdolls {
  maxJointError(id:number){
   let error=0;for(const j of this.records.get(id)?.joints??[]){const a=j.body1(),b=j.body2(),qa=a.rotation(),qb=b.rotation();const va=new T.Vector3().copy(j.anchor1()).applyQuaternion(new T.Quaternion(qa.x,qa.y,qa.z,qa.w)).add(a.translation());const vb=new T.Vector3().copy(j.anchor2()).applyQuaternion(new T.Quaternion(qb.x,qb.y,qb.z,qb.w)).add(b.translation());error=Math.max(error,va.distanceTo(vb));}return error;
  }
- snapshot(contacts=false){let pairs=0;if(contacts&&this.world)for(const r of this.records.values())for(const part of r.parts)this.world.contactPairsWith(part.body.collider(0),()=>{pairs++;});let active=this.authored.size,falling=0,bodies=0,joints=0;for(const r of this.records.values()){if(!r.settled)active++;if(r.falling)falling++;bodies+=r.parts.length;joints+=r.joints.length;}return{active,falling,bodies,joints,settled:this.records.size+this.authored.size-active-falling,budget:RAGDOLL_BUDGET[this.tier],collisionGroups:GROUPS,staticColliders:(this.world?.colliders.len()??0)-bodies,stepMs:this.elapsedMs,physicsMs:this.physicsMs,starts:this.starts,contacts:pairs,steps:this.steps,overflow:this.overflow};}
+ snapshot(contacts=false){let pairs=0;if(contacts&&this.world)for(const r of this.records.values())for(const part of r.parts)this.world.contactPairsWith(part.body.collider(0),()=>{pairs++;});let active=this.authored.size,falling=0,bodies=0,joints=0;for(const r of this.records.values()){if(!r.settled)active++;if(r.falling)falling++;bodies+=r.parts.length;joints+=r.joints.length;}return{active,falling,bodies,joints,settled:this.records.size+this.authored.size-active-falling,budget:RAGDOLL_BUDGET[this.tier],collisionGroups:GROUPS,staticColliders:(this.world?.colliders.len()??0)-bodies,stepMs:this.elapsedMs,physicsMs:this.physicsMs,starts:this.starts,contacts:pairs,steps:this.steps,overflow:this.overflow,subDeckRecoveries:this.subDeckRecoveries};}
  dispose(){for(const id of this.authored.keys())this.remove(id);for(const id of this.records.keys())this.remove(id);this.world?.free();this.world=undefined;this.statics=[];this.accumulator=0;this.elapsedMs=0;}
 }

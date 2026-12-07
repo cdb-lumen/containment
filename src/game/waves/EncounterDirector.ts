@@ -639,6 +639,11 @@ export class EncounterDirector {
     if(this.coolantPlant)this.interruptedBrood=true;
     return this.plan.schedule.slice(this.dispatched,current.end).filter(request=>request.reinforcement).length;
   }
+  isLungeRecall(live:readonly {role?:EnemyRole;meleePhase?:string}[],pending:number):boolean {
+    const beat=this.plan.beats?.[this.beatIndex];
+    return Boolean(beat?.recallAfterLunge&&!this.clearingBeat&&this.dispatched===beat.end&&!pending
+      &&live.some(enemy=>enemy.role==='flanker'&&enemy.meleePhase==='recovery'));
+  }
   resolveCleanup(live:readonly {type:StandardEnemyId;role?:EnemyRole;priority?:boolean;meleePhase?:string}[],pending:number,siegeReady:boolean):Cleanup|undefined {
     const beat=this.plan.beats?.[this.beatIndex];
     if(!beat||this.clearingBeat)return;
@@ -646,8 +651,7 @@ export class EncounterDirector {
       &&this.plan.schedule.slice(this.dispatched,beat.end).every(request=>request.reinforcement)
       &&!pending&&!live.some(enemy=>enemy.role==='screen'))this.breakBeat(beat.end);
     if(this.broken)return 'withdraw';
-    if(beat.recallAfterLunge&&this.dispatched===beat.end&&!pending
-      &&live.some(enemy=>enemy.role==='flanker'&&enemy.meleePhase==='recovery'))return 'withdraw';
+    if(this.isLungeRecall(live,pending))return 'withdraw';
     if(this.coolantPlant&&beat.grammar==='crossfire'&&!pending&&this.dispatched===beat.end&&live.length>0&&
       live.every(enemy=>!enemy.priority&&(enemy.type==='crawler'||enemy.type==='stalker')))return 'withdraw';
     if(this.withdrawLateScreen&&!pending&&this.dispatched===beat.end&&

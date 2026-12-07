@@ -28,8 +28,10 @@ void main(){
   float depth=texture2D(suitDepth,uv).r;
   if(depth>=1.)discard;
   vec2 screen=gl_FragCoord.xy/screenSize;
+  float hostile=0.;
   if(classified){
     float kind=mod(floor(texture2D(sceneGeometry,screen).a*255.+.5),8.);
+    hostile=step(3.5,kind)*step(kind,6.5);
     if(kind==3.||kind==7.||depth<=texture2D(sceneDepth,screen).r+.000001)discard;
   }
   gl_FragDepth=depth-.000001;
@@ -40,7 +42,7 @@ void main(){
   vec2 paint=texture2D(optics,uv).rg;
   vec3 suit=mix(vec3(.16,.23,.27),rigColor,paint.g);
   suit=mix(suit,vec3(.08,.72,.80),paint.r);
-  gl_FragColor=vec4(mix(suit,vec3(.008,.014,.018),edge),1.);
+  gl_FragColor=vec4(mix(suit,vec3(.008,.014,.018),edge),mix(1.,max(edge*.7,.22),hostile));
   #include <colorspace_fragment>
 }`;
 

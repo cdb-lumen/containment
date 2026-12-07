@@ -52,10 +52,13 @@ export function actorImpact(model: ActorModel | undefined, effect: GameEffect) {
   model.hit?.(strength, direction, effect.weapon==='shotgun'||effect.weapon==='rocket'||!!effect.lethal || (!effect.weapon && (effect.damage ?? 0) >= 36) || (effect.impulse ?? 0) > 200, effect.weapon);
 }
 
+export function statusDeathCue(status: {frozen?:boolean;burning?:boolean;shocked?:boolean;poisoned?:boolean} | undefined): 'none' | 'frost' | 'burn' | 'arc' | 'acid' {
+  return status?.frozen ? 'frost' : status?.burning ? 'burn' : status?.shocked ? 'arc' : status?.poisoned ? 'acid' : 'none';
+}
+
 /** Read the last living status: the native dead-target query has already cleared it. */
 export function actorDeathCue(model: ActorModel): 'none' | 'frost' | 'burn' | 'arc' | 'acid' {
-  const status = model.root.userData.visualStatus;
-  const cue = status?.frozen ? 'frost' : status?.burning ? 'burn' : status?.shocked ? 'arc' : status?.poisoned ? 'acid' : 'none';
+  const cue = statusDeathCue(model.root.userData.visualStatus);
   return model.terminalCue?.(cue) ?? cue;
 }
 

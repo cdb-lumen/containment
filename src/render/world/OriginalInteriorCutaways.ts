@@ -352,6 +352,8 @@ export function ensureExternalCutawayLens(
   cutawayConfig.value.y = (camera as T.PerspectiveCamera).isPerspectiveCamera ? 1 : 0;
 }
 
+type CollapsingBody = {id: number; x: number; y: number; age: number; model: {root: T.Object3D; height: number}};
+
 /** Update localized 3D sightline cutaway lenses with temporal smoothing and hysteresis. */
 export function updateOriginalInteriorCutaways(
   root: T.Object3D | undefined,
@@ -363,6 +365,7 @@ export function updateOriginalInteriorCutaways(
   targets?: RoomCutawayTargets,
   dt = 1 / 60,
   reducedMotion = false,
+  corpses: readonly CollapsingBody[] = [],
 ): void {
   if (!root) { clearInteriorCutaways(); return; }
   const state = states.get(root);
@@ -401,15 +404,29 @@ export function updateOriginalInteriorCutaways(
     if (model?.root?.visible === false) continue;
     const ex = enemy.x / 32, ez = enemy.y / 32;
     const distSq = (ex - mx) * (ex - mx) + (ez - mz) * (ez - mz);
-    if (distSq > 6.5 * 6.5 && !((enemy.windupMs ?? 0) > 0 || (enemy.chargeMs ?? 0) > 0)) continue;
+    if (distSq > 13.5 * 13.5 && !((enemy.windupMs ?? 0) > 0 || (enemy.chargeMs ?? 0) > 0)) continue;
     const eh = model?.height ?? 2.2;
-    if (isPointOccluded(state.pieces, camera, perspective, ex, Math.min(1.5, eh * 0.55), ez, 0.28, 0.08, true)) {
+    if (isPointOccluded(state.pieces, camera, perspective, ex, 0.35, ez, 0.28, 0.08, true) ||
+        isPointOccluded(state.pieces, camera, perspective, ex, Math.min(1.5, eh * 0.55), ez, 0.28, 0.08, true) ||
+        isPointOccluded(state.pieces, camera, perspective, ex, Math.max(0.8, eh * 0.9), ez, 0.28, 0.08, true)) {
       upsertTracker(
         trackers, 1_000_000 + enemy.id, ex, ez, 0.36,
-        Math.min(2.1, Math.max(0.9, eh * 0.88)),
-        Math.min(1.18, Math.max(0.82, enemy.radius / 32 + 0.48)),
-        0.86,
+        Math.max(0.9, eh * 0.95),
+        Math.min(1.48, Math.max(0.82, enemy.radius / 32 + 0.52)),
+        0.88 - 0.04 * Math.min(1, Math.sqrt(distSq) / 13.5),
       );
+    }
+  }
+
+  for (const corpse of corpses) {
+    if (corpse.age >= 2 || !corpse.model.root.visible) continue;
+    // Corpse coordinates already follow the renderer's physics anchor in metres.
+    const {x, y: z} = corpse;
+    const bottom = Math.max(0.2, corpse.model.root.position.y + 0.25);
+    const top = bottom + Math.max(0.7, corpse.model.height * 0.45);
+    if (isPointOccluded(state.pieces, camera, perspective, x, bottom, z, 0.28, 0.08, true) ||
+        isPointOccluded(state.pieces, camera, perspective, x, top, z, 0.28, 0.08, true)) {
+      upsertTracker(trackers, 1_000_000 + corpse.id, x, z, bottom, top, 1.15, 0.88);
     }
   }
 

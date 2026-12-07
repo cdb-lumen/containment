@@ -90,7 +90,9 @@ export function matronModel(): ActorModel {
     root.rotation.set(0, 0, 0);
     root.scale.setScalar(1);
     body.rotation.set(0, 0, 0);
-    body.position.y = body.position.z = 0;
+    body.position.set(0, 0, 0);
+    body.scale.setScalar(1);
+    body.visible = true;
     for (const mesh of shadowReceivers) mesh.castShadow = mesh.receiveShadow = true;
     root.userData.visualStatus = undefined;
     root.userData.motionDeathCue = 'none';

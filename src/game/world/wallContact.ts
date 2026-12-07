@@ -1,10 +1,11 @@
 import type {Point,Rect} from '../roguelike/types';
-import {canOccupyExpedition,type ExpeditionGeometry} from './expeditionGeometry';
+import {canOccupyExpedition,canTraverseExpedition,type ExpeditionGeometry} from './expeditionGeometry';
 const corners=(r:Rect):Point[]=>[{x:r.x,y:r.y},{x:r.x+r.width,y:r.y},{x:r.x+r.width,y:r.y+r.height},{x:r.x,y:r.y+r.height}];
 /** Presentation contact for an already rejected projectile step. Never changes collision. */
 export function wallContact(geometry:ExpeditionGeometry,from:Point,to:Point,radius:number){
  let lo=0,hi=1;
- for(let i=0;i<16;i++){const t=(lo+hi)/2,p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};if(canOccupyExpedition(geometry,p,radius))lo=t;else hi=t;}
+ const canSweep=canOccupyExpedition(geometry,from,radius);
+ for(let i=0;i<16;i++){const t=(lo+hi)/2,p={x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t};if(canSweep?canTraverseExpedition(geometry,from,p,radius):canOccupyExpedition(geometry,p,radius))lo=t;else hi=t;}
  const center={x:from.x+(to.x-from.x)*lo,y:from.y+(to.y-from.y)*lo};
  let distance=Infinity,contact={...center},normal={x:0,y:0};
  const polygons=[corners(geometry.bounds),...geometry.blockers.map(corners),...geometry.boundary?[geometry.boundary]:[],...geometry.voids??[]];

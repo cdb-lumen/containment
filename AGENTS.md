@@ -21,6 +21,14 @@ Keep simulation deterministic and render-free: `src/DepthGame.ts` and gameplay s
 - `scripts/nextgen/`: production captures, galleries, debug fixtures, audio audition and realtime benchmark; see its README.
 - `src/game/roguelike/checkpoints.ts`: versioned, validated checkpoints. New fields need backward-compatible defaults and corrupt-data rejection. Keep UI preferences separate from run saves.
 
+### Actor and corpse persistence invariants
+
+- `EnemySystem.remove(id, reason)` requires an explicit removal reason (`'breach-departure' | 'brood-interrupted' | 'drill-reset' | 'fixture'`) and refuses `'breach-departure'` on non-withdrawing combatants or `'brood-interrupted'` on already-hatched enemies. Enemies never retreat into hatches/vents (owner decision 2026-12-07): every encounter cleanup, broken escort and earned guardian reserve commits survivors to the fight via `beginRush`; only a live guardian reserve may hold at its hatch, and nothing calls `remove(…, 'breach-departure')`.
+- `ActorPool` captures canonical baseline transforms per instance and sanitizes `root`, `body`, `dissolve`, bone `matrixAutoUpdate`, and `frustumCulled` on both `take` and `release`. Any model `reset()` must also restore `body.position`, `body.rotation`, `body.scale`, and visibility completely.
+- `scheduleActorSkeletons` (`src/render/ActorSkeletonScheduling.ts`) tracks runtime `SkinnedMesh.geometry` swaps (frost overlays, LOD switches) and seeds initial full `boneMatrices` so weighted bone slots never remain zeroed on GPU skinning.
+- `DeathRagdolls` snaps sub-deck terminal poses from deck elevation (`rootPosition.y + .35`), never from overhead ceiling height; recovers live/falling bodies that tunnel beneath solid deck without blocking genuine pit falls; and `DepthRenderer` culls settled corpses around `ragdolls.position(corpse.id)` and clamps fallback floor lifts.
+- Inspect read-only with `window.__containmentDebug.inspectActorVisibility()` (`?debug=1`); `npm run playtest` records persistent disappearance defects into `report.json` passively (diagnostics only, not a test suite or gate).
+
 Preserve the DOM hooks the capture, bench and playtest tools drive (`#start`, `#continue`, `#settings`, `#quality`, `#pause`, `#resume`, `#menu`, `#master-volume`, `#sound`, `[data-mutation]`, `[data-route]`, `[data-purchase]`, `[data-weapon]`, `body[data-state]`) and `window.__containmentPerformance`. Update consuming scripts in the same change if a hook must change. Extend the opt-in `?debug=1` / `window.__containmentDebug` fixture API instead of adding globals.
 
 ## Verification (no test suites)

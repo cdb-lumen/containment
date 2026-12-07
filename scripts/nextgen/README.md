@@ -75,3 +75,7 @@ npm run studio -- --only='^portrait-'
 ## Debug hook (`?debug=1`)
 
 Appending `?debug=1` installs `window.__containmentDebug` (`scripts/nextgen/debug.ts`) for deterministic scenario staging (`startRun`, `gotoRoom`, `grantBoons`, `spawn`, `setInput`, `step`, `invulnerable`, `canStand`, `clearShot`, `fillOverdrive`, `uiFixture`, `abilityFixture`, `refresh`). Normal production gameplay never imports the debug module.
+
+`window.__containmentDebug.inspectActorVisibility({fast?})` is a read-only actor and corpse persistence audit of the active playing room. It returns `{roomId, unaccountedEnemyIds, missingLiveActors, onscreenCulledLiveActors, zeroBoneMatrixActors, subDeckActors, safeguards}` (`fast: true` checks root/anchor elevations in O(1) per actor during playtest ticks; full mode inspects visible mesh bounds and weighted GPU `boneMatrices` slots).
+
+It never mutates geometry, materials or transforms and is a diagnostic, not a gate.
