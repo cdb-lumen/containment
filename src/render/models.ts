@@ -1,4 +1,5 @@
 import type { AbilityElement } from '../game/abilities/contract';
+import {applySurfacePolygonOffset} from './world/surfaceDepthLayers';
 import {groundedCollapse} from './motion/GroundedCollapse';
 import {setActorLOD} from './ActorLOD';
 import {wardenRecoil} from './motion/WardenRecoil';
@@ -46,7 +47,7 @@ const CREATURE_ZONE_LEVELS: Readonly<Partial<Record<string, readonly [number, nu
 };
 import {alienIdentity,marineIdentity,FAMILY_IDENTITY,FAMILY_LANTERNS, ENEMY_BODY_COLORS,CREATURE_BODY_HUES,CREATURE_DECK_TINTS,RIG_ACCENTS} from './ActorIdentity';
 export {MAT,box,ball,rod,disposeModel} from './meshParts';
-export type ActorModel={strikeLight?:(point:T.Vector3|undefined,strength:number)=>void;strikeSocket?:(out:T.Vector3)=>T.Vector3|undefined;powerAccent?:(element:AbilityElement,bearing:number)=>void;elementContact?:(element:AbilityElement)=>void;root:T.Group;body:T.Group;limbs:T.Group[];height:number;weapon?:T.Group;
+export type ActorModel={strikeLight?:(point:T.Vector3|undefined,strength:number,dt?:number)=>void;strikeSocket?:(out:T.Vector3)=>T.Vector3|undefined;powerAccent?:(element:AbilityElement,bearing:number)=>void;elementContact?:(element:AbilityElement)=>void;root:T.Group;body:T.Group;limbs:T.Group[];height:number;weapon?:T.Group;
  animate:(time:number,moving:number,aim:number,recoil?:number,reload?:number,velocity?:{x:number;y:number})=>void;
  /** Refresh attached weapon after presentation changes the body pose, before sampling the muzzle. */
  syncWeaponPose?:()=>void;
@@ -252,7 +253,9 @@ export function alien(kind:string,elite=false):ActorModel{
   new T.MeshBasicMaterial({color:0xe8cd91,transparent:true,opacity:.30,depthWrite:false}),
  ):undefined;
  if(halo){
-  halo.name='elite-ground-halo';halo.rotation.x=-Math.PI/2;halo.position.y=.026;
+  // Floor skins reach .022m with a pulled-forward deck tier; clear them by height and bias.
+  halo.name='elite-ground-halo';halo.rotation.x=-Math.PI/2;halo.position.y=.045;
+  applySurfacePolygonOffset(halo.material,'thresholdTrim');
   r.root.add(halo);
  }
  // Offsets use the K11 mesh bind coordinates and follow the posed joint,

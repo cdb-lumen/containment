@@ -44,13 +44,13 @@ export function addRoom40Doors(room: RoomTemplate, box: Box, frame: Material, da
       for (const height of [.38, .88, 1.38]) {
         box(dark, x - side * .01, height, z + end * width * .36, .025, .08, width * .16);
       }
-      box(frame, x - side * .19, .017, z + end * width * .48, .65, .012, .12);
+      box(frame, x - side * .19, .024, z + end * (width * .5 + .06), .65, .028, .12);
     }
-    box(frame, x - side * 1.12, .011, z, 2.24, .019, width + .28);
-    box(dark, x - side * 1.12, .020, z, 2.12, .004, width - .18);
+    box(frame, x - side * 1.12, .012, z, 2.24, .024, width + .28);
+    box(dark, x - side * 1.12, .021, z, 2.12, .018, width - .18);
     for (const mark of [-2, -1, 0, 1, 2]) {
       for (const end of [-1, 1]) {
-        box(warning, x - side * 1.84, .024, z + mark * .58 + end * .09, .30, .004, .075, side * end * .62);
+        box(warning, x - side * 1.84, .030, z + mark * .58 + end * .09, .30, .016, .075, side * end * .62);
       }
     }
     const markerX = x + side * .03;

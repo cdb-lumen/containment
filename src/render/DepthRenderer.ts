@@ -129,6 +129,7 @@ export class DepthRenderer {
  private practicalPools=new PracticalPools(this.scene);private arena=new ArenaStaging(this.scene);private backdrop=new ShipBackdrop(this.scene);private atmosphere=new Atmosphere(this.scene);private heatClock=0;private lighting=new SceneLighting(true);private contacts=new ContactShadows();private muzzle:T.PointLight;private muzzleLife=0;
  private readonly recoveryPosition = new T.Vector3();
  private readonly strikePosition = (id:number) => this.actors.get(id)?.strikeSocket?.(this.recoveryPosition);
+ private fadingStrikeOwner=-1;
  private readonly actorPosition = (id:number) => this.actors.get(id)?.body.getWorldPosition(this.recoveryPosition);
  private pendingShots:GameEffect[]=[];private shotSocket=new T.Vector3();
  private reflection:RoomReflectionCapture;private roomWidth=0;private roomHeight=0;private roomEnvironment:ShipEnvironment='cryogenics';private recoveringGraphics=false;private loseGraphics=()=>{this.cancelRoomPrefetch?.();this.cancelRoomPrefetch=undefined;this.graphicsGeneration++;this.initializedTextures=new WeakMap();this.introspectedPrograms=new WeakSet();for(const target of this.preparationTargets)target.dispose();this.preparationTargets.clear();this.recoveringGraphics=true;this.contextResources.track(this.scene);this.contextResources.track(this.hudScene);this.contextResources.invalidate();this.reflection.invalidate(true);this.post.invalidate();this.lighting.invalidateShadows();};private restoreGraphics=()=>{
@@ -1080,10 +1081,13 @@ export class DepthRenderer {
   });
   this.effects.setGroundPriorityTexture(this.interimAbilities.priorityMask?.texture,this.graphicsAblation!=='prioritySampling');
   this.effects.update(deathDt,this.camera,game.bullets,p.x/UNIT,p.y/UNIT,p.radius/UNIT,enemies,this.actorPosition,this.strikePosition,hud.viewport);
+  // The previous owner keeps tracking its own socket while its claw glow fades out.
+  const strikeOwner=this.effects.strikeOwner,fadingStrike=this.fadingStrikeOwner;
   for(const [id,actor] of this.actors){
-   const point=id===this.effects.strikeOwner?this.strikePosition(id):undefined;
-   actor.strikeLight?.(point,this.effects.strikeStrength);
+   const owner=id===strikeOwner,point=owner||id===fadingStrike?this.strikePosition(id):undefined;
+   actor.strikeLight?.(point,owner?this.effects.strikeStrength:0,deathDt);
   }
+  if(strikeOwner>=0)this.fadingStrikeOwner=strikeOwner;
   if(this.graphicsAblation==='floorResidues'){
    this.effects.showFloorDecals(false);
    this.interimAbilities.kit?.hideFloorResidues();
@@ -1108,7 +1112,7 @@ export class DepthRenderer {
    if(enemy.champion==='warden'||enemy.health<=0||!(enemy.windupMs>0||enemy.chargeMs>0||enemy.meleeOrder===1||enemy.meleePhase==='strike'))continue;
    const actor=this.actors.get(enemy.id);if(actor)this.post.markCombatOutline(actor.root);
   }
-  this.post.finishCombatOutlines();
+  this.post.finishCombatOutlines(deathDt);
   try{
    this.post.render(dt,frameMs);
    const hidden=menu||combat.dead;

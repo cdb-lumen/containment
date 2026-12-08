@@ -45,7 +45,7 @@ export function addRoom41Kit(room: RoomTemplate, instances: OriginalKitInstance[
     const isLatheShell = room.id === 'infested-workshop'
       && asset === 'brood-consumed-shell'
       && Math.abs(instance.matrix.elements[12] * 32 - 650) < 20;
-    if ((room.id === 'infested-workshop' && (asset === 'swallowed-workbay' || asset === 'engulfed-milling-machine' || isLatheShell)) ||
+    if ((room.id === 'infested-workshop' && (asset === 'swallowed-workbay' || asset === 'engulfed-milling-machine' || asset === 'engulfed-repair-bench' || isLatheShell)) ||
         (room.id === 'transmission-chamber' && asset === 'uplink-tracking-dish')) {
       instances.splice(i, 1);
     }

@@ -1,3 +1,4 @@
+import {installOwnedRoomSurfaces} from './world/surfaceDepthLayers';
 import * as T from 'three';
 import {roomModelCache,retireRoomModels} from './RoomModelCache';
 import {disposeModel} from './meshParts';
@@ -26,11 +27,16 @@ export function attachReleasedBerth(room:T.Group,onChanged:()=>void,load:(signal
   validate(s);s.name='released-berth';s.position.set(135/32,0,440/32);s.traverse(o=>{
     if(!(o instanceof T.Mesh))return;
     o.castShadow=o.receiveShadow=true;
-    if(o.material.name==='10 washable recovery upholstery'){
-      o.material.emissive.setHex(0x68bec8);
-      o.material.emissiveIntensity=.27;
+    const mat=o.material;
+    if(mat instanceof T.MeshStandardMaterial){
+     if(mat.name==='10 washable recovery upholstery'){
+      mat.emissive.setHex(0x68bec8);
+      mat.emissiveIntensity=.27;
+     }
     }
   });
+  installOwnedRoomSurfaces(s, mat => mat.name==='11 release LCD'?'recessedDisplay':
+    (mat.name==='12 deck tread'||mat.name==='04 EPDM gasket')?'flushOverlay':'defaultSurface');
   const oldSigns=new Set(fallback.userData.localSigns??[]);
   room.add(s);room.userData.localSigns=(room.userData.localSigns??[]).filter((sign:unknown)=>!oldSigns.has(sign));disposeModel(fallback);owner.state='ready';
  }).catch(()=>{if(source){retire(source);source=undefined;}if(active){active=false;controller.abort();owner.state='fallback';}}).then(()=>{

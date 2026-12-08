@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset} from './surfaceDepthLayers';
 import * as T from 'three';
 import type {Point,RoomTemplate} from '../../game/roguelike/types';
 import {SHIP_ARCHITECTURE_PLANS} from '../../game/roguelike/shipArchitectureLayouts';
@@ -20,10 +21,10 @@ export function buildL8ShipSeamGrowth(id:string,t:Plan):T.Group|null{
  const root=new T.Group();root.name='l8-ship-seam-growth';
  const body=new T.MeshStandardMaterial({name:'l8-rooted-membrane',color:0x71616a,roughness:.78,metalness:.025,vertexColors:true,side:T.DoubleSide});
  const vein=new T.MeshStandardMaterial({name:'l8-rooted-fibre',color:0x8b9278,roughness:.74,metalness:.015,emissive:0x465032,emissiveIntensity:.07,vertexColors:true,side:T.DoubleSide});
- body.userData.actorMaterial=vein.userData.actorMaterial=true;
+ body.userData.actorMaterial=vein.userData.actorMaterial=body.userData.renderLocalSurface=vein.userData.renderLocalSurface=true;
  // Exact solid faces carry shallow folded skins; offset only resolves their
  // coplanar attachment to the manufactured wall, without moving any vertex.
- body.polygonOffset=vein.polygonOffset=true;body.polygonOffsetFactor=vein.polygonOffsetFactor=-1;body.polygonOffsetUnits=vein.polygonOffsetUnits=-1;
+ applySurfacePolygonOffset(body, 'flushOverlay');applySurfacePolygonOffset(vein, 'flushOverlay');
  const bins=[{p:[] as number[],c:[] as number[]},{p:[] as number[],c:[] as number[]}],arena=plan.arena;
  const deck=(a:Point,b=a)=>clearPolygonTopology(t,a,b)&&t.obstacles.every(r=>clearRectSweep(a,b,0,r));
  const outsideQuiet=(a:Point,b:Point)=>distanceToSegment(arena,a,b)>=QUIET;

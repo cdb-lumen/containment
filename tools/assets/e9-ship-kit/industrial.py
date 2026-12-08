@@ -53,6 +53,7 @@ for name, hex_color in PALETTE.items():
     if name in ('e9-cyan', 'e9-amber', 'e9-violet', 'e9-green'):
         shader.inputs['Emission Color'].default_value = color
         shader.inputs['Emission Strength'].default_value = 3.2 if name == 'e9-violet' else 2.4
+    material.use_backface_culling = True
     MATERIALS[name] = material
 
 
@@ -181,9 +182,9 @@ def chassis(width, depth, height, cutaway=False):
 
 def instrument(x, y, z, color='e9-cyan', width=.22, height=.14):
     box('Recessed instrument bezel', (x, y, z), (width + .065, .045, height + .055), 'e9-dark', .009)
-    box('Instrument phosphor', (x, y - .027, z), (width, .01, height), color, .002)
+    box('Instrument phosphor', (x, y - .028, z), (width, .012, height), color, .002)
     for n in range(2):
-        box('Quiet meter graduations', (x + .01, y - .033, z + (n - .5) * height * .35), (width * .58, .003, .009), 'e9-dark', 0)
+        box('Quiet meter graduations', (x + .01, y - .035, z + (n - .5) * height * .35), (width * .58, .006, .009), 'e9-dark', 0)
 
 
 def pierced_panel(name, x, y, z, width, height, hole):
@@ -205,29 +206,29 @@ def plenum(name, height):
     """P11 authored low-density replacement: intact panels and captive ducts."""
     asset(name)
     width, depth = 4.8, 1.4
-    box('Grounded plenum shell', (0, 0, height/2), (width, depth-.2, height), 'e9-body', .035)
-    box('Rear mounting spine',(0,.68,height/2),(width,.04,height),'e9-body',0)
-    box('Shadowed top service recess', (0, 0, height-.025), (width-.15, depth-.16, .05), 'e9-dark', 0)
+    box('Grounded plenum shell', (0, .02, height/2), (width-.02, depth-.18, height), 'e9-body', .035)
+    box('Rear mounting spine',(0,.64,height/2),(width,.08,height-.03),'e9-body',0)
+    box('Shadowed top service recess', (0, 0, height-.015), (width-.18, depth-.20, .046), 'e9-dark', 0)
     for sx in (-1, 1):
-        box('Manufactured end stile', (sx*2.34, -.65, height/2), (.12, .08, height), 'e9-trim', .012)
+        box('Manufactured end stile', (sx*2.34, -.64, height/2-.005), (.12, .08, height-.03), 'e9-trim', .012)
     radius=.26 if height<1 else .36
     z=height*.53
     for i,x in enumerate((-1.55,0,1.55)):
-        box('Independent service door', (x,-.628,z), (1.38,.025,height-.22), 'e9-body',0)
-        cylinder('Recessed duct shadow', (x,-.653,z), radius+.045,.015,'e9-dark','Y',12,0)
-        ring('Raised duct collar', (x,-.672,z),radius+.045,.025,'e9-trim',segments=12)
-        cylinder('Fan bearing', (x,-.683,z),.06,.03,'e9-trim','Y',8,0)
+        box('Independent service door', (x,-.605,z), (1.38,.040,height-.22), 'e9-body',0)
+        cylinder('Recessed duct shadow', (x,-.628,z), radius+.045,.016,'e9-dark','Y',12,0)
+        ring('Raised duct collar', (x,-.645,z),radius+.045,.028,'e9-trim',segments=12)
+        cylinder('Fan bearing', (x,-.656,z),.06,.032,'e9-trim','Y',8,0)
         for blade in range(4):
             a=blade*math.pi/2
-            obj=box('Captive fan vane',(x+math.cos(a)*radius*.45,-.678,z+math.sin(a)*radius*.45),
-                    (radius*.8,.015,.045),'e9-body',0)
+            obj=box('Captive fan vane',(x+math.cos(a)*radius*.45,-.650,z+math.sin(a)*radius*.45),
+                    (radius*.8,.018,.045),'e9-body',0)
             obj.rotation_euler[1]=-a+.2
         for slot in range(3):
-            box('Lower cooling louvre',(x,-.65,(.14+slot*.03) if height<1 else (.2+slot*.07)),(.65,.018,.012),'e9-dark',0)
-        box('Service door pull',(x+.51,-.66,z-.2),(.05,.035,.18),'e9-dark',0)
-        box('Crown access lid',(x,0,height+.015),(1.34,.95,.03),'e9-body',0)
-        box('Crown recessed grip',(x,.15,height+.033),(.28,.04,.006),'e9-trim',0)
-        box('Captive status lamp',(x+.48,-.655,height-.15),(.1,.012,.035),'e9-violet',0)
+            box('Lower cooling louvre',(x,-.630,(.14+slot*.03) if height<1 else (.2+slot*.07)),(.65,.022,.012),'e9-dark',0)
+        box('Service door pull',(x+.51,-.642,z-.2),(.05,.040,.18),'e9-dark',0)
+        box('Crown access lid',(x,0,height+.020),(1.34,.95,.030),'e9-body',0)
+        box('Crown recessed grip',(x,.15,height+.038),(.28,.04,.012),'e9-trim',0)
+        box('Captive status lamp',(x+.48,-.630,height-.15),(.1,.018,.035),'e9-violet',0)
     for side in (-1,1):
         points=[(side*2.16,.45,height+.045),(side*1.5,.16,height+.055),(side*.8,-.2,height+.045),(side*.35,-.55,height*.85)]
         tube('Rooted crown conduit',points,.055,'e9-dark',6)

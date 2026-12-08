@@ -15,8 +15,8 @@ for i,(x,w) in enumerate(((350,140),(800,200))):
                 k.box(cx,y,h,width+2,4,4,"edge",1)
             for offset in range(12,int(width)-10,13):
                 k.box(cx-width/2+offset,y,base+17,3,4,25,"dark",1)
-        for xx in (cx-width/2+4,cx+width/2-4):
-            k.box(xx,879,base+17,8,66,35,"shell",2)
+        for xx in (cx-width/2+3.8,cx+width/2-3.8):
+            k.box(xx,879,base+17,9.6,66,35,"shell",2)
     k.asset(f"cargo-stack-{i}")
 
 # The peeled faces are rooted at the void edge and curl inward.

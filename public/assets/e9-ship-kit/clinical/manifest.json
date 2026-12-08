@@ -79,8 +79,8 @@
       "name": "clinical-diagnostic-tower",
       "size": [
         1.6,
-        1.802,
-        0.94417
+        1.807,
+        0.94817
       ],
       "bounds": {
         "min": [
@@ -90,8 +90,8 @@
         ],
         "max": [
           0.8,
-          1.802,
-          0.47067
+          1.807,
+          0.47467
         ]
       },
       "triangles": 1012,
@@ -109,7 +109,7 @@
       "size": [
         2.5,
         0.8975,
-        1.14367
+        1.14767
       ],
       "bounds": {
         "min": [
@@ -120,7 +120,7 @@
         "max": [
           1.25,
           0.8975,
-          0.59367
+          0.59767
         ]
       },
       "triangles": 1072,
@@ -137,18 +137,18 @@
       "name": "comms-rack-low",
       "size": [
         1.8,
-        0.8885,
-        0.9375
+        0.892,
+        0.9455
       ],
       "bounds": {
         "min": [
           -0.9,
           0.0,
-          -0.488
+          -0.496
         ],
         "max": [
           0.9,
-          0.8885,
+          0.892,
           0.4495
         ]
       },
@@ -167,18 +167,18 @@
       "name": "comms-rack-tall",
       "size": [
         1.8,
-        1.7885,
-        0.9375
+        1.792,
+        0.9455
       ],
       "bounds": {
         "min": [
           -0.9,
           0.0,
-          -0.488
+          -0.496
         ],
         "max": [
           0.9,
-          1.7885,
+          1.792,
           0.4495
         ]
       },
@@ -198,7 +198,7 @@
       "size": [
         2.4,
         0.8975,
-        0.8535
+        0.8615
       ],
       "bounds": {
         "min": [
@@ -209,7 +209,7 @@
         "max": [
           1.2,
           0.8975,
-          0.438
+          0.446
         ]
       },
       "triangles": 716,
@@ -365,7 +365,7 @@
       "name": "clinical-scanner-arch",
       "size": [
         8.7,
-        2.602,
+        2.607,
         1.2
       ],
       "bounds": {
@@ -376,7 +376,7 @@
         ],
         "max": [
           4.35,
-          2.602,
+          2.607,
           0.6
         ]
       },
@@ -476,354 +476,354 @@
   },
   "output": {
     "file": "clinical.glb",
-    "bytes": 1522436,
-    "sha256": "4c859b8e0f8d290c93e2593c470b7bbb8413b0462e7ee6bad7071fb54b8ebd66",
+    "bytes": 1509040,
+    "sha256": "7fadda3b17b363709e69e6c92d47d767497f8ec987ec652edee7bc672784bf38",
     "triangles": 21944
   },
   "normalAtlas": {
-    "bakeSeconds": 6.237,
-    "blenderPNGDecodeMs": 6.221,
+    "bakeSeconds": 2.432,
+    "blenderPNGDecodeMs": 5.346,
     "file": "clinical-normal.png",
     "size": 512,
-    "bytes": 368964,
+    "bytes": 354801,
     "estimatedRGBA8MipBytes": 1398101,
-    "nonFlatPixels": 185430,
+    "nonFlatPixels": 183027,
     "method": "selected-to-active tangent normal; disposable geometric high bevel/sculpt sources",
     "targets": [
       {
         "mesh": "clinical-analyser--e9-body",
         "role": "",
-        "seconds": 0.153,
+        "seconds": 0.042,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-analyser--e9-ceramic",
         "role": "",
-        "seconds": 0.046,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-analyser--e9-dark",
         "role": "",
-        "seconds": 0.087,
+        "seconds": 0.045,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-analyser--e9-trim",
         "role": "",
-        "seconds": 0.077,
+        "seconds": 0.037,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-testbench--e9-body",
         "role": "",
-        "seconds": 0.053,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-testbench--e9-ceramic",
         "role": "",
-        "seconds": 0.039,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-testbench--e9-dark",
         "role": "",
-        "seconds": 0.061,
+        "seconds": 0.035,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-testbench--e9-trim",
         "role": "",
-        "seconds": 0.08,
+        "seconds": 0.033,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-diagnostic-tower--e9-body",
         "role": "",
-        "seconds": 0.058,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-diagnostic-tower--e9-ceramic",
         "role": "",
-        "seconds": 0.047,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-diagnostic-tower--e9-dark",
         "role": "",
-        "seconds": 0.057,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-diagnostic-tower--e9-trim",
         "role": "",
-        "seconds": 0.055,
+        "seconds": 0.033,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cryo-service-console--e9-body",
         "role": "",
-        "seconds": 0.059,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cryo-service-console--e9-ceramic",
         "role": "",
-        "seconds": 0.049,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cryo-service-console--e9-dark",
         "role": "",
-        "seconds": 0.088,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cryo-service-console--e9-trim",
         "role": "",
-        "seconds": 0.087,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-low--e9-body",
         "role": "",
-        "seconds": 0.064,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-low--e9-ceramic",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-low--e9-dark",
         "role": "",
-        "seconds": 0.082,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-low--e9-trim",
         "role": "",
-        "seconds": 0.097,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-tall--e9-body",
         "role": "",
-        "seconds": 0.144,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-tall--e9-ceramic",
         "role": "",
-        "seconds": 0.054,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-tall--e9-dark",
         "role": "",
-        "seconds": 0.063,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-rack-tall--e9-trim",
         "role": "",
-        "seconds": 0.052,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-console-locker--e9-body",
         "role": "",
-        "seconds": 0.058,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-console-locker--e9-ceramic",
         "role": "",
-        "seconds": 0.055,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-console-locker--e9-dark",
         "role": "",
-        "seconds": 0.089,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-console-locker--e9-trim",
         "role": "",
-        "seconds": 0.078,
+        "seconds": 0.032,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-berth--e9-body",
         "role": "",
-        "seconds": 0.061,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-berth--e9-ceramic",
         "role": "",
-        "seconds": 0.063,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-berth--e9-dark",
         "role": "",
-        "seconds": 0.092,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-berth--e9-trim",
         "role": "",
-        "seconds": 0.061,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-desk--e9-body",
         "role": "",
-        "seconds": 0.164,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-desk--e9-ceramic",
         "role": "",
-        "seconds": 0.098,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-desk--e9-dark",
         "role": "",
-        "seconds": 0.156,
+        "seconds": 0.032,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-desk--e9-trim",
         "role": "",
-        "seconds": 0.08,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-access-panel--e9-body",
         "role": "",
-        "seconds": 0.056,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-access-panel--e9-dark",
         "role": "",
-        "seconds": 0.072,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-access-panel--e9-trim",
         "role": "",
-        "seconds": 0.056,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-rubber-panel--e9-body",
         "role": "",
-        "seconds": 0.115,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-rubber-panel--e9-dark",
         "role": "",
-        "seconds": 0.076,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "fixture-glass-strip--e9-body",
         "role": "",
-        "seconds": 0.052,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "fixture-glass-strip--e9-dark",
         "role": "",
-        "seconds": 0.099,
+        "seconds": 0.023,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "fixture-glass-strip--e9-trim",
         "role": "",
-        "seconds": 0.072,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-scanner-arch--e9-body",
         "role": "",
-        "seconds": 0.056,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-scanner-arch--e9-ceramic",
         "role": "",
-        "seconds": 0.095,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-scanner-arch--e9-dark",
         "role": "",
-        "seconds": 0.113,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "clinical-scanner-arch--e9-trim",
         "role": "",
-        "seconds": 0.113,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-gallery-pendant--e9-body",
         "role": "",
-        "seconds": 0.106,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-gallery-pendant--e9-ceramic",
         "role": "",
-        "seconds": 0.085,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-gallery-pendant--e9-dark",
         "role": "",
-        "seconds": 0.102,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "habitation-gallery-pendant--e9-trim",
         "role": "",
-        "seconds": 0.089,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-uplink-dish--e9-body",
         "role": "",
-        "seconds": 0.118,
+        "seconds": 0.038,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-uplink-dish--e9-ceramic",
         "role": "",
-        "seconds": 0.221,
+        "seconds": 0.044,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-uplink-dish--e9-dark",
         "role": "",
-        "seconds": 0.136,
+        "seconds": 0.035,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "comms-uplink-dish--e9-trim",
         "role": "",
-        "seconds": 0.105,
+        "seconds": 0.044,
         "method": "three-segment high bevel"
       }
     ]

@@ -23,18 +23,18 @@
       "dimensions": [
         4.8,
         1.053,
-        1.398
+        1.36
       ],
       "bounds": {
         "min": [
           -2.4,
           0.0,
-          -0.7
+          -0.68
         ],
         "max": [
           2.4,
           1.053,
-          0.698
+          0.68
         ]
       },
       "triangles": 1476,
@@ -51,18 +51,18 @@
       "dimensions": [
         4.8,
         1.8109,
-        1.398
+        1.36
       ],
       "bounds": {
         "min": [
           -2.4,
           0.0,
-          -0.7
+          -0.68
         ],
         "max": [
           2.4,
           1.8109,
-          0.698
+          0.68
         ]
       },
       "triangles": 1476,
@@ -78,7 +78,7 @@
       "name": "pump-skid",
       "dimensions": [
         3.5,
-        0.902,
+        0.907,
         1.3
       ],
       "bounds": {
@@ -89,7 +89,7 @@
         ],
         "max": [
           1.75,
-          0.902,
+          0.907,
           0.65
         ]
       },
@@ -136,8 +136,8 @@
       "name": "cargo-restraintbank",
       "dimensions": [
         3.2,
-        0.902,
-        1.363
+        0.907,
+        1.371
       ],
       "bounds": {
         "min": [
@@ -147,8 +147,8 @@
         ],
         "max": [
           1.6,
-          0.902,
-          0.713
+          0.907,
+          0.721
         ]
       },
       "triangles": 1300,
@@ -165,8 +165,8 @@
       "name": "cargo-restraintbank-tall",
       "dimensions": [
         3.2,
-        1.702,
-        1.363
+        1.707,
+        1.371
       ],
       "bounds": {
         "min": [
@@ -176,8 +176,8 @@
         ],
         "max": [
           1.6,
-          1.702,
-          0.713
+          1.707,
+          0.721
         ]
       },
       "triangles": 1300,
@@ -194,8 +194,8 @@
       "name": "shielding-servicebay",
       "dimensions": [
         3.5,
-        0.902,
-        1.298
+        0.907,
+        1.306
       ],
       "bounds": {
         "min": [
@@ -205,8 +205,8 @@
         ],
         "max": [
           1.75,
-          0.902,
-          0.698
+          0.907,
+          0.706
         ]
       },
       "triangles": 1244,
@@ -224,8 +224,8 @@
       "name": "reactor-servicebay",
       "dimensions": [
         3.5,
-        0.902,
-        1.3037
+        0.907,
+        1.3077
       ],
       "bounds": {
         "min": [
@@ -235,8 +235,8 @@
         ],
         "max": [
           1.75,
-          0.902,
-          0.7037
+          0.907,
+          0.7077
         ]
       },
       "triangles": 836,
@@ -401,312 +401,312 @@
   ],
   "output": {
     "file": "kit.glb",
-    "bytes": 1694780,
+    "bytes": 1709756,
     "triangles": 24992,
-    "sha256": "f9d31e6e3ca1dfb5f6b743fd1faf3124edd77b9169f6e20bfa590260281d3150"
+    "sha256": "50767074e9f789283f4c549251d9888588cc21a369452b8273211414377e1f6d"
   },
   "normalAtlas": {
-    "bakeSeconds": 2.737,
-    "blenderPNGDecodeMs": 5.43,
+    "bakeSeconds": 2.173,
+    "blenderPNGDecodeMs": 5.07,
     "file": "industrial-normal.png",
     "size": 512,
-    "bytes": 361111,
+    "bytes": 376040,
     "estimatedRGBA8MipBytes": 1398101,
-    "nonFlatPixels": 185966,
+    "nonFlatPixels": 187933,
     "method": "selected-to-active tangent normal; disposable geometric high bevel/sculpt sources",
     "targets": [
       {
         "mesh": "swarm-plenum-low--e9-body",
         "role": "",
-        "seconds": 0.053,
+        "seconds": 0.037,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "swarm-plenum-low--e9-dark",
         "role": "",
-        "seconds": 0.04,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "swarm-plenum-low--e9-trim",
         "role": "",
-        "seconds": 0.04,
+        "seconds": 0.033,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "swarm-plenum-tall--e9-body",
         "role": "",
-        "seconds": 0.037,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "swarm-plenum-tall--e9-dark",
         "role": "",
-        "seconds": 0.037,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "swarm-plenum-tall--e9-trim",
         "role": "",
-        "seconds": 0.042,
+        "seconds": 0.033,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pump-skid--e9-body",
         "role": "",
-        "seconds": 0.039,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pump-skid--e9-ceramic",
         "role": "",
-        "seconds": 0.031,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pump-skid--e9-dark",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pump-skid--e9-trim",
         "role": "",
-        "seconds": 0.046,
+        "seconds": 0.037,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pipe-manifold--e9-body",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pipe-manifold--e9-ceramic",
         "role": "",
-        "seconds": 0.045,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pipe-manifold--e9-dark",
         "role": "",
-        "seconds": 0.031,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "pipe-manifold--e9-trim",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.032,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank--e9-body",
         "role": "",
-        "seconds": 0.038,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank--e9-ceramic",
         "role": "",
-        "seconds": 0.032,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank--e9-dark",
         "role": "",
-        "seconds": 0.036,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank--e9-trim",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank-tall--e9-body",
         "role": "",
-        "seconds": 0.039,
+        "seconds": 0.031,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank-tall--e9-ceramic",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank-tall--e9-dark",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-restraintbank-tall--e9-trim",
         "role": "",
-        "seconds": 0.042,
+        "seconds": 0.034,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "shielding-servicebay--e9-body",
         "role": "",
-        "seconds": 0.034,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "shielding-servicebay--e9-ceramic",
         "role": "",
-        "seconds": 0.032,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "shielding-servicebay--e9-dark",
         "role": "",
-        "seconds": 0.036,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "shielding-servicebay--e9-trim",
         "role": "",
-        "seconds": 0.037,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "reactor-servicebay--e9-body",
         "role": "",
-        "seconds": 0.034,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "reactor-servicebay--e9-ceramic",
         "role": "",
-        "seconds": 0.034,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "reactor-servicebay--e9-dark",
         "role": "",
-        "seconds": 0.034,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "reactor-servicebay--e9-trim",
         "role": "",
-        "seconds": 0.039,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cabletray-open-cover--e9-body",
         "role": "",
-        "seconds": 0.035,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cabletray-open-cover--e9-ceramic",
         "role": "",
-        "seconds": 0.027,
+        "seconds": 0.023,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cabletray-open-cover--e9-dark",
         "role": "",
-        "seconds": 0.031,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cabletray-open-cover--e9-trim",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "drainage-grating--e9-body",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.025,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "drainage-grating--e9-dark",
         "role": "",
-        "seconds": 0.029,
+        "seconds": 0.024,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "drainage-grating--e9-trim",
         "role": "",
-        "seconds": 0.036,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-hoist-header--e9-body",
         "role": "",
-        "seconds": 0.048,
+        "seconds": 0.032,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-hoist-header--e9-ceramic",
         "role": "",
-        "seconds": 0.032,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-hoist-header--e9-dark",
         "role": "",
-        "seconds": 0.043,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "cargo-hoist-header--e9-trim",
         "role": "",
-        "seconds": 0.044,
+        "seconds": 0.036,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "workshop-tool-bridge--e9-body",
         "role": "",
-        "seconds": 0.053,
+        "seconds": 0.042,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "workshop-tool-bridge--e9-ceramic",
         "role": "",
-        "seconds": 0.038,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "workshop-tool-bridge--e9-dark",
         "role": "",
-        "seconds": 0.039,
+        "seconds": 0.033,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "workshop-tool-bridge--e9-trim",
         "role": "",
-        "seconds": 0.055,
+        "seconds": 0.042,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "airway-exchanger--e9-body",
         "role": "",
-        "seconds": 0.035,
+        "seconds": 0.03,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "airway-exchanger--e9-ceramic",
         "role": "",
-        "seconds": 0.042,
+        "seconds": 0.035,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "airway-exchanger--e9-dark",
         "role": "",
-        "seconds": 0.048,
+        "seconds": 0.039,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "airway-exchanger--e9-trim",
         "role": "",
-        "seconds": 0.06,
+        "seconds": 0.047,
         "method": "three-segment high bevel"
       }
     ]

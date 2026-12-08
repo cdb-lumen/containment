@@ -27,19 +27,19 @@
       "name": "wall-bulkhead",
       "size": [
         4.0,
-        1.202,
-        0.818
+        1.207,
+        0.837
       ],
       "bounds": {
         "min": [
           -2.0,
           0.0,
-          -0.375
+          -0.386
         ],
         "max": [
           2.0,
-          1.202,
-          0.443
+          1.207,
+          0.451
         ]
       },
       "triangles": 828,
@@ -55,19 +55,19 @@
       "name": "wall-bulkhead-low",
       "size": [
         4.0,
-        0.652,
-        0.818
+        0.657,
+        0.837
       ],
       "bounds": {
         "min": [
           -2.0,
           0.0,
-          -0.375
+          -0.386
         ],
         "max": [
           2.0,
-          0.652,
-          0.443
+          0.657,
+          0.451
         ]
       },
       "triangles": 828,
@@ -84,7 +84,7 @@
       "size": [
         0.45,
         1.2,
-        0.803
+        0.811
       ],
       "bounds": {
         "min": [
@@ -95,7 +95,7 @@
         "max": [
           0.225,
           1.2,
-          0.428
+          0.436
         ]
       },
       "triangles": 404,
@@ -112,7 +112,7 @@
       "name": "door-threshold",
       "size": [
         4.5,
-        0.04,
+        0.046,
         0.8
       ],
       "bounds": {
@@ -123,7 +123,7 @@
         ],
         "max": [
           2.25,
-          0.04,
+          0.046,
           0.4
         ]
       },
@@ -251,186 +251,186 @@
   ],
   "output": {
     "file": "structure.glb",
-    "bytes": 509692,
-    "sha256": "14c3d076b2c3131e156ed71694746a9137ad5be97e78db36c31da326736bc977",
+    "bytes": 510844,
+    "sha256": "0401d5f018e19a58efa5377c8d2632bdc4e50a03aa00640d228d0a2b880b7e30",
     "triangles": 3344
   },
   "normalAtlas": {
-    "bakeSeconds": 2.327,
-    "blenderPNGDecodeMs": 7.301,
+    "bakeSeconds": 1.199,
+    "blenderPNGDecodeMs": 4.514,
     "file": "structure-normal.png",
     "size": 512,
-    "bytes": 235763,
+    "bytes": 236977,
     "estimatedRGBA8MipBytes": 1398101,
-    "nonFlatPixels": 197854,
+    "nonFlatPixels": 192263,
     "method": "selected-to-active tangent normal; disposable geometric high bevel/sculpt sources",
     "targets": [
       {
         "mesh": "wall-bulkhead--e9-body",
         "role": "",
-        "seconds": 0.119,
+        "seconds": 0.036,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-bulkhead--e9-dark",
         "role": "",
-        "seconds": 0.047,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-bulkhead--e9-trim",
         "role": "",
-        "seconds": 0.058,
+        "seconds": 0.029,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-bulkhead-low--e9-body",
         "role": "",
-        "seconds": 0.052,
+        "seconds": 0.026,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-bulkhead-low--e9-dark",
         "role": "",
-        "seconds": 0.069,
+        "seconds": 0.027,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-bulkhead-low--e9-trim",
         "role": "",
-        "seconds": 0.057,
+        "seconds": 0.028,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-end-jamb--e9-body",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.021,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-end-jamb--e9-ceramic",
         "role": "",
-        "seconds": 0.031,
+        "seconds": 0.021,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-end-jamb--e9-dark",
         "role": "",
-        "seconds": 0.042,
+        "seconds": 0.023,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "wall-end-jamb--e9-trim",
         "role": "",
-        "seconds": 0.036,
+        "seconds": 0.022,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "door-threshold--e9-body",
         "role": "",
-        "seconds": 0.033,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "door-threshold--e9-dark",
         "role": "",
-        "seconds": 0.052,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "door-threshold--e9-floor-rubber",
         "role": "",
-        "seconds": 0.047,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "door-threshold--e9-trim",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "door-threshold--e9-yellow",
         "role": "",
-        "seconds": 0.032,
+        "seconds": 0.019,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-ceramic-panel--e9-dark",
         "role": "",
-        "seconds": 0.034,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-ceramic-panel--e9-floor-ceramic",
         "role": "",
-        "seconds": 0.059,
+        "seconds": 0.021,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-ceramic-panel--e9-trim",
         "role": "",
-        "seconds": 0.068,
+        "seconds": 0.021,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-rubber-panel--e9-body",
         "role": "",
-        "seconds": 0.047,
+        "seconds": 0.022,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-rubber-panel--e9-dark",
         "role": "",
-        "seconds": 0.035,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-rubber-panel--e9-floor-rubber",
         "role": "",
-        "seconds": 0.037,
+        "seconds": 0.021,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-oxidised-panel--e9-body",
         "role": "",
-        "seconds": 0.036,
+        "seconds": 0.019,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-oxidised-panel--e9-dark",
         "role": "",
-        "seconds": 0.042,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-oxidised-panel--e9-floor-oxidised",
         "role": "",
-        "seconds": 0.038,
+        "seconds": 0.022,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "deck-oxidised-panel--e9-trim",
         "role": "",
-        "seconds": 0.045,
+        "seconds": 0.02,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "floor-glass-channel--e9-body",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.022,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "floor-glass-channel--e9-dark",
         "role": "",
-        "seconds": 0.041,
+        "seconds": 0.022,
         "method": "three-segment high bevel"
       },
       {
         "mesh": "floor-glass-channel--e9-trim",
         "role": "",
-        "seconds": 0.044,
+        "seconds": 0.024,
         "method": "three-segment high bevel"
       }
     ]

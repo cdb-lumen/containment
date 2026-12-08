@@ -42,8 +42,9 @@ float inkCoverage(vec2 uv, float depth, vec4 center) {
  float width=actor?inkStyle.x:inkStyle.y;
  // SHADER25: every actor class carries the marine's crisp contour weight.
  if(actor)width*=1.12;
- bool committed=center.w>=4.0&&center.w<=6.0&&texture2D(combatOutlineIds,vec2((center.z+.5)/256.,.5)).r>.5;
- if(committed)width=2.0;
+ float committedLevel=center.w>=4.0&&center.w<=6.0?texture2D(combatOutlineIds,vec2((center.z+.5)/256.,.5)).r:0.0;
+ bool committed=committedLevel>.004;
+ width=mix(width,2.0,committedLevel);
  vec3 p=viewPosition(uv,depth);
  float edge=0.0,crease=0.0;
  vec3 normal=vec3(0.0,0.0,1.0);if(inkMode>1.5)normal=inkNormal(center.xy);
@@ -64,7 +65,7 @@ float inkCoverage(vec2 uv, float depth, vec4 center) {
   // and position reconstructions; major actor creases have their own kernel.
   if(actor) {
    edge=max(edge,different*surface);
-   if(committed)combatSilhouette=max(combatSilhouette,different*surface);
+   if(committed)combatSilhouette=max(combatSilhouette,different*surface*committedLevel);
    continue;
   }
   float d=texture2D(tDepth,q).x;

@@ -12,7 +12,7 @@ def coffins(x,y,w,d):
         cx=x+side*w*.25
         k.box(cx,y,25,w*.43,d*.84,23,"ceramic",5)
         k.box(cx,y-d*.10,37,w*.32,d*.41,4,"dark",3)
-        k.box(cx,y-d*.10,39.3,w*.29,d*.37,.7,"edge",2)
+        k.box(cx,y-d*.10,39.4,w*.29,d*.37,1.6,"edge",2)
         k.panel(cx,y+d*.22,38,19,min(16,d*.20))
         k.box(cx,y+d*.34,37,w*.25,3,1,"badge",0)
 for index,(x,y,w,d) in enumerate([(420,190,200,140),(780,190,200,140),(600,570,160,100)]):

@@ -75,7 +75,7 @@ export function containmentAnnulusBlockout(t:Plan):T.Group{
  for(let i=0;i<16;i++){
   const a=i*Math.PI/8,start=a-Math.PI/16,end=a+Math.PI/16,near=Math.sin(a)>0;
   const courseHeight=near?9:13,step=near?10:14,top=near?40:52;
-  slab(sector(155,177,start,end),11,top-11,dark);
+  slab(sector(155.8,176.5,start+.008,end-.008),14,top-14.3,dark);
   for(let row=0;row<3;row++){
    // Each upper course overhangs the one below by two game units.
    slab(sector(159,180+row*2,start+.013,end-.013),11+row*step,courseHeight,row===1?ceramicShade:ceramic);
@@ -140,8 +140,9 @@ export function containmentAnnulusBlockout(t:Plan):T.Group{
   const count=Math.max(1,Math.floor(len/140)),height=(a.y+b.y)/2<200?22:8;
   for(let j=0;j<count;j++){
    const f=(j+.5)/count,px=a.x+dx*f-dz/len*10,pz=a.y+dz*f+dx/len*10;
-   box(dark,px,pz,len/count-10,12,0,height,angle);
-   box(ceramicShade,px,pz,len/count-18,10,0,height-3,angle);
+   if(t.obstacles.some(r=>px>=r.x-4&&px<=r.x+r.width+4&&pz>=r.y-4&&pz<=r.y+r.height+4))continue;
+   box(dark,px,pz,len/count-10,12,0,height-3,angle);
+   box(ceramicShade,px,pz,len/count-18,13.2,0,height-3.2,angle);
    box(metal,px,pz,len/count-10,12,height-3,3,angle);
   }
  }

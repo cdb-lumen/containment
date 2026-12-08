@@ -30,8 +30,8 @@ for index,(x,y,w,d) in enumerate(slots):
     pump(x,y,w,d)
     kit.asset(f"coolant-pump-{index}")
 # The two incident solids own the severed header and the detached impeller case.
-kit.box(280.5,302.5,6,141,28,12,"dark",1)
-kit.box(393,313,6,110,37,12,"dark",1)
+kit.box(280.5,302.5,7.1,141,28,9.8,"dark",1)
+kit.box(393,313,7.1,110,37,9.8,"dark",1)
 kit.rod((214,302.5,22),(334,302.5,22),11,"cold",inner=7.8)
 for x in (234,263,292,320):
     kit.rod((x,302.5,22),(x+3,302.5,22),13.6,"edge")

@@ -1,3 +1,4 @@
+import {isKitFallback} from './surfaceDepthLayers';
 import {room41KeepInstanceA, room41KitA} from './Room41DressA';
 import {ROOM40_IDS} from './Room40Doors';
 import {room40Kit} from './Room40Kit';
@@ -172,14 +173,25 @@ export function attachOriginalRoomInteriors(world: T.Group, t: RoomTemplate, onC
             addCeilingServices(root, t);
             // The generic bulkhead panels are whole fallback pieces. Bespoke walls,
             // floor slabs and machinery retain their original meshes and materials.
+            const hidden = new Set<T.Object3D>();
             const hide = (object: T.Object3D) => {
+                if (hidden.has(object)) return;
+                hidden.add(object);
                 const visible = object.visible;
                 object.visible = false;
                 restores.push(() => { object.visible = visible; });
             };
+            const hiddenFallbacks = new Set([
+                'l8-equipment', 'residential-gallery-equipment-fallback',
+                'act1-obstacle-fallbacks', 'act3-obstacle-fallbacks',
+                'act4-obstacle-fallbacks', 'breached-bay-obstacle-fallbacks',
+                'inc13-return-expansion-vessel',
+            ]);
             world.traverse(object => {
                 if (object instanceof T.Mesh && !Array.isArray(object.material)
-                    && ['ship-bulkhead', 'ship-bulkhead-ribs'].includes(object.material.name)) hide(object);
+                    && ['ship-bulkhead', 'ship-bulkhead-ribs', 'ship-bulkhead-recess', 'ship-warm-practical', 'ship-cold-practical'].includes(object.material.name)) hide(object);
+                if (!BESPOKE_SHIP_ROOMS.has(t.id) && object.name === 'outboard-bulkhead-seams') hide(object);
+                if (hiddenFallbacks.has(object.name) || isKitFallback(object)) hide(object);
                 if (t.id === 'communal-atrium' && object.userData.communalLegacyGarden) hide(object);
                 if (t.id === 'armory' && object.userData.armoryCounterUpper) hide(object);
             });

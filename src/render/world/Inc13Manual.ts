@@ -42,10 +42,10 @@ export function addInc13Manual(root: T.Group): void {
   }
   frame.finish(root,'master-station',449,556).scale.x=.70;
   for(const bank of [phosphor,failing]){
-    const lit=new T.MeshBasicMaterial({color:bank===failing?0x52675f:0xb5dbda,vertexColors:true,side:T.DoubleSide});
+    const lit=new T.MeshBasicMaterial({color:bank===failing?0x52675f:0xb5dbda,vertexColors:true,side:T.DoubleSide});lit.userData.renderLocalSurface=true;
     const mesh=bank.finish(root,'station-phosphor',449,556,lit);
     mesh.scale.x=.70;mesh.castShadow=false;
-    if(bank===failing)mesh.onBeforeRender=()=>{lit.color.setScalar(Math.sin(environmentClock.value*9)>.77?.16:.41);};
+    if(bank===failing)mesh.onBeforeRender=()=>{const sag=.5+.5*Math.sin(environmentClock.value*2.7)*Math.sin(environmentClock.value*.9);lit.color.setScalar(.22+.17*sag);};
 
   }
   paintIncidentDeck(root,'room14-manual-cable',[407,548,91,114],c=>{
@@ -83,8 +83,9 @@ export function addInc13Manual(root: T.Group): void {
   arc.name = 'inc13-manual-conductor-arc';
   arc.onBeforeRender = () => {
     const t = environmentClock.value;
-    const flicker = Math.sin(t * 53) + .55 * Math.sin(t * 89 + 1.7);
-    material.opacity = flicker < -.35 ? .04 : .65 + .35 * Math.sin(t * 31) ** 2;
+    // Slow continuous sag with a visible floor, even when frames are dropped.
+    const voltage = .5 + .5 * Math.sin(t * 4.1) * Math.sin(t * 1.7 + 1.7);
+    material.opacity = .18 + .72 * T.MathUtils.smoothstep(voltage, .08, .92);
   };
   root.add(arc);
 }

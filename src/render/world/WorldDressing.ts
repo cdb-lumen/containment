@@ -296,11 +296,11 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
     // The complete grate (including rails) must lie on deck, not just its
     // centre. Omit grates on openings; mounted ingress owns those breaches.
     if(!onDeck(x,z,.70,.56))continue;
-    box(dark,x,.012,z,1.28,.012,1.08);
-    for(let slat=-4;slat<=4;slat++)box(steel,x+slat*.13,.020,z,.044,.004,.87);
+    box(dark,x,.013,z,1.22,.024,1.08);
+    for(let slat=-4;slat<=4;slat++)box(steel,x+slat*.13,.023,z,.044,.012,.87);
     for(const side of [-1,1]){
-      box(steel,x+side*.67,.019,z,.055,.006,1.12);
-      box(signal,x+side*.59,.021,z-.42,.07,.002,.12);
+      box(steel,x+side*.66,.017,z,.06,.028,1.12);
+      box(signal,x+side*.66,.028,z-.42,.048,.012,.12);
     }
     if(organic){
       // Every free-standing growth vertex stays <=3cm: raised eggs only live on solid roofs.
@@ -313,7 +313,7 @@ export function addWorldDressing(world:T.Group,template:RoomTemplate,environment
           // Flat underside-supported veins remain below normal actor silhouettes.
           const delta=end.clone().sub(a),length=delta.length(),yaw=Math.atan2(delta.z,delta.x);
           const midX=(a.x+end.x)/2,midZ=(a.z+end.z)/2,width=.025+growth*.018;
-          if(onDeck(midX,midZ,length/2,width/2,yaw))box(branch%2?resin:vein,midX,.009,midZ,length,.018,width,-yaw);
+          if(onDeck(midX,midZ,length/2,width/2,yaw))box(branch%2?resin:vein,midX,.016,midZ,length,.018,width,-yaw);
           a=end;
         }
       }

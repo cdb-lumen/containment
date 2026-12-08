@@ -108,10 +108,11 @@ vec2 containmentOctNormal(vec3 n) {
 ` + shader.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
 // Geometric normals intentionally omit photographic normal-map detail.
 #ifdef FLAT_SHADED
- vec3 containmentNormal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+ vec3 rawContainmentNormal = cross(dFdx(vViewPosition), dFdy(vViewPosition));
 #else
- vec3 containmentNormal = normalize(vNormal);
+ vec3 rawContainmentNormal = vNormal;
 #endif
+vec3 containmentNormal = dot(rawContainmentNormal, rawContainmentNormal) > 1e-8 ? normalize(rawContainmentNormal) : vec3(0.0, 0.0, 1.0);
 float geometryRegion=floor(vActorRegion+.5)*step(2.5,containmentIdentity.y);
 // Regions 17..24 preserve authored semantic regions through the post grade; 28 is fallback.
 #ifdef AUTHORED_ACTOR_FINISH

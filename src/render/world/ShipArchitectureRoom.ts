@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset, markKitFallback} from './surfaceDepthLayers';
 import {ROOM40_IDS} from './Room40Doors';
 import * as T from 'three';
 import {buildL8ShipSeamGrowth} from './L8ShipSeamGrowth';
@@ -55,6 +56,7 @@ export function shipArchitectureRoom(id:string,t:RoomTemplate):T.Group|null {
   const deck=material('painted-steel-deck',environment==='habitation'?0x646861:0x46565c);
   const steel=material('ship-bulkhead',environment==='habitation'?0x6f7568:0x55646b,.45);
   const cutaway=material('ship-interior-cutaway',0x758990,.35);cutaway.vertexColors=true;
+  applySurfacePolygonOffset(cutaway, 'recessedShell');
   const dark=material('ship-bulkhead-recess',0x17232b);
   const trim=material('ship-bulkhead-ribs',0x85908b,.55);
   const practical=material(environment==='habitation'?'ship-warm-practical':'ship-cold-practical',environment==='habitation'?0xe4b37b:0x9bc7d2);
@@ -145,7 +147,7 @@ export function shipArchitectureRoom(id:string,t:RoomTemplate):T.Group|null {
   if(id==='relay-racks')root.add(relayRacksRoom(false,t));
   else if(id==='armory')root.add(armoryCarousel());
   else if(!act3?.userData.replacesGenericObstacles){
-    const equipment=new T.Group();equipment.name=id==='residential-gallery'?'residential-gallery-equipment-fallback':'l8-equipment';root.add(equipment);
+    const equipment=markKitFallback(new T.Group());equipment.name=id==='residential-gallery'?'residential-gallery-equipment-fallback':'l8-equipment';root.add(equipment);
     for(const [i,r]of t.obstacles.entries()){
       if(id==='residential-gallery'||id==='crew-checkpoint'){
        const h=id==='residential-gallery'?.10:.90;

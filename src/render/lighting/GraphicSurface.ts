@@ -98,7 +98,21 @@ float graphicSoftValue(float value) {
   float scaled = value * 7.0;
   return (floor(scaled) + smoothstep(.18, .82, fract(scaled))) / 7.0;
 }
+vec3 graphicSafeNormalize(vec3 v, vec3 fallback) {
+  float len2 = dot(v, v);
+  return len2 > 1e-8 ? v * inversesqrt(len2) : fallback;
+}
+float graphicFiniteHdr(float v) {
+  if (v >= 0.0 && v <= 65000.0) return v;
+  return 0.0;
+}
+vec3 graphicFiniteVec3(vec3 v) {
+  return vec3(graphicFiniteHdr(v.r), graphicFiniteHdr(v.g), graphicFiniteHdr(v.b));
+}
 `;
+const safeNormalBegin = ShaderChunk.normal_fragment_begin
+  .replace('normalize( cross( fdx, fdy ) )', 'graphicSafeNormalize( cross( fdx, fdy ), vec3( 0.0, 0.0, 1.0 ) )')
+  .replace('normalize( vNormal )', 'graphicSafeNormalize( vNormal, vec3( 0.0, 0.0, 1.0 ) )');
 
 // Change angular diffuse response, not source light energy or shadow visibility.
 const directResponse = ShaderChunk.lights_physical_pars_fragment.replace(
@@ -217,6 +231,7 @@ export function patchGraphicSurface(material: MeshStandardMaterial): void {
     });
     shader.fragmentShader = declarations + shader.fragmentShader
       .replace('#include <map_fragment>', authoredMapResponse)
+      .replace('#include <normal_fragment_begin>', safeNormalBegin)
       .replace('#include <normal_fragment_maps>', normals)
       .replace('#include <lights_physical_pars_fragment>', directResponse)
       .replace('float deckGrain=', 'float deckGrain=0.0;if(graphicEnabled*graphicStrength<.99)deckGrain=')
@@ -259,7 +274,7 @@ export function patchGraphicSurface(material: MeshStandardMaterial): void {
         // The plane is chosen by a fixed screen key from the upper left (the rake the old
         // gradient used), so every room splits a dorsal dome into one lit and one shadow plane.
         else if(graphicSurfaceKind.x>.5){
-          vec3 graphicActorNormal=normalize(vNormal);
+          vec3 graphicActorNormal=graphicSafeNormalize(vNormal,vec3(0.0,0.0,1.0));
           float graphicKeyFacing=dot(graphicActorNormal,vec3(-.52,.42,.74));
           float graphicTerminator=max(fwidth(graphicKeyFacing),.02);
 #ifdef BRUTE_PLANES
@@ -293,13 +308,18 @@ export function patchGraphicSurface(material: MeshStandardMaterial): void {
         reflectedLight.indirectDiffuse *= 1.0 - graphicEnabled * graphicStrength * graphicSurfaceKind.x;
         // A narrow highlight on upper-facing bevels, without normal-map noise.
         #ifdef FLAT_SHADED
-          vec3 graphicBevelNormal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+          vec3 graphicBevelNormal = graphicSafeNormalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)), vec3(0.0, 0.0, 1.0));
         #else
-          vec3 graphicBevelNormal = normalize(vNormal);
+          vec3 graphicBevelNormal = graphicSafeNormalize(vNormal, vec3(0.0, 0.0, 1.0));
         #endif
-        float graphicBevel = pow(1.0 - clamp(dot(graphicBevelNormal, normalize(vViewPosition)), 0.0, 1.0), 5.0)
+        float graphicBevel = pow(1.0 - clamp(dot(graphicBevelNormal, graphicSafeNormalize(vViewPosition, vec3(0.0, 0.0, 1.0))), 0.0, 1.0), 5.0)
           * smoothstep(.08, .50, dot(graphicBevelNormal, normalize(viewMatrix[1].xyz)));
-        totalEmissiveRadiance += vec3(.16, .21, .24) * graphicBevel * graphicEnabled * graphicStrength * mix(1.0,.12,graphicSurfaceKind.x);`);
+        totalEmissiveRadiance += vec3(.16, .21, .24) * graphicBevel * graphicEnabled * graphicStrength * mix(1.0,.12,graphicSurfaceKind.x);
+        reflectedLight.directDiffuse = graphicFiniteVec3(reflectedLight.directDiffuse);
+        reflectedLight.indirectDiffuse = graphicFiniteVec3(reflectedLight.indirectDiffuse);
+        reflectedLight.directSpecular = graphicFiniteVec3(reflectedLight.directSpecular);
+        reflectedLight.indirectSpecular = graphicFiniteVec3(reflectedLight.indirectSpecular);
+        totalEmissiveRadiance = graphicFiniteVec3(totalEmissiveRadiance);`);
   };
   material.customProgramCacheKey = () => `${key}:${material.userData.containmentMarineSurface ? "graphic-surface-hero19" : "graphic-surface-v5"}`;
   material.needsUpdate = true;

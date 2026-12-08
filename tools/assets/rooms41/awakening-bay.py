@@ -34,8 +34,8 @@ k = RoomKit(
 # 1. North cryo-manifold thaw header (x: 440..840, y: 140..240)
 # Preserves KitPracticalMounts anchor at (640, 20, 241.5) within ±2 units!
 k.box(640, 190, 4, 398, 98, 8, "dark", 0.6, role="polymer")
-k.box(640, 190, 16.5, 394, 94, 18, "shell", 1.8, role="painted")
-k.box(640, 190, 26.2, 390, 90, 2.2, "edge", 0.5, role="metal")
+k.box(640, 190, 16.0, 394, 94, 19, "shell", 1.8, role="painted")
+k.box(640, 190, 26.0, 390, 90, 3.0, "edge", 0.5, role="metal")
 # 5 precision cryo pressure exchange modules with clamped copper collars & frosted sight jackets
 for x in range(484, 816, 78):
     k.box(x, 195, 31, 60, 74, 9, "dark", 1.0, role="polymer")
@@ -55,9 +55,9 @@ k.asset("thaw-header")
 
 # 2. South-west clinical recovery bench (x: 280..450, y: 620..650)
 k.box(365, 635, 3, 168, 28, 6, "dark", 0.5, role="polymer")
-k.box(365, 635, 11.5, 164, 25, 12, "shell", 1.2, role="painted")
-k.box(365, 635, 18.2, 166, 27, 2.2, "edge", 0.5, role="metal")
-k.box(365, 635, 19.6, 156, 21, 0.8, "dark", 0.2, role="polymer")
+k.box(365, 635, 11.0, 164, 25, 13, "shell", 1.2, role="painted")
+k.box(365, 635, 18.0, 166, 27, 2.8, "edge", 0.5, role="metal")
+k.box(365, 635, 19.4, 156, 21, 1.6, "dark", 0.2, role="polymer")
 # Left bay: brushed stainless surgical tray & stasis ampoule rack
 k.box(316, 635, 20.6, 44, 16, 1.4, "edge", 0.3, role="metal")
 for ax in (304, 311, 318):
@@ -73,9 +73,9 @@ k.asset("west-recovery-tray")
 
 # 3. Sleek recessed cryo-biometrics station tucked clear of arrival door threshold!
 # Kept strictly west of x=162 (18 units clear of the x=180 release doorway) inside y: 382..498.
-k.box(126, 440, 3.5, 64, 114, 7, "dark", 0.5, role="polymer")
+k.box(126, 440, 4.0, 64, 114, 7.0, "dark", 0.5, role="polymer")
 k.box(124, 440, 14.5, 60, 110, 16, "shell", 1.6, role="painted")
-k.box(124, 440, 23.2, 58, 108, 2.0, "edge", 0.5, role="metal")
+k.box(124, 440, 23.0, 58, 108, 2.8, "edge", 0.5, role="metal")
 # Back recessed vertical cryo-server rack & cooling louver spine along west wall (x=104)
 k.box(106, 440, 34, 20, 102, 20, "dark", 1.0, role="polymer")
 k.grate(106, 440, 44.8, 14, 88, 1.8, 10, "edge", "dark", along_x=True)

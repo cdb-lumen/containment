@@ -1,3 +1,4 @@
+import {installOwnedRoomSurfaces} from './world/surfaceDepthLayers';
 import * as T from 'three';
 import {roomModelCache,retireRoomModels} from './RoomModelCache';
 import {AWAKENING_FUNCTIONAL_ENVELOPES} from '../game/roguelike/authoredRoomTopologies';
@@ -32,7 +33,9 @@ export function attachRecoveryKit(room:T.Group,onChanged:()=>void,load:(signal:A
  owner.ready=Promise.race([pending,timeout,cancelled]).then(s=>{
   if(!active){retire(s);return;}source=s;
   if(!fallback||fallback.parent!==room)throw Error('stale recovery kit target');
-  validate(s);batchOwnedStaticAsset(s);s.name='recovery-kit';s.position.set(204/32,0,700/32);s.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});
+  validate(s);batchOwnedStaticAsset(s);s.name='recovery-kit';s.position.set(204/32,0,700/32);s.traverse(o=>{if(!(o instanceof T.Mesh))return;o.castShadow=o.receiveShadow=true;});
+  installOwnedRoomSurfaces(s, mat => mat.name==='Recovery LCD original 512x256 atlas'?'recessedDisplay':
+    mat.name==='04 EPDM gasket'?'flushOverlay':'defaultSurface');
   const oldSigns=new Set(fallback.userData.localSigns??[]);
   room.add(s);room.userData.localSigns=(room.userData.localSigns??[]).filter((sign:unknown)=>!oldSigns.has(sign));disposeModel(fallback);owner.state='ready';
  }).catch(()=>{if(source){retire(source);source=undefined;}if(active){active=false;controller.abort();owner.state='fallback';}}).then(()=>{

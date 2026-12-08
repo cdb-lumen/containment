@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset} from './surfaceDepthLayers';
 import * as T from 'three';
 import type { RoomTemplate, Point, Rect } from '../../game/roguelike/types';
 import {shipInteriorFurnishings} from '../../game/roguelike/shipInteriorFurnishings';
@@ -88,7 +89,7 @@ export function addDeckMarkings(world: T.Object3D, template: RoomTemplate, envir
   if(positions.length){
     const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();
-    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:.03,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:.03});applySurfacePolygonOffset(material, 'flushOverlay');
     material.name='worn-deck-stencil';material.userData.actorMaterial=true;
     const mesh=new T.Mesh(geometry,material);mesh.name='supported-deck-stencils';mesh.receiveShadow=true;root.add(mesh);
   }
@@ -120,7 +121,7 @@ export function addDeckMarkings(world: T.Object3D, template: RoomTemplate, envir
   }
   if(wallPositions.length){
     const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(wallPositions,3));geometry.setAttribute('color',new T.Float32BufferAttribute(wallColors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();
-    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.69,metalness:.48,side:T.DoubleSide});material.name='bulkhead-service-relief';material.userData.actorMaterial=true;
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.69,metalness:.48,side:T.DoubleSide});material.name='bulkhead-service-relief';material.userData.actorMaterial=true;material.userData.renderLocalSurface=true;applySurfacePolygonOffset(material,'flushOverlay');
     const mesh=new T.Mesh(geometry,material);mesh.name='outboard-bulkhead-seams';mesh.receiveShadow=true;root.add(mesh);
   }
   root.userData.vertexCount=positions.length/3;root.userData.wallVertexCount=wallPositions.length/3;root.userData.templateId=templateId;

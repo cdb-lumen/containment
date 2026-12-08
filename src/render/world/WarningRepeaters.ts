@@ -141,7 +141,7 @@ export function addWarningRepeaters(world:T.Group,root:T.Group,t:RoomTemplate,id
    beam('display-hanger',px,(carrier+height+panelHeight/2)/2,z-.18,.09,carrier-height-panelHeight/2,.11);
    beam('display-side-casing',px,height,z,.085,panelHeight,.20);
   }
-  beam('display-back-casing',x,height,z,width,panelHeight,.12);beam('display-top-casing',x,height+panelHeight/2,z,width,.045,.20);beam('display-lower-casing',x,height-panelHeight/2,z,width,.045,.20);
+  beam('display-back-casing',x,height,z-.03,width-.10,panelHeight-.05,.10);beam('display-top-casing',x,height+panelHeight/2,z,width,.045,.20);beam('display-lower-casing',x,height-panelHeight/2,z,width,.045,.20);
   for(const side of[-1,1])beam('display-cable-entry',x+side*(width/2+.06),height+.32,z-.015,.20,.26,.18);
   const faceStart=w.vertexCount(m.screen);w.add(new T.PlaneGeometry(width*.9,panelHeight*.8),m.screen,x,height,z+.067);
   components.push({board,kind:'warning-face',material:m.screen,alpha:255,start:faceStart,end:w.vertexCount(m.screen),faded:false,min:[x-width*.45,height-panelHeight*.4,z+.065],max:[x+width*.45,height+panelHeight*.4,z+.069]});
@@ -185,14 +185,16 @@ export function updateWarningRepeaterVisibility(root:T.Object3D,camera?:T.Camera
   const n=i*6;resetBounds(screen,n);
   for(const corner of displays[i].corners){point.fromArray(corner).applyMatrix4(root.matrixWorld).project(camera);extend(screen,n,point);}
   const safe=screen[n]>=viewport.left&&screen[n+2]<=viewport.right&&screen[n+1]>=viewport.bottom&&screen[n+3]<=viewport.top;
-  const body=overlapsBodies(screen,n,actors,bodies),score=(safe?1000:0)-(body?200:0)-Math.abs((screen[n]+screen[n+2])*.5)-Math.abs((screen[n+1]+screen[n+3])*.5)*.3;
+  // Keep the incumbent physical board unless another has a clear framing advantage.
+  const hysteresis=i===state.selectedDisplay?85:0;
+  const body=overlapsBodies(screen,n,actors,bodies,i===state.selectedDisplay&&state.faded?.03:.015),score=(safe?1000:0)-(body?200:0)-Math.abs((screen[n]+screen[n+2])*.5)-Math.abs((screen[n+1]+screen[n+3])*.5)*.3+hysteresis;
   if(score>best){best=score;selected=i;fade=body;}
  }
  root.userData.storyDisplays=selected<0?[]:[displays[selected]];root.userData.storyDisplay=displays[selected];state.selectedDisplay=selected;
  state.faded=fade;
  const targetOpacity=fade?.22:.96;
  const step=Number.isFinite(dt)?Math.max(0,Math.min(dt,.05)):0;
- if(!state.opacityReady||step<=0){state.currentOpacity=targetOpacity;state.opacityReady=true;}
+ if(!state.opacityReady){state.currentOpacity=targetOpacity;state.opacityReady=true;}
  else{
   const rate=reducedMotion?24:12;
   state.currentOpacity+=(targetOpacity-state.currentOpacity)*(1-Math.exp(-rate*step));
@@ -211,8 +213,7 @@ export function updateWarningRepeaterVisibility(root:T.Object3D,camera?:T.Camera
   if(!inactiveBoard&&overlapsBody(structure,n,actors,0))marineOccluded=true;
   if(part.faded!==inactiveBoard){const colors=part.colors!;for(let j=part.start;j<part.end;j++)colors.array[j*4+3]=inactiveBoard?0:part.alpha;part.faded=inactiveBoard;colors.needsUpdate=true;}
  }
- if(step<=0){state.marineLensWeight=marineOccluded?1:0;}
- else{
+ if(step>0){
   const rate=marineOccluded?(reducedMotion?28:15):(reducedMotion?24:9.5);
   state.marineLensWeight+=((marineOccluded?1:0)-state.marineLensWeight)*(1-Math.exp(-rate*step));
   if(state.marineLensWeight<.003)state.marineLensWeight=0;
@@ -230,9 +231,9 @@ function projectActor(body:Body,height:number,camera:T.Camera,point:T.Vector3,re
  resetBounds(rect,n);
  for(let sx=-1;sx<=1;sx+=2)for(let sz=-1;sz<=1;sz+=2)for(let top=0;top<2;top++){point.set((body.x+sx*body.radius)/32,top*height,(body.y+sz*body.radius)/32).project(camera);extend(rect,n,point);}
 }
-function overlapsBody(bounds:Float64Array,n:number,actors:Float64Array,index:number):boolean {
- const a=index*6;return actors[a+5]>bounds[n+4]&&actors[a]<=bounds[n+2]+.015&&actors[a+2]>=bounds[n]-.015&&actors[a+1]<=bounds[n+3]+.015&&actors[a+3]>=bounds[n+1]-.015;
+function overlapsBody(bounds:Float64Array,n:number,actors:Float64Array,index:number,margin=.015):boolean {
+ const a=index*6;return actors[a+5]>bounds[n+4]&&actors[a]<=bounds[n+2]+margin&&actors[a+2]>=bounds[n]-margin&&actors[a+1]<=bounds[n+3]+margin&&actors[a+3]>=bounds[n+1]-margin;
 }
-function overlapsBodies(bounds:Float64Array,n:number,actors:Float64Array,count:number):boolean {
- for(let i=0;i<count;i++)if(overlapsBody(bounds,n,actors,i))return true;return false;
+function overlapsBodies(bounds:Float64Array,n:number,actors:Float64Array,count:number,margin=.015):boolean {
+ for(let i=0;i<count;i++)if(overlapsBody(bounds,n,actors,i,margin))return true;return false;
 }

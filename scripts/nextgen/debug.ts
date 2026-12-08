@@ -34,6 +34,74 @@ export type PresentationDebug = {
  effect(event:Record<string,unknown>):void;
  step(ms:number,input:GameInput,update:(ms:number,input:GameInput)=>void):void;
 };
+/** Legacy fallback group names that OriginalRoomInteriors hides once the kit is ready. */
+const LEGACY_FALLBACK_NAMES=new Set(['l8-equipment','residential-gallery-equipment-fallback','act1-obstacle-fallbacks','act3-obstacle-fallbacks','act4-obstacle-fallbacks','breached-bay-obstacle-fallbacks','inc13-return-expansion-vessel']);
+const COPLANAR_EPSILON_M=0.0035,PRIMITIVE_VERTEX_LIMIT=512,PAIR_LIMIT=200,FOOTPRINT_MIN=1e-4;
+type StabilityFace={axis:number;sign:number;coord:number;min:[number,number];max:[number,number];material:T.Material;offset:number;owner:string};
+const materialsOf=(mesh:T.Mesh)=>Array.isArray(mesh.material)?mesh.material:[mesh.material];
+const isOpaque=(m:T.Material)=>m.visible&&!m.transparent&&(m.opacity??1)>=0.99&&m.depthWrite&&m.colorWrite;
+const label=(o:T.Object3D)=>o.name||`${o.type}#${o.id}`;
+/** Read-only map stability scan: never mutates geometry, materials or transforms. */
+function inspectMapStability(world:T.Object3D|undefined,roomId:string,kitState:string){
+ const visibleKitFallbacks:string[]=[],unhookedDoubleSidedOpaque:Array<{object:string;material:string}>=[];
+ const faces:StabilityFace[][]=[[],[],[],[],[],[]];
+ const local=new T.Box3(),box=new T.Box3(),instance=new T.Matrix4(),full=new T.Matrix4();
+ let skippedComplex=0;
+ const addFaces=(material:T.Material,matrix:T.Matrix4,owner:string)=>{
+  box.copy(local).applyMatrix4(matrix);if(box.isEmpty())return;
+  const offset=material.polygonOffset?material.polygonOffsetFactor:0;
+  for(let axis=0;axis<3;axis++){
+   const u=(axis+1)%3,v=(axis+2)%3;
+   const min:[number,number]=[box.min.getComponent(u),box.min.getComponent(v)],max:[number,number]=[box.max.getComponent(u),box.max.getComponent(v)];
+   if(max[0]-min[0]<FOOTPRINT_MIN||max[1]-min[1]<FOOTPRINT_MIN)continue;
+   for(const sign of [1,-1]){
+    const coord=sign>0?box.max.getComponent(axis):box.min.getComponent(axis);
+    // Floor undersides are never seen from the gameplay camera.
+    if(axis===1&&sign<0&&coord<=0.05)continue;
+    faces[axis*2+(sign>0?0:1)].push({axis,sign,coord,min,max,material,offset,owner});
+   }
+  }
+ };
+ const visit=(o:T.Object3D)=>{
+  if(!o.visible)return;
+  if(o.userData?.kitFallback===true||LEGACY_FALLBACK_NAMES.has(o.name))visibleKitFallbacks.push(label(o));
+  if(o instanceof T.Mesh&&o.geometry instanceof T.BufferGeometry){
+   const materials=materialsOf(o).filter(Boolean);
+   const hooked=o.onBeforeRender!==T.Object3D.prototype.onBeforeRender;
+   for(const m of materials)if(isOpaque(m)&&m.side===T.DoubleSide&&!m.userData?.renderLocalSurface&&!hooked&&!/foliage|leaf|frond|canopy|fern|moss|glass/i.test(`${o.name} ${m.name}`))unhookedDoubleSidedOpaque.push({object:label(o),material:m.name||m.type});
+   const position=o.geometry.getAttribute('position');
+   const opaque=materials.length>0&&materials.every(isOpaque);
+   const mergedKitBatch=materials.some(m=>Boolean(m.userData?.originalShipKitFinish))||o.name.startsWith('act3-batch-')||o.name.startsWith('act4-batch-');
+   if(opaque&&position){
+    // Only primitive slabs/boxes: merged kit batches have room-sized AABBs and would be noise.
+    if(mergedKitBatch||position.count>PRIMITIVE_VERTEX_LIMIT)skippedComplex++;
+    else{
+     if(o.geometry.boundingBox)local.copy(o.geometry.boundingBox);else local.setFromBufferAttribute(position as T.BufferAttribute);
+     const material=materials[0];
+     if(o instanceof T.InstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,instance);full.multiplyMatrices(o.matrixWorld,instance);addFaces(material,full,`${label(o)}[${i}]`);}}
+     else addFaces(material,o.matrixWorld,label(o));
+    }
+   }
+  }
+  for(const child of o.children)visit(child);
+ };
+ if(world)visit(world);
+ const coplanarDifferentMaterialPairs:Array<{a:string;b:string;materials:[string,string];axis:'x'|'y'|'z';normalSign:number;separation:number}>=[];
+ for(const bucket of faces){
+  bucket.sort((a,b)=>a.coord-b.coord);
+  for(let i=0;i<bucket.length&&coplanarDifferentMaterialPairs.length<PAIR_LIMIT;i++){
+   const a=bucket[i];
+   for(let j=i+1;j<bucket.length&&bucket[j].coord-a.coord<COPLANAR_EPSILON_M;j++){
+    const b=bucket[j];
+    if(a.material===b.material||a.offset!==b.offset)continue;
+    if(Math.min(a.max[0],b.max[0])-Math.max(a.min[0],b.min[0])<FOOTPRINT_MIN||Math.min(a.max[1],b.max[1])-Math.max(a.min[1],b.min[1])<FOOTPRINT_MIN)continue;
+    coplanarDifferentMaterialPairs.push({a:a.owner,b:b.owner,materials:[a.material.name||a.material.type,b.material.name||b.material.type],axis:(['x','y','z'] as const)[a.axis],normalSign:a.sign,separation:+(b.coord-a.coord).toFixed(5)});
+    if(coplanarDifferentMaterialPairs.length>=PAIR_LIMIT)break;
+   }
+  }
+ }
+ return {roomId,kitState,visibleKitFallbacks,unhookedDoubleSidedOpaque,coplanarDifferentMaterialPairs,skippedComplexMeshes:skippedComplex,pairLimitReached:coplanarDifferentMaterialPairs.length>=PAIR_LIMIT};
+}
 export type PerformanceSample = {frame:number;updateStart:number;update:number;render:number;hud:number;audio:number};
 export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void,beforePrepare:()=>void, uiEvent:(event:Record<string,unknown>)=>void=()=>{},advanceUi:(dt:number)=>void=()=>{},presentation?:PresentationDebug,nativeRead?:()=>GameInput,nativeReady?:()=>boolean,liveObservation=false,observePerformance?:(listener:((sample:PerformanceSample)=>void)|undefined)=>void,prepareAudio?:()=>Promise<void>|undefined){
  let presentationEnabled=false;
@@ -92,7 +160,7 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
    if(game.status!=='reward'||run.version!==3||run.phase!=='starting-boon'||run.seed!==value||run.completedNodeIds.length||build.mutations.length||build.rig!==rig||game.abilities.snapshot.rig!==rig)throw Error('Legacy start requires an untouched native rig choice for the same seed');
    seed=value;setUiFixture(game,null);nativeRealtimeUiDt=null;presentation?.reset();game.newRun(seed,{version:2,rig});events.length=0;await ready();
   },
-  async gotoRoom(templateId:string,options:{version?:1|2|3;phase?:'combat'|'reward'|'route';rig?:RigId;seed?:number;runStructure?:true;orderJunction?:true;roomOrder?:import('../../src/game/roguelike/orderJunctions').RoomOrder}={}){
+  async gotoRoom(templateId:string,options:{version?:1|2|3;phase?:'combat'|'reward'|'route';rig?:RigId;seed?:number;runStructure?:true;roomOrder?:import('../../src/game/roguelike/orderJunctions').RoomOrder}={}){
    if(options.seed!==undefined)seed=options.seed;
    const version=options.version??3,nodes=generateRun(seed,version,options.roomOrder).nodes,index=nodes.findIndex(n=>n.templateId===templateId);
    if(index<0)throw Error(`Room ${templateId} is not in run v${version}`);
@@ -109,11 +177,6 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
    game.skipStory();await ready();
    if(options.phase&&options.phase!=='combat'){
     game.expedition=completeExpeditionRoom(game.expedition,game.combat.getRunResources());
-    if(options.orderJunction){
-     const roomOrder=game.node.depth===5?{}:game.node.depth===13?{5:'direct' as const}:null;
-     if(!roomOrder)throw Error('Expected a room-order junction');
-     game.expedition={...game.expedition,run:{...game.expedition.run,runStructure:1,roomOrder}};
-    }
     game.enemies.reset();game.bullets=[];game.pools=[];game.status='reward';
     if(options.phase==='route'){const offers=expeditionRewardOffers(game.expedition);if(offers.length)game.chooseMutation(offers[0].id);else game.claimResources();}
     refresh();
@@ -289,6 +352,14 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
   presentation(value:boolean){if(liveObservation){if(!value)throw Error('Production presentation stays enabled in live observation mode');return;}presentationEnabled=value;presentation?.setEnabled(value);refresh();},
   presentationEvent(event:Record<string,unknown>){if(!presentationEnabled)throw Error('Enable presentation first');presentation?.effect(event);refresh();},
   refresh,
+  /** Read-only anti-flicker audit of the current room's visible world graph. */
+  inspectMapStability(){
+   const internal=renderer as unknown as {world?:T.Object3D;kitDressing?:{state?:string}};
+   let roomId='unknown',kitState='none';
+   try{roomId=game.node?.templateId??game.node?.id??'unknown';}catch{/* no active room */}
+   try{kitState=internal.kitDressing?.state??'none';}catch{/* owner disposed */}
+   return inspectMapStability(internal.world,roomId,kitState);
+  },
   /** Read-only actor/corpse persistence audit: detects vanished combatants, zeroed GPU bones, culled on-screen enemies, and sub-deck sinks. */
   inspectActorVisibility(options:{fast?:boolean}={}){
    const internal=renderer as unknown as {

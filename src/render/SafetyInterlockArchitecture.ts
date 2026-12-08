@@ -3,6 +3,7 @@ import {clearPolygonTopology} from '../game/world/polygonGeometry';
 import * as T from 'three';
 import {box,rod} from './meshParts';
 import {safetyInterlockEntries,safetyInterlockEntryPoint} from './SafetyInterlockBlockout';
+import {applySurfacePolygonOffset} from './world/surfaceDepthLayers';
 
 /** Room12 only: flush deck finish and outboard insulation, never new collision. */
 export function safetyInterlockArchitecture(parent:T.Group,w:number,h:number,template?:RoomTemplate){
@@ -11,6 +12,7 @@ export function safetyInterlockArchitecture(parent:T.Group,w:number,h:number,tem
   const m=new T.MeshStandardMaterial({color,metalness,roughness});m.name=`room12-shell-${name}`;m.userData.actorMaterial=true;return m;
  };
  const ceramic=material('ceramic',0xaaa48e,.08,.86),metal=material('steel',0x354246,.55,.72),copper=material('copper',0x624633,.65,.55),orange=material('worn-safety',0x946044,.15,.9),dark=material('recess',0x172123,.1,.95);
+ applySurfacePolygonOffset(orange,'flushOverlay');
  // These room-owned pieces are static. The existing batcher preserves their
  // names, parent resource boundaries and original collider parts before mood hooks.
  const b=(name:string,x:number,y:number,z:number,width:number,height:number,depth:number,m:T.Material)=>{const mesh=box(shell,x,y,z,width,height,depth,m,.025);mesh.name=name;mesh.userData.bakedEnvironment=true;return mesh;};
@@ -70,16 +72,16 @@ export function safetyInterlockArchitecture(parent:T.Group,w:number,h:number,tem
    // conductor sits above its bed, below the lips, never above the deck limit.
    piece('trough-bed',x,.004,z,alongX?length:.34,.008,alongX?.34:length,dark);
    for(const side of [-1,1])piece('trough-lip',x+(alongX?0:side*.15),.016,z+(alongX?side*.15:0),alongX?length:.04,.012,alongX?.04:length,metal);
-   piece('inset-conductor',x,.014,z,alongX?length:.10,.009,alongX?.10:length,orange);
+   piece('inset-conductor',x,.013,z,alongX?length:.10,.008,alongX?.10:length,orange);
   }
  };
  route('recorder-load',[load,new T.Vector2(recorder.x,load.y),recorder]);
  route('ai-rear',[new T.Vector2(ai.x,0),ai]);
  route('battery-return',[ret,new T.Vector2(ret.x,h-1.75)]);
  // Rear feed rises only outboard of the traversable deck and meets its band.
- b('rear-feed-riser-case',ai.x,.60,-.0801,.34,1.20,.16,metal);
- b('rear-feed-riser-conductor',ai.x,.60,-.0121,.10,1.20,.024,orange);
- b('rear-feed-termination',ai.x,1.20,-.1401,.44,.26,.28,ceramic);
+ b('rear-feed-riser-case',ai.x,.60,-.090,.34,1.20,.14,metal);
+ b('rear-feed-riser-conductor',ai.x,.56,-.0121,.10,1.12,.024,orange);
+ b('rear-feed-termination',ai.x,1.20,-.135,.44,.26,.28,ceramic);
  // Approach paint terminates at the live equipment face; it never describes a
  // detached island left behind by a historical reservation.
  const approaches=template?footprints.map(r=>[r.x+r.width/2,r.y+r.height+.30,Math.min(r.width*.78,6.8)]):[[w*410/1200,h*380/880,4.5],[w*780/1200,h*380/880,4.5],[w*.5,h*735/880,6.8]];

@@ -10,7 +10,6 @@ const assets = [
 
   'overload-floor-housing-0',
   'overload-floor-housing-1',
-  'reaction-feed-crown',
 ];
 
 export function room41OverloadFloor(): OriginalKitInstance[] {

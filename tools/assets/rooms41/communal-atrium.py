@@ -41,7 +41,7 @@ k = RoomKit(
 # 1. North hydroponic grow-bed gallery (x: 192..782, y: 80..170)
 # Continuous recessed dark-slate architectural planter bulkhead with 5 partitioned soil bays.
 k.box(487, 125, 3, 588, 88, 6, "dark", 0.5, role="polymer")
-k.box(487, 125, 16, 584, 84, 21, "shell", 1.8, role="painted")
+k.box(487, 125, 15.5, 584, 84, 22, "shell", 1.8, role="painted")
 # Brushed gunmetal perimeter coping walls framing recessed soil bed
 k.box(487, 86, 28, 582, 7, 5, "edge", 0.8, role="metal")
 k.box(487, 164, 28, 582, 7, 5, "edge", 0.8, role="metal")
@@ -105,7 +105,7 @@ gw, gd = gx1 - gx0, gy1 - gy0
 
 # Dark charcoal recessed toe-kick + stepped chamfered dark-slate retaining wall
 k.box(gcx, gcy, 3.5, gw, gd, 7, "dark", 0.5, role="polymer")
-k.box(gcx, gcy, 15.5, gw - 3, gd - 3, 18, "shell", 1.8, role="painted")
+k.box(gcx, gcy, 15.0, gw - 3, gd - 3, 19, "shell", 1.8, role="painted")
 # Perimeter brushed-gunmetal coping frame enclosing recessed hydroponic trough
 k.box(gcx, gy0 + 5, 26.5, gw - 4, 8, 5, "edge", 0.8, role="metal")
 k.box(gcx, gy1 - 5, 26.5, gw - 4, 8, 5, "edge", 0.8, role="metal")
@@ -140,8 +140,8 @@ k.asset("garden-irrigation-basin")
 
 # 5. South seating curb & ruptured copper irrigation drain trough (footprint x: 504..608, y: 396..436)
 k.box(556, 412, 3.5, 102, 38, 7, "dark", 0.5, role="polymer")
-k.box(546, 410, 12.5, 76, 32, 13, "shell", 1.5, role="painted")
-k.box(546, 410, 19.6, 72, 28, 2.0, "edge", 0.5, role="metal")
+k.box(546, 410, 12.0, 76, 32, 14, "shell", 1.5, role="painted")
+k.box(546, 410, 19.4, 72, 28, 2.8, "edge", 0.5, role="metal")
 # Recessed drainage grille & dark-teal sump
 k.box(546, 410, 19.2, 56, 18, 1.5, "glass", 0, role="glass")
 k.grate(546, 410, 20.5, 58, 20, 1.8, 7, "edge", "dark", along_x=False)

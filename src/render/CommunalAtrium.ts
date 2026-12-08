@@ -246,7 +246,7 @@ export function communalAtrium(t:RoomTemplate, fixtures=COMMUNAL_ATRIUM_BLOCKOUT
  const northY=Math.min(...t.boundary!.map(p=>p.y)),north=t.boundary!.filter(p=>p.y===northY),west=Math.min(...north.map(p=>p.x)),east=Math.max(...north.map(p=>p.x));
  for(let left=west;left<east;left+=128){const right=Math.min(left+128,east),x=(left+right)/2;
   b(x,42,northY-6.08,right-left,84,12.16,support);
-  b(x,42,northY-10,5,84,4,ceramic);if(Math.floor((left-west)/128)%2===0)b(x,59,northY-11,Math.min(48,right-left),18,2,ceramic);
+  b(x,41,northY-5.6,5,82,13.4,ceramic);if(Math.floor((left-west)/128)%2===0)b(x,59,northY+.6,Math.min(48,right-left),18,1.6,ceramic);
  }
 
  // Imported factor-only meshes have no UVs. Separate compatible attributes so

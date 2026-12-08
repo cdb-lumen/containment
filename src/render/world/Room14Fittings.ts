@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset} from './surfaceDepthLayers';
 import {Mesh,MeshStandardMaterial,type Group,type BufferGeometry} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {RoomTemplate} from '../../game/roguelike/types';
@@ -17,7 +18,7 @@ export function addRoom14Fittings(root:Group,room:RoomTemplate):void {
   const placements=root.userData.placements as {bounds:[number[],number[]]}[];
   for(const {bounds:[min,max]} of placements) {
     if(min[1]>.10||max[1]<.28)continue;
-    covered.push(partition(min[0]*32,min[2]*32,(max[0]-min[0])*32,(max[2]-min[2])*32));
+    covered.push(partition(min[0]*32-1.5,min[2]*32-1.5,(max[0]-min[0])*32+3,(max[2]-min[2])*32+3));
   }
 
   const parts:BufferGeometry[]=[];
@@ -31,7 +32,7 @@ export function addRoom14Fittings(root:Group,room:RoomTemplate):void {
   if(!parts.length)return;
   const geometry=mergeGeometries(parts,false)!;
   parts.forEach(part=>part.dispose());
-  const material=new MeshStandardMaterial({name:'incident-solid-housings',color:0x44545b,roughness:.79,metalness:.37});
+  const material=new MeshStandardMaterial({name:'incident-solid-housings',color:0x44545b,roughness:.79,metalness:.37});applySurfacePolygonOffset(material, 'recessedShell');
   material.userData.actorMaterial=true;
   const cover=new Mesh(geometry,material);
   cover.name=material.name;

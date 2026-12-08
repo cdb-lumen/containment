@@ -99,11 +99,20 @@ export class PostPipeline {
     const id=actor.userData.containmentGeometryId;
     if(typeof id==='number'&&id>0&&id<256)this.nextOutlineIds[id]=255;
   }
-  finishCombatOutlines():void {
-    if(this.outlineIds.some((value,id)=>value!==this.nextOutlineIds[id])||this.outlineTexture.version===0){
-      this.outlineIds.set(this.nextOutlineIds);
-      this.outlineTexture.needsUpdate=true;
+  private readonly outlineLevels=new Float32Array(256);
+  /** Committed-strike outlines ease in and out so owner hand-offs never blink a whole silhouette. */
+  finishCombatOutlines(dt=1):void {
+    let changed=this.outlineTexture.version===0;
+    for(let id=1;id<256;id++){
+      const target=this.nextOutlineIds[id]/255,level=this.outlineLevels[id];
+      if(level===target)continue;
+      let next=level+(target-level)*Math.min(1,dt*(target>level?20:9));
+      if(Math.abs(next-target)<.01)next=target;
+      this.outlineLevels[id]=next;
+      const value=Math.round(next*255);
+      if(value!==this.outlineIds[id]){this.outlineIds[id]=value;changed=true;}
     }
+    if(changed)this.outlineTexture.needsUpdate=true;
   }
   private styleStrength:GraphicStrength='bold';
   /** Debug art review strengths share the shipping shader programs. */

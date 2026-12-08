@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset, markKitFallback} from './world/surfaceDepthLayers';
 import * as T from 'three';
 import type {RoomTemplate} from '../game/roguelike/types';
 import {shipDeckGeometry} from './world/ShipDeckGeometry';
@@ -80,8 +81,8 @@ class Fabricator{
   if(typeof document==='undefined')return;
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#18262b';c.fillRect(0,0,1024,128);c.fillStyle='#edc28a';c.font='600 66px monospace';c.textAlign='center';c.textBaseline='middle';c.fillText(text,512,66,990);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
-  const material=new T.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0xffffff,emissiveIntensity:.25,roughness:.7});material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
-  this.add(new T.PlaneGeometry(width-.1,.7),material,v(x,y+.052,z),new T.Euler(-Math.PI/2,0,0));
+  const material=new T.MeshStandardMaterial({map:texture,emissiveMap:texture,emissive:0xffffff,emissiveIntensity:.25,roughness:.7});applySurfacePolygonOffset(material, 'recessedDisplay');material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
+  this.add(new T.PlaneGeometry(width-.1,.7),material,v(x,y+.056,z),new T.Euler(-Math.PI/2,0,0));
  }
  finish(){for(const [material,parts]of this.parts){const geometry=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());if(geometry){const mesh=new T.Mesh(geometry,material);mesh.userData.bakedEnvironment=true;mesh.castShadow=material!==this.contact;mesh.receiveShadow=material!==this.contact;this.root.add(mesh);}}
   // Dispose palette entries unused by this room as well.
@@ -206,7 +207,7 @@ function awakeningRacks(f:Fabricator,holes:readonly Outline[],sealed=false){
  for(const index of [1,2]){
   const b=bounds(holes[index]),z=b.z*U,x0=b.x0*U;
   // Solid infill removes the collision cutout without creating a pit.
-  f.slab(holes[index],-.10,.10,f.dark);
+  f.slab(holes[index],-.12,.10,f.dark);
   for(const dz of [-28,28]){
    box(b.x*U,7,z+dz,b.w*U-8,6,10,f.edge,1);
    for(let j=0;j<4;j++){
@@ -355,8 +356,8 @@ function awakeningPlate(f:Fabricator,text:string,x:number,h:number,z:number,widt
  const canvas=document.createElement('canvas');canvas.width=Math.round(width*8);canvas.height=Math.round(depth*8);const c=canvas.getContext('2d');if(!c)return;
  c.fillStyle='#18262b';c.fillRect(0,0,canvas.width,canvas.height);c.fillStyle='#d5dfd7';c.font=`600 ${Math.floor(Math.min(depth*5.8,width*12/text.length))}px monospace`;c.textAlign='center';c.textBaseline='middle';c.fillText(text,canvas.width/2,canvas.height/2);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
- const material=new T.MeshStandardMaterial({map:texture,roughness:.7});material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
- f.add(new T.PlaneGeometry(width/U,depth/U),material,v(x/U,(h+.32)/U,z/U),new T.Euler(-Math.PI/2,0,0));
+ const material=new T.MeshStandardMaterial({map:texture,roughness:.7});applySurfacePolygonOffset(material, 'recessedDisplay');material.userData.actorMaterial=true;material.addEventListener('dispose',()=>texture.dispose());
+ f.add(new T.PlaneGeometry(width/U,depth/U),material,v(x/U,(h+.48)/U,z/U),new T.Euler(-Math.PI/2,0,0));
 }
 /** The same wall cassette rhythm follows the approved boundary. The east
  * bulkhead is parked open; damage is confined to its north drive housing. */
@@ -373,14 +374,14 @@ function awakeningEnvelope(f:Fabricator,t:RoomPlan){
     f.box(x/U,(height-3)/U,z/U,(w-4)/U,2/U,13/U,f.edge,.5/U,angle);
     // Recessed joint straps and paired fasteners share the cassette supports.
     const u=j/n,jx=p.x+(q.x-p.x)*u,jz=p.y+(q.y-p.y)*u;
-    f.box(jx/U,(height/2-4)/U,jz/U,2/U,height/U,12/U,f.dark,.2/U,angle);
+    f.box(jx/U,(height/2-4.4)/U,jz/U,2/U,(height-1.2)/U,11.2/U,f.dark,.2/U,angle);
     for(const side of [-1,1])f.box((x+Math.cos(-angle)*side*(w/2-7))/U,(height-1.8)/U,(z+Math.sin(-angle)*side*(w/2-7))/U,2/U,.8/U,3/U,f.bolts,.2/U,angle);
    }
   }
  }
  // Flush expansion joints in the main access deck. No raised trip obstacles.
- for(const x of [320,520,720,920])box(x,.08,440,1,.16,168,f.seam,0);
- for(const z of [358,522])box(640,.08,z,620,.16,1,f.seam,0);
+ for(const x of [320,520,720,920])box(x,.18,440,1,.18,168,f.seam,0);
+ for(const z of [358,522])box(640,.18,z,620,.18,1,f.seam,0);
  // Sealed sockets support jambs, lintel and the retracted overhead door leaves.
  for(const z of [360,520]){
   box(1154,2,z,24,4,24,f.dark);box(1154,38,z,16,72,22,f.ivory);
@@ -388,15 +389,15 @@ function awakeningEnvelope(f:Fabricator,t:RoomPlan){
  }
  box(1154,78,440,22,12,184,f.paint);box(1154,86,440,18,4,164,f.edge);
  for(const z of [397,440,483])box(1154,73,z,16,2,40,f.ivory,.5);
- box(1149,.2,440,20,.4,128,f.edge,0);
- for(const z of [381,499])box(1137,.18,z,22,.3,3,f.stencil,0);
+ box(1149,.24,440,20,.28,128,f.edge,0);
+ for(const z of [381,499])box(1137,.24,z,22,.32,3,f.stencil,0);
  // Exposed drive beneath one buckled cover, not a destroyed life-support line.
  box(1153,55,339,20,30,16,f.dark);for(const h of [46,53,60])box(1142,h,339,3,3,12,f.bronze,.4);
  f.add(new T.BoxGeometry(3/U,26/U,15/U),f.paint,v(1145/U,55/U,327/U),new T.Euler(.18,0,-.22));
  for(const h of [49,58])box(1140,h,331,1.2,2,8,f.edge,.2);
  awakeningPlate(f,'RESTORE COMMS',1100,.25,550,112,18);
  // Two worn parking corners connect the offset trolley to interrupted work.
- for(const x of [1050,1100]){box(x,.12,748,7,.2,1,f.stencil,0);box(x,.12,744,1,.2,8,f.stencil,0);}
+ for(const x of [1050,1100]){box(x,.18,748,7,.2,1,f.stencil,0);box(x,.18,744,1,.2,8,f.stencil,0);}
 }
 export function createAwakeningEnvelope(){const f=new Fabricator();awakeningEnvelope(f,AWAKENING_TOPOLOGY);return f.finish();}
 function awakeningBay(f:Fabricator,t:RoomPlan){
@@ -407,7 +408,7 @@ function awakeningBay(f:Fabricator,t:RoomPlan){
  for(const [i,hole] of (t.voids??[]).entries()){
   const role=AWAKENING_BLOCKOUT[i].id;
   if(role.startsWith('bank-')||role==='supply-wall')continue;
-  if(role!=='player-release')f.slab(hole,-.10,.10,f.paint);
+  if(role!=='player-release')f.slab(hole,-.12,.10,f.paint);
   if(role==='player-release'){
    const release=createAwakeningRelease();f.root.add(release);(f.root.userData.localSigns??=[]).push(...release.userData.localSigns??[]);
    (f.root.userData.lightFixtures??=[]).push(...release.userData.lightFixtures??[]);delete release.userData.lightFixtures;
@@ -560,8 +561,9 @@ function breachedBay(f:Fabricator,t:RoomPlan & Pick<RoomTemplate,'exit'>){
   }
  }
  const b=bounds(outline(t));f.sign('EMERGENCY HULL SEAL / HOLD',b.x,1.35,b.z0+.35,8);
- equipment(f,{...t,obstacles:t.obstacles.slice(0,1)},'cargo');
- const supports=f.edge.clone();supports.name='room8-freight-supports';supports.color.setHex(0x71817b);
+ const fallback=new Fabricator();
+ equipment(fallback,{...t,obstacles:t.obstacles.slice(0,1)},'cargo');
+ const supports=fallback.edge.clone();supports.name='room8-freight-supports';supports.color.setHex(0x71817b);
  // Fork sockets, corner castings and a ribbed load-bearing skirt stay within
  // the pressure container's existing collision rectangle.
  for(const r of t.obstacles.slice(0,1)){
@@ -569,31 +571,32 @@ function breachedBay(f:Fabricator,t:RoomPlan & Pick<RoomTemplate,'exit'>){
   for(const side of [-1,1]){
    const zz=z+side*(d/2-.05);
    for(const dx of [-w*.29,w*.29]){
-    f.box(x+dx,.16,zz,.62,.27,.09,supports,.02);
-    f.box(x+dx,.17,zz+side*.048,.39,.11,.015,f.dark,.005);
+    fallback.box(x+dx,.16,zz,.62,.27,.09,supports,.02);
+    fallback.box(x+dx,.17,zz+side*.048,.39,.11,.015,fallback.dark,.005);
    }
    for(const dx of [-w/2+.14,w/2-.14]){
-    f.box(x+dx,.48,zz,.23,.63,.1,supports,.02);
-    f.box(x+dx,.81,zz,.28,.16,.1,f.bronze,.025);
+    fallback.box(x+dx,.48,zz,.23,.63,.1,supports,.02);
+    fallback.box(x+dx,.81,zz,.28,.16,.1,fallback.bronze,.025);
    }
   }
  }
  // Outbound pallet has visible skids, fork gaps, slatted deck and strapped loads.
  for(const r of t.obstacles.slice(1)){
   const x=(r.x+r.width/2)/U,z=(r.y+r.height/2)/U,w=r.width/U,d=r.height/U;
-  for(const side of [-1,0,1])f.box(x+side*w*.36,.09,z,.22,.18,d-.05,supports,.025);
-  for(let i=0;i<5;i++)f.box(x,.21,z-d*.4+i*d*.2,w,.1,.21,supports,.015);
+  for(const side of [-1,0,1])fallback.box(x+side*w*.36,.09,z,.22,.18,d-.05,supports,.025);
+  for(let i=0;i<5;i++)fallback.box(x,.21,z-d*.4+i*d*.2,w,.1,.21,supports,.015);
   for(const side of [-1,1]){
    const cx=x+side*w*.235;
-   f.box(cx,.55,z,w*.43,.58,d-.12,f.ivory,.07);
-   f.box(cx,.85,z,w*.43,.04,.13,f.bronze,.01);
+   fallback.box(cx,.55,z,w*.43,.58,d-.12,fallback.ivory,.07);
+   fallback.box(cx,.85,z,w*.43,.04,.13,fallback.bronze,.01);
    for(const edge of [-1,1]){
-    f.box(cx,.56,z+edge*(d/2-.075),.14,.6,.05,f.bronze,.01);
-    f.box(cx,.53,z+edge*(d/2-.045),.25,.17,.04,f.dark,.015);
-    f.box(cx,.53,z+edge*(d/2-.021),.16,.1,.02,supports,.008);
+    fallback.box(cx,.56,z+edge*(d/2-.075),.14,.6,.05,fallback.bronze,.01);
+    fallback.box(cx,.53,z+edge*(d/2-.045),.25,.17,.04,fallback.dark,.015);
+    fallback.box(cx,.53,z+edge*(d/2-.021),.16,.1,.02,supports,.008);
    }
   }
  }
+ const obstacleFallback=markKitFallback(fallback.finish());obstacleFallback.name='breached-bay-obstacle-fallbacks';f.root.add(obstacleFallback);
  // Local cladding on the existing east exit fixture. The shared exit behavior
  // and opening are untouched; pale post sleeves make its dark frame readable.
  const exitTrim=f.edge.clone();exitTrim.name='room8-east-fixture';exitTrim.color.setHex(0x8a9995);
@@ -624,13 +627,13 @@ function reactorFloor(f:Fabricator,t:RoomPlan){
    f.pipe(v(b.x+dx*radius*.82,-3.4,b.z+dz*radius*.82),v(b.x+dx*radius*.61,.55,b.z+dz*radius*.61),.16,f.bronze);
    // Suspended clamps are contained inside the non-walkable well.
    if(i%2===0){const x=b.x+dx*radius,z=b.z+dz*radius;
-    f.box(x,.15,z,.78,.65,1.5,f.paint,.07,-a);f.box(x,.51,z,.64,.1,1.3,f.edge,.025,-a);
-    f.box(x,.58,z,.43,.05,.72,f.dark,.025,-a);
-    for(const side of [-1,1])for(const end of [-1,1]){const bx=x+dx*side*.25-dz*end*.52,bz=z+dz*side*.25+dx*end*.52;f.pipe(v(bx,.55,bz),v(bx,.65,bz),.065,f.bolts);}
-    for(let j=-2;j<=2;j++)f.box(x-dz*j*.19,.63,z+dx*j*.19,.36,.035,.05,f.bronze,.008,-a);
+    f.box(x,.15,z,.78,.65,1.5,f.paint,.07,-a);f.box(x,.485,z,.64,.1,1.3,f.edge,.025,-a);
+    f.box(x,.555,z,.43,.05,.72,f.dark,.025,-a);
+    for(const side of [-1,1])for(const end of [-1,1]){const bx=x+dx*side*.25-dz*end*.52,bz=z+dz*side*.25+dx*end*.52;f.pipe(v(bx,.525,bz),v(bx,.625,bz),.065,f.bolts);}
+    for(let j=-2;j<=2;j++)f.box(x-dz*j*.19,.605,z+dx*j*.19,.36,.035,.05,f.bronze,.008,-a);
     f.pipe(v(b.x+dx*radius*.5,.88,b.z+dz*radius*.5),v(x,.15,z),.10,f.edge);
     for(const side of [-1,1]){const start=v(x-dz*side*.25,-.3,z+dx*side*.25),elbow=start.clone().add(v(dx*.25,-1.2,dz*.25));f.pipe(start,elbow,.09,f.bronze);f.pipe(elbow,elbow.clone().add(v(-dx*.9,-.6,-dz*.9)),.09,f.paint);}
-    f.box(x,.65,z,.14,.025,.14,i%4===0?f.warm:f.cold,.01);
+    f.box(x,.625,z,.14,.025,.14,i%4===0?f.warm:f.cold,.01);
    }
   }
   for(let i=0;i<3;i++){const a=i*TAU/3+.3,dx=Math.cos(a),dz=Math.sin(a);for(const offset of [-.2,.2])f.pipe(v(b.x+dx*radius*.75,-1,b.z+dz*radius*.75+offset),v(b.x+dx*radius*1.1,-2.8,b.z+dz*radius*1.1+offset),.18,f.paint);}

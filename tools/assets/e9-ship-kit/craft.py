@@ -1,4 +1,10 @@
-"""P11 manufactured forms and vertex curvature/wear for original E9 meshes."""
+"""P11 manufactured forms and vertex curvature/wear for original E9 meshes.
+
+Prevent Z-fighting by embedding socket ends >= MIN_SOCKET_EMBED (1 game
+unit, 31.25 mm) into their hosts and keeping exposed faces off host planes.
+Use closed-volume plates and enable use_backface_culling on opaque solids.
+Foliage and glass may show both sides.
+"""
 import bmesh
 
 def bake_craft(group):
@@ -50,18 +56,20 @@ def craft_forms(api, groups):
         return box(name, xyz, size, role, 0)
     def hatch(x, y, z, w, h):
         outward = -1 if y < 0 else 1
-        plate('Service hatch gasket', (x,y,z),(w,.026,h),'e9-dark')
-        plate('Removable access door',(x,y+outward*.018,z),(w-.06,.02,h-.06),'e9-body')
+        y0 = y + outward * .008
+        plate('Service hatch gasket', (x,y0,z),(w,.026,h),'e9-dark')
+        plate('Removable access door',(x,y0+outward*.018,z),(w-.06,.02,h-.06),'e9-body')
         for zz in [z-h*.28,z+h*.28]:
-            cylinder('Hatch captive hinge',(x-w*.42,y+outward*.036,zz),.022,.095,'e9-trim','Z',8)
-            plate('Hinge welded leaf',(x-w*.36,y+outward*.03,zz),(.12,.018,.055),'e9-trim')
-        plate('Quarter-turn latch pocket',(x+w*.33,y+outward*.033,z),(.075,.018,.12),'e9-dark')
-        plate('Latch lever',(x+w*.33,y+outward*.048,z),(.025,.018,.08),'e9-trim')
+            cylinder('Hatch captive hinge',(x-w*.42,y0+outward*.036,zz),.022,.095,'e9-trim','Z',8)
+            plate('Hinge welded leaf',(x-w*.36,y0+outward*.03,zz),(.12,.018,.055),'e9-trim')
+        plate('Quarter-turn latch pocket',(x+w*.33,y0+outward*.033,z),(.075,.018,.12),'e9-dark')
+        plate('Latch lever',(x+w*.33,y0+outward*.048,z),(.025,.018,.08),'e9-trim')
     def vent(x,y,z,w,h):
-        plate('Deep cooling intake',(x,y,z),(w,.035,h),'e9-dark')
+        outward = -1 if y < 0 else 1
+        plate('Deep cooling intake',(x,y+outward*.008,z),(w,.035,h),'e9-dark')
         for k in range(4):
-            blade=plate('Folded cooling louvre',(x,y-.024,z+(k-1.5)*h*.21),(w-.04,.035,.018),'e9-trim')
-            blade.rotation_euler[0]=.45
+            blade=plate('Folded cooling louvre',(x,y+outward*.028,z+(k-1.5)*h*.21),(w-.04,.035,.018),'e9-trim')
+            blade.rotation_euler[0]=outward*.45
     def ports(x,y,z):
         outward = -1 if y < 0 else 1
         for off,r in [(-.12,.042),(.12,.058)]:
@@ -87,7 +95,7 @@ def craft_forms(api, groups):
                     bpy.context.view_layer.update();bounds=[obj.matrix_world@__import__('mathutils').Vector(p)for p in obj.bound_box]
                     lo=[min(v[i]for v in bounds)for i in range(3)];hi=[max(v[i]for v in bounds)for i in range(3)]
                     for f in [-.22,.22]:
-                        plate('Manufactured top panel joint',((lo[0]+hi[0])/2+f*(hi[0]-lo[0]),(lo[1]+hi[1])/2,hi[2]+.001),(.018,(hi[1]-lo[1])*.92,.002),'e9-dark')
+                        plate('Manufactured top panel joint',((lo[0]+hi[0])/2+f*(hi[0]-lo[0]),(lo[1]+hi[1])/2,hi[2]+.003),(.018,(hi[1]-lo[1])*.92,.008),'e9-dark')
         if name.startswith('wall-bulkhead'):
             height=.62 if name.endswith('low') else 1.20
             hatch(-1.46,-.385,height*.53,.70,max(.20,height*.40))

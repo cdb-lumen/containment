@@ -14,7 +14,7 @@ export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, da
     const depth = rect.height / 32 - .02;
     const height = .91;
     box(dark, x, .10, z, width, .20, depth);
-    box(dark, x, height / 2 + .08, z, width - .045, height - .16, depth - .045);
+    box(dark, x, .51, z, width - .045, .68, depth - .045);
     box(steel, x, height - .045, z, width, .09, depth);
     const long = width > depth;
     const count = Math.max(2, Math.round(Math.max(width, depth) / .62));
@@ -22,7 +22,7 @@ export function addRoom40Cover(room: RoomTemplate, box: Box, steel: Material, da
       const offset = (i + .5) / count - .5;
       const px = long ? x + width * offset : x;
       const pz = long ? z : z + depth * offset;
-      box(dark, px, height + .012, pz, long ? .09 : width * .76, .024, long ? depth * .76 : .09);
+      box(dark, px, height + .010, pz, long ? .09 : width * .76, .028, long ? depth * .76 : .09);
     }
   }
 }

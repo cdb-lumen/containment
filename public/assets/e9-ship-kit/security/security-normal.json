@@ -1,221 +1,221 @@
 {
-  "bakeSeconds": 4.588,
-  "blenderPNGDecodeMs": 27.721,
+  "bakeSeconds": 1.503,
+  "blenderPNGDecodeMs": 5.318,
   "file": "security-normal.png",
   "size": 512,
-  "bytes": 332081,
+  "bytes": 343599,
   "estimatedRGBA8MipBytes": 1398101,
-  "nonFlatPixels": 188002,
+  "nonFlatPixels": 188714,
   "method": "selected-to-active tangent normal; disposable geometric high bevel/sculpt sources",
   "targets": [
     {
       "mesh": "security-scanner-gate--e9-body",
       "role": "",
-      "seconds": 0.045,
+      "seconds": 0.034,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-scanner-gate--e9-ceramic",
       "role": "",
-      "seconds": 0.056,
+      "seconds": 0.038,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-scanner-gate--e9-dark",
       "role": "",
-      "seconds": 0.076,
+      "seconds": 0.031,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-scanner-gate--e9-trim",
       "role": "",
-      "seconds": 0.073,
+      "seconds": 0.039,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-guard-booth--e9-body",
       "role": "",
-      "seconds": 0.039,
+      "seconds": 0.025,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-guard-booth--e9-ceramic",
       "role": "",
-      "seconds": 0.038,
+      "seconds": 0.028,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-guard-booth--e9-dark",
       "role": "",
-      "seconds": 0.058,
+      "seconds": 0.03,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-guard-booth--e9-trim",
       "role": "",
-      "seconds": 0.065,
+      "seconds": 0.027,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-baggage-conveyor--e9-body",
       "role": "",
-      "seconds": 0.157,
+      "seconds": 0.031,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-baggage-conveyor--e9-ceramic",
       "role": "",
-      "seconds": 0.1,
+      "seconds": 0.022,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-baggage-conveyor--e9-dark",
       "role": "",
-      "seconds": 0.105,
+      "seconds": 0.031,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-baggage-conveyor--e9-trim",
       "role": "",
-      "seconds": 0.067,
+      "seconds": 0.032,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-low--e9-body",
       "role": "",
-      "seconds": 0.055,
+      "seconds": 0.022,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-low--e9-ceramic",
       "role": "",
-      "seconds": 0.07,
+      "seconds": 0.023,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-low--e9-dark",
       "role": "",
-      "seconds": 0.062,
+      "seconds": 0.03,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-low--e9-trim",
       "role": "",
-      "seconds": 0.125,
+      "seconds": 0.029,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-tall--e9-body",
       "role": "",
-      "seconds": 0.061,
+      "seconds": 0.022,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-tall--e9-ceramic",
       "role": "",
-      "seconds": 0.034,
+      "seconds": 0.023,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-tall--e9-dark",
       "role": "",
-      "seconds": 0.177,
+      "seconds": 0.033,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-lockers-tall--e9-trim",
       "role": "",
-      "seconds": 0.122,
+      "seconds": 0.032,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-queue-rail--e9-body",
       "role": "",
-      "seconds": 0.13,
+      "seconds": 0.024,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-queue-rail--e9-ceramic",
       "role": "",
-      "seconds": 0.18,
+      "seconds": 0.026,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-queue-rail--e9-dark",
       "role": "",
-      "seconds": 0.115,
+      "seconds": 0.025,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-queue-rail--e9-trim",
       "role": "",
-      "seconds": 0.085,
+      "seconds": 0.026,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-bench--e9-body",
       "role": "",
-      "seconds": 0.214,
+      "seconds": 0.025,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-bench--e9-ceramic",
       "role": "",
-      "seconds": 0.185,
+      "seconds": 0.024,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-bench--e9-dark",
       "role": "",
-      "seconds": 0.118,
+      "seconds": 0.024,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-bench--e9-trim",
       "role": "",
-      "seconds": 0.041,
+      "seconds": 0.022,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-console--e9-body",
       "role": "",
-      "seconds": 0.042,
+      "seconds": 0.023,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-console--e9-ceramic",
       "role": "",
-      "seconds": 0.064,
+      "seconds": 0.023,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-console--e9-dark",
       "role": "",
-      "seconds": 0.05,
+      "seconds": 0.031,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-console--e9-trim",
       "role": "",
-      "seconds": 0.063,
+      "seconds": 0.028,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-sign-05--e9-ceramic",
       "role": "",
-      "seconds": 0.049,
+      "seconds": 0.025,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-sign-05--e9-dark",
       "role": "",
-      "seconds": 0.059,
+      "seconds": 0.022,
       "method": "three-segment high bevel"
     },
     {
       "mesh": "security-sign-05--e9-trim",
       "role": "",
-      "seconds": 0.093,
+      "seconds": 0.022,
       "method": "three-segment high bevel"
     }
   ]

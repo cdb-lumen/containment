@@ -1,3 +1,4 @@
+import {installRenderLocalSurface} from './world/surfaceDepthLayers';
 import * as T from 'three';
 import {roomModelCache,retireRoomModels} from './RoomModelCache';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -24,9 +25,18 @@ export function buildSealedBank(source:T.Group){
  // Only new resources belong to this builder. Shared source resources remain
  // caller-owned until a completed bank is handed back to the room owner.
  const allocated=new Set<{dispose():void}>();
+ const localMaterials=new Map<T.Material,T.Material>();
  try{
  source.traverse(o=>{if(!(o instanceof T.Mesh))return;
-  const mesh=new T.InstancedMesh(o.geometry,o.material,slots.length);allocated.add(mesh);mesh.name=o.name;mesh.castShadow=mesh.receiveShadow=true;
+  let material=o.material;
+  if(material instanceof T.MeshStandardMaterial){
+   const source=material;
+   const isLcd=source.name==='08 recessed medical LCD atlas'||source.name==='Batch_08_recessed_medical_LCD_atlas';
+   let local=localMaterials.get(source);
+   if(!local){local=installRenderLocalSurface(source,isLcd?'recessedDisplay':'defaultSurface');localMaterials.set(source,local);allocated.add(local);}
+   material=local;
+  }
+  const mesh=new T.InstancedMesh(o.geometry,material,slots.length);allocated.add(mesh);mesh.name=o.name;mesh.castShadow=mesh.receiveShadow=true;
   slots.forEach((p,i)=>mesh.setMatrixAt(i,new T.Matrix4().makeTranslation(p.x/U,.5-box.min.y,p.z/U).multiply(o.matrixWorld)));
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();root.add(mesh);
  });

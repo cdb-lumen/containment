@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset} from './surfaceDepthLayers';
 import * as T from 'three';
 import type { Point, RoomTemplate } from '../../game/roguelike/types';
 import { SHIP_ARCHITECTURE_PLANS } from '../../game/roguelike/shipArchitectureLayouts';
@@ -73,7 +74,7 @@ export function buildRoomInteriors(id: string, t: RoomTemplate, _world?: T.Group
     }
     for (const opening of plan.openings)
         trimChart.strip(opening.from, opening.to, 4.5, base.clone().lerp(trim, .24), .016);
-    const m = new T.MeshStandardMaterial({ name: 'e9-interior-floor', color: 0xffffff, vertexColors: true, roughness: .91, metalness: .03,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2 });
+    const m = new T.MeshStandardMaterial({ name: 'e9-interior-floor', color: 0xffffff, vertexColors: true, roughness: .91, metalness: .03 });applySurfacePolygonOffset(m, 'interiorDeckSkin');
     m.userData.actorMaterial = true;
     m.userData.floorDressing = true;
     shapeDeckLight(m, t);
@@ -82,11 +83,11 @@ export function buildRoomInteriors(id: string, t: RoomTemplate, _world?: T.Group
     floor.receiveShadow = true;
     root.add(floor);
     if(serviceChart.positions.length){
-      const serviceMaterial = new T.MeshStandardMaterial({ name:'e10-service-floor',color:0xffffff,vertexColors:true,roughness:.98,metalness:.02,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2 });
+      const serviceMaterial = new T.MeshStandardMaterial({ name:'e10-service-floor',color:0xffffff,vertexColors:true,roughness:.98,metalness:.02 });applySurfacePolygonOffset(serviceMaterial, 'interiorDeckSkin');
       serviceMaterial.userData.actorMaterial=true;serviceMaterial.userData.floorDressing=true;shapeDeckLight(serviceMaterial,t);
       const service = new T.Mesh(serviceChart.geometry(),serviceMaterial);service.name='e10-service-lane-decks';service.receiveShadow=true;root.add(service);
     }
-    const trimMaterial = new T.MeshStandardMaterial({ name: 'e10-floor-trim', color: 0xffffff, vertexColors: true, roughness: .85, metalness: .18, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const trimMaterial = new T.MeshStandardMaterial({ name: 'e10-floor-trim', color: 0xffffff, vertexColors: true, roughness: .85, metalness: .18 });applySurfacePolygonOffset(trimMaterial, 'thresholdTrim');
     trimMaterial.userData.actorMaterial = true; trimMaterial.userData.floorDressing = true;
     const threshold = new T.Mesh(trimChart.geometry(), trimMaterial); threshold.name = 'e10-threshold-trims'; threshold.receiveShadow = true; root.add(threshold);
     root.userData.interior = { room: id, landmark: profile.landmark, floor: [...chart.zones,...serviceChart.zones], clusters: shipInteriorFurnishings(t) };

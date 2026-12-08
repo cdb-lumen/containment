@@ -47,7 +47,9 @@ export function addRecoverySpill(root:T.Group):void {
   lens.userData.actorMaterial = true;
   const beacon=new T.Mesh(new T.CylinderGeometry(.091,.10,.23,10),lens);
   beacon.position.set(474/32,1.26,320/32);beacon.name='inc13-medical-strobe';
-  beacon.onBeforeRender=()=>{const t=environmentClock.value%2.6;
-    lens.color.setHex(t<.12||(t>.31&&t<.40)?0xd2f3f3:0x47646a);};
+  // A floor-lit cosine envelope gives the beacon a smooth rise and fall,
+  // without a frame-rate-sensitive on/off phase.
+  beacon.onBeforeRender=()=>{const pulse=Math.pow(.5+.5*Math.cos((environmentClock.value*Math.PI*2)/2.6),4);
+    lens.color.setRGB(.278+.545*pulse,.392+.561*pulse,.416+.537*pulse);};
   root.add(beacon);
 }

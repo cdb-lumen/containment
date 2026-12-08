@@ -21,7 +21,7 @@ for i,(x,y,w,d) in enumerate([(560,160,320,160),(470,848,300,64),(1140,360,120,2
     k.asset(f"tow-locked-container-{i}")
 k.base(366,458,97,39,height=21)
 k.rod((329,459,29),(402,459,29),14,"restraint")
-for x in (331,398): k.rod((x,459,29),(x+4,459,29),17,"edge")
+for x in (331,397): k.rod((x,459,29),(x+4,459,29),17,"edge")
 # Load receipt clipped to the foot of the restraint drum.
 k.box(372,472,23,19,11,1,"edge",0,-.09)
 for x in (365,370,376): k.box(x,472,23.8,1,7,.3,"dark",0)
@@ -32,7 +32,7 @@ k.box(460,445,26,73,49,24,"paint",4,.07)
 for y in (431,459):
     k.box(457,y,39,69,4,3,"edge",1,.07)
 k.rod((489,447,29),(516,447,29),17,"restraint")
-for x in (488,514): k.rod((x,447,29),(x+3,447,29),19,"edge")
+for x in (490,512): k.rod((x,447,29),(x+3,447,29),19,"edge")
 k.plate([(493,430,38),(517,439,42),(522,463,34),(506,449,37)],"restraint")
 k.panel(463,440,40,22,15)
 k.asset("sprung-restraint-carriage")

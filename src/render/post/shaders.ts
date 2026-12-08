@@ -21,6 +21,14 @@ float finiteOcclusion(float value) {
   if (value >= 0.0 && value <= 1.0) return value;
   return 1.0;
 }`;
+export const finiteHdrGLSL = /* glsl */ `
+float finiteHdrChannel(float value) {
+  if (value >= 0.0 && value <= 65000.0) return value;
+  return 0.0;
+}
+vec3 finiteHdr(vec3 value) {
+  return vec3(finiteHdrChannel(value.r), finiteHdrChannel(value.g), finiteHdrChannel(value.b));
+}`;
 
 /** Depth-derived contact AO: no normals prepass or additional scene traversal. */
 export const occlusionFragment = /* glsl */ `
@@ -56,8 +64,9 @@ void main() {
 export const bloomExtractFragment = /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D tInput;
+${finiteHdrGLSL}
 void main() {
-  vec3 color = texture2D(tInput, vUv).rgb;
+  vec3 color = finiteHdr(texture2D(tInput, vUv).rgb);
   float brightness = max(color.r, max(color.g, color.b));
   // HDR-only bloom: a white diffuse surface never becomes a light source.
   float hot = smoothstep(1.25, 2.25, brightness);
@@ -108,6 +117,7 @@ uniform float fogDensity;
 uniform float fogHeight;
 ${reconstruct}
 ${finiteOcclusionGLSL}
+${finiteHdrGLSL}
 ${inkDeclarations}
 float noise(vec2 p) {
   return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
@@ -116,7 +126,7 @@ void main() {
   vec2 uv = vUv;
   if (distortionEnabled > 0.5) uv += texture2D(tDistortion, vUv).rg;
   uv = clamp(uv, invSize, 1.0 - invSize);
-  vec3 color = texture2D(tScene, uv).rgb;
+  vec3 color = finiteHdr(texture2D(tScene, uv).rgb);
   vec3 sharpColor=color;
   float centerDepth=texture2D(tDepth,uv).x;
   if (lensEnabled > 0.5) {
@@ -132,26 +142,26 @@ void main() {
           float angle=float(i)*1.04719755;vec2 q=clamp(uv+vec2(cos(angle),sin(angle))*radius,invSize,1.0-invSize);
           float sampleDepth=-viewPosition(q,texture2D(tDepth,q).x).z;
           float w=1.0-smoothstep(.2,1.2,abs(sampleDepth-focalDepth));
-          soft+=texture2D(tScene,q).rgb*w;weight+=w;
+          soft+=finiteHdr(texture2D(tScene,q).rgb)*w;weight+=w;
         }
         color=mix(color,soft/weight,coc*.65);
       }
       vec2 fringe = (uv - 0.5) * pow(length(uv - 0.5), 3.0) * 0.0015;
-      color.r += texture2D(tScene, uv + fringe).r-sharpColor.r;
-      color.b += texture2D(tScene, uv - fringe).b-sharpColor.b;
+      color.r += finiteHdrChannel(texture2D(tScene, uv + fringe).r)-sharpColor.r;
+      color.b += finiteHdrChannel(texture2D(tScene, uv - fringe).b)-sharpColor.b;
     }
     // Restrained unsharp mask in HDR: preserve fine industrial surface edges.
-    vec3 average = (texture2D(tScene, uv + vec2(invSize.x, 0.0)).rgb
-      + texture2D(tScene, uv - vec2(invSize.x, 0.0)).rgb
-      + texture2D(tScene, uv + vec2(0.0, invSize.y)).rgb
-      + texture2D(tScene, uv - vec2(0.0, invSize.y)).rgb) * 0.25;
+    vec3 average = (finiteHdr(texture2D(tScene, uv + vec2(invSize.x, 0.0)).rgb)
+      + finiteHdr(texture2D(tScene, uv - vec2(invSize.x, 0.0)).rgb)
+      + finiteHdr(texture2D(tScene, uv + vec2(0.0, invSize.y)).rgb)
+      + finiteHdr(texture2D(tScene, uv - vec2(0.0, invSize.y)).rgb)) * 0.25;
     color = max(color + clamp(color - average, -0.12, 0.12) * 0.09, 0.0);
   }
   if (aoEnabled > 0.5) {
     float ao = finiteOcclusion(texture2D(tAO, uv).r);
     color *= mix(1.0, ao, 0.8);
   }
-  if (bloomEnabled > 0.5) color += texture2D(tBloom, uv).rgb * 0.13;
+  if (bloomEnabled > 0.5) color += finiteHdr(texture2D(tBloom, uv).rgb) * 0.13;
   if (atmosphereEnabled > 0.5) {
     if (centerDepth < 0.999999) {
       vec3 view = viewPosition(uv, centerDepth);
@@ -249,7 +259,8 @@ ${inkComposite}
   gl_FragColor = vec4(max(color, 0.0), 1.0);
   #include <colorspace_fragment>
   if (lensEnabled > 0.5) {
-    float grain = noise(gl_FragCoord.xy + mod(time * 43.0, 4096.0));
+    // Pre-FXAA grain is screen-spatial only. Never seed it with time or frame index.
+    float grain = noise(gl_FragCoord.xy);
     gl_FragColor.rgb += (grain - 0.5) * 0.003;
   }
 }`;

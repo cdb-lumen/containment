@@ -31,17 +31,17 @@ kit = RoomKit(
 x0, y0, w0, d0 = 260, 0, 300, 160
 cx0, cy0 = x0 + w0 / 2.0, y0 + d0 / 2.0
 kit.box(cx0, cy0, 5, w0, d0, 10, "base", 0.6, role="polymer")
-kit.box(cx0, cy0, 24, w0 - 4, d0 - 4, 28, "shell", 1.8, role="painted")
-kit.box(cx0, cy0, 39.5, w0 - 8, d0 - 8, 4, "rim", 0.8, role="metal")
-kit.box(cx0, cy0, 42, w0 - 18, d0 - 18, 2, "inset", 0.3, role="polymer")
+kit.box(cx0, cy0, 23.5, w0 - 4, d0 - 4, 30, "shell", 1.8, role="painted")
+kit.box(cx0, cy0, 39.5, w0 - 8, d0 - 8, 4.4, "rim", 0.8, role="metal")
+kit.box(cx0, cy0, 42.0, w0 - 18, d0 - 18, 2.4, "inset", 0.3, role="polymer")
 # Twin machined linear guideways & T-slot milling bed
 for dy in (-32, 32):
     kit.box(cx0 + 18, cy0 + dy, 45, 224, 6, 5, "steel", 0.5, role="metal")
-kit.box(cx0 + 20, cy0, 44, 210, 50, 4, "rim", 0.6, role="metal")
+kit.box(cx0 + 20, cy0, 43.8, 210, 50, 4.8, "rim", 0.6, role="metal")
 for sy in (-16, -5, 5, 16):
     kit.box(cx0 + 20, cy0 + sy, 46.2, 204, 2.2, 0.8, "inset", 0, role="polymer")
 # Heavy CNC headstock & spindle column on west side
-kit.box(316, cy0, 56, 78, 92, 28, "shell", 2.0, role="painted")
+kit.box(316, cy0, 55, 78, 92, 30, "shell", 2.0, role="painted")
 kit.box(316, cy0, 71, 70, 82, 4, "rim", 0.8, role="metal")
 kit.grate(316, cy0 - 20, 73.5, 48, 28, 2, 5, "rim", "inset")
 kit.rod((354, cy0, 57), (382, cy0, 57), 13.5, "steel", 16, role="metal")
@@ -75,8 +75,8 @@ kit.cabinet((900, 800, 220, 200), "infested-workshop-housing-3", "modules")
 # Housing 4: Mid-north CNC electrical switchgear & conduit trunk (584, 197, 46, 143)
 cx4, cy4 = 584 + 23, 197 + 71.5
 kit.box(cx4, cy4, 5, 46, 143, 10, "base", 0.5, role="polymer")
-kit.box(cx4, cy4, 27, 42, 139, 34, "shell", 1.4, role="painted")
-kit.box(cx4, cy4, 45.5, 40, 135, 4, "rim", 0.7, role="metal")
+kit.box(cx4, cy4, 26.5, 42, 139, 36, "shell", 1.4, role="painted")
+kit.box(cx4, cy4, 45.5, 40, 135, 4.4, "rim", 0.7, role="metal")
 for py in (225, 268, 311):
     kit.grate(cx4, py, 48.2, 30, 32, 2.0, 5, "rim", "inset", along_x=True)
 kit.box(cx4 - 14, 268, 49.4, 3, 96, 1.4, "led", 0, role="emissive")
@@ -87,9 +87,9 @@ kit.asset("infested-workshop-housing-4")
 # Housing 5: Infested rear workbay enclosure (590, 309, 120, 42) — replaces floating pink shell!
 cx5, cy5 = 590 + 60, 309 + 21
 kit.box(cx5, cy5, 5, 120, 42, 10, "base", 0.5, role="polymer")
-kit.box(cx5, cy5, 23, 116, 38, 26, "shell", 1.5, role="painted")
-kit.box(cx5, cy5, 37.5, 112, 34, 4, "rim", 0.7, role="metal")
-kit.box(cx5, cy5, 40.2, 98, 24, 2, "inset", 0.3, role="polymer")
+kit.box(cx5, cy5, 22.5, 116, 38, 28, "shell", 1.5, role="painted")
+kit.box(cx5, cy5, 37.5, 112, 34, 4.4, "rim", 0.7, role="metal")
+kit.box(cx5, cy5, 40.2, 98, 24, 2.4, "inset", 0.3, role="polymer")
 # Ruptured industrial coolant conduits + heavy steel rail
 kit.rod((602, cy5 - 7, 42), (696, cy5 - 7, 42), 3.6, "steel", 12, role="metal")
 kit.rod((606, cy5 + 6, 42), (664, cy5 + 6, 42), 3.0, "copper", 12, role="metal")
@@ -197,8 +197,8 @@ kit.asset("wall-tool-board")
 # Detailed cast-iron CNC lathe with twin precision ways, geared headstock, 3-jaw chuck,
 # sliding turret carriage, tailstock quill & sculpted dark wine-chitin organic ribs!
 kit.box(556, 308, 5, 60, 76, 10, "base", 0.6, role="polymer")
-kit.box(556, 308, 17, 56, 72, 14, "shell", 1.6, role="painted")
-kit.box(556, 308, 25.5, 54, 70, 3.5, "inset", 0.4, role="polymer")
+kit.box(556, 308, 16.5, 56, 72, 16, "shell", 1.6, role="painted")
+kit.box(556, 308, 25.5, 54, 70, 4.0, "inset", 0.4, role="polymer")
 # Twin precision ground steel guideways
 for gx in (541, 571):
     kit.box(gx, 308, 29, 5.2, 68, 5.5, "steel", 0.5, role="metal")

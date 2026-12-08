@@ -128,7 +128,8 @@ export class ShipConditionVisuals {
      f.part(x+radius*Math.cos(angle),.12,z+radius*Math.sin(angle),radius*.55,.20,.17,j%3?STEEL:FROST,Math.PI/2-angle);
     }
     for(let j=-3;j<=3;j++)f.part(x+j*radius*.23,.10,z,.105,.18,2*radius*Math.sqrt(1-(j*.23)**2),INK);
-    const beacon=state.ventWarning&&(reduced||Math.sin(t*14)>0)?0xffe5ad:BRASS;
+    const pulse=state.ventWarning?(reduced?1:.5+.5*Math.sin(t*14)):0;
+    const beacon=(Math.round(0xb3+(0xff-0xb3)*pulse)<<16)|(Math.round(0x9d+(0xe5-0x9d)*pulse)<<8)|Math.round(0x78+(0xad-0x78)*pulse);
     f.part(x+radius,.30,z,.28,.28,.30,beacon,0,0,true);
     if(state.ventLive)for(let j=0;j<(low?9:28);j++){
      const phase=(t*.54+j*.618)%1,angle=Math.atan2(px-x,pz-z)+Math.sin(j*4.17)*1.12;

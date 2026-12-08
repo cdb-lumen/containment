@@ -43,7 +43,7 @@ for i, a in enumerate((-156, -120, -80, -40, -4, 20, 157)):
 
     # Stepped dark gunmetal armored base & recessed rack well
     k.box(x, y, 4, 56, 44, 8, "dark", 0.6, rot, role="polymer")
-    k.box(x, y, 14, 54, 42, 13, "shell", 1.5, rot, role="painted")
+    k.box(x, y, 13.5, 54, 42, 14, "shell", 1.5, rot, role="painted")
     # Raised perimeter armor rails forming a recessed weapon cradle
     k.box(*local(0, -18), 23.5, 52, 5.5, 6.5, "edge", 0.6, rot, role="metal")
     k.box(*local(0, 18), 23.5, 52, 5.5, 6.5, "edge", 0.6, rot, role="metal")
@@ -72,8 +72,8 @@ for i, a in enumerate((-156, -120, -80, -40, -4, 20, 157)):
 
 # 2. North armored ordnance issue cabinets (x=600, y=126, w=234, d=61)
 k.box(600, 126, 4, 232, 60, 8, "dark", 0.6, role="polymer")
-k.box(600, 126, 17, 228, 56, 19, "shell", 1.6, role="painted")
-k.box(600, 126, 27.6, 226, 54, 2.2, "edge", 0.5, role="metal")
+k.box(600, 126, 16.5, 228, 56, 20, "shell", 1.6, role="painted")
+k.box(600, 126, 27.4, 226, 54, 3.2, "edge", 0.5, role="metal")
 # 6 armored locker modules with ribbed doors, steel lock bars & recessed issue counter
 for x in range(504, 707, 38):
     k.box(x, 118, 34, 33, 36, 11, "steel", 1.0, role="metal")

@@ -126,6 +126,6 @@ export function manualControlArchitecture(parent:T.Group,w:number):void{
  b('observation-status-lamp',right-.32,3.88,-.61,.30,.055,.06,MAT.amber);
  // A quiet dark service apron anchors the wall without adding a raised platform.
  const apron=b('flush-service-apron',w/2,-.009,2.1,w-.6,.018,3.6,MAT.steel);apron.castShadow=false;
- for(let x=4;x<w;x+=4){const joint=b('apron-joint',x,.001,2.1,.025,.002,3.6,MAT.black);joint.castShadow=false;}
- const seam=b('apron-edge',w/2,.001,3.90,w-.6,.002,.045,MAT.edge);seam.castShadow=false;
+ for(let x=4;x<w;x+=4){const joint=b('apron-joint',x,.0025,2.075,.025,.005,3.55,MAT.black);joint.castShadow=false;}
+ const seam=b('apron-edge',w/2,.0025,3.90,w-.6,.005,.045,MAT.edge);seam.castShadow=false;
 }

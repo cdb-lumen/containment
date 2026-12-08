@@ -14,6 +14,9 @@ carry the same material parameters. This library writes:
 * ``p11-tint`` / ``p11-tint-metal`` finishes have a white base colour; the part
   colour is carried in the vertex colour so labels, drawings, cables and
   stencils of any hue share one draw.
+* Anti-Z-fighting contract: ``decal_quad``/``oriented_quad`` overlays rely on
+  ``OriginalShipKitAssets`` surface polygon-offset tiers; solid volumetric
+  meshes must socket cleanly (>= 4 mm overlap) and avoid coplanar faces.
 
 MIT, repository LICENSE. No downloaded meshes or textures.
 """

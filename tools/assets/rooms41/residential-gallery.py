@@ -16,7 +16,7 @@ for i,(left,width) in enumerate([(64,328),(440,344),(832,328)]):
         k.panel(left+width*.8,y,24,22,12)
         for x in range(left+32,left+width-29,62):
             k.box(x,y,44,51,23,43,"shell",3)
-            k.box(x,y+(-10 if j else 10),46,42,3,30,"blanket",1)
+            k.box(x,y+(-10.8 if j else 10.8),46,42,3.2,30,"blanket",1)
             k.box(x,y,65,50,22,3,"edge",1)
             k.box(x+15,y+(-12 if j else 12),48,3,1,14,"signal",0)
         k.asset(f"cabin-storage-{i}-{j}")
@@ -38,7 +38,7 @@ k.base(20,480,40,160,height=27)
 for y in range(415,551,30): k.panel(20,y,29,25,18)
 k.asset("gallery-mail-locker")
 k.base(670,260,196,38,height=24)
-for x in range(598,751,35): k.panel(x,260,29,26,20)
+for x in range(598,751,35): k.panel(x,260,27.8,26,20)
 # Two low tile coasters and an open folded note.
 k.box(646,252,26,18,13,1,"edge",0,.18)
 k.box(649,255,27,12,9,1,"metal",0,.18)

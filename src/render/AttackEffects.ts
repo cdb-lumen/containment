@@ -24,8 +24,10 @@ export type AttackFeedback={
  flash?:(event:{position:T.Vector3;color:number;intensity:number;radius:number;duration:number;priority:number})=>void;
  shockwave?:(event:{position:T.Vector3;radius:number;strength:number;duration:number})=>void;
 };
-type Particle={variant?:number;liquid?:boolean;wall?:T.Vector3;growth?:number;aspect?:number;direction?:number;p:T.Vector3;v:T.Vector3;color:T.Color;age:number;life:number;size:number;stretch:number;spin:number;rotation:number;gravity:number;ground:boolean};
-type Pulse={p:T.Vector3;color:T.Color;age:number;life:number;radius:number;angle:number;slash:boolean;stable:boolean;arrival?:boolean};
+type Particle={variant?:number;liquid?:boolean;wall?:T.Vector3;growth?:number;aspect?:number;direction?:number;p:T.Vector3;v:T.Vector3;color:T.Color;age:number;life:number;size:number;stretch:number;spin:number;rotation:number;gravity:number;ground:boolean;dim?:number};
+type Pulse={p:T.Vector3;color:T.Color;age:number;life:number;radius:number;angle:number;slash:boolean;stable:boolean;arrival?:boolean;dim?:number};
+/** Ease warning-priority dimming so effects crossing a warning edge, or a warning starting/ending, never blink. */
+const easeDim=(current:number|undefined,target:number,dt:number)=>current===undefined?target:Math.abs(target-current)<.005?target:current+(target-current)*Math.min(1,dt*10);
 export const EFFECT_LIMITS={glow:360,smoke:80,debris:80,pulses:24,decals:64,beams:320,fire:16} as const;
 export const PRIORITY_ACTOR_LIMIT=130;
 const vertex=`attribute float effectFrame; varying float vFrame;attribute vec4 effectShape;varying vec4 vShape;attribute float effectAlpha;varying vec2 vUv;varying vec3 vColor;varying float vAlpha;varying vec2 warningWorld;
@@ -444,7 +446,7 @@ export class AttackEffects {
   const item=list.length>=cap?list.shift()!:this.particleFree.get(list)!.pop()!;
   item.p.copy(p);if(v)item.v.copy(v);else item.v.set(0,0,0);item.color.setHex(color);item.age=0;item.life=life;item.size=size;item.stretch=stretch;
   item.spin=list===this.decals?0:(Math.random()-.5)*(list===this.smoke?.9:12)*(this.options.reducedMotion?.2:1);item.rotation=rotation??Math.random()*6.28;item.gravity=gravity;item.ground=list===this.decals;
-  item.liquid=false;item.wall=undefined;item.growth=undefined;item.aspect=undefined;item.direction=undefined;item.variant=list===this.decals?1:undefined;list.push(item);
+  item.liquid=false;item.wall=undefined;item.growth=undefined;item.aspect=undefined;item.direction=undefined;item.variant=list===this.decals?1:undefined;item.dim=undefined;list.push(item);
  }
  private pulse(p:T.Vector3,color:number,radius:number,life:number,angle=0,slash=false,stable=false,arrival=false){
   if(this.pulses.length>=EFFECT_LIMITS.pulses){
@@ -788,7 +790,7 @@ export class AttackEffects {
    s.age+=dt;if(s.age>=s.life||s.age<0)continue;const t=s.age/s.life;
    if(!s.ground){s.v.y-=s.gravity*dt;s.p.addScaledVector(s.v,dt);s.rotation+=s.spin*dt;if(mode==='debris'&&s.p.y<.035){s.p.y=.035;s.v.y=Math.abs(s.v.y)*.23;s.v.x*=.65;s.v.z*=.65;s.spin*=.55;if(s.v.y<.35&&Math.hypot(s.v.x,s.v.z)<.3){s.ground=true;s.v.set(0,0,0);s.spin=0;}}}
    if(s.liquid&&s.p.y<=.012){s.p.y=.012;s.ground=true;s.v.set(0,0,0);}
-   const priority=this.warningNear(s.p.x,s.p.z,.25)?.24:1;
+   const priority=s.dim=easeDim(s.dim,this.warningNear(s.p.x,s.p.z,.25)?.24:1,dt);
    this.dummy.position.copy(s.p);this.dummy.quaternion.copy(camera.quaternion);
    if(s.liquid){
     if(s.ground)this.dummy.rotation.set(-Math.PI/2,0,s.rotation);
@@ -919,7 +921,7 @@ export class AttackEffects {
    const length=Math.min(.28,speed*.035);
    this.forward.copy(spark.v).normalize();this.dummy.position.copy(spark.p).addScaledVector(this.forward,-length*.5);
    this.dummy.quaternion.setFromUnitVectors(UP,this.forward);this.dummy.scale.set(.009,length,.009);this.dummy.updateMatrix();
-   this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,spark.color);(this.beamMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(beam,0);alpha.setX(beam++,(1-spark.age/spark.life)*.55*(this.warningNear(spark.p.x,spark.p.z,.25)?.24:1));
+   this.beamMesh.setMatrixAt(beam,this.dummy.matrix);this.beamMesh.setColorAt(beam,spark.color);(this.beamMesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(beam,0);alpha.setX(beam++,(1-spark.age/spark.life)*.55*(spark.dim??=this.warningNear(spark.p.x,spark.p.z,.25)?.24:1));
   }
   this.finish(this.beamMesh,beam);this.finish(this.hostileMesh,hostile);
   this.drawParticles(this.fire,this.fireMesh,dt,camera,'fire');
@@ -932,7 +934,7 @@ export class AttackEffects {
   this.primaryWarning.value=-1;this.unionCount.value=0;this.warningCoverage=0;this.warningMinX=this.warningMinZ=Infinity;this.warningMaxX=this.warningMaxZ=-Infinity;
   let ring=0,slash=0;for(const pulse of this.pulses){pulse.age+=dt;if(pulse.age>=pulse.life)continue;if(pulse.stable){if(this.warningVisible(pulse.p.x,pulse.p.z,pulse.radius))this.queueWarning(pulse.p.x,pulse.p.z,pulse.radius,0,0,0,0,pulse.age/pulse.life,(pulse.life-pulse.age)*1000,pulse.radius>2,marineX,marineZ,marineRadius);continue;}
    const t=pulse.age/pulse.life,mesh=pulse.slash?this.slashMesh:this.pulseMesh,index=pulse.slash?slash++:ring++;
-   this.dummy.position.copy(pulse.p);this.dummy.rotation.set(-Math.PI/2,0,-pulse.angle);this.dummy.scale.setScalar(pulse.radius*(pulse.slash?.65+t*.35:.15+t*.85));this.dummy.updateMatrix();(mesh.geometry.getAttribute('effectShape') as T.InstancedBufferAttribute).setXYZW(index,0,0,0,0);mesh.setMatrixAt(index,this.dummy.matrix);mesh.setColorAt(index,pulse.color);(mesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(index,0);(mesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(index,(1-t)*(this.warningNear(pulse.p.x,pulse.p.z,pulse.radius)?.20:.8));
+   this.dummy.position.copy(pulse.p);this.dummy.rotation.set(-Math.PI/2,0,-pulse.angle);this.dummy.scale.setScalar(pulse.radius*(pulse.slash?.65+t*.35:.15+t*.85));this.dummy.updateMatrix();(mesh.geometry.getAttribute('effectShape') as T.InstancedBufferAttribute).setXYZW(index,0,0,0,0);mesh.setMatrixAt(index,this.dummy.matrix);mesh.setColorAt(index,pulse.color);(mesh.geometry.getAttribute('effectFrame') as T.InstancedBufferAttribute).setX(index,0);(mesh.geometry.getAttribute('effectAlpha') as T.InstancedBufferAttribute).setX(index,(1-t)*(pulse.dim=easeDim(pulse.dim,this.warningNear(pulse.p.x,pulse.p.z,pulse.radius)?.20:.8,dt)));
   }
   for(const enemy of targets??[]){
    if(enemy.feintProgress===undefined)continue;

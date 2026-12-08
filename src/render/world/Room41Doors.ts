@@ -37,17 +37,17 @@ export function addRoom41Doors(room: RoomTemplate, box: Box, frame: Material, da
     box(dark, x - side * .04, 1.99, z, .055, .09, width * .72);
     for (const end of [-1, 1]) {
       box(frame, x + side * .16, 1.03, z + end * width / 2, .32, 2.06, .44);
-      box(frame, x + side * .16, .95, z + end * width * .36, .30, 1.86, width * .20);
+      box(frame, x + side * .17, .95, z + end * width * .35, .26, 1.86, Math.max(.08, width * .20 - .04));
       box(warning, x - side * .012, 1.05, z + end * width / 2, .035, 1.33, .10);
       for (const height of [.38, .88, 1.38]) {
         box(dark, x - side * .01, height, z + end * width * .36, .025, .08, width * .16);
       }
     }
-    box(frame, x - side * 1.12, .010, z, 2.24, .018, width + .28);
-    box(dark, x - side * 1.12, .018, z, 2.12, .004, width - .18);
+    box(frame, x - side * 1.12, .012, z, 2.24, .024, width + .28);
+    box(dark, x - side * 1.12, .021, z, 2.12, .018, width - .18);
     for (const mark of [-2, -1, 0, 1, 2]) {
       for (const end of [-1, 1]) {
-        box(warning, x - side * 1.84, .020, z + mark * .58 + end * .09, .30, .004, .075, side * end * .62);
+        box(warning, x - side * 1.84, .030, z + mark * .58 + end * .09, .30, .016, .075, side * end * .62);
       }
     }
     const indicatorY = 2.235;

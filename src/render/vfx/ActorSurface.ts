@@ -535,7 +535,13 @@ totalEmissiveRadiance+=${friendly?'actorRimColor':'mix(actorRimColor,vec3(.55,.7
     patchActorRegions(material,friendly);
   }
   return {
-    strike(point:T.Vector3|undefined,strength:number){strikeLight.value.set(point?.x??0,point?.y??0,point?.z??0,point?strength:0);},
+    /** Ease the claw-tip glow so a strike-owner hand-off cross-fades instead of blinking. */
+    strike(point:T.Vector3|undefined,strength:number,dt?:number){
+      const target=point?strength:0,light=strikeLight.value;
+      if(point)light.set(point.x,point.y,point.z,light.w);
+      light.w=dt===undefined?target:light.w+(target-light.w)*Math.min(1,dt*(target>light.w?18:10));
+      if(light.w<.004&&!point)light.w=0;
+    },
     cold(frozen:boolean,chilled:boolean){coldState.value=frozen?2:chilled?1:0;},
     contact(kind:number,strength:number,accent:number,bearing:number){contact.value.set(kind,strength,accent,bearing);},
     form(shadow:number,edge:number,shadowGain:number,carrier:number){form.value.set(shadow,edge,shadowGain,carrier);},

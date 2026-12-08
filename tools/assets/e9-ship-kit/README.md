@@ -52,3 +52,10 @@ For the current review stage, run
 `blender -b -P tools/assets/e9-ship-kit/review_craft.py -- industrial`
 (or `structure`, `security`, `clinical`). Review images remain in
 `artifacts/nextgen/p11-final/beauty/`, not the shipped pack.
+
+## Socket and plate geometry
+
+Prevent Z-fighting by embedding socket ends >= `MIN_SOCKET_EMBED` (1 game
+unit, 31.25 mm) into their hosts and keeping exposed faces off host planes.
+Use closed-volume plates and enable `use_backface_culling` on opaque solids.
+Foliage and glass may show both sides.

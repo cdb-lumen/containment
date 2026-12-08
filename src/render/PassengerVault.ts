@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset, installRenderLocalSurface} from './world/surfaceDepthLayers';
 import * as T from 'three';
 import {PASSENGER_BLOCKOUT} from '../game/roguelike/authoredRoomTopologies';
 import type {RoomTemplate} from '../game/roguelike/types';
@@ -32,7 +33,8 @@ function retire(roots:T.Group[]){
 export function buildPassengerVault(sources:Sources,plan?:PassengerPlan){
  for(const source of new Set(Object.values(sources)))applyOwnedEquipmentPalette(source,PASSENGER_FINISHES);
  const root=new T.Group();root.name='passenger-vault-equipment';
- const bins=new Map<string,{material:T.Material;parts:T.BufferGeometry[];service:boolean}>(),allocated=new Set<T.BufferGeometry>();
+ const bins=new Map<string,{material:T.Material;parts:T.BufferGeometry[];service:boolean}>(),allocated=new Set<{dispose():void}>();
+ const localMaterials = new Map<string,T.Material>();
  const materials=new Set<T.Material>(),textures=new Set<T.Texture>();let decodedBytes=0;
  let triangles=0,instances=0;
  try{
@@ -62,13 +64,15 @@ export function buildPassengerVault(sources:Sources,plan?:PassengerPlan){
   }
   const draws=[...bins.values()].reduce((n,{material})=>n+(material.transparent&&material.side===T.DoubleSide&&!material.forceSinglePass?2:1),0);
   if(draws>48)throw Error('Passenger draw budget exceeded');root.userData.draws=draws;
-  for(const {material,parts,service} of bins.values()){const geometry=mergeGeometries(parts,false);if(!geometry)throw Error('Passenger merge failed');allocated.add(geometry);const mesh=new T.Mesh(geometry,material);mesh.castShadow=mesh.receiveShadow=true;
-   // Render-local state keeps eight shared material definitions. Never mutate
-   // the source material permanently or apply the finish bias to other families.
-   if(service){mesh.userData.passengerServiceFinish=true;let saved:[boolean,number,number]|undefined;
-    mesh.onBeforeRender=()=>{saved=[material.polygonOffset,material.polygonOffsetFactor,material.polygonOffsetUnits];material.polygonOffset=true;material.polygonOffsetFactor=-1;material.polygonOffsetUnits=-1;};
-    mesh.onAfterRender=()=>{if(saved){[material.polygonOffset,material.polygonOffsetFactor,material.polygonOffsetUnits]=saved;saved=undefined;}};
-   }root.add(mesh);}
+  for(const {material,parts,service} of bins.values()){const geometry=mergeGeometries(parts,false);if(!geometry)throw Error('Passenger merge failed');allocated.add(geometry);const localKey=material.uuid+':'+service;
+   let local=localMaterials.get(localKey);
+   if(!local){
+    local=installRenderLocalSurface(material,service?'flushOverlay':'defaultSurface');
+    localMaterials.set(localKey,local);allocated.add(local);
+   }
+   const mesh=new T.Mesh(geometry,local);mesh.castShadow=mesh.receiveShadow=true;
+   if(service)mesh.userData.passengerServiceFinish=true;
+   root.add(mesh);}
   for(const {parts} of bins.values())for(const g of parts){allocated.delete(g);g.dispose();}
   root.userData.instances=instances;root.userData.triangles=triangles;root.userData.materials=materials.size;root.userData.decodedTextureBytes=decodedBytes;return root;
  }catch(error){allocated.forEach(g=>g.dispose());root.clear();throw error;}
@@ -110,7 +114,7 @@ export function attachPassengerVault(room:T.Group,onChanged:()=>void,load:(signa
  const sources:Sources={};for(const family of PASSENGER_FAMILIES){const matches=source!.children.filter(o=>o.name===family);if(matches.length!==1)throw Error('missing or duplicate Passenger family');sources[family]=matches[0];}bank=buildPassengerVault(sources,room.userData.templateGeometry as PassengerPlan|undefined);
  const decks:T.Mesh[]=[];room.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)&&o.material.name==='painted-steel-deck')decks.push(o);});
  if(decks.length!==1)throw Error('Passenger requires exactly one deck');
- {const deck=decks[0];let g=new T.BufferGeometry();for(const [key,name,size] of [['POSITION','position',3],['NORMAL','normal',3],['TEXCOORD_0','uv',2]] as const)g.setAttribute(name,new T.Float32BufferAttribute(floorAttributes[key],size));
+ {const deck=decks[0];if(deck.material instanceof T.Material){applySurfacePolygonOffset(deck.material, 'baseDeck');}let g=new T.BufferGeometry();for(const [key,name,size] of [['POSITION','position',3],['NORMAL','normal',3],['TEXCOORD_0','uv',2]] as const)g.setAttribute(name,new T.Float32BufferAttribute(floorAttributes[key],size));
  const plan=room.userData.templateGeometry as PassengerPlan|undefined;
  if(plan&&(plan.boundary?.length??0)>8){
   const bays=shipDeckGeometry({...plan,voids:[[{x:40,y:40},{x:1160,y:40},{x:1160,y:840},{x:40,y:840}]]},.44,-.02),pos=bays.getAttribute('position'),uv=bays.getAttribute('uv');

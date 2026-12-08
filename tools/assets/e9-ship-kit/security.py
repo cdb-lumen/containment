@@ -53,6 +53,7 @@ for name, value in PALETTE.items():
     if name in ('e9-cyan', 'e9-amber', 'e9-green', 'e9-red'):
         shader.inputs['Emission Color'].default_value = color
         shader.inputs['Emission Strength'].default_value = 2.6
+    material.use_backface_culling = True
     MATERIALS[name] = material
 
 
@@ -183,7 +184,7 @@ def roof_scanner_glyph(x, y, z, size=.58):
             box('Upward scanner stencil return', (x + side * size * .32, y + sign * size * .42, z),
                 (size * .26, size * .07, .004), 'e9-ceramic', 0)
     box('Upward scanner subject', (x, y, z), (size * .12, size * .40, .004), 'e9-ceramic', 0)
-    box('Upward scanner active scanline', (x, y - size * .08, z + .0005),
+    box('Upward scanner active scanline', (x, y - size * .08, z + .003),
         (size * .62, size * .045, .004), 'e9-cyan', 0)
 
 
@@ -206,7 +207,7 @@ def scanner_roof():
     # A single shell remains underneath the independently serviced lid panels.
     # Everything is contained below the existing3.40m upper datum.
     for x in (-2.42, -1.21, 1.21, 2.42):
-        box('Manufactured roof panel joint', (x, 0, 3.382), (.022, .99, .004), 'e9-dark', 0)
+        box('Manufactured roof panel joint', (x, 0, 3.385), (.022, .99, .008), 'e9-dark', 0)
     for side in (-1, 1):
         box('Upward identity frame long rail', (0, side * .405, 3.382), (2.30, .06, .026), 'e9-trim', .008)
         box('Upward identity frame end rail', (side * 1.12, 0, 3.382), (.06, .75, .026), 'e9-trim', .008)
@@ -326,10 +327,10 @@ def lockers(height, name):
         x = (index - 2) * .58
         box('Individual locker door recess', (x, -.362, height / 2), (.552, .024, height - .18), 'e9-dark', .012)
         box('Individual ceramic door', (x, -.381, height / 2 + .015), (.512, .018, height - .23), 'e9-ceramic', .015)
-        box('Recessed locker latch', (x + .155, -.396, height * .48), (.055, .008, .13), 'e9-dark', .003)
-        box('Locker nameplate', (x -.08, -.395, height * .73), (.18, .006, .055), 'e9-trim', .001)
+        box('Recessed locker latch', (x + .155, -.397, height * .48), (.055, .014, .13), 'e9-dark', .003)
+        box('Locker nameplate', (x -.08, -.396, height * .73), (.18, .012, .055), 'e9-trim', .001)
         for n in range(3):
-            box('Locker ventilation slot', (x, -.396, height * .25 + n * .048), (.28, .006, .014), 'e9-dark', .001)
+            box('Locker ventilation slot', (x, -.397, height * .25 + n * .048), (.28, .014, .014), 'e9-dark', .001)
     box('Locker continuous top trim', (0, 0, height - .018), (3, .79, .036), 'e9-trim', .008)
 
 
@@ -362,17 +363,19 @@ def console():
     for x in (-.68, .68):
         box('Desk drawer reveal', (x, -.550, .40), (1.20, .025, .42), 'e9-dark', .012)
         box('Desk drawer fascia', (x, -.568, .43), (1.10, .016, .31), 'e9-ceramic', .018)
-        box('Desk inset drawer pull', (x, -.580, .49), (.42, .009, .026), 'e9-dark', .003)
+        box('Desk inset drawer pull', (x, -.581, .49), (.42, .014, .026), 'e9-dark', .003)
     box('Workstation bevelled worktop', (0, 0, .715), (2.80, 1.20, .09), 'e9-trim', .025)
     for x in (-.68, .68):
         box('Sloped console display bezel', (x, .25, .806), (1.16, .39, .065), 'e9-dark', .020, math.radians(20))
-        box('Console luminous inset', (x, .24, .843), (1.01, .29, .010), 'e9-cyan', .002, math.radians(20))
+        box('Console luminous inset', (x, .243, .845), (1.01, .29, .012), 'e9-cyan', .002, math.radians(20))
         for n in range(3):
-            box('Console original telemetry bar', (x -.12, .18+n*.062, .849+(n-1)*.021),
+            box('Console original telemetry bar',
+                (x -.12, .243 + (n - 1) * .062 * math.cos(math.radians(20)) - .007 * math.sin(math.radians(20)),
+                 .845 + (n - 1) * .062 * math.sin(math.radians(20)) + .007 * math.cos(math.radians(20))),
                 (.55+n*.06, .014, .008), 'e9-dark', .001, math.radians(20))
-        box('Console keyboard recess', (x, -.27, .771), (.84, .24, .012), 'e9-dark', .003)
+        box('Console keyboard recess', (x, -.27, .764), (.84, .24, .012), 'e9-dark', .003)
         for n in range(2):
-            box('Console continuous key row', (x -.10, -.32 + n*.085, .781), (.58, .028, .010), 'e9-ceramic', .002)
+            box('Console continuous key row', (x -.10, -.32 + n*.085, .773), (.58, .028, .012), 'e9-ceramic', .002)
     box('Workstation status recess', (1.10, -.586, .24), (.24, .014, .10), 'e9-dark', .004)
     for n, role in enumerate(('e9-green', 'e9-amber', 'e9-red')):
         box('Workstation status diode', (1.03+n*.068, -.596, .24), (.036, .006, .035), role, .001)

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {MIN_COPLANAR_SEPARATION_M} from './world/surfaceDepthLayers';
 import {box,rod,geometry} from './meshParts';
 import {WORKSHOP_MAT as MAT} from './InfestedWorkshopMaterials';
 
@@ -7,7 +8,7 @@ export function infestedWorkshopArchitecture(parent:T.Group,w:number,h:number){
  const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
  const inlay=(name:string,x:number,z:number,width:number,depth:number,material:T.Material)=>{
   const mesh=new T.Mesh(geometry('workshop-deck-plane',()=>new T.PlaneGeometry(1,1)),material);
-  mesh.name=name;mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.003,z);mesh.scale.set(width,depth,1);mesh.receiveShadow=true;parent.add(mesh);
+  mesh.name=name;mesh.rotation.x=-Math.PI/2;mesh.position.set(x,MIN_COPLANAR_SEPARATION_M+.001,z);mesh.scale.set(width,depth,1);mesh.receiveShadow=true;parent.add(mesh);
  };
  // Sparse panel joints replace the disconnected green-black growth puddles.
  for(let x=3;x<w;x+=6)inlay('workshop-deck-seam',x,h/2,.025,h-.6,MAT.black);

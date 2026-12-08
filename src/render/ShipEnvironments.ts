@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {MIN_COPLANAR_SEPARATION_M} from './world/surfaceDepthLayers';
 import {MAT,box,ball,rod,ring,shell,geometry} from './meshParts';
 import {residentialGalleryBlockout} from './ResidentialGalleryBlockout';
 import {armoryCarousel} from './ArmoryCarousel';
@@ -228,7 +229,7 @@ export function environmentArchitecture(parent:T.Group,env:ShipEnvironment,w:num
   // the old slab's top face. The cached unit plane has no hidden box faces.
   const grate=(x:number,z:number,width:number,depth:number,mat:T.Material)=>{
    const mesh=new T.Mesh(geometry('maintenance-grate-plane',()=>new T.PlaneGeometry(1,1)),mat);
-   mesh.rotation.x=-Math.PI/2;mesh.scale.set(width,depth,1);mesh.position.set(x,.002,z);
+   mesh.rotation.x=-Math.PI/2;mesh.scale.set(width,depth,1);mesh.position.set(x,MIN_COPLANAR_SEPARATION_M+.001,z);
    mesh.receiveShadow=true;parent.add(mesh);
   };
   for(const z of [h*.25,h*.75]){

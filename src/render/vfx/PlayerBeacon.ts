@@ -107,6 +107,7 @@ export class PlayerBeacon {
   private readonly hitMaterial=new T.MeshBasicMaterial({color:0xff793c,transparent:true,opacity:0,depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide,forceSinglePass:true});
   private readonly hitArc=new T.Mesh(new T.RingGeometry(.72,.83,20,1,-.55,1.1),this.hitMaterial);
   private hitLife=0;
+  private locatorOpacity=1;
   private hitAngle=0;
   private hitStrength=1;
   private disposed = false;
@@ -138,7 +139,11 @@ export class PlayerBeacon {
   update(player:T.Object3D,angle:number,hidden=false,warning=false,dt=0,blackout=false,reveal=true){
     this.quad.visible=reveal;
     this.root.visible=!hidden&&!this.disposed;if(!this.root.visible){this.hitLife=0;return;}
-    this.locatorMaterial.opacity=warning?(blackout?.55:.22):1;
+    // Warnings start and end constantly in a crowd; ease the locator so it dims instead of blinking.
+    const locatorTarget=warning?(blackout?.55:.22):1;
+    this.locatorOpacity+=(locatorTarget-this.locatorOpacity)*Math.min(1,dt*(locatorTarget<this.locatorOpacity?14:5));
+    if(Math.abs(locatorTarget-this.locatorOpacity)<.005)this.locatorOpacity=locatorTarget;
+    this.locatorMaterial.opacity=this.locatorOpacity;
     this.hitLife=Math.max(0,this.hitLife-dt);
     // HUD preparation compiles constructor-owned materials even while hidden.
     this.hitArc.visible=this.hitLife>0&&this.hitStrength>0;

@@ -5,6 +5,13 @@ import type { EnemySnapshot } from '../../game/enemies/EnemySystem';
 import type { ActorModel } from '../models';
 
 import { dashedRing } from '../markers/dashedRing';
+import { applySurfacePolygonOffset } from './surfaceDepthLayers';
+
+const localFlushSurface = (m: T.MeshStandardMaterial) => {
+  applySurfacePolygonOffset(m, 'flushOverlay');
+  m.userData.renderLocalSurface = true;
+  return m;
+};
 
 export class PincerPresentation {
   readonly root = new T.Group();
@@ -12,10 +19,10 @@ export class PincerPresentation {
   private readonly sac = new T.SphereGeometry(.5,12,8);
   private readonly ring = dashedRing(.76, .83, 48);
   private readonly metal = new T.MeshStandardMaterial({color:0x535e65,metalness:.25,roughness:.72});
-  private readonly warning = new T.MeshStandardMaterial({color:0xffb354,emissive:0xc46c25,emissiveIntensity:.35,roughness:.76,side:T.DoubleSide});
+  private readonly warning = localFlushSurface(new T.MeshStandardMaterial({color:0xffb354,emissive:0xc46c25,emissiveIntensity:.35,roughness:.76,side:T.DoubleSide}));
   private readonly shadow = new T.MeshStandardMaterial({color:0x301b22,roughness:.8});
-  private readonly signal = new T.MeshStandardMaterial({color:0x63cbbb,emissive:0x38897f,emissiveIntensity:.27,roughness:.82,side:T.DoubleSide});
-  private readonly locked = new T.MeshStandardMaterial({color:0xc6685a,emissive:0x94271c,emissiveIntensity:.32,roughness:.8,side:T.DoubleSide});
+  private readonly signal = localFlushSurface(new T.MeshStandardMaterial({color:0x63cbbb,emissive:0x38897f,emissiveIntensity:.27,roughness:.82,side:T.DoubleSide}));
+  private readonly locked = localFlushSurface(new T.MeshStandardMaterial({color:0xc6685a,emissive:0x94271c,emissiveIntensity:.32,roughness:.8,side:T.DoubleSide}));
   private readonly exit = new T.Group();
   private readonly gates = new Map<string,T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>>();
   private readonly queuedBend = this.createRim();

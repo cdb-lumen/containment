@@ -62,6 +62,7 @@ for name, value in PALETTE.items():
         shader.inputs['Alpha'].default_value = .24
         material.diffuse_color = (*rgba[:3], .24)
         material.surface_render_method = 'DITHERED'
+    material.use_backface_culling = (name != 'e9-glass')
     MATERIALS[name] = material
 
 
@@ -137,17 +138,17 @@ def wall(height, name):
         # Both sides are fully authored; orientation never exposes an empty back.
         box('Darker continuous near face', (0, front * .345, (cap_base + .12) / 2),
             (3.96, .018, cap_base - .12), 'e9-body', .004)
-        box('Wall baseboard', (0, front * .362, .145), (3.97, .025, .09), 'e9-trim', .006)
-        box('Recessed base light channel', (0, front * .365, .077), (3.86, .014, .037), 'e9-dark', .003)
-        box('Visible cyan base diffuser', (0, front * .372, .077), (3.72, .006, .016), 'e9-cyan', .001)
+        box('Wall baseboard', (0, front * .364, .145), (3.97, .028, .09), 'e9-trim', .006)
+        box('Recessed base light channel', (0, front * .374, .077), (3.86, .016, .037), 'e9-dark', .003)
+        box('Visible cyan base diffuser', (0, front * .381, .077), (3.72, .010, .016), 'e9-cyan', .001)
         for index in range(4):
             x = (index - 1.5) * .98
             box('Broad modular panel recess', (x, front * .359, panel_center), (.91, .012, panel_height), 'e9-dark', .003)
             box('Flat brushed service panel', (x, front * .368, panel_center),
                 (.85, .010, panel_height - .045), 'e9-trim', .002)
         for x in (-.98, 0, .98):
-            box('Narrow panel seam rib', (x, front * .365, (.18 + cap_base - .055) / 2),
-                (.048, .020, cap_base - .235), 'e9-body', .005)
+            box('Narrow panel seam rib', (x, front * .366, (.18 + cap_base - .055) / 2),
+                (.048, .024, cap_base - .235), 'e9-body', .005)
         for x in (-1.83, 1.83):
             cylinder('Captive wall service bolt', (x, front * .370, panel_center), .018, .008, axis='Y', vertices=8)
 
@@ -177,10 +178,10 @@ def threshold():
         for index in range(11):
             x = -2.10 + index * .405
             surface_polygon('Quiet threshold hazard paint',
-                [(x, y0, .04), (x + .14, y0, .04), (x + .24, y1, .04), (x + .10, y1, .04)], 'e9-yellow')
+                [(x, y0, .043), (x + .14, y0, .043), (x + .24, y1, .043), (x + .10, y1, .043)], 'e9-yellow')
     for sign in (-1, 1):
-        box('Threshold broad inset seam', (sign * 1.84, 0, .0385), (.015, .40, .003), 'e9-body', .0005)
-        cylinder('Threshold countersunk fixing', (sign * 2.13, 0, .037), .026, .006, vertices=8)
+        box('Threshold broad inset seam', (sign * 1.84, 0, .039), (.015, .40, .004), 'e9-body', .0005)
+        cylinder('Threshold countersunk fixing', (sign * 2.13, 0, .041), .026, .010, vertices=8)
 
 
 def deck_panel(name, role, kind):

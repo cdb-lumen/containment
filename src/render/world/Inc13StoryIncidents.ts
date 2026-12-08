@@ -58,6 +58,7 @@ export class IncidentPieces {
     }):undefined;
     this.parts.forEach(g=>g.dispose());geometry.scale(1/32,1/32,1/32);
     const material=finish??new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.18,side:T.DoubleSide});
+    if(!finish)material.userData.renderLocalSurface=true;
     material.userData.actorMaterial=true;
     const mesh=new T.Mesh(geometry,material);mesh.name='inc13-'+id;mesh.position.set(x/32,0,z/32);
     if(laneContactBounds)mesh.userData.laneContactBounds=laneContactBounds;

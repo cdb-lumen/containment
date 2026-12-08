@@ -113,15 +113,15 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
   case 'vent':case 'skylight':case 'channel':case 'rack':{
    const w=mount==='channel'?35:mount==='rack'?24:66;
    const d=mount==='channel'?60:mount==='rack'?71:38;
-   p.box(0,62,-4,w+10,9,d+10,iron);p.box(0,67,-4,w,2,d,steel);
+   p.box(0,61.5,-4,w+10,9,d+10,iron);p.box(0,66.0,-4,w,3.2,d,steel);
    if(mount==='channel'||mount==='rack'){
-    for(const dx of [-w*.26,w*.26])p.box(dx,69,-4,5,2,d-8,mount==='rack'?0x80b7af:cold);
-    p.box(0,71,-d*.24,w+5,4,5,edge);
+    for(const dx of [-w*.26,w*.26])p.box(dx,68.0,-4,5,2.8,d-8,mount==='rack'?0x80b7af:cold);
+    p.box(0,71.2,-d*.24,w+5,3.6,5,edge);
    }else{
-    p.box(0,69,-4,w-6,2,d-4,mount==='vent'?0xb397a4:0xc1aa7c);
+    p.box(0,68.0,-4,w-6,3.0,d-4,mount==='vent'?0xb397a4:0xc1aa7c);
     const blades=mount==='vent'?5:2;
-    for(let i=0;i<blades;i++)p.box(w*((i+.5)/blades-.5),72,-4,5,6,d+4,steel,mount==='vent'?.26:0);
-    if(mount==='skylight')p.box(0,72,-4,w,4,5,copper);
+    for(let i=0;i<blades;i++)p.box(w*((i+.5)/blades-.5),72.0,-4,5,5.8,d+2,steel,mount==='vent'?.26:0);
+    if(mount==='skylight')p.box(0,75.4,-4,w+2,3.2,5,copper);
    }
    break;
   }
@@ -181,7 +181,7 @@ export function addArenaFixture(root:Group,room:RoomTemplate,arena:Point,radius:
   optic.translate(source.x*32-sourceX,source.y*32+2,source.z*32-z);
   p.add(optic,color.getHex());
  }
- const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.72,metalness:.18});
+ const material=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.72,metalness:.18});material.userData.renderLocalSurface=true;
  applyInteriorCutaway(material,{defaultPlinth:.08});
  const fixture=p.finish(root,'arena-'+mount,sourceX,z,material,true);
  registerInteriorPartCutaways(root,fixture);

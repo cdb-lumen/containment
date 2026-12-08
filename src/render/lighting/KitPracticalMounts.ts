@@ -41,7 +41,7 @@ const kitPracticals: Readonly<Partial<Record<string, readonly KitPractical[]>>> 
     {asset:'segmented-containment-collar',x:850,y:57,z:675,length:44,color:cyan,reach:3.4,gain:.28},
   ],
   'overload-floor': [
-    {asset:'reaction-feed-crown',x:700,y:95,z:540,length:25,color:amber,reach:4.4,gain:.37},
+    {asset:'reactor-crown',x:700,y:95,z:540,length:25,color:amber,reach:4.4,gain:.37},
   ],
 };
 

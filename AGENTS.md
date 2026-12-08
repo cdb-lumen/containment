@@ -21,6 +21,13 @@ Keep simulation deterministic and render-free: `src/DepthGame.ts` and gameplay s
 - `scripts/nextgen/`: production captures, galleries, debug fixtures, audio audition and realtime benchmark; see its README.
 - `src/game/roguelike/checkpoints.ts`: versioned, validated checkpoints. New fields need backward-compatible defaults and corrupt-data rejection. Keep UI preferences separate from run saves.
 
+### Anti-flicker and surface-layering invariants
+
+- `src/render/world/surfaceDepthLayers.ts` owns coplanar layering: use its `SURFACE_POLYGON_OFFSETS` tiers instead of ad-hoc `polygonOffset` values, keep stacked surfaces at least `MIN_COPLANAR_SEPARATION_M = 0.004` apart, and give any opaque `DoubleSide` surface a render-local hook through `installRenderLocalSurface`. Tag legacy stand-in geometry with `markKitFallback`; `OriginalRoomInteriors.ts` hides tagged fallbacks automatically once the kit is ready, so never leave a fallback and its kit replacement visible together.
+- Blender room kits (`tools/assets/rooms40/kit.py`, `rooms41`, `e9-ship-kit`): solid opaque materials set `use_backface_culling = True` (`role not in ("foliage", "glass")`); thin open plates are solidified into closed volumes (`>= 0.14` game units); adjacent or stacked meshes socket into each other by `>= 1.0` game unit (never less than a 4mm embed) instead of sitting flush.
+- Shader/VFX stability: pre-FXAA grain is spatial only, never time-seeded full-screen noise; warning repeaters and emission pulses use smooth `sin`/`cos` curves or hysteresis, never binary frame-rate thresholds.
+- Inspect read-only with `window.__containmentDebug.inspectMapStability()` (`?debug=1`) and `npm run capture`. These are diagnostics, not gates: the ban on automated test suites and CI gates still applies.
+
 ### Actor and corpse persistence invariants
 
 - `EnemySystem.remove(id, reason)` requires an explicit removal reason (`'breach-departure' | 'brood-interrupted' | 'drill-reset' | 'fixture'`) and refuses `'breach-departure'` on non-withdrawing combatants or `'brood-interrupted'` on already-hatched enemies. Enemies never retreat into hatches/vents (owner decision 2026-12-07): every encounter cleanup, broken escort and earned guardian reserve commits survivors to the fight via `beginRush`; only a live guardian reserve may hold at its hatch, and nothing calls `remove(…, 'breach-departure')`.

@@ -1,4 +1,10 @@
-"""Generate a batched room kit. Coordinates are native XY deck units with Z up."""
+"""Generate a batched room kit. Coordinates are native XY deck units with Z up.
+
+Prevent Z-fighting by embedding socket ends >= MIN_SOCKET_EMBED (1 game
+unit, 31.25 mm) into their hosts and keeping exposed faces off host planes.
+Use closed-volume plates and enable use_backface_culling on opaque solids.
+Foliage and glass may show both sides.
+"""
 from pathlib import Path
 import json
 import math
@@ -6,6 +12,8 @@ import struct
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
+
+MIN_SOCKET_EMBED = 1.0
 
 ROLE_PARAMS = {
     "painted": (0.62, 0.16, 0.0),
@@ -140,6 +148,7 @@ class Kit:
         roughness, metallic, emission = ROLE_PARAMS.get(role, ROLE_PARAMS["painted"])
         suffix = f"{role}-{emissive_color}" if (self.vertex_palette and role == "emissive" and emissive_color) else role
         mat = bpy.data.materials.new(f"dress40-{self.room}-{suffix}")
+        mat.use_backface_culling = role not in ("foliage", "glass")
         mat.use_nodes = True
         nodes = mat.node_tree.nodes
         links = mat.node_tree.links
@@ -346,11 +355,32 @@ class Kit:
         bpy.context.collection.objects.link(obj)
         return obj
 
-    def plate(self, vertices, color, role=None):
+    def plate(self, vertices, color, role=None, thickness=0.14):
+        """Keep the authored face and close its underside, 4.375 mm deep by default."""
         obj = self.mesh(
             [(x / 32.0, -y / 32.0, z / 32.0) for x, y, z in vertices],
             [tuple(reversed(range(len(vertices))))],
         )
+        face = obj.data.polygons[0]
+        if face.normal.z < -0.2:
+            face.flip()
+            obj.data.update()
+
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        solid = obj.modifiers.new("plate thickness", "SOLIDIFY")
+        solid.thickness = thickness / 32.0
+        solid.offset = -1.0
+        solid.use_rim = True
+        solid.use_even_offset = True
+        bpy.ops.object.modifier_apply(modifier=solid.name)
+
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(obj.data)
+        bm.free()
         return self.prepare(obj, color, 0, role=role)
 
     def grate(self, x, y, z, w, d, h, bars, frame_color, bar_color, angle=0, along_x=True):
@@ -369,10 +399,10 @@ class Kit:
             frac = (i + 0.5) / bars - 0.5
             if along_x:
                 lx, ly = 0.0, frac * (d - 2 * t)
-                self.box(*local(lx, ly), z + h * 0.08, w - 2 * t, max(0.8, (d - 2 * t) / (bars * 2.4)), h * 0.55, bar_color, bevel=0, angle=angle, role="metal")
+                self.box(*local(lx, ly), z + h * 0.22, w - 1.4 * t, max(0.8, (d - 2 * t) / (bars * 2.4)), h * 0.64, bar_color, bevel=0, angle=angle, role="metal")
             else:
                 lx, ly = frac * (w - 2 * t), 0.0
-                self.box(*local(lx, ly), z + h * 0.08, max(0.8, (w - 2 * t) / (bars * 2.4)), d - 2 * t, h * 0.55, bar_color, bevel=0, angle=angle, role="metal")
+                self.box(*local(lx, ly), z + h * 0.22, max(0.8, (w - 2 * t) / (bars * 2.4)), d - 1.4 * t, h * 0.64, bar_color, bevel=0, angle=angle, role="metal")
 
     def frond(self, origin, length, width, arch, yaw, pitch, color, segments=4, role="foliage"):
         """Curved, V-creased botanical leaf frond (crisp faceted blade, zero spheres)."""
@@ -445,12 +475,12 @@ class Kit:
             a = seed * 0.9 + i * (math.tau / n_low) + math.sin(seed + i * 2.1) * 0.18
             flen = spread * (0.88 + 0.16 * math.sin(seed * 3.1 + i * 1.9))
             self.frond(
-                (x + lean_x * 0.35, y + lean_y * 0.35, z + height * 0.30),
+                (x + lean_x * 0.35, y + lean_y * 0.35, z + height * 0.30 + (i % 3) * 0.7),
                 flen,
                 spread * 0.34,
                 height * 0.24,
                 a,
-                0.24,
+                0.24 + (i % 3) * 0.045,
                 leaf_dark,
                 segments=4,
             )
@@ -460,12 +490,12 @@ class Kit:
             a = seed * 0.9 + (i + 0.5) * (math.tau / n_mid) + math.cos(seed * 1.3 + i * 2.7) * 0.15
             flen = spread * (0.72 + 0.14 * math.cos(seed * 2.4 + i * 1.7))
             self.frond(
-                (x + lean_x * 0.75, y + lean_y * 0.75, z + height * 0.56),
+                (x + lean_x * 0.75, y + lean_y * 0.75, z + height * 0.56 + (i % 3) * 0.7),
                 flen,
                 spread * 0.30,
                 height * 0.28,
                 a,
-                0.42,
+                0.42 + (i % 3) * 0.045,
                 leaf_mid,
                 segments=4,
             )
@@ -475,12 +505,12 @@ class Kit:
             a = seed * 1.5 + i * (math.tau / n_top) + 0.35
             flen = spread * (0.48 + 0.10 * math.sin(seed + i * 3.3))
             self.frond(
-                (x + lean_x, y + lean_y, top_z - height * 0.05),
+                (x + lean_x, y + lean_y, top_z - height * 0.05 + (i % 3) * 0.7),
                 flen,
                 spread * 0.24,
                 height * 0.26,
                 a,
-                0.68,
+                0.68 + (i % 3) * 0.045,
                 leaf_bright,
                 segments=3,
             )

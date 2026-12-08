@@ -1,4 +1,10 @@
-"""Shared finish and machine construction for the original DRESS41 models."""
+"""Shared finish and machine construction for the original DRESS41 models.
+
+Prevent Z-fighting by embedding socket ends >= MIN_SOCKET_EMBED (1 game
+unit, 31.25 mm) into their hosts and keeping exposed faces off host planes.
+Use closed-volume plates and enable use_backface_culling on opaque solids.
+Foliage and glass may show both sides.
+"""
 from pathlib import Path
 import sys
 
@@ -36,9 +42,9 @@ class RoomKit(Kit):
         cx, cy = x + w / 2.0, y + d / 2.0
         # Heavy recessed industrial toe-kick plinth + chamfered bulkhead cabinet body
         self.box(cx, cy, 5, w, d, 10, "base", 0.6, role="polymer")
-        self.box(cx, cy, 26, w - 3, d - 3, 32, "shell", 1.8, role="painted")
+        self.box(cx, cy, 25.5, w - 3, d - 3, 34, "shell", 1.8, role="painted")
         # Brushed steel structural upper collar & recessed service bay
-        self.box(cx, cy, 43.5, w - 4, d - 4, 4, "rim", 0.9, role="metal")
+        self.box(cx, cy, 43.5, w - 4, d - 4, 4.4, "rim", 0.9, role="metal")
         self.box(cx, cy, 45.8, w - 12, d - 12, 2.2, "inset", 0.4, role="polymer")
         along_x = w >= d
         length, cross = (w, d) if along_x else (d, w)
@@ -57,7 +63,7 @@ class RoomKit(Kit):
                     panel(along, side * (cross * 0.48), 26, 3.5, 3.2, 34, "rim", bevel=0.5, role="metal")
 
         # Slim recessed status bar along cabinet face (small emissive strip, NOT glowing bulkhead)
-        panel(0, -cross * 0.34, 47.4, length * 0.68, 2.2, 1.0, "led", bevel=0, role="emissive")
+        panel(0, -cross * 0.34, 47.5, length * 0.68, 2.2, 1.8, "led", bevel=0, role="emissive")
 
         if style in ("lathe", "infested-lathe"):
             # Detailed industrial spindle, precision bed rails, tailstock & safety hood
@@ -135,7 +141,7 @@ class RoomKit(Kit):
         # Brushed steel lower crossbar shelf & heavy bolted tabletop
         self.box(cx, cy, 10, w - 8, d - 8, 3.5, "base", 0.5, role="polymer")
         self.box(cx, cy, 29.5, w, d, 4.5, "rim", 0.9, role="metal")
-        self.box(cx, cy, 32.0, w - 5, d - 5, 1.2, "inset", 0.2, role="polymer")
+        self.box(cx, cy, 32.0, w - 5, d - 5, 2.0, "inset", 0.2, role="polymer")
         # Mounted heavy machinist vise + clamped stock
         self.box(cx + w * 0.21, cy, 36.5, w * 0.24, d * 0.48, 7.5, "shell", 1.0, role="painted")
         for side in (-1, 1):
@@ -154,11 +160,11 @@ class RoomKit(Kit):
         self.box(cx, cy, 24, w - 2.5, d - 3, 44, "shell", 1.0, role="painted")
         for i in range(3):
             py = y + (i + 0.5) * d / 3.0
-            self.box(cx, py, 48.8, w - 3, d / 3.0 - 3.5, 2.8, "rim", 0.6, role="metal")
-            self.box(cx, py, 50.6, w * 0.66, d * 0.18, 1.5, "inset", 0.2, role="polymer")
+            self.box(cx, py, 48.5, w - 3, d / 3.0 - 3.5, 3.6, "rim", 0.6, role="metal")
+            self.box(cx, py, 50.6, w * 0.66, d * 0.18, 1.8, "inset", 0.2, role="polymer")
             if mode == "locker":
-                self.box(cx, py, 51.8, 3.5, d * 0.13, 2.4, "steel", 0.3, role="metal")
+                self.box(cx, py, 52.0, 3.5, d * 0.13, 2.6, "steel", 0.3, role="metal")
             else:
                 for offset in (-0.06, 0, 0.06):
-                    self.box(cx, py + d * offset, 51.8, w * 0.36, 1.6, 1.2, "led", 0, role="emissive")
+                    self.box(cx, py + d * offset, 52.0, w * 0.36, 1.6, 2.0, "led", 0, role="emissive")
         self.asset(name)

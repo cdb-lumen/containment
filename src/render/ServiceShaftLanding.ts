@@ -1,3 +1,4 @@
+import {applySurfacePolygonOffset} from './world/surfaceDepthLayers';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type {RoomTemplate,Point} from '../game/roguelike/types';
@@ -13,6 +14,7 @@ export function serviceShaftLanding(t:RoomTemplate):T.Group{
  };
  const steel=material('steel',0x46565f,.65),zinc=material('zinc',0x9aa8aa,.65),dark=material('depth',0x202e3a,.25),deck=material('deck',0x58676a,.25),amber=material('amber',0xcb9552,.35,0x7a481d),fiber=material('fiber',0x75acb5,.2,0x24454b);
  zinc.roughness=.48;steel.roughness=.58;deck.roughness=.92;dark.roughness=.88;
+ applySurfacePolygonOffset(deck, 'baseDeck');
  for(const m of [steel,zinc]){
   m.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 shaftFinish;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nshaftFinish=position;');

@@ -53,6 +53,7 @@ for name, color in PALETTE.items():
     if name in ('e9-cyan', 'e9-amber'):
         shader.inputs['Emission Color'].default_value = rgba
         shader.inputs['Emission Strength'].default_value = 3.2 if name == 'e9-cyan' else 2.2
+    material.use_backface_culling = True
     MATERIALS[name] = material
 
 
@@ -137,35 +138,35 @@ def bolt(x, y, z, axis='Y'):
 
 def screen(x, y, z, width, height, role='e9-cyan', glyph='wave'):
     box('Recessed instrument display bezel', (x, y, z), (width+.07, .045, height+.06), 'e9-dark', .012)
-    box('Cyan instrument glass', (x, y-.026, z), (width, .010, height), role, .002)
+    box('Cyan instrument glass', (x, y-.028, z), (width, .014, height), role, .002)
     # Original physical telemetry marks prevent a flat luminous rectangle.
     if glyph == 'wave':
         samples = [(-.41, -.02), (-.24, -.02), (-.17, .17), (-.09, -.23),
                    (.02, .25), (.12, -.02), (.40, -.02)]
         for a, b in zip(samples, samples[1:]):
-            start = Vector((x+a[0]*width, y-.034, z+a[1]*height))
-            end = Vector((x+b[0]*width, y-.034, z+b[1]*height))
+            start = Vector((x+a[0]*width, y-.037, z+a[1]*height))
+            end = Vector((x+b[0]*width, y-.037, z+b[1]*height))
             obj = box('Original waveform', tuple((start+end)/2),
-                      ((end-start).length, .004, .012), 'e9-dark', 0)
+                      ((end-start).length, .008, .012), 'e9-dark', 0)
             obj.rotation_euler[1] = -math.atan2(end.z-start.z, end.x-start.x)
     else:
         for i in range(3):
-            box('Quiet original telemetry rule', (x-width*.08, y-.034, z+(i-1)*height*.23),
-                (width*(.62-i*.09), .004, height*.07), 'e9-dark', 0)
+            box('Quiet original telemetry rule', (x-width*.08, y-.037, z+(i-1)*height*.23),
+                (width*(.62-i*.09), .008, height*.07), 'e9-dark', 0)
 
 
 def drawer(x, y, z, width, height, ceramic=True):
     box('Inset service drawer well', (x, y, z), (width, .035, height), 'e9-dark', .010)
     box('Bevelled drawer fascia', (x, y-.022, z+.012), (width-.07, .018, height-.055),
         'e9-ceramic' if ceramic else 'e9-body', .012)
-    box('Recessed drawer pull', (x, y-.035, z+height*.23), (width*.36, .012, .028), 'e9-dark', .003)
+    box('Recessed drawer pull', (x, y-.036, z+height*.23), (width*.36, .014, .028), 'e9-dark', .003)
 
 
 def keyboard(x, y, z, width=.66):
     box('Flush keyboard rubber well', (x, y, z), (width, .20, .018), 'e9-dark', .003)
     for n in range(2):
         box('Keyboard continuous key row', (x-.03, y-.04+n*.077, z+.013),
-            (width*.82, .025, .009), 'e9-trim', 0)
+            (width*.82, .025, .012), 'e9-trim', 0)
 
 
 def stool(x, y, height=.43):
@@ -226,16 +227,16 @@ def testbench():
     asset('clinical-testbench')
     for x in (-.94, .94):
         box('Testbench grounded foot', (x, .08, .045), (.63, .78, .09), 'e9-dark', .025)
-        box('Testbench support cabinet', (x, .10, .318), (.65, .79, .49), 'e9-body', .030)
+        box('Testbench support cabinet', (x, .10, .338), (.65, .79, .53), 'e9-body', .030)
         drawer(x, -.307, .35, .56, .28)
     box('Ceramic test surface', (0, 0, .635), (2.80, 1.20, .10), 'e9-ceramic', .035)
-    box('Inset instrument tray', (-.44, -.08, .694), (1.42, .72, .020), 'e9-dark', .006)
+    box('Inset instrument tray', (-.44, -.08, .690), (1.42, .72, .024), 'e9-dark', .006)
     for x in (-.84, -.35):
-        cylinder('Calibrated sample holder', (x, -.08, .72), .148, .032, 'e9-trim', vertices=16)
-        cylinder('Sample recess', (x, -.08, .739), .105, .009, 'e9-dark', vertices=16, bevel=0)
+        cylinder('Calibrated sample holder', (x, -.08, .714), .148, .040, 'e9-trim', vertices=16)
+        cylinder('Sample recess', (x, -.08, .736), .105, .012, 'e9-dark', vertices=16, bevel=0)
     box('Low instrument terminal foot', (.88, .27, .735), (.18, .21, .13), 'e9-body')
     screen(.88, .24, .792, .57, .15, glyph='rules')
-    keyboard(.88, -.15, .696, .58)
+    keyboard(.88, -.15, .690, .58)
     box('Bench front status label', (0, -.592, .615), (.50, .010, .032), 'e9-trim', .002)
     cable('Testbench captive supply', [(-.74, .51, .59), (-.74, .51, .27),
           (-.26, .51, .22), (.28, .51, .26), (.28, .51, .59)], .020)
@@ -432,7 +433,7 @@ def cryo_console():
         drawer(x, -.513, .38, 1.09, .43, ceramic=False)
         box('Cryo control low foot', (x, .21, .770), (.16, .16, .08), 'e9-body', .015)
         screen(x, .177, .815, .88, .105, glyph='rules')
-        keyboard(x, -.18, .776, .80)
+        keyboard(x, -.18, .770, .80)
         box('Cryo front light channel', (x, -.543, .635), (.73, .012, .032), 'e9-cyan', .002)
     cylinder('Cryo central pressure coupling', (0, -.535, .27), .10, .025, 'e9-trim', 'Y')
     cylinder('Coupling recessed bore', (0, -.544, .27), .061, .008, 'e9-dark', 'Y', bevel=0)
@@ -458,7 +459,7 @@ def comms_rack(height, name):
     box('Rack cap', (0, 0, height-.017), (1.80, .86, .034), 'e9-ceramic', .007)
     # Recessed top cooling grille, broad enough to read from the game camera.
     for x in (-.56, -.28, 0, .28, .56):
-        box('Rack top cooling louvre', (x, 0, height+.004), (.12, .50, .009), 'e9-dark', .002)
+        box('Rack top cooling louvre', (x, 0, height+.005), (.12, .50, .014), 'e9-dark', .002)
 
 
 def habitation_console():
@@ -492,14 +493,14 @@ def berth():
 def desk():
     asset('habitation-desk')
     box('Desk drawer foot', (-.47, .05, .045), (.53, .65, .09), 'e9-dark', .020)
-    box('Desk grounded drawer cabinet', (-.47, .05, .40), (.53, .65, .63), 'e9-body', .030)
+    box('Desk grounded drawer cabinet', (-.47, .05, .41), (.53, .65, .65), 'e9-body', .030)
     drawer(-.47, -.285, .46, .44, .37)
     for y in (-.24, .34):
         box('Desk open knee support', (.66, y, .39), (.08, .08, .71), 'e9-trim', .018)
     box('Original compact desktop', (0, 0, .772), (1.65, .82, .09), 'e9-ceramic', .030)
     box('Desk terminal stand', (.19, .24, .824), (.13, .13, .055), 'e9-body', .010)
     screen(.19, .20, .848, .57, .08, role='e9-amber', glyph='rules')
-    keyboard(.19, -.12, .833, .56)
+    keyboard(.19, -.12, .822, .56)
     stool(.22, -.43, .43)
 
 
