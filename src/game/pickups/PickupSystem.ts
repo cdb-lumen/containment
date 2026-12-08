@@ -117,7 +117,7 @@ const DROP_KIND_WEIGHTS: readonly WeightedKind[] = Object.freeze([
   Object.freeze({ kind: 'credits', weight: 15 }),
   Object.freeze({ kind: 'health', weight: 50 }),
   Object.freeze({ kind: 'armor', weight: 15 }),
-  Object.freeze({ kind: 'ammo', weight: 15 }),
+  Object.freeze({ kind: 'ammo', weight: 25 }),
   Object.freeze({ kind: 'grenade', weight: 5 }),
 ]);
 
@@ -261,14 +261,14 @@ export class PickupSystem {
     return Object.freeze({ spawned: true, pickup: snapshotOf(pickup) });
   }
 
-  rollEnemyDrop(enemyId: EnemyId, x: number, y: number): EnemyDropResult {
+  rollEnemyDrop(enemyId: EnemyId, x: number, y: number, chanceScale = 1): EnemyDropResult {
     if (!isEnemyId(enemyId)) return noDrop('invalid-enemy');
     if (!isFiniteNumber(x) || !isFiniteNumber(y)) return noDrop('invalid-position');
     if (this.#active.size >= MAX_ACTIVE_PICKUPS) return noDrop('cap');
 
     const enemy = ENEMIES[enemyId];
     const dropChance = clamp(
-      isFiniteNumber(enemy.dropChance) ? enemy.dropChance : 0,
+      (isFiniteNumber(enemy.dropChance) ? enemy.dropChance : 0) * (isFiniteNumber(chanceScale) && chanceScale > 0 ? chanceScale : 1),
       0,
       1,
     );

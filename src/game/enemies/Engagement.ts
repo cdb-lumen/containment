@@ -1,5 +1,6 @@
 import {MELEE_ATTACKS} from './meleeAttacks';
 import type {StandardEnemyId} from './types';
+import {SWARM_BERTH_CAPACITY} from '../waves/swarmTuning';
 
 /** Stable flanking berths with an open forward sector. */
 export type EngagementState = 'engaged' | 'waiting' | 'ranged';
@@ -30,8 +31,8 @@ export class Engagement {
     readonly #legalSamples = new Map<number, Uint8Array>();
     readonly #occupied: EngagementBody[] = [];
     #heavyOccupied = 0;
-    readonly #occupiedX = new Float64Array(4);
-    readonly #occupiedY = new Float64Array(4);
+    readonly #occupiedX = new Float64Array(SWARM_BERTH_CAPACITY);
+    readonly #occupiedY = new Float64Array(SWARM_BERTH_CAPACITY);
     readonly #candidates: EngagementBody[] = [];
     reset(): void {
         this.#escape = 0;
@@ -47,7 +48,7 @@ export class Engagement {
         radius?: number;
         angle?: number;
     }, legal: (body: T, x: number, y: number) => boolean, escapeLegal: (x: number, y: number) => boolean, berthLimit = 3): void {
-        const capacity = Math.max(1, Math.min(4, Math.floor(berthLimit)));
+        const capacity = Math.max(1, Math.min(SWARM_BERTH_CAPACITY, Math.floor(berthLimit)));
         const actors = this.#bodies as T[];
         actors.length = 0;
         for (const body of bodies)
@@ -202,7 +203,7 @@ export class Engagement {
             return { x: player.x + Math.cos(slot.angle) * slot.radius, y: player.y + Math.sin(slot.angle) * slot.radius };
         if (body.type === 'spitter' || body.champion === 'matron' || Math.hypot(body.x - player.x, body.y - player.y) > 240)
             return undefined;
-        const radius = 100 + body.radius;
+        const radius = 100 + body.radius + (body.id % 3) * 48;
         const current = Math.atan2(body.y - player.y, body.x - player.x);
         const distance = Math.hypot(body.x - player.x, body.y - player.y);
         // Waiting enemies hold a second ring instead of seeking the marine's center.

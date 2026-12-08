@@ -10,13 +10,14 @@ import {orderRoom,type RoomOrder} from '../roguelike/orderJunctions';
 import { generateRun } from '../roguelike/run';
 import {progressionFor} from '../roguelike/progression';
 import {I5_ENCOUNTER_TUNING_ENABLED} from '../roguelike/i5Tuning';
+import {swarmAct,SWARM_CONCURRENT_CAP,OVERLAP_ALIVE,OVERLAP_LULL_MS,LULL_SCALE,FODDER_GROUP_MULTIPLIER,FODDER_SURGE,FODDER_SPACING_MS,FODDER_SURGE_BREACHES,FODDER_SURGE_DELAY_MS,FODDER_MELEE_TOKEN_COST} from './swarmTuning';
 
 export type EncounterPlayerPose=Readonly<{x:number;y:number;angle:number}>;
 export type EncounterPhase = 'idle' | 'combat' | 'boss' | 'complete' | 'dead';
 export type EncounterSpawn = Readonly<{
   type: 'spawn-request'; spawnId: string; atMs: number; wave: number;
   enemyId: StandardEnemyId; elite: boolean; breachId: string;
-  healthScale?:number;authoredGroup?:number;guardianReserveAtMs?:number;beat?:number;grammar?:EncounterGrammar;role?:EnemyRole;priority?:boolean;controlResistant?:boolean;guardian?:'warden'|'matron';lesson?:'crawler'|'brute'|'stalker';afterHeavyRecovery?:true;rehearsalFlank?:true;reinforcement?:boolean;reserve?:true;shutterSpitter?:true;cargoLoader?:true;fixedIngress?:true;openingExchange?:true;lateExchange?:true;grilleLead?:number;thresholdEscort?:true;interceptionEscort?:true;grilleEscort?:true;grilleDelayedEscort?:true;consoleReserve?:true;consoleLead?:true;consoleHold?:true;augmentPosition?:'shooter'|'approach';afterMarkedClutch?:true;relievedFlank?:true;approachLeadMs?:number;hatchDelayMs?:number;
+  healthScale?:number;authoredGroup?:number;guardianReserveAtMs?:number;beat?:number;grammar?:EncounterGrammar;role?:EnemyRole;priority?:boolean;controlResistant?:boolean;guardian?:'warden'|'matron';lesson?:'crawler'|'brute'|'stalker';afterHeavyRecovery?:true;rehearsalFlank?:true;reinforcement?:boolean;reserve?:true;shutterSpitter?:true;cargoLoader?:true;fixedIngress?:true;openingExchange?:true;lateExchange?:true;grilleLead?:number;thresholdEscort?:true;interceptionEscort?:true;grilleEscort?:true;grilleDelayedEscort?:true;consoleReserve?:true;consoleLead?:true;consoleHold?:true;augmentPosition?:'shooter'|'approach';fodder?:true;afterMarkedClutch?:true;relievedFlank?:true;approachLeadMs?:number;hatchDelayMs?:number;
 }>;
 export type ReserveCut = Readonly<{
   type:'reserve-cut';breachId:string;count:number;family:StandardEnemyId;closedEntry?:string;
@@ -187,15 +188,18 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
    // Keep isolated lessons, paired firing lanes and short flanks intact.
    // Large single-family groups take fewer slots at the same body-area budget.
    const scale=ENEMY_FAMILY_SCALE[group.family];
-   const count=originalCount>=4&&scale>1?Math.round(originalCount/(scale*scale)):originalCount;
-   const healthScale=originalCount/count;
+   const fodderGroup=group.family==='crawler'&&group.role==='screen'&&!group.lesson&&!group.priority&&!group.guardian&&node.depth>=1;
+   // Fodder scales from the authored count by act and difficulty only; late-wave pressure comes from the act table, not a stacked multiplier.
+   const count=fodderGroup?Math.max(1,Math.round((group.count+(standardFinaleEscort?1:0))*FODDER_GROUP_MULTIPLIER[swarmAct(position)]*d.waves/DIFFICULTIES.standard.waves)):originalCount>=4&&scale>1?Math.round(originalCount/(scale*scale)):originalCount;
+   const healthScale=fodderGroup?1:originalCount/count;
    const reinforcement=group.reinforcement||group===broodReserve;
    for(let index=0;index<count;index++){
     // Keep the roster size while interleaving ranged threats with the screen.
     const rangedSupport=veteranLate&&group.family==='crawler'&&!group.lesson&&!group.priority&&index%6===5;
     const family=rangedSupport?'spitter':group.family,role=rangedSupport?'ranged':group.role;
     const ordinal=schedule.length-start;
-    const elite=!group.lesson&&node.depth>1&&(!!group.guardian||random()<Math.min(.28,(position>=10?.21:.06+position*.012)*d.elites));
+    const fodder=fodderGroup&&!rangedSupport;
+    const elite=!fodder&&!group.lesson&&node.depth>1&&(!!group.guardian||random()<Math.min(.28,(position>=10?.21:.06+position*.012)*d.elites));
     const resistant=!marked&&(!!group.guardian||elite&&!!group.priority);
     if(resistant)marked=true;
     const side=reserveLeader==='spitter'&&beat.grammar==='pincer'?ordinal%2:role==='flanker'?1+index%Math.max(1,ids.length-1):role==='ranged'?(index%2?Math.floor(ids.length/2):0):beat.grammar==='pincer'?(ordinal%2?Math.floor(ids.length/2):0):0;
@@ -203,7 +207,7 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
     const shaftOpening=shaftLanding&&beatIndex===0;
     const rehearsalFlank=beat.rehearseHeavy&&group.role==='flanker'&&index===0;
     const reserveHeavy=beat.rehearseHeavy&&group.role==='anchor'&&index>0;
-    schedule.push(Object.freeze({type:'spawn-request',spawnId:`${node.id}:spawn-${schedule.length}`,atMs:reinforcement?(beat.consequence==='brood'?11000:beat.consequence==='pincer'?PINCER_WINDOW_MS:group===broodReserve?10500:4500)+index*650:650+ordinal*(pairedSwarm&&beatIndex===0?575:450)*arrivalSpacing+(reserveHeavy?2500:0)+(shaftOpening&&ordinal>0?2800:0)+(coverOpening&&beatIndex===0&&ordinal>0?4000:0),wave:position+1,enemyId:family,elite,breachId,authoredGroup,beat:beatIndex,grammar:beat.grammar,role,healthScale:ordered.second&&!group.guardian?healthScale*secondRoomHealth:healthScale,priority:group.priority??false,controlResistant:resistant,...(group.guardian?{guardian:group.guardian}:{}),...(group.lesson?{lesson:group.lesson}:{}),...(beat.rehearseHeavy&&(group.role==='flanker'||reserveHeavy)?{afterHeavyRecovery:true as const}:{}),...(rehearsalFlank?{rehearsalFlank:true as const}:{}),reinforcement:!!reinforcement}));
+    schedule.push(Object.freeze({type:'spawn-request',spawnId:`${node.id}:spawn-${schedule.length}`,atMs:reinforcement?(beat.consequence==='brood'?11000:beat.consequence==='pincer'?PINCER_WINDOW_MS:group===broodReserve?10500:4500)+index*650:650+ordinal*(fodder?FODDER_SPACING_MS:pairedSwarm&&beatIndex===0?575:450)*arrivalSpacing+(reserveHeavy?2500:0)+(shaftOpening&&ordinal>0?2800:0)+(coverOpening&&beatIndex===0&&ordinal>0?4000:0),wave:position+1,enemyId:family,elite,breachId,authoredGroup,beat:beatIndex,grammar:beat.grammar,role,healthScale:ordered.second&&!group.guardian?healthScale*secondRoomHealth:healthScale,priority:group.priority??false,controlResistant:resistant,...(fodder?{fodder:true as const}:{}),...(group.guardian?{guardian:group.guardian}:{}),...(group.lesson?{lesson:group.lesson}:{}),...(beat.rehearseHeavy&&(group.role==='flanker'||reserveHeavy)?{afterHeavyRecovery:true as const}:{}),...(rehearsalFlank?{rehearsalFlank:true as const}:{}),reinforcement:!!reinforcement}));
    }
   }
   // Reinforcements are late arrivals even when their group precedes another authored group.
@@ -212,7 +216,7 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
    const lead=arrivals.findIndex(request=>request.enemyId===exchangeFamily&&!request.guardian&&!request.reinforcement);
    if(lead>=0){
     const request=arrivals[lead];
-    arrivals[lead]=Object.freeze({...request,openingExchange:true,elite:request.elite||node.depth===3,
+    arrivals[lead]=Object.freeze({...request,fodder:undefined,openingExchange:true,elite:request.elite||node.depth===3,
      healthScale:(request.healthScale??1)*(node.depth===2?2.2:node.depth===3?1.45:1)});
     const partner=exchangeFamily==='stalker'?arrivals.findIndex((other,index)=>
      index!==lead&&other.enemyId==='stalker'&&!other.reinforcement):-1;
@@ -227,7 +231,7 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
    const support=arrivals.findIndex(request=>request.enemyId==='spitter');
    if(approach>=0&&support>=0){
     const cryoTarget=options.transmissionAugment==='shard-harvest';
-    arrivals[approach]=Object.freeze({...arrivals[approach],atMs:650,augmentPosition:'approach',
+    arrivals[approach]=Object.freeze({...arrivals[approach],fodder:undefined,atMs:650,augmentPosition:'approach',
      ...(cryoTarget?{elite:false,healthScale:.25}:{})});
     arrivals[support]=Object.freeze({...arrivals[support],atMs:650,augmentPosition:'shooter'});
     for(let index=0;index<arrivals.length;index++){
@@ -258,7 +262,7 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
      if(!consoleExchange&&!escorts.includes(request))continue;
      const thresholdEscort=consoleExchange&&request===escorts[0];
      const atMs=escorts.includes(request)?(consoleExchange&&!thresholdEscort?1200:750):Math.max(previous+380,request.atMs+4500);
-     arrivals[arrivals.indexOf(request)]=Object.freeze({...request,atMs,consoleHold:consoleExchange?true:undefined,
+     arrivals[arrivals.indexOf(request)]=Object.freeze({...request,...(escorts.includes(request)?{fodder:undefined}:{}),atMs,consoleHold:consoleExchange?true:undefined,
       thresholdEscort:thresholdEscort?true:undefined,grilleEscort:escorts.includes(request)&&!thresholdEscort?true:undefined,grilleDelayedEscort:consoleExchange&&escorts.indexOf(request)>1?true:undefined,reinforcement:escorts.includes(request)?false:request.reinforcement});
      if(!escorts.includes(request))previous=atMs;
     }
@@ -347,7 +351,7 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
    if(escort>=0){
     const warden=arrivals.find(request=>request.guardian==='warden')!;
     const loader=options.roomOrder?.[5]==='direct';
-    arrivals[escort]=Object.freeze({...arrivals[escort],enemyId:loader?'brute':'spitter',
+    arrivals[escort]=Object.freeze({...arrivals[escort],fodder:undefined,enemyId:loader?'brute':'spitter',
       role:loader?'flanker':'ranged',atMs:warden.atMs+450,reinforcement:false,
       ...(loader?{cargoLoader:true,healthScale:.65}:{shutterSpitter:true})});
    }
@@ -360,7 +364,7 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
    const entry=positions?.reduce<(typeof positions)[number]|undefined>((best,point)=>
     !best||point.y*side<best.y*side?point:best,undefined);
    if(flank&&entry){
-    arrivals[arrivals.indexOf(flank)]=Object.freeze({...flank,atMs:1100,breachId:entry.id,
+    arrivals[arrivals.indexOf(flank)]=Object.freeze({...flank,fodder:undefined,atMs:1100,breachId:entry.id,
      role:'flanker',reinforcement:false,fixedIngress:true});
    }
   }
@@ -397,11 +401,15 @@ function authoredPlan(options:EncounterOptions):EncounterPlan {
     atMs:1800,wave:position+1,enemyId:'spitter',elite:false,breachId:ingress,beat:beatIndex,
     grammar:beat.grammar,role:'ranged',approachLeadMs:1800,hatchDelayMs:350,interceptionEscort:true}));
   }
+  if(node.depth>=1&&beatIndex>=1){
+   const surge=FODDER_SURGE[swarmAct(position)];
+   for(let i=0;i<surge;i++)arrivals.push(Object.freeze({type:'spawn-request',spawnId:`${node.id}:surge-${beatIndex}-${i}`,atMs:FODDER_SURGE_DELAY_MS+i*FODDER_SPACING_MS,wave:position+1,enemyId:'crawler',elite:false,fodder:true as const,breachId:ids[(rotation+beatIndex+1+(i%FODDER_SURGE_BREACHES)*Math.floor(ids.length/2))%ids.length],beat:beatIndex,grammar:beat.grammar,role:'screen',reinforcement:false,healthScale:1}));
+  }
   schedule.push(...arrivals.sort((a,b)=>a.atMs-b.atMs));
   return Object.freeze({grammar:beat.grammar,label:beat.label,lullMs:beat.lullMs,start,end:schedule.length,consequence:beat.consequence,recallAfterLunge:beat.recallAfterLunge,rehearseHeavy:beat.rehearseHeavy,cleanup:beat.cleanup??(beat.recallAfterLunge?undefined:node.depth>0?(beat.grammar==='siege'?'withdraw':'rush'):undefined)});
  });
  const concurrentBonus=cryoCrossfire?2:veteranLate?3:standardFinalAct?DIFFICULTIES.standard.finalActConcurrentBonus:0;
- const concurrentCap=mode==='story'&&node.templateId==='safety-interlock-station'?6:Math.min(12+concurrentBonus,6+Math.floor(position/3)+concurrentBonus);
+ const concurrentCap=mode==='story'&&node.templateId==='safety-interlock-station'?12:SWARM_CONCURRENT_CAP[swarmAct(position)]+concurrentBonus;
  return Object.freeze({nodeId:node.id,kind:node.kind,wave:position+1,totalSpawns:schedule.length,concurrentCap,schedule:Object.freeze(schedule),beats:Object.freeze(beats),...(opening?{openingName:shutterOpening?'Bait the ram into the rack shutter':coverOpening?'Use the relay receiver as cover':galleryOpening?'Cut back around the recorder':route?`${GUARDIAN_ROUTES[route].name} · ${GUARDIAN_ROUTES[route].banner}`:opening.name}:{})});
 }
 
@@ -427,7 +435,7 @@ export function createEncounterPlan(options: EncounterOptions): EncounterPlan {
   const totalSpawns=Math.max(0,Math.round(originalTotalSpawns*tuningDifficulty.waves*(node.depth>=10?tuningDifficulty.lateWaves:1))-(node.depth===0?2:0));
   const pressureAct=story?Math.floor(node.depth/5):0;
   // Experimental brood-free mixes have no three-child reservations: normalize their live-body pressure.
-  const concurrentCap = combat ? Math.min(tuning?(node.depth>=10?15:20):18, (tuning&&node.depth<5?10:7) + Math.floor(node.depth * .8) + (node.kind === 'elite' ? 2 : 0)+(tuning&&!holdout?Math.min(2,pressureAct):0)) : 0;
+  const concurrentCap = combat ? Math.max(SWARM_CONCURRENT_CAP[swarmAct(node.depth)],Math.min(tuning?(node.depth>=10?15:20):18, (tuning&&node.depth<5?10:7) + Math.floor(node.depth * .8) + (node.kind === 'elite' ? 2 : 0)+(tuning&&!holdout?Math.min(2,pressureAct):0))) : 0;
   let randomState = (options.seed ^ Math.imul(node.depth + 1, 0x9e3779b9) ^ (node.kind === 'elite' ? 0xabc123 : 0)) >>> 0;
   const random = (): number => {
     randomState = (randomState + 0x6d2b79f5) >>> 0;
@@ -465,6 +473,7 @@ export function createEncounterPlan(options: EncounterOptions): EncounterPlan {
     schedule: Object.freeze(schedule) });
 }
 
+const SIDESTEP_POINTS=Array.from({length:16},()=>({x:0,y:0}));
 const EMPTY: readonly EncounterEvent[] = Object.freeze([]);
 const events = (...values: EncounterEvent[]): readonly EncounterEvent[] => Object.freeze(values.map(value => Object.freeze(value)));
 
@@ -517,6 +526,7 @@ export class EncounterDirector {
     });
   }
   private readonly delayedLocks=new Set<number>();
+  private get act(){return swarmAct(this.plan.wave-1);}
   meleeLockDelays=0;
   canCommit(enemy:EnemyCommitment,player:{x:number;y:number},others:Iterable<EnemyCommitment>,attack:'melee'|'ranged'|'charge',
     sidestep?:{radius:number;attempting?:boolean;clear:(point:{x:number;y:number})=>boolean;cover?:(point:{x:number;y:number},others:Iterable<EnemyCommitment>)=>boolean}):boolean {
@@ -536,14 +546,15 @@ export class EncounterDirector {
       }
       if(other.pendingAttack==='spit')ranged++;
       if(other.meleePhase!=='approach'||other.pendingAttack==='charge'||other.chargeMs>0)
-        melee+=other.type==='crawler'?.5:1;
+        melee+=other.type==='crawler'?(other as {fodder?:true}).fodder?FODDER_MELEE_TOKEN_COST:.5:1;
     }
     if(active.length&&sidestep?.clear){
       const angle=Math.atan2(player.y-enemy.y,player.x-enemy.x);
-      const clear=Array.from({length:16},(_,index)=>{
-        const heading=angle+index*Math.PI/8;
-        return {x:player.x+65*Math.cos(heading),y:player.y+65*Math.sin(heading)};
-      }).some(point=>sidestep.clear(point)&&(!sidestep.cover||sidestep.cover(point,approaches))&&
+      for(let index=0;index<16;index++){
+        const heading=angle+index*Math.PI/8,point=SIDESTEP_POINTS[index];
+        point.x=player.x+65*Math.cos(heading);point.y=player.y+65*Math.sin(heading);
+      }
+      const clear=SIDESTEP_POINTS.some(point=>sidestep.clear(point)&&(!sidestep.cover||sidestep.cover(point,approaches))&&
         !meleeStrikeContains(enemy.meleeShape,enemy.x,enemy.y,angle,point.x,point.y,sidestep.radius)&&
         active.every(other=>!meleeStrikeContains(other.meleeShape,other.meleeOriginX,other.meleeOriginY,
           other.meleeAngle,point.x,point.y,sidestep.radius)));
@@ -555,7 +566,7 @@ export class EncounterDirector {
     if(sidestep?.attempting)this.delayedLocks.delete(enemy.id);
     if(enemy.champion)return attack!=='charge'||melee<=this.tokens.meleeTokens-1;
     if(attack==='ranged')return ranged<this.tokens.rangedTokens;
-    return melee+(enemy.type==='crawler'?.5:1)<=this.tokens.meleeTokens-Number(charging);
+    return melee+(enemy.type==='crawler'?(enemy as {fodder?:true}).fodder?FODDER_MELEE_TOKEN_COST:.5:1)<=this.tokens.meleeTokens-Number(charging);
   }
   markedClosedEntry(arrivalsPending:boolean){
     if(!this.coolantEntry)return;
@@ -655,11 +666,11 @@ export class EncounterDirector {
     if(this.coolantPlant&&beat.grammar==='crossfire'&&!pending&&this.dispatched===beat.end&&live.length>0&&
       live.every(enemy=>!enemy.priority&&(enemy.type==='crawler'||enemy.type==='stalker')))return 'withdraw';
     if(this.withdrawLateScreen&&!pending&&this.dispatched===beat.end&&
-      (beat.grammar!=='siege'||siegeReady)&&live.length>0&&live.length<=3&&
+      (beat.grammar!=='siege'||siegeReady)&&live.length>0&&live.length<=Math.max(3,OVERLAP_ALIVE[this.act])&&
       live.every(enemy=>!enemy.priority&&(enemy.type==='crawler'||enemy.type==='stalker'))&&
       this.plan.schedule.slice(beat.start,beat.end).some(request=>
         request.priority||request.enemyId==='brute'||request.enemyId==='spitter'||request.enemyId==='carrier'))return 'withdraw';
-    if(!pending&&this.dispatched===beat.end&&live.length<=3&&!live.some(enemy=>enemy.priority)
+    if(!pending&&this.dispatched===beat.end&&live.length<=Math.max(3,OVERLAP_ALIVE[this.act])&&!live.some(enemy=>enemy.priority)
       &&(beat.grammar!=='siege'||siegeReady))return beat.cleanup;
   }
   private closedRecoveryGrilleBeat = -1;
@@ -746,9 +757,11 @@ export class EncounterDirector {
     }
     this.beatElapsedMs+=deltaMs;
     if(this.dispatched===beat.end){
-      if(occupiedCount!==0||beat.grammar==='siege'&&!siegeReady)return EMPTY;
-      if(this.beatIndex===this.plan.beats!.length-1){if(this.elapsedMs<this.holdUntilMs)return EMPTY;this.currentPhase='complete';return events(this.clearEvent());}
-      this.clearingBeat=true;this.lullRemainingMs=beat.lullMs;return EMPTY;
+      const last=this.beatIndex===this.plan.beats!.length-1;
+      const hard=last||beat.grammar==='siege'||!!beat.consequence||this.plan.wave<=1||this.plan.schedule.slice(beat.start,beat.end).some(request=>request.guardian||request.lesson);
+      if(hard?occupiedCount!==0||beat.grammar==='siege'&&!siegeReady:occupiedCount>OVERLAP_ALIVE[this.act])return EMPTY;
+      if(last){if(this.elapsedMs<this.holdUntilMs)return EMPTY;this.currentPhase='complete';return events(this.clearEvent());}
+      this.clearingBeat=true;this.lullRemainingMs=hard?beat.lullMs*LULL_SCALE:OVERLAP_LULL_MS;return EMPTY;
     }
     const batch:EncounterEvent[]=[];let slots=Math.max(0,this.plan.concurrentCap-occupiedCount);
     while(this.dispatched<beat.end){

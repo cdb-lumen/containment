@@ -179,7 +179,7 @@ const seedArg=option('condition-seed',undefined);
 const conditionSeed=seedArg===undefined?undefined:Number(seedArg);
 const label=option('label','integration-4-bench');
 assert(/^[\w.-]+$/.test(label));
-const seconds=Number(option('seconds',20)), repeats=Number(option('repeat',3));
+const ENEMIES=Math.max(1,Math.round(Number(option('enemies',25))||25)),seconds=Number(option('seconds',20)), repeats=Number(option('repeat',3));
 assert(seconds>=1&&seconds<=120&&repeats>=1&&repeats<=10);
 const out=resolve(option('out',resolve('artifacts/nextgen',label))), dist=resolve(option('dist','dist'));
 const perf46Arm=option('perf46-arm','');
@@ -200,7 +200,7 @@ const storyRooms=['awakening-bay','passenger-vault','residential-gallery','commu
 await mkdir(out,{recursive:true});
 if(!args.includes('--no-build'))execFileSync('npm',['run','build',...(args.includes('--breakdown')?['--','--sourcemap']:[])],{stdio:'inherit'});
 const host=()=>({at:new Date().toISOString(),load:loadavg(),cores:cpus().length});
-const report={perf46Arm:perf46Arm||null,ablation:requestedAblation||null,distSnapshot:{path:dist,sourceSHA:option('dist-source-sha','unrecorded')},baseline,timingAcceptanceEligible:!perf46Arm&&!requestedAblation&&!args.includes('--no-soft-depth')&&!args.includes('--gpu-flush')&&!args.includes('--profile')&&!args.includes('--audit-costs'),cpuOnly:args.includes('--cpu-only'),fixedResolution:args.includes('--fixed-resolution'),noSoftDepth:args.includes('--no-soft-depth'),auditCosts:args.includes('--audit-costs'),gpuPasses:args.includes('--gpu-passes'),gpuFlush:args.includes('--gpu-flush'),gpuMicro:args.includes('--gpu-micro'),sha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),seconds,repeats,minimumSimulationSeconds:Math.max(0,Math.min(60,Number(option('min-simulation-seconds',0))||0)),host:host(),scan:[],runs:[],errors:[],budgetFailures:[],notes:['25 legal enemies replenished through native spawns; deaths/corpses retained; native ability cooldowns, Overdrive recharged only by actual damage after initial fill. Invulnerable marine is fixture-only.','Audio is main-thread scheduling time; audio render callback timing is unavailable. GPU time uses EXT_disjoint_timer_query_webgl2 when supported.','Timing runs use retained numeric arrays; instrumentation allocates samples intentionally. Heap/CPU sampling runs are flagged and are not quiet budget certification.']};
+const report={perf46Arm:perf46Arm||null,ablation:requestedAblation||null,distSnapshot:{path:dist,sourceSHA:option('dist-source-sha','unrecorded')},baseline,timingAcceptanceEligible:!perf46Arm&&!requestedAblation&&!args.includes('--no-soft-depth')&&!args.includes('--gpu-flush')&&!args.includes('--profile')&&!args.includes('--audit-costs'),cpuOnly:args.includes('--cpu-only'),fixedResolution:args.includes('--fixed-resolution'),noSoftDepth:args.includes('--no-soft-depth'),auditCosts:args.includes('--audit-costs'),gpuPasses:args.includes('--gpu-passes'),gpuFlush:args.includes('--gpu-flush'),gpuMicro:args.includes('--gpu-micro'),sha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),seconds,repeats,minimumSimulationSeconds:Math.max(0,Math.min(60,Number(option('min-simulation-seconds',0))||0)),host:host(),scan:[],runs:[],errors:[],budgetFailures:[],enemies:ENEMIES,notes:[`${ENEMIES} legal enemies replenished through native spawns; deaths/corpses retained; native ability cooldowns, Overdrive recharged only by actual damage after initial fill. Invulnerable marine is fixture-only.','Audio is main-thread scheduling time; audio render callback timing is unavailable. GPU time uses EXT_disjoint_timer_query_webgl2 when supported.','Timing runs use retained numeric arrays; instrumentation allocates samples intentionally. Heap/CPU sampling runs are flagged and are not quiet budget certification.']};
 const microStages=option('gpu-micro-stages','gtao,aoDenoise,bloomExtract,bloomBlurHorizontal,bloomBlurVertical,composite,finalAA').split(',');
 const microSamples=Number(option('gpu-micro-samples',2));
 assert(!report.gpuMicro||(Number.isInteger(microSamples)&&microSamples>=2&&microSamples<=4),'--gpu-micro-samples must be2–4');
@@ -235,7 +235,7 @@ try{
   if(perf46Arm)await page.evaluate(installPerf46Arm,perf46Arm);
    if(heavyScan)await page.evaluate(stageV2,{rig:'arc',room,tier:'high',heavy:true,setupOnly:true,conditionSeed});
    else await page.evaluate(SCENARIOS.find(s=>s.id==='g2-calm-high').setup,room);
-   const counts=await page.evaluate(heavy=>{
+   const counts=await page.evaluate(({heavy,enemies})=>{
     const d=window.__containmentDebug,g=d.game,r=d.renderer;
     if(!heavy){d.refresh();return {...r.renderer.info.render};}
     let calls=0,triangles=0,programs=0;const render=r.renderer.render,gl=r.renderer.getContext(),createProgram=gl.createProgram;
@@ -252,8 +252,8 @@ try{
      d.setInput({fire:true,autoAim:true,angle:null});d.step(1000);
     }finally{r.renderer.render=render;gl.createProgram=createProgram;}
     if(programs)throw Error('Heavy inventory compiled '+programs+' combat programs');
-    return {calls,triangles,programs,condition:g.conditionState?.condition.id,initialEnemies:25,remainingEnemies:g.enemies.activeCount,fixture:'25 legal actors + native full Arc kit, fixed-step draw inventory'};
-   },heavyScan);
+    return {calls,triangles,programs,condition:g.conditionState?.condition.id,initialEnemies:enemies,remainingEnemies:g.enemies.activeCount,fixture:`${enemies} legal actors + native full Arc kit, fixed-step draw inventory`};
+   },{heavy:heavyScan,enemies:ENEMIES});
    report.scan.push({room,...counts,host:host()});console.log(`scan ${room}: ${counts.calls} draws`);
   }
   const ranked=[...report.scan].sort((a,b)=>b.calls-a.calls);rooms=[ranked[0].room,ranked[Math.floor(ranked.length/2)].room];
@@ -320,7 +320,7 @@ try{
   let audioPollWork=Promise.resolve();
   const audioPoll=profile?setInterval(()=>{audioPollWork=audioPollWork.then(async()=>{for(const context of audioContexts.values())if(context.contextType==='realtime'){try{const {realtimeData}=await cdp.send('WebAudio.getRealtimeData',{contextId:context.contextId});audioSamples.push({contextId:context.contextId,...realtimeData});}catch(error){audioError=String(error);}}});},500):null;
   if(audioPoll)timers.add(audioPoll);
-  const data=await page.evaluate(async ({seconds,audit,auditCosts,gpuPasses,deterministic,minSimulationSeconds,cpuOnly,profile})=>{
+  const data=await page.evaluate(async ({enemies,seconds,audit,auditCosts,gpuPasses,deterministic,minSimulationSeconds,cpuOnly,profile})=>{
    const d=window.__containmentDebug,g=d.game,r=d.renderer,gl=r.renderer.getContext();
    // PERF13: inventory once outside the measured combat loop; logical geometry,
    // not shadow/post multiplication. Hidden rank variants are excluded.
@@ -400,13 +400,13 @@ try{
    let refillCursor=0,reserveCursor=0,refillSerial=0,replenished=0;
    const refillAudit={points:refillPoints.length,reservePoints:reservePoints.length,reserveSpawns:0,passes:0,blockedPasses:0,maxDeficit:0};
    const refill=()=>{
-    const deficit=25-g.enemies.activeCount;
+    const deficit=enemies-g.enemies.activeCount;
     if(deficit<=0)return;
     refillAudit.passes++;refillAudit.maxDeficit=Math.max(refillAudit.maxDeficit,deficit);
     // A native area hit can kill several contacts in one tick. Refill the whole
     // deficit, with fresh collision snapshots after each accepted native spawn.
     // Driver cost stays inside the measured CPU window; legal spacing is unchanged.
-    for(let missing=0;missing<deficit&&g.enemies.activeCount<25;missing++){
+    for(let missing=0;missing<deficit&&g.enemies.activeCount<enemies;missing++){
      const enemies=g.enemies.snapshot.enemies;let spawned=false;
      for(let attempt=0;attempt<refillPoints.length+reservePoints.length;attempt++){
       const reserve=attempt>=refillPoints.length;
@@ -459,7 +459,7 @@ try{
    r.scene.traverse(o=>{if(o.isLight)finalLightInventory++;if(o.isInstancedMesh)finalInstanceMeshInventory++;});r.hudScene.traverse(o=>{if(o.isInstancedMesh)finalInstanceMeshInventory++;});
    const retiredPodBatches=podBatches.filter(({mesh,root})=>!root.parent&&mesh.parent).length;
    return {profileAnchor,condition:g.conditionState?.condition.id??null,retiredPodBatches,initialGeometryInventory,finalGeometryInventory:geometryInventory(),actualRenderFrames:cpuOnly?actualRenderFrames:gpuPassTimings?.actualRenderFrames??null,cpuOnly,deterministicSegment:deterministic?{ticks:fixedTicks,tickMs:1000/60,yieldEveryTicks:8,allTicksRendered:true}:null,preparation:r.preparationDiagnostics,softDepthDiagnostic,renderPipeline:r.post?.diagnostics??null,gpuPassTimings,initialStatus,initialPhase,finalStatus:g.status,finalPhase:g.expedition.run.phase,roomLoading:r.roomLoading,bodyState:document.body.dataset.state,roomLoadingIndicatorHidden:document.getElementById('room-loading')?.hidden,costAudit:costAudit?{instrumented:true,postPasses:costAudit.postPasses,particleScope:'CPU AttackEffects.drawParticles lists and live ElementKit particles; ability slot scans retained separately; GPU atmosphere excluded',stateScope:'GL state setter API calls; program switches count changed useProgram handles'}:null,instanceMeshInventory,finalInstanceMeshInventory,finalLightInventory,peakDrawReport,replenished,refillAudit,build:g.expedition.build,glError:gl.getError(),contextLost:gl.isContextLost(),samples,count,programs,combatProgramKeys:r.renderer.info.programs.filter(program=>createdProgramHandles.includes(program.program)).map(program=>({name:program.name,cacheKey:program.cacheKey})),uses,initialEnemies,remainingEnemies:g.enemies.activeCount,simulationSeconds:g.elapsed-initialElapsed,initialPlayer,finalPlayer:{x:g.player.x,y:g.player.y},sceneLightInventory,wallSeconds:(performance.now()-start)/1000,programInventory:r.renderer.info.programs.length,abilityPool:r.interimAbilities.kit.counts,gpuSupported:!!ext,heap:performance.memory?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize}:null};
-  },{seconds,profile,audit:args.includes('--audit-draws'),auditCosts:args.includes('--audit-costs'),gpuPasses:report.gpuPasses,deterministic:args.includes('--breakdown'),minSimulationSeconds:Math.max(0,Math.min(60,Number(option('min-simulation-seconds',0))||0)),cpuOnly:args.includes('--cpu-only')});
+  },{enemies:ENEMIES,seconds,profile,audit:args.includes('--audit-draws'),auditCosts:args.includes('--audit-costs'),gpuPasses:report.gpuPasses,deterministic:args.includes('--breakdown'),minSimulationSeconds:Math.max(0,Math.min(60,Number(option('min-simulation-seconds',0))||0)),cpuOnly:args.includes('--cpu-only')});
   if(audioPoll){clearInterval(audioPoll);timers.delete(audioPoll);}await audioPollWork;
   const final=await cdp.send('Performance.getMetrics');
   let profiling=null;
@@ -514,8 +514,8 @@ try{
   assert(summary.lights.max<=(tier==='high'||perf46Arm==='lowPoolOn'?9:2),'Shared light budget exceeded');
   assert(summary.instances.max<=4096,'Fixed ability instance inventory exceeded');
   assert(Object.values(data.uses).every(n=>n>0),'Full kit lacks accepted native slot receipts');
-  assert(data.initialEnemies===25&&data.simulationSeconds>0,'Benchmark did not run the live encounter');
-  assert(summary.enemies.average>=22&&summary.enemies.p50>=24,'Combat population fell below sustained stress threshold');
+  assert(data.initialEnemies===enemies&&data.simulationSeconds>0,'Benchmark did not run the live encounter');
+  assert(summary.enemies.average>=.88*ENEMIES&&summary.enemies.p50>=Math.round(.96*ENEMIES),'Combat population fell below sustained stress threshold');
   if(report.gpuMicro){
    const microBefore=host();
    console.log(`micro ${name}: synthetic repeated post throughput; excluded from normal frame/draw budgets`);

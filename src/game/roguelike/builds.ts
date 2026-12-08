@@ -91,7 +91,7 @@ export function deriveBuildStats(build: BuildState, weapon: BuildWeapon) {
   } as const;
 }
 
-export const BUILD_LIMITS = Object.freeze({ maxDepth: 3, maxEventsPerChain: 32, maxEncounterEvents: 2048, maxAreaTargets: 6 });
+export const BUILD_LIMITS = Object.freeze({ maxDepth: 3, maxEventsPerChain: 32, maxEncounterEvents: 6144, maxAreaTargets: 6 });
 export type BuildCause = Readonly<{ chainId: string; depth: number }>;
 export type ResourceSnapshot = Readonly<{
   weapon: BuildWeapon; health: number; maxHealth: number; armor: number; maxArmor: number;

@@ -44,7 +44,7 @@ export class ActorPool {
  release(model:ActorModel){
   model.root.removeFromParent();const key=this.keys.get(model);if(!key){disposeModel(model.root);return;}
   const list=this.free.get(key)??[];if(list.includes(model))return;
-  if(list.length>=4){model.stop?.();disposeModel(model.root);return;}
+  if(list.length>=(key.endsWith(':true')?8:24)){model.stop?.();disposeModel(model.root);return;}
   setActorLOD(model.root,false);model.reset?.();this.sanitize(model);list.push(model);this.free.set(key,list);
  }
  dispose(){for(const list of this.free.values())for(const model of list){model.stop?.();disposeModel(model.root);}this.free.clear();}

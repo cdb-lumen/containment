@@ -11,6 +11,7 @@ import { ENEMIES, enemyBodyRadius, STANDARD_ENEMY_IDS } from './catalog';
 import { SpatialHash } from './SpatialHash';
 import {Engagement, type AttackSlot, type EngagementState} from './Engagement';
 import type { StandardEnemyId } from './types';
+import {FODDER_HEALTH_SCALE,FODDER_MAX_HEALTH_SCALE,FODDER_DAMAGE_SCALE,FODDER_CREDIT_SCALE,FODDER_DROP_SCALE,SWARM_BERTH_CAPACITY,SWARM_MELEE_START_GAP_MS,SWARM_MELEE_FINISH_GAP_MS} from '../waves/swarmTuning';
 
 const ELITE_MULTIPLIER = 2;
 const BRUTE_ARMOR_RATIO = 0.5;
@@ -22,7 +23,7 @@ const FAR_DECISION_INTERVAL_MS = 250;
 const FAR_DECISION_DISTANCE = 800;
 const MAX_MOVEMENT_DELTA_MS = 250;
 const MAX_TIMER_DELTA_MS = 2_000;
-const SEPARATION_ITERATIONS = 6;
+const separationIterations=(alive:number)=>alive<30?6:alive<60?4:3;
 const SEPARATION_SKIN = .5;
 const SEPARATION_SLOP = .05;
 const SPITTER_MIN_RANGE = 126;
@@ -57,7 +58,7 @@ export type CollisionSteeringContext = Readonly<{
   toY: number;
 }>;
 
-export type EnemySpawnOptions=Readonly<{closeIngress?:boolean;interceptOpening?:boolean;lessonDamageScale?:number;baitAim?:{x:number;y:number};recoveryFloorMs?:number;broodSupply?:boolean;broodDestination?:'relay'|'supply';openingVolley?:{x:number;y:number}|'lead-marine'|'lead-marine-wide';healthScale?:number;role?:EnemyRole;priority?:boolean;controlResistant?:boolean;beat?:number;lesson?:'crawler'|'brute'|'stalker';pod?:boolean;hatchMs?:number;podOrigin?:Readonly<{x:number;y:number}>}>;
+export type EnemySpawnOptions=Readonly<{closeIngress?:boolean;interceptOpening?:boolean;lessonDamageScale?:number;baitAim?:{x:number;y:number};recoveryFloorMs?:number;broodSupply?:boolean;broodDestination?:'relay'|'supply';openingVolley?:{x:number;y:number}|'lead-marine'|'lead-marine-wide';healthScale?:number;role?:EnemyRole;priority?:boolean;controlResistant?:boolean;beat?:number;lesson?:'crawler'|'brute'|'stalker';pod?:boolean;hatchMs?:number;podOrigin?:Readonly<{x:number;y:number}>;fodder?:boolean}>;
 
 export type EnemySystemOptions = Readonly<{readySeed?:number;spitWindupMs?:number;slick?:(point:{x:number;y:number})=>boolean;openingWindup?:number;lateDifficulty?:boolean;difficulty?:()=>{rest:number;windups:number;lateRest?:number;lateWindups?:number;lateStagger?:number;lateMovement?:number};
   ordinaryIdleScale?:number;
@@ -96,7 +97,7 @@ export type HazardAttackEvent = Readonly<{
   spread?:number;
 }>;
 
-export type EnemyDeathEvent = Readonly<{guardian?:'warden'|'matron';pod?:boolean;priority?:boolean;beat?:number;
+export type EnemyDeathEvent = Readonly<{fodder?:true;guardian?:'warden'|'matron';pod?:boolean;priority?:boolean;beat?:number;
   type: 'death';
   impulse?: Readonly<{x:number;y:number}>;
   enemyId: number;
@@ -138,7 +139,7 @@ export type CamouflageState = 'camouflaged' | 'revealed' | 'none';
 export type PodStage = 'sealed' | 'swelling' | 'opening';
 type ReadyBehaviour = "skitter" | "pace" | "step" | "brace" | "relocate";
 
-export type EnemySnapshot = Readonly<{arrivalProtected?:true;arrivalBanked?:number;broodDestination?:'relay'|'supply';laneCutter?:boolean;readyBehaviour?:ReadyBehaviour;feintProgress?:number;wallStunAngle?:number;chargeWarningLength?:number;role?:EnemyRole;priority?:boolean;controlResistant?:boolean;beat?:number;pod?:boolean;podRemainingMs?:number;podStage?:PodStage;podProgress?:number;stunRemainingMs?:number;broodRemainingMs?:number;lesson?:'crawler'|'brute'|'stalker';
+export type EnemySnapshot = Readonly<{fodder?:true;arrivalProtected?:true;arrivalBanked?:number;broodDestination?:'relay'|'supply';laneCutter?:boolean;readyBehaviour?:ReadyBehaviour;feintProgress?:number;wallStunAngle?:number;chargeWarningLength?:number;role?:EnemyRole;priority?:boolean;controlResistant?:boolean;beat?:number;pod?:boolean;podRemainingMs?:number;podStage?:PodStage;podProgress?:number;stunRemainingMs?:number;broodRemainingMs?:number;lesson?:'crawler'|'brute'|'stalker';
   id: number;
   type: StandardEnemyId;
   elite: boolean;
@@ -228,6 +229,7 @@ type EnemyState = {withdrawing?:true;withdrawalCancelled?:true;lessonDamageScale
   radius: number;
   speed: number;
   contactDamage: number;
+  fodder?: true;
   creditReward: number;
   dropChance: number;
   contactCooldownRemainingMs: number;
@@ -416,8 +418,12 @@ export class EnemySystem {
 
     const definition = ENEMIES[type];
     const {shape} = MELEE_ATTACKS[type];
+    const fodder = options.fodder === true && type === 'crawler';
+    if (fodder) elite = false;
     const multiplier = elite === true ? this.#balance.eliteHealth : 1;
-    const maxHealth = definition.maxHealth * multiplier * this.#balance.health * (options.healthScale??1);
+    const maxHealth = fodder
+      ? Math.round(definition.maxHealth * this.#balance.health * FODDER_HEALTH_SCALE * Math.min(options.healthScale ?? 1, FODDER_MAX_HEALTH_SCALE / FODDER_HEALTH_SCALE))
+      : definition.maxHealth * multiplier * this.#balance.health * (options.healthScale??1);
     const maxArmor = type === 'brute' ? maxHealth * BRUTE_ARMOR_RATIO : 0;
     const clampedX = clamp(x, 0, WORLD_WIDTH);
     const clampedY = clamp(y, 0, WORLD_HEIGHT);
@@ -444,9 +450,10 @@ export class EnemySystem {
       speed: definition.speed*this.#balance.speed,baseSpeed:definition.speed*this.#balance.speed,
       windupMs:0,pendingAttack:null,lockX:0,lockY:0,specialCooldownMs:type==='brute'&&elite===true?(this.#balance.chargeInitialCooldownMs??1500):1500,chargeMs:0,
       meleePhase:'approach',meleeProgress:0,meleeAngle:0,meleeFacingLocked:false,meleeShape:shape,meleeOriginX:clampedX,meleeOriginY:clampedY,meleeRemainingMs:0,meleeDurationMs:0,
-      contactDamage: definition.contactDamage * (elite?this.#balance.eliteDamage:1)*this.#balance.damage,
-      creditReward: Math.round(definition.creditReward * multiplier),
-      dropChance: definition.dropChance,
+      contactDamage: definition.contactDamage * (elite?this.#balance.eliteDamage:1)*this.#balance.damage*(fodder?FODDER_DAMAGE_SCALE:1),
+      creditReward: fodder ? Math.max(1, Math.round(definition.creditReward * FODDER_CREDIT_SCALE)) : Math.round(definition.creditReward * multiplier),
+      dropChance: definition.dropChance * (fodder ? FODDER_DROP_SCALE : 1),
+      fodder: fodder ? true : undefined,
       contactCooldownRemainingMs: 0,
       rangedCooldownRemainingMs: 0,
       decisionIntervalMs: NEAR_DECISION_INTERVAL_MS,
@@ -505,7 +512,7 @@ export class EnemySystem {
 
     const combatants=Array.from(this.#enemies.values()).filter(enemy=>!enemy.withdrawing);
     this.#solids=this.#immovables?.()??[];
-    this.#engagement.update(combatants,player,(e,x,y)=>this.#movementAllowed(e,x,y,x,y),(x,y)=>{const first=combatants[0];return !first||this.#movementAllowed(first,x,y,player.x,player.y,player.radius??16);},Math.max(3,this.#windups));
+    this.#engagement.update(combatants,player,(e,x,y)=>this.#movementAllowed(e,x,y,x,y),(x,y)=>{const first=combatants[0];return !first||this.#movementAllowed(first,x,y,player.x,player.y,player.radius??16);},Math.min(SWARM_BERTH_CAPACITY,Math.max(3,this.#windups+2)));
 
     for (const enemy of combatants) {
       if(enemy.pod){
@@ -682,7 +689,7 @@ export class EnemySystem {
     if (died) {
       events.push(
         freezeEvent({
-          type: 'death',guardian:enemy.champion,pod:enemy.pod,priority:enemy.priority,beat:enemy.beat,
+          type: 'death',...(enemy.fodder?{fodder:true as const}:{}),guardian:enemy.champion,pod:enemy.pod,priority:enemy.priority,beat:enemy.beat,
           enemyId: enemy.id,
           enemyType: enemy.type,
           elite: enemy.elite,
@@ -874,6 +881,7 @@ export class EnemySystem {
     return Object.freeze({
       arrivalProtected:enemy.arrivalSwing,arrivalBanked:enemy.arrivalSwing?enemy.arrivalDamage:undefined,broodDestination:enemy.pod?enemy.broodDestination:undefined,role:enemy.role,priority:enemy.priority,controlResistant:enemy.controlResistant,beat:enemy.beat,pod:enemy.pod,podRemainingMs:enemy.podRemainingMs,...(enemy.pod?{podStage:enemy.podRemainingMs<=500?'opening' as const:enemy.podRemainingMs<=enemy.podDurationMs*.65?'swelling' as const:'sealed' as const,podProgress:enemy.podRemainingMs/enemy.podDurationMs}:{}),stunRemainingMs:enemy.stunRemainingMs,broodRemainingMs:enemy.broodRemainingMs,lesson:enemy.lesson,
       wallStunAngle:enemy.stunRemainingMs>0?enemy.wallStunAngle:undefined,
+      fodder: enemy.fodder,
       id: enemy.id,
       type: enemy.type,
       elite: enemy.elite,
@@ -893,9 +901,7 @@ export class EnemySystem {
       readyBehaviour:enemy.meleePhase==='approach'&&!enemy.windupMs&&enemy.speed>0&&enemy.stunRemainingMs===0?enemy.readyBehaviour:undefined,
       feintProgress:enemy.feintMs&&enemy.meleePhase==='approach'&&!enemy.windupMs?1-enemy.feintMs/250:undefined,
       exposedMs:enemy.meleePhase==='recovery'?enemy.meleeRemainingMs:0,
-      meleeOrder:enemy.meleePhase==='windup'?1+[...this.#enemies.values()].filter(other=>
-        other.meleePhase==='windup'&&(other.meleeRemainingMs<enemy.meleeRemainingMs
-          ||other.meleeRemainingMs===enemy.meleeRemainingMs&&other.id<enemy.id)).length:undefined,
+      meleeOrder:enemy.meleePhase==='windup'?this.#windupOrder(enemy):undefined,
       meleePhase:enemy.meleePhase,meleeProgress:enemy.meleeProgress,meleeAngle:enemy.meleeAngle,meleeFacingLocked:enemy.meleeFacingLocked,meleeShape:enemy.meleeShape,meleeOriginX:enemy.meleeOriginX,meleeOriginY:enemy.meleeOriginY,meleeRemainingMs:enemy.meleeRemainingMs,meleeDurationMs:enemy.meleeDurationMs,
       // Pods and brood windups expose podRemainingMs and broodRemainingMs directly without faking spit attacks.
       baseSpeed:enemy.baseSpeed,champion:enemy.champion,windupMs:enemy.windupMs,pendingAttack:enemy.pendingAttack,lockX:enemy.lockX,lockY:enemy.lockY,specialCooldownMs:enemy.specialCooldownMs,chargeMs:enemy.chargeMs,...(enemy.pendingAttack==='charge'&&enemy.windupMs>0?{chargeWarningLength:ENEMY_ATTACK_SHAPES.chargeSpeed*ENEMY_ATTACK_SHAPES.chargeDurationMs/1000*this.#movement}:{}),
@@ -950,6 +956,9 @@ export class EnemySystem {
     enemy.camouflageRemainingMs -= remainingDelta;
   }
 
+  #anyEarlierWindup(enemy:EnemyState){for(const other of this.#enemies.values())if(other.meleePhase==='windup'&&other.meleeRemainingMs<enemy.meleeRemainingMs)return true;return false;}
+  #crawlerBiters(){let n=0;for(const other of this.#enemies.values())if(other.type==='crawler'&&(other.meleePhase==='windup'||other.meleePhase==='strike'))n++;return n;}
+  #windupOrder(enemy:EnemyState){let n=1;for(const other of this.#enemies.values())if(other.meleePhase==='windup'&&(other.meleeRemainingMs<enemy.meleeRemainingMs||other.meleeRemainingMs===enemy.meleeRemainingMs&&other.id<enemy.id))n++;return n;}
   #permitsAttack(enemy:EnemyState,player:EnemyPlayerState,attack:'melee'|'ranged'|'charge',attempting=false){
     if(attack==='ranged'||attack==='charge'){
       for(const other of this.#enemies.values()){
@@ -1198,7 +1207,7 @@ export class EnemySystem {
    * A small skin and dead band prevent contact/steering chatter. */
   #resolveCrowd(largestRadius:number): void {
     const solids=this.#solids;
-    for(let iteration=0;iteration<SEPARATION_ITERATIONS;iteration++){
+    for(let iteration=0,iterations=separationIterations(this.#enemies.size);iteration<iterations;iteration++){
       this.#rebuildSpatialHash();
       let corrections=0;
       for(const entry of this.#spatialEnemies.values()){entry.correctionX=entry.correctionY=entry.contacts=0;}
@@ -1436,8 +1445,7 @@ export class EnemySystem {
     const profile=MELEE_ATTACKS[enemy.type];
     if(enemy.meleePhase==='windup'&&!enemy.meleeFacingLocked){
       this.#aimMelee(enemy,player);
-      if(enemy.meleeRemainingMs-deltaMs<=(enemy.arrivalLockLeadMs??profile.lockLeadMs)&&(enemy.arrivalSwing||![...this.#enemies.values()].some(other=>
-        other.meleePhase==='windup'&&other.meleeRemainingMs<enemy.meleeRemainingMs)))enemy.meleeFacingLocked=true;
+      if(enemy.meleeRemainingMs-deltaMs<=(enemy.arrivalLockLeadMs??profile.lockLeadMs)&&(enemy.arrivalSwing||!this.#anyEarlierWindup(enemy)))enemy.meleeFacingLocked=true;
     }
     let remaining=deltaMs;
     while(enemy.meleePhase!=='approach'){
@@ -1447,7 +1455,7 @@ export class EnemySystem {
       if(enemy.meleeRemainingMs>0)break;
       if(enemy.meleePhase==='windup'){
         if(this.#meleeStrikeGapMs>0&&!enemy.arrivalSwing){enemy.meleeRemainingMs=this.#meleeStrikeGapMs;break;}
-        this.#meleeStrikeGapMs=450;
+        this.#meleeStrikeGapMs=SWARM_MELEE_FINISH_GAP_MS;
         enemy.meleePhase='strike';enemy.meleeProgress=0;enemy.meleeFacingLocked=true;
         enemy.meleeDurationMs=enemy.meleeRemainingMs=profile.strikeMs;
         events.push(freezeEvent({type:'melee-strike',arrivalSwing:enemy.arrivalSwing,enemyId:enemy.id,enemyType:enemy.type,x:enemy.meleeOriginX,y:enemy.meleeOriginY,angle:enemy.meleeAngle,shape:enemy.meleeShape}));
@@ -1512,25 +1520,24 @@ export class EnemySystem {
      const windup=enemy.champion==='warden'?850:this.#balance.chargeWindupMs??850,cooldown=enemy.champion==='warden'?4600:this.#balance.chargeCooldownMs??4600;
      const aim=openingAim??player;enemy.firstWardenCharge=undefined;enemy.commitmentDeniedAt=undefined;
     enemy.windupOriginX=enemy.x;enemy.windupOriginY=enemy.y;
-    this.#meleeStartGapMs=250;enemy.chargeHit=false;enemy.windupMs=windup;enemy.pendingAttack='charge';enemy.lockX=aim.x-enemy.x;enemy.lockY=aim.y-enemy.y;enemy.specialCooldownMs=cooldown;enemy.velocityX=enemy.velocityY=0;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:enemy.type,x:enemy.x,y:enemy.y,targetX:aim.x,targetY:aim.y,durationMs:windup}));return;
+    this.#meleeStartGapMs=SWARM_MELEE_START_GAP_MS;enemy.chargeHit=false;enemy.windupMs=windup;enemy.pendingAttack='charge';enemy.lockX=aim.x-enemy.x;enemy.lockY=aim.y-enemy.y;enemy.specialCooldownMs=cooldown;enemy.velocityX=enemy.velocityY=0;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:enemy.type,x:enemy.x,y:enemy.y,targetX:aim.x,targetY:aim.y,durationMs:windup}));return;
     }
     if(enemy.meleePhase!=='approach'||this.#launched?.(enemy.id))return;
     const melee=MELEE_ATTACKS[enemy.type];
     const pressureAvailable=melee.heavy?this.#heavyMeleeActive<1:this.#smallMeleeActive<this.#windups;
     const crawlerSlots=enemy.type!=='crawler'||this.#smallMeleeActive<this.#crawlerBiteCap||
-      [...this.#enemies.values()].filter(other=>other.type==='crawler'&&
-        (other.meleePhase==='windup'||other.meleePhase==='strike')).length<this.#crawlerBiteCap;
+      this.#crawlerBiters()<this.#crawlerBiteCap;
     if(distance<=melee.engageRange*(enemy.champion?BOSS_BODIES[enemy.champion].rankScale:1)+(enemy.champion?0:enemy.radius-ENEMIES[enemy.type].radius)+playerRadius&&enemy.attackSlot&&enemy.chargeMs===0&&enemy.contactCooldownRemainingMs===0&&this.#meleeStartGapMs===0&&pressureAvailable&&crawlerSlots&&this.#canAttack?.(enemy,player)!==false&&this.#permitsAttack(enemy,player,'melee',true)){
       enemy.commitmentDeniedAt=undefined;
       enemy.meleePhase='windup';enemy.meleeProgress=0;enemy.meleeFacingLocked=false;
       this.#aimMelee(enemy,player,true);
       enemy.meleeDurationMs=enemy.meleeRemainingMs=this.#meleeWindup(enemy);
       for(const other of this.#enemies.values())if(other!==enemy&&other.meleePhase==='windup')
-        enemy.meleeRemainingMs=Math.max(enemy.meleeRemainingMs,other.meleeRemainingMs+450);
+        enemy.meleeRemainingMs=Math.max(enemy.meleeRemainingMs,other.meleeRemainingMs+SWARM_MELEE_FINISH_GAP_MS);
       enemy.meleeDurationMs=enemy.meleeRemainingMs;
       if(enemy.meleeDurationMs<=melee.lockLeadMs)enemy.meleeFacingLocked=true;
       enemy.contactCooldownRemainingMs=0;enemy.velocityX=enemy.velocityY=0;enemy.yieldMs=0;enemy.blockedMs=0;
-      this.#meleeStartGapMs=250;
+      this.#meleeStartGapMs=SWARM_MELEE_START_GAP_MS;
       if(melee.heavy)this.#heavyMeleeActive++;else this.#smallMeleeActive++;
       events.push(this.#meleeWarning(enemy));
       return;
@@ -1564,7 +1571,7 @@ export class EnemySystem {
   startOpeningVolley(id:number,target:{x:number;y:number},player?:{x:number;y:number}):readonly EnemyEvent[] {
     const enemy=this.#enemies.get(id);
     if(!enemy||enemy.withdrawing||enemy.type!=='spitter'||enemy.pendingAttack)return [];
-    const activeOther=[...this.#enemies.values()].some(other=>other.id!==id&&other.health>0&&other.windupMs>0&&(other.pendingAttack==='spit'||other.pendingAttack==='charge'));
+    let activeOther=false;for(const other of this.#enemies.values())if(other.id!==id&&other.health>0&&other.windupMs>0&&(other.pendingAttack==='spit'||other.pendingAttack==='charge')){activeOther=true;break;}
     if(activeOther||(player&&(Math.hypot(player.x-enemy.x,player.y-enemy.y)>340||Math.abs(player.y-enemy.y)>RANGED_WINDUP_MAX_DY-10))){
       enemy.openingVolley=target;
       return [];
@@ -1576,7 +1583,7 @@ export class EnemySystem {
 
   #windUpSpit(enemy:EnemyState,target:{x:number;y:number},events:EnemyEvent[]):void {
     enemy.commitmentDeniedAt=undefined;
-    this.#meleeStartGapMs=250;
+    this.#meleeStartGapMs=SWARM_MELEE_START_GAP_MS;
     const durationMs=enemy.openingSpitSpread?850:this.#spitWindupMs;
     enemy.windupMs=durationMs;
     enemy.windupOriginX=enemy.x;enemy.windupOriginY=enemy.y;

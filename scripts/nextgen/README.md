@@ -45,6 +45,16 @@ npm run playtest:sim -- --label=cohort --workers=2
 
 Outputs are written under `artifacts/nextgen/playtest/<label>/` (`report.json`, `index.html`, `trace.ndjson`, screenshots).
 
+## Gameplay video (`scripts/nextgen/video.mjs`)
+
+Records realtime 1280×720 gameplay clips of chosen rooms from a production build for before/after comparisons. It jumps to each room through `?debug=1` `gotoRoom`, keeps the marine invulnerable, drives a simple fight-band bot (auto-aim, fire, ability use, weapon switching when empty) and overlays live alive/kill counts. It trims the loading pre-roll with Playwright's bundled ffmpeg. This is diagnostic tooling, not a gate.
+
+```sh
+node scripts/nextgen/video.mjs --dist-dir=dist --label=after --rooms=freight-hold,coolant-plant,swarm-junction --seconds=60 --rig=arc --seed=1729
+```
+
+Output: `artifacts/nextgen/video/<label>/<room>.webm`, `<room>.json` (alive/kill samples) and `summary.json`. Run recordings serially with no competing browser or simulation load.
+
 ## Benchmarks (`npm run bench` & `npm run bench:rooms`)
 
 `scripts/nextgen/bench.mjs` scans rooms for peak High-tier draw calls and runs sequential realtime 20s combat trials (25 replenished enemies, native abilities) recording frame/CPU quantiles, draw/triangle counts, adaptive scale, and shader compilation checks:

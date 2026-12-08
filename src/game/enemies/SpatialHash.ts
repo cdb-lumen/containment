@@ -2,19 +2,20 @@ export type SpatialItem = { readonly id: string; x: number; y: number };
 
 type Entry<T> = {
   item: T;
-  cellKey: string;
+  cellKey: number;
   x: number;
   y: number;
   order: number;
 };
 
+const cellNum=(cx:number,cy:number)=>(cx+32768)*65536+(cy+32768);
 const MUTATED_ID_ERROR =
   'SpatialHash invariant violation: an indexed item id was mutated';
 
 export class SpatialHash<T extends SpatialItem> {
   readonly #cellSize: number;
   readonly #entries = new Map<string, Entry<T>>();
-  readonly #cells = new Map<string, Set<string>>();
+  readonly #cells = new Map<number, Set<string>>();
   #identityIds = new WeakMap<T, string>();
   #nextOrder = 0;
 
@@ -103,7 +104,7 @@ export class SpatialHash<T extends SpatialItem> {
     } else {
       for (let cellX = minCellX; cellX <= maxCellX; cellX += 1) {
         for (let cellY = minCellY; cellY <= maxCellY; cellY += 1) {
-          const cell = this.#cells.get(`${cellX},${cellY}`);
+          const cell = this.#cells.get(cellNum(cellX,cellY));
           if (!cell) continue;
           for (const id of cell) candidateIds.add(id);
         }
@@ -132,7 +133,7 @@ export class SpatialHash<T extends SpatialItem> {
     }
     for(let cx=Math.floor((x-radius)/this.#cellSize);cx<=Math.floor((x+radius)/this.#cellSize);cx++){
       for(let cy=Math.floor((y-radius)/this.#cellSize);cy<=Math.floor((y+radius)/this.#cellSize);cy++){
-        const cell=this.#cells.get(`${cx},${cy}`);if(!cell)continue;
+        const cell=this.#cells.get(cellNum(cx,cy));if(!cell)continue;
         for(const id of cell){const entry=this.#entries.get(id)!;if((entry.x-x)**2+(entry.y-y)**2<=rr)out.push(entry.item);}
       }
     }
@@ -155,11 +156,11 @@ export class SpatialHash<T extends SpatialItem> {
     }
   }
 
-  #cellKey(x: number, y: number): string {
-    return `${Math.floor(x / this.#cellSize)},${Math.floor(y / this.#cellSize)}`;
+  #cellKey(x: number, y: number): number {
+    return cellNum(Math.floor(x / this.#cellSize),Math.floor(y / this.#cellSize));
   }
 
-  #addToCell(id: string, cellKey: string): void {
+  #addToCell(id: string, cellKey: number): void {
     let cell = this.#cells.get(cellKey);
     if (!cell) {
       cell = new Set<string>();
@@ -168,7 +169,7 @@ export class SpatialHash<T extends SpatialItem> {
     cell.add(id);
   }
 
-  #removeFromCell(id: string, cellKey: string): void {
+  #removeFromCell(id: string, cellKey: number): void {
     const cell = this.#cells.get(cellKey);
     if (!cell) return;
     cell.delete(id);
