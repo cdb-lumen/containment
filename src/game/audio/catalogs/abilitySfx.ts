@@ -22,10 +22,14 @@ function loop(id: AbilityId, durationSeconds: number, targetPeak: number, rmsCap
   };
 }
 
-function accent(id: string, durationSeconds: number, dsp: Dsp, targetPeak: number, rmsCap: number, foley: string, maxDurationSec?: number): SfxClipSpec {
+function accent(
+  id: string, durationSeconds: number, dsp: Dsp, targetPeak: number, rmsCap: number, foley: string,
+  maxDurationSec?: number, toneCeilingHz?: number,
+): SfxClipSpec {
   return {
     id, tier: 2, bus: 'abilities', durationSeconds, dsp, targetPeak, rmsCap, promptInfluence: .86,
     prompt: foley + isolated, ...(maxDurationSec === undefined ? {} : { maxDurationSec }),
+    ...(toneCeilingHz === undefined ? {} : { toneCeilingHz }),
   };
 }
 
@@ -59,23 +63,23 @@ export const ABILITY_SFX_CLIPS: readonly SfxClipSpec[] = Object.freeze([
   loop('napalm-charge', 2.8, .47, .10, 'A shallow pool of burning fuel at an even simmer, thick liquid bubbling quietly beneath velvety flame and tiny wet spits'),
   loop('meltdown', 3.0, .52, .11, 'Sustained furnace draw, a low broad combustion roar with constant soft ember chatter and no ignition hits'),
   loop('tesla-pylon', 2.8, .44, .09, 'Warm low 100 Hz industrial power substation transformer hum with occasional soft muted static ticks, deep steady current'),
-  loop('overclock', 2.5, .42, .08, 'Soft steady dark mechanical clockwork ratchet ticking evenly twice per second over a quiet muffled 80 Hz turbine hum'),
+  loop('overclock', 2.5, .42, .08, 'Soft steady deep muffled clockwork ticking twice per second over a low 80 Hz turbine hum'),
 
-  accent(castId('railbreaker'), .7, 'energy', .78, .20, 'Railgun capacitor bank charges in a taut rising coil whine beneath a metal brace locking, cut clean before any shot'),
+  accent(castId('railbreaker'), .7, 'energy', .78, .20, 'Heavy railgun charging with a deep low rising electrical hum and a heavy brace clunk, no whine, low-pitched and muffled, no high frequencies'),
   accent(castId('seismic-slam'), .5, 'heavy-impact', .75, .19, 'Hydraulic pistons preload against a sprung steel brace, a low tightening metal groan and grit dragging inward with no deck strike'),
   accent(castId('napalm-charge'), .5, 'mechanical', .74, .18, 'Canister launcher latch clicks open, a padded steel thunk and a short puff of compressed gas as the canister clears the tube, no landing'),
-  accent(castId('overclock'), .55, 'mechanical', .70, .17, 'Crisp heavy mechanical chronometer winding ratchet clicks with a tight low spring load and muted coil swell'),
+  accent(castId('overclock'), .55, 'mechanical', .70, .17, 'Heavy mechanical winding crank turning with three deep muffled ratchet clunks and a low motor swell, low-pitched and muffled, no high frequencies', undefined, 2800),
 
-  accent('ability-cast-kinetic', .5, 'mechanical', .70, .17, 'A steel actuator draws tight with a short spring clack and a close puff of hydraulic pressure', .30),
-  accent('ability-cast-cryo', .5, 'energy', .67, .16, 'Coolant valve flicks open with a small glassy pin click and a tight bright intake of cold gas', .30),
-  accent('ability-cast-pyro', .5, 'mechanical', .68, .16, 'Sturdy mechanical brass gas valve turning open with a short firm fuel whoosh and small igniter spark click, no throat noise', .30),
+  accent('ability-cast-kinetic', .5, 'mechanical', .70, .17, 'Heavy hydraulic actuator compressing with a deep muffled clunk and a short low air puff, low-pitched and muffled, no high frequencies', .30),
+  accent('ability-cast-cryo', .5, 'energy', .67, .16, 'Heavy coolant valve opening with a soft low thunk and a short muffled cold gas puff, low-pitched and muffled, no high frequencies', .30, 3000),
+  accent('ability-cast-pyro', .5, 'mechanical', .68, .16, 'Heavy gas burner igniting with a soft low whump and a short warm fuel rush, no sizzle, low-pitched and muffled, no high frequencies', .30),
   accent('ability-cast-arc', .5, 'heavy-impact', .66, .16, 'Heavy copper electrical contactor slamming closed with a chunky mechanical thud and brief warm 150 Hz coil hum, no sharp fizz', .30),
   accent('ability-pulse-kinetic', .5, 'heavy-impact', .66, .16, 'Muted heavy piston hammer striking a steel plate once, tight deadened dull metal thud, no bell, no bright chime', .28),
   accent('ability-pulse-cryo', .5, 'energy', .68, .16, 'Frost under pressure makes one clean brittle ice click, with a tiny breath of coolant', .28),
   accent('ability-pulse-pyro', .5, 'heavy-impact', .69, .17, 'One wet bubble of burning fuel spits with a tiny low breath of flame', .28),
   accent('ability-pulse-arc', .5, 'mechanical', .66, .16, 'Short dry electrical relay switch snap with a compact 180 Hz transformer pop, tight magnetic pulse, no spring boing', .28),
   accent('ability-tail-kinetic', .55, 'heavy-impact', .72, .19, 'Heavy steel brace folding closed with two dull low-mid mechanical thuds and a heavy damp latch clunk, no bright metal clatter', .48),
-  accent('ability-tail-cryo', .55, 'energy', .74, .19, 'A slab of ice fractures into a compact shower of brittle splinters behind a brief cold air release', .48),
+  accent('ability-tail-cryo', .55, 'energy', .74, .19, 'Thick block of ice cracking with a deep low crunch and soft muffled debris, low-pitched and muffled, no high frequencies', .48),
   accent('ability-tail-pyro', .55, 'heavy-impact', .68, .17, 'Pressurized fuel burner shutting off cleanly with a heavy steel valve clack and soft dying air puff, no cough', .48),
   accent('ability-tail-arc', .55, 'energy', .71, .18, 'A transformer powers down with a sinking coil groan, one small terminal spark and an open relay click', .48),
 ]);

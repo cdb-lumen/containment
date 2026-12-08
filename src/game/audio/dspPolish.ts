@@ -106,7 +106,8 @@ function filterChain(preset: DspPreset, rate: number): BiquadCoeffs[] {
     case 'creature':
       return [highpassCoeffs(42, 0.707, rate), lowshelfCoeffs(150, 2.5, rate), peakingCoeffs(3000, -4.6, 0.85, rate), lowpassCoeffs(5800, 0.707, rate)];
     case 'ui':
-      return [highpassCoeffs(60, 0.707, rate), lowshelfCoeffs(160, 1.8, rate), highshelfCoeffs(2400, -4.0, rate), lowpassCoeffs(6000, 0.707, rate)];
+      // Interface cues live in the 90 Hz–2 kHz body; nothing above ~4.5 kHz should reach the ear.
+      return [highpassCoeffs(90, 0.707, rate), lowshelfCoeffs(160, 1.0, rate), highshelfCoeffs(2000, -6.0, rate), lowpassCoeffs(4500, 0.707, rate)];
     case 'loop-effect':
       return [highpassCoeffs(45, 0.707, rate), highshelfCoeffs(2200, -4.5, rate), lowpassCoeffs(5200, 0.707, rate)];
     case 'ambience':
@@ -149,6 +150,7 @@ export function polishAudioBuffer(context: BaseAudioContext, decoded: AudioBuffe
   const chCount = Math.max(1, decoded.numberOfChannels);
   const rawLen = decoded.length;
   const chain = filterChain(spec.dsp, rate);
+  if (spec.toneCeilingHz) chain.push(lowpassCoeffs(spec.toneCeilingHz, 0.707, rate), lowpassCoeffs(spec.toneCeilingHz, 0.707, rate));
 
   const filtered: Float32Array[] = [];
   for (let c = 0; c < chCount; c++) {

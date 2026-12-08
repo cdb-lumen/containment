@@ -11,16 +11,19 @@ export const UI_CUES = [
 
 // A shared interval language (open fifths, suspended seconds) keeps rewards and
 // navigation coherent without turning the ship's interface into a melody box.
+// The fallback matches the sampled set's padded low-mid palette: every authored pitch drops an
+// octave and filters stop near 2.4 kHz, so a cold-start click never reads as a shrill beep.
+const DARKEN = .5;
 const tick = (frequency: number, delay = 0, gain = .5, duration = .10): SynthLayer => ({
-  wave: 'metal', frequency, delay, gain, duration, attack: .003,
-  decay: 5, cutoff: 5000, fm: .08,
+  wave: 'metal', frequency: frequency * DARKEN, delay, gain, duration, attack: .004,
+  decay: 5, cutoff: 2400, fm: .08,
 });
 const air = (duration: number, gain = .12, cutoff = 2600, delay = 0): SynthLayer => ({
-  wave: 'noise', gain, cutoff, duration, delay, attack: .004, decay: 6,
+  wave: 'noise', gain, cutoff: Math.min(cutoff, 1600), duration, delay, attack: .004, decay: 6,
 });
 const tone = (frequency: number, delay: number, duration: number, gain = .4): SynthLayer => ({
-  wave: 'sine', frequency, gain, delay, duration, attack: .012, decay: 3,
-  fm: .12, modRate: 2.01, cutoff: 4500,
+  wave: 'sine', frequency: frequency * DARKEN, gain, delay, duration, attack: .012, decay: 3,
+  fm: .12, modRate: 2.01, cutoff: 2400,
 });
 const cue = (name: UiCue, duration: number, layers: readonly SynthLayer[], options: Partial<CueRecipe> = {}): CueRecipe => ({
   id: `ui:${name}`, family: 'ui', bus: 'ui', priority: 75,

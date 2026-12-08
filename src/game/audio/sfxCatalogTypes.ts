@@ -24,4 +24,6 @@ export type SfxClipSpec = Readonly<{
   targetPeak: number;
   rmsCap: number;
   maxDurationSec?: number;
+  /** Optional 24 dB/oct ceiling for metallic foley whose source take stays bright. */
+  toneCeilingHz?: number;
 }>;

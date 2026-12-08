@@ -1,16 +1,22 @@
 import type { AudioEnvironment, UiCue } from '../contract';
 import type { SfxClipSpec } from '../sfxCatalogTypes';
 
-const uiEnding = ', isolated UI sound effect, no music, no voice';
+// UI takes are steered away from beeps and rings toward padded, low-mid physical foley.
+const uiEnding = ', isolated UI sound effect, low-pitched and muffled, no beep, no chime, no ring, no hiss, no music, no voice';
+const warmUiEnding = ', isolated UI sound effect, warm low-mid, no beep, no chime, no ring, no hiss, no music, no voice';
+const midUiEnding = ', isolated UI sound effect, warm mid-range, no high beep, no chime, no hiss, no music, no voice';
 const ambienceEnding = ', seamless steady background room tone, no music, no speech';
+
+type ClipExtra = { ending?: string; toneCeilingHz?: number };
 
 function stinger(
   cue: UiCue, durationSeconds: number, dsp: SfxClipSpec['dsp'],
-  targetPeak: number, rmsCap: number, prompt: string,
+  targetPeak: number, rmsCap: number, prompt: string, { ending = uiEnding, toneCeilingHz }: ClipExtra = {},
 ): SfxClipSpec {
   return {
     id: 'ui-' + cue, tier: 2, bus: 'ui', durationSeconds, dsp, targetPeak, rmsCap,
-    promptInfluence: 0.75, prompt: prompt + uiEnding,
+    promptInfluence: 0.75, prompt: prompt + ending,
+    ...(toneCeilingHz === undefined ? {} : { toneCeilingHz }),
   };
 }
 
@@ -23,35 +29,41 @@ function ambience(environment: AudioEnvironment, prompt: string): SfxClipSpec {
 }
 
 function micro(
-  cue: UiCue, maxDurationSec: number, targetPeak: number, rmsCap: number, prompt: string,
+  cue: UiCue, maxDurationSec: number, targetPeak: number, rmsCap: number, prompt: string, { ending = uiEnding, toneCeilingHz }: ClipExtra = {},
 ): SfxClipSpec {
   return {
     id: 'ui-' + cue, tier: 4, bus: 'ui', durationSeconds: 0.5, maxDurationSec,
-    dsp: 'ui', targetPeak, rmsCap, promptInfluence: 0.8, prompt: prompt + uiEnding,
+    dsp: 'ui', targetPeak, rmsCap, promptInfluence: 0.8, prompt: prompt + ending,
+    ...(toneCeilingHz === undefined ? {} : { toneCeilingHz }),
   };
 }
 
 export const ENVIRONMENT_UI_SFX_CLIPS: readonly SfxClipSpec[] = [
   stinger('room-enter', 0.9, 'ui', 0.66, 0.15,
-    'Ship compartment access annunciator, a low magnetic bolt clack opening into a hollow two-tone terminal resonance and a brief pressure wash'),
+    'Heavy pressure door unlocking, a deep muffled bolt thunk and a soft low hydraulic air sigh'),
   stinger('room-clear', 1.3, 'ui', 0.74, 0.18,
-    'Ship security all-clear, two firm interlock relays settle into a rising open-fifth terminal resonance with a clean metallic decay'),
+    'Heavy security door locks releasing one after another, two solid muted clunks, then a warm calm mid-range tone that settles, relief',
+    { ending: warmUiEnding }),
   stinger('boss-intro', 1.7, 'heavy-impact', 0.82, 0.22,
     'Emergency quarantine bulkhead slam, one massive low steel impact followed by a tense descending structural groan and a short alarm-like harmonic'),
   stinger('overdrive-ready', 0.95, 'heavy-impact', 0.76, 0.18,
-    'Heavy armored suit power core latching into full charge, warm low-mid capacitor swell resolving into one solid damped steel relay clunk'),
+    'Heavy power core charging with a deep low swelling hum that locks in with one solid muffled clunk'),
   stinger('draft-reveal', 0.8, 'ui', 0.68, 0.15,
-    'Encrypted ship terminal unseals a selection panel, a brief air sweep uncovers staggered relay contacts and a suspended glass-metal ring'),
+    'Heavy cabinet drawer sliding open on rails with a soft wooden-metal stop knock and a short warm air whoosh, mid-range',
+    { ending: warmUiEnding }),
   stinger('boon-acquired', 0.8, 'ui', 0.68, 0.16,
-    'Magnetic upgrade module seating cleanly with a solid steel latch click and a warm muted low wooden-metal two-note chord around 280 Hz, no whistle'),
-  stinger('rig-equip', 0.8, 'mechanical', 0.73, 0.18,
-    'Exosuit hardware mounts, close pneumatic seat, two chunky ratchet teeth and one definitive steel latch with a short chassis ring'),
+    'Firm satisfying latch click of a heavy module locking in, followed by a warm soft two-note mid-range tone like a muted marimba, gentle reward',
+    { ending: midUiEnding, toneCeilingHz: 2400 }),
+  stinger('rig-equip', 0.8, 'ui', 0.73, 0.18,
+    'Heavy padded armor vest strapped on and buckled, two dull thick clunks of molded plastic armor plates and a firm thud, no metal ring',
+    { ending: warmUiEnding }),
   stinger('death', 1.6, 'heavy-impact', 0.79, 0.19,
     'Life-support power collapse, a blunt chassis impact and a descending electrical sag that falls into silence, no flatline tone'),
   stinger('victory', 1.8, 'ui', 0.80, 0.20,
-    'Final ship protocol accepted, a decisive paired relay and broad luminous open steel harmonics that resolve once and fade'),
+    'Heavy blast door rolling open with solid mechanical clunks and a warm swelling brass-like mid-range drone that resolves and fades, triumphant but dark',
+    { ending: warmUiEnding }),
   stinger('checkpoint', 0.65, 'ui', 0.62, 0.14,
-    'Ship terminal commits a checkpoint, compact storage relay snap and a restrained two-tone metallic acknowledgement'),
+    'Heavy data cartridge pushed into a slot, one soft low muffled clunk and a short warm low hum'),
   {
     id: 'system-heartbeat', tier: 2, bus: 'ambience', durationSeconds: 1.3,
     loop: true, dsp: 'loop-effect', targetPeak: 0.34, rmsCap: 0.06, promptInfluence: 0.8,
@@ -80,27 +92,30 @@ export const ENVIRONMENT_UI_SFX_CLIPS: readonly SfxClipSpec[] = [
     'Deep resonant fusion reactor roar, dense steady low machinery resonance with a pressurized plasma conduit thrum'),
 
   micro('hover', 0.08, 0.34, 0.07,
-    'Soft damped low-pitched mechanical key switch tap, subtle warm tactile click, no scratchy hiss'),
+    'Very soft muffled felt-covered key tap, a single dull low thock like a padded keyboard key, barely audible'),
   micro('select', 0.14, 0.46, 0.10,
-    'Compact spring-loaded selector snaps into a detent with a tiny secondary metal contact'),
+    'Soft rubber-dome button press, one dull low-mid thock with a tiny muted plastic detent'),
   micro('confirm', 0.28, 0.51, 0.12,
-    'Decisive magnetic latch closing into one short rising dark-terminal resonance'),
+    'Firm heavy padded button press followed by a soft low magnetic latch thunk, solid and warm'),
   micro('back', 0.20, 0.43, 0.09,
-    'Latch releases with a soft pin click, a short descending metal tone and a dry finish'),
+    'Soft padded latch releasing, a muted low wooden knock that drops slightly in pitch, dry'),
   micro('denied', 0.16, 0.47, 0.11,
-    'Blocked lock gives a short low double knock with rough dissonant coil texture, sharply cut off'),
+    'Blocked lock gives a short low double knock with rough dissonant coil texture, sharply cut off',
+    { toneCeilingHz: 1600 }),
   micro('tab', 0.13, 0.42, 0.09,
-    'Flat contact shuttle slides to the next terminal bank with two closely spaced dry clicks'),
+    'Soft sliding drawer shuttle stopping with one muted low wooden clack'),
   micro('toggle', 0.18, 0.43, 0.10,
-    'Guarded heavy plastic-and-rubber rocker switch throwing once with a warm muted low mechanical thud, soft and rounded, no metallic ring'),
+    'Chunky vintage rocker switch flipped once, a solid muted plastic clack with warm mid-range body',
+    { ending: warmUiEnding }),
   micro('slider', 0.08, 0.34, 0.07,
-    'Tiny muffled matte plastic rotary knob detent click, soft warm low-mid tick, dull and gentle, no sharp tic'),
+    'Tiny muffled rotary knob detent, one very soft dull low tick, felt-dampened'),
   micro('reroll', 0.36, 0.49, 0.11,
-    'Quick irregular ratchet shuffle resolving to one firm indexing stop and a faint air release'),
+    'Short muffled rolling shuffle of heavy plastic tumblers settling into one soft low thunk'),
   micro('purchase', 0.42, 0.52, 0.12,
-    'Ship requisition terminal stamps a transaction, crisp relay then a warm metallic confirmation pair, no coin jingle'),
+    'Heavy padded rubber stamp pressed onto a steel desk, a soft low thump then a warm muted latch thunk'),
   micro('ability-ready', 0.14, 0.40, 0.08,
-    'Suit circuit comes ready with one quiet contact snap and a short focused coil ping'),
+    'Short warm relay clunk with a soft rounded mid-range tonal hum, gentle readiness cue',
+    { ending: warmUiEnding }),
   micro('low-health', 0.42, 0.44, 0.10,
     'Subtle low-passed suit chest thump pair with a quiet muted mechanical relay click, subdued medical warning, no horn, no siren'),
 ];
@@ -123,14 +138,14 @@ export const UI_SFX_MAP: Readonly<Record<UiCue, UiSfxRoute>> = {
   slider: route('slider', 0.38, 75, 0.045),
   'draft-reveal': route('draft-reveal', 0.78, 95, 0.45),
   'boon-acquired': route('boon-acquired', 0.82, 95, 0.45),
-  'rig-equip': route('rig-equip', 0.76, 95, 0.45),
-  reroll: route('reroll', 0.67, 75, 0.2),
+  'rig-equip': route('rig-equip', 0.86, 95, 0.45),
+  reroll: route('reroll', 0.78, 75, 0.2),
   purchase: route('purchase', 0.72, 75, 0.2),
   'room-enter': route('room-enter', 0.70, 95, 0.45),
   'room-clear': route('room-clear', 0.82, 95, 0.45),
   'boss-intro': route('boss-intro', 0.95, 100, 1.2),
   'overdrive-ready': route('overdrive-ready', 0.85, 100, 0.45),
-  'ability-ready': route('ability-ready', 0.46, 75, 0.18),
+  'ability-ready': route('ability-ready', 0.58, 75, 0.18),
   'low-health': route('low-health', 0.57, 75, 2.5),
   death: route('death', 0.84, 100, 1.5),
   victory: route('victory', 0.90, 100, 1.5),
