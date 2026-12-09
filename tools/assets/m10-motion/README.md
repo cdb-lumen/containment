@@ -16,9 +16,12 @@ loads their clips by existing bone name before actor preparation.
 blender -b -P tools/assets/m10-motion/marine_actions.py
 blender -b -P tools/assets/m10-motion/marine_locomotion.py
 node tools/assets/m10-motion/merge_marine.mjs
-blender -b -P tools/assets/m10-motion/enemy_actions.py -- --families=crawler,brute,spitter,stalker,carrier
-blender -b -P tools/assets/m10-motion/matron_motion.py
 node tools/assets/i11-models/compact-motion.mjs tools/assets/m10-motion/.build/raw
+blender -b --python-exit-code 1 -P tools/assets/m10-motion/enemy_light.py -- --families=crawler,stalker,spitter
+node tools/assets/i11-models/compact-motion.mjs tools/assets/m10-motion/.build/raw-light
+blender -b --python-exit-code 1 -P tools/assets/m10-motion/enemy_heavy.py -- --families=carrier,brute --out-dir=tools/assets/m10-motion/.build/raw-heavy
+blender -b --python-exit-code 1 -P tools/assets/m10-motion/matron_motion.py -- --out-dir=tools/assets/m10-motion/.build/raw-heavy
+node tools/assets/i11-models/compact-motion.mjs tools/assets/m10-motion/.build/raw-heavy
 ```
 
 The native phase clock samples enemy wind-up/strike/recovery; the marine holds
@@ -40,5 +43,6 @@ MOTION14 also supports rebuilding selected takes directly into an existing motio
 ```sh
 blender -b -P tools/assets/m10-motion/marine_locomotion.py -- --install
 blender -b -P tools/assets/m10-motion/marine_actions.py -- --clips=m10-fire-rifle,m10-fire-shotgun --install
-blender -b -P tools/assets/m10-motion/enemy_actions.py -- --families=stalker --clips=m10-windup,m10-strike,m10-recovery
+blender -b --python-exit-code 1 -P tools/assets/m10-motion/enemy_light.py -- --families=stalker --out-dir=tools/assets/m10-motion/.build/stalker
+node tools/assets/i11-models/compact-motion.mjs tools/assets/m10-motion/.build/stalker
 ```

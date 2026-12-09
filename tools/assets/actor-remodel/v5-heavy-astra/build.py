@@ -36,10 +36,12 @@ def ranks():
     foundation.kit.reset_scene()
     arm = foundation.kit.load_contract('tyrant')
     sk = foundation.kit.Skeleton(arm, 1)
-    lows, markers, accents = [], {}, []
+    lows, markers, accents, limbs = [], {}, [], {}
     for rank in ('base','elite','boss'):
         m = foundation.Heavy(sk,rank)
         heavy.sculpt(m,S)
+        if rank=='base':
+            limbs={side:{k:list(limb[k]) for k in ('shoulder','elbow','wrist')} for side,limb in m.forelimbs.items()}
         obj = m.object('k11-brute-'+rank)
         if rank=='boss':
             obj['k11RankScale']=2.3
@@ -51,7 +53,7 @@ def ranks():
         lows.append(obj)
         accents.append(dict(slate_cuff=m.slate_cuff,club_parts=m.club_parts,dorsal_embers=m.dorsal_embers))
     arm.hide_render=True
-    return lows,markers,accents
+    return lows,markers,accents,limbs
 
 
 def transfer_separate(low,high):
@@ -102,7 +104,7 @@ S._transfer_surface_data=transfer_separate
 
 
 def build(work):
-    lows, markers, accents = ranks()
+    lows, markers, accents, limbs = ranks()
     if '--preview' in sys.argv:
         foundation.preview(lows, HERE/'preview')
         return
@@ -123,7 +125,9 @@ def build(work):
         for part in np.unique(parts):
             vertex=low.data.vertices[int(np.flatnonzero(vertex_parts==part)[0])]
             bone=low.vertex_groups[max(vertex.groups,key=lambda g:g.weight).group].name
-            factor=1.36 if bone=='head' else 1.15 if 'shoulder' in bone else .80 if bone in ('tail','chest') else 1
+            # Forearm and claw parts were shoulder-skinned when this atlas was tuned.
+            arm_part=any(k in bone for k in ('shoulder','forearm','claw'))
+            factor=1.36 if bone=='head' else 1.15 if arm_part else .80 if bone in ('tail','chest') else 1
             rows=loop_parts==part
             center=coords[rows].mean(axis=0)
             coords[rows]=center+(coords[rows]-center)*factor
@@ -154,7 +158,20 @@ def build(work):
     doc['asset']['generator']='Containment / Wave 2A / Astra heavy castes'
     doc['asset']['copyright']='Original heavy caste sculpture and materials MIT. Retained Unvanquished skeleton and legacy motion CC BY-SA. See public/asset-credits.html.'
     foundation.write_glb(doc,data,raw)
+    rig(raw,raw,limbs,work)
     print(B.pack_actor_glb(raw,'brute',stage=work/'stage'),flush=True)
+
+
+def rig(source,outputs,limbs,work,weights=None,pack=False):
+    """Move pad sockets to the claw and publish pivots without changing the bind."""
+    import json
+    path=Path(work)/'forelimbs.json'
+    path.write_text(json.dumps(limbs))
+    command=['node',str(HERE/'rig.mjs'),f'--input={source}',f'--limbs={path}',
+             '--output='+','.join(str(o) for o in ([outputs] if isinstance(outputs,(str,Path)) else outputs))]
+    if weights: command.append(f'--weights={weights}')
+    if pack: command.append('--pack')
+    subprocess.run(command,cwd=ROOT,check=True)
 
 
 if __name__=='__main__':

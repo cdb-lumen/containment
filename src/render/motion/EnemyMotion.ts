@@ -159,7 +159,7 @@ export class EnemyMotion {
     this.impactAge = 0;
     this.hitAngle = direction;
     this.heavy = heavy;
-    if (heavy && this.cooldown <= 0 && !this.reduced && this.strength > 0) {
+    if (!this.authored && heavy && this.cooldown <= 0 && !this.reduced && this.strength > 0) {
       this.hold = HEAVY_HOLD_SECONDS * Math.min(1, .75 + this.profile.weight * .08) * this.strength * Math.min(1, strength);
       this.cooldown = .18;
     }
@@ -203,7 +203,7 @@ export class EnemyMotion {
 
   /** Advance only the source animation clock; snapshot/warning clocks stay native. */
   begin(time: number, frozen: boolean) {
-    this.restore();
+    if (!frozen) this.restore();
     const dt = this.previous === undefined ? 0 : Math.max(0, Math.min(.05, time - this.previous));
     this.previous = time;
     this.cooldown = Math.max(0, this.cooldown - dt);
@@ -231,38 +231,12 @@ export class EnemyMotion {
     if (frozen) { this.freeze(true); return; }
     const p = this.profile, motion = this.strength * (this.reduced ? .3 : 1);
     if(this.authored){
-      // Keep contact loaded for two presentation ticks before the return;
-      // a squared immediate fade vanished between native 4-tick strip cells.
-      const contact=this.impact*(1-T.MathUtils.smoothstep(this.impactAge,.035,ACTOR_IMPULSE_SECONDS))*motion;
-      // The shorter Crawler centre tracks reserve more of the same radius for shot travel.
-      const beam=this.beamAngle!==undefined&&this.beamAge<.62;
-      const direction=aim-(beam?this.beamAngle!:this.hitAngle);
-      const share=beam?.64:this.family==='crawler'?(this.heavy?.36:.54):.14;
-      const carry=beam ? T.MathUtils.smoothstep(this.beamAge,0,.10)*(1-T.MathUtils.smoothstep(this.beamAge,.415,.62))*motion : 0;
-      const landing = beam ? Math.sin(Math.PI * T.MathUtils.smoothstep(this.beamAge,.21,.43)) * motion : 0;
-      const offset=this.state.offsetLimit*Math.max(contact,carry)*share;
-      const {smoothstep, lerp} = T.MathUtils;
-      const progress = this.nativeProgress;
-      // The phase edges share the same offsets: .15 into strike, .90 into recovery.
-      const extension = this.nativePhase==='windup' ? -.14*smoothstep(anticipation,0,.75)+.29*smoothstep(anticipation,.75,1)
-        : this.nativePhase==='strike' ? lerp(.15,1,smoothstep(progress,0,.78))*(1-.10*smoothstep(progress,.80,1))
-        : this.nativePhase==='recovery' ? .90*(1-smoothstep(progress,0,.90)) : 0;
-      const rawLimit = this.strikeRange>0
-        ? Math.max(0,this.strikeRange-(this.root.userData.colliderRadius??.5)) : this.state.offsetLimit;
-      const limit = this.family==='crawler' ? Math.min(.48,rawLimit)
-        : this.family==='stalker' ? Math.min(.88,rawLimit) : Math.min(.28,this.state.offsetLimit);
-      const strikeDirection = this.nativePhase && this.nativePhase!=='approach' ? aim-this.nativeAngle : 0;
-      const lunge = limit*extension*motion;
-      this.body.position.set(Math.sin(direction)*offset+Math.sin(strikeDirection)*lunge,
-        this.restY-contact*.025/p.weight,Math.cos(direction)*offset+Math.cos(strikeDirection)*lunge);
-      const length = Math.hypot(this.body.position.x,this.body.position.z);
-      const bound = this.inMeleePose ? limit : this.state.offsetLimit;
-      if(length>bound){this.body.position.x*=bound/length;this.body.position.z*=bound/length;}
-      const bend = contact*(this.heavy?.048:.032)/Math.sqrt(p.weight);
-      this.body.rotation.set(Math.cos(direction)*bend+.024*extension*motion,0,-Math.sin(direction)*bend);
-      this.body.scale.set(1+.012*extension*motion,
-        1-.014*Math.abs(extension)*motion-.010*contact-.014*landing,1+.012*extension*motion);
-      this.state.offsetX=this.body.position.x;this.state.offsetZ=this.body.position.z;return;
+      // Authored pelvis and limb tracks own travel. Never drag planted feet with the body.
+      this.body.position.set(0, this.restY, 0);
+      this.body.rotation.set(0, 0, 0);
+      this.body.scale.setScalar(1);
+      this.state.offsetX = this.state.offsetZ = 0;
+      return;
     }
 
     const bold = this.family !== 'queen';

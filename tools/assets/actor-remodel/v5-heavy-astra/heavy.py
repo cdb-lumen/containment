@@ -141,17 +141,25 @@ def hindleg(m,s,side,boss):
 
 
 def forelimb(m,s,side,boss,elite):
+    # Base and elite: shoulder (upper arm), forearm (forearm, greave, club) and
+    # claw (pad and digits). The boss keeps its front leg chain.
     upper='leg.front.'+side if boss else 'shoulder.'+side
-    lower='foot.front.'+side if boss else upper
+    lower='foot.front.'+side if boss else 'forearm.'+side
+    hand=lower if boss else 'claw.'+side
     sh=V((.45,s*1.59,4.00))
     elbow=V((-.04,s*2.71,2.83))
     wrist=V((1.65,s*2.91,1.24 if not boss else .79))
     p=wrist+V((.24,0,-.17))
     club=elite and s<0
     muscle(m,('chest',upper),(.18,s*.49,3.98),sh.lerp(elbow,.49),1.01,depth=.99)
+    soft=len(m.points)
     muscle(m,(upper,upper),sh+UP*.28,elbow-UP*.16,.90,depth=.94,bow=.14,twist=1.2*s)
     muscle(m,(upper,lower),sh.lerp(elbow,.60),elbow.lerp(wrist,.45),.70)
     muscle(m,(lower,lower),elbow,wrist,.60,depth=.84,twist=.9)
+    if not boss:
+        tip_dir=V((1.39*1.10+.24,0,-.26*1.10-.17)).normalized()
+        m.forelimbs[side]=dict(bones=(upper,lower,hand),soft=(soft,len(m.points)),
+                               shoulder=sh,elbow=elbow,wrist=wrist,hand=tip_dir)
     m.carapace(upper,sh+V((-.12,s*.06,.40)),1.08,1,.63,roll=-s*.58,pitch=.06)
     cuff_part=m._part
     if elite and not club:
@@ -201,10 +209,10 @@ def forelimb(m,s,side,boss,elite):
             root=elbow.lerp(wrist,t)+.53*radial
             horn(m,lower,[root,root+.31*radial,root+length*.73*radial-.16*axis,
                           root+length*radial-.46*axis],.255 if t<.4 else .215)
-    tip=foot(m,lower,p,1.23 if club else 1.10,True)
+    tip=foot(m,hand,p,1.23 if club else 1.10,True)
     if s<0 and not boss:
-        m.marker('attack',tip,lower)
-        m.marker('club',tip,lower)
+        m.marker('attack',tip,hand)
+        m.marker('club',tip,hand)
 
 
 def jaw(m,x,z,boss):
@@ -374,12 +382,44 @@ def vent(m, pos, s, rear):
     m.role=None
 
 
+def smoothstep(a,b,x):
+    t=min(1,max(0,(x-a)/(b-a)))
+    return t*t*(3-2*t)
+
+
+def reskin_forelimbs(m):
+    """Blend the soft arm muscles across the elbow and wrist.
+
+    Hard parts stay rigid: the shoulder carapace on ``shoulder``, the greave,
+    club sleeve and forearm horns on ``forearm``, the pad and digits on
+    ``claw``. Muscle weights follow the bisector planes of the anatomical
+    elbow and wrist, so a bend about those points creases without a candy
+    wrapper. Rest positions are untouched."""
+    for limb in m.forelimbs.values():
+        upper,lower,hand=limb['bones']
+        sh,elbow,wrist=limb['shoulder'],limb['elbow'],limb['wrist']
+        arm=(elbow-sh).normalized(); fore=(wrist-elbow).normalized()
+        elbow_n=(arm+fore).normalized(); wrist_n=(fore+limb['hand']).normalized()
+        start,end=limb['soft']
+        for i in range(start,end):
+            x=V(m.points[i])
+            f=smoothstep(-ELBOW_BLEND,ELBOW_BLEND,(x-elbow).dot(elbow_n))
+            c=f*smoothstep(-WRIST_BLEND,WRIST_BLEND,(x-wrist).dot(wrist_n))
+            weights={upper:1-f,lower:f-c,hand:c}
+            m.weights[i]={k:w for k,w in weights.items() if w>1e-4}
+
+
+# Half-widths of the weight blends, in authoring units (body height ~4.8).
+ELBOW_BLEND, WRIST_BLEND = .36, .22
+
+
 def sculpt(m,kit):
     boss=m.rank=='boss'; elite=m.rank=='elite'
     m.resolution=.80
     m.slate_cuff=None
     m.club_parts=[]
     m.dorsal_embers=[]
+    m.forelimbs={}
     mass(m,'tail',(-1.46,0,2.80),(1.54,1.36,1.12))
     muscle(m,('tail','chest'),(-2.01,0,2.80),(.66,0,3.86),1.52,depth=.92,bow=.14)
     mass(m,'chest',(.03,0,3.73),(1.57,1.73,1.40))
@@ -413,3 +453,4 @@ def sculpt(m,kit):
                 points=kit.drape(m,path,.009)
                 m.dorsal_embers.append(m._part)
                 beam(m,bone,points,[.063,.078,.050,.023],[.036,.040,.030,.014],EMBER,'glow',n=10)
+    reskin_forelimbs(m)

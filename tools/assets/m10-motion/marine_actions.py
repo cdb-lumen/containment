@@ -1,18 +1,36 @@
-"""Author marine actions on the retained source skeleton with real Blender IK.
+"""Author marine actions on the retained source skeleton (AAA action pass).
 
-The mesh and edit bones are inputs only. Temporary hand, elbow, ankle and knee
-controls are keyed in world space, then visually baked onto the original bones.
-This module deliberately does not write the base marine or any weapon asset.
+The mesh and edit bones are inputs only. Every action is described as sparse
+per-channel keys (body rotations, a rigid weapon pose, a support-hand target,
+finger curl, runtime curves and events). Each frame is evaluated with Hermite
+curves (overshoot and moving holds are authored, never auto-clamped), the legs
+are solved with Blender IK and baked, and both arms are then solved
+analytically against the weapon so the firing hand owns the receiver and the
+support hand lands exactly on the runtime's ``SUPPORT_WRIST`` grip.
+
+Clip ``extras`` follow artifacts/nextgen/anim-aaa/CONTRACT.md: ``m10Layer``,
+``m10Additive``, ``m10Events``, ``m10AimWeight`` / ``m10SupportIk`` /
+``m10Cant`` / ``m10ForeEnd`` (30 Hz), ``m10ImpactSeconds``,
+``m10InterruptSeconds`` and ``m10RagdollHandoff``.
+
+Studio portrait stills keep the reviewed legacy author (``LegacyAuthor``).
+This module never writes the base marine or any weapon asset.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import argparse
 from pathlib import Path
+import json
 import math
+import re
+import struct
+import subprocess
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
@@ -21,7 +39,7 @@ FPS = 60
 ROOT = Path(__file__).resolve().parents[3]
 SOURCE = ROOT / "public/assets/models/marine.glb"
 OUTPUT = ROOT / "tools/assets/m10-motion/.build/marine-actions-motion.glb"
-
+WEAPONS_TS = ROOT / "src/render/weapons.ts"
 
 @dataclass
 class Pose:
@@ -59,119 +77,7 @@ class Clip:
         return self.poses[-1].time
 
 
-# The hands describe deliberate arcs rather than a common amplitude equation.
-# X is forward, Y is the marine's left, Z is height above the sole plane, in m.
-STANDARD = [
-    Clip("m10-idle", [
-        Pose(0, spine=(-.04, 0, 0)),
-        Pose(.10, spine=(-.04, 0, 0)),
-        Pose(.38, pelvis=(0, 0, -.004), spine=(-.050, .012, -.012), ribs=(-.018, 0, .016), head=(-.018, .06, 0)),
-        Pose(.86, pelvis=(0, 0, -.008), spine=(-.058, .018, -.016), ribs=(-.026, -.010, .022), head=(-.040, .10, -.015)),
-        Pose(1.32, pelvis=(0, 0, -.003), spine=(-.028, -.010, .016), ribs=(.014, .014, -.012), head=(.02, -.06, .018)),
-        Pose(1.88, pelvis=(0, 0, -.006), spine=(-.034, -.016, .008), ribs=(.022, .008, -.018), head=(.028, -.08, .01)),
-        Pose(2.30, spine=(-.04, 0, 0)),
-        Pose(2.4, spine=(-.04, 0, 0)),
-    ], loop=True),
-    Clip("m10-cast-seismic-slam", [
-        Pose(0),
-        Pose(.05),
-        Pose(.10, pelvis=(0, 0, -.12), spine=(-.20, .14, 0), ribs=(-.10, .10, 0), head=(.08, -.08, 0),
-             left=(.14, .24, 1.94), left_wrist=(-.45, 0, 0),
-             right=(.42, -.28, 1.30), left_foot=(.18, .12, 0), right_foot=(-.22, -.12, 0)),
-        Pose(.22, pelvis=(0, 0, -.12), spine=(-.20, .14, 0), ribs=(-.10, .10, 0), head=(.08, -.08, 0),
-             left=(.14, .24, 1.94), left_wrist=(-.45, 0, 0),
-             right=(.42, -.28, 1.30), left_foot=(.18, .12, 0), right_foot=(-.22, -.12, 0)),
-        Pose(.30, pelvis=(0, 0, -.12), spine=(-.20, .14, 0), ribs=(-.10, .10, 0), head=(.08, -.08, 0),
-             left=(.14, .24, 1.94), left_wrist=(-.45, 0, 0),
-             right=(.42, -.28, 1.30), left_foot=(.18, .12, 0), right_foot=(-.22, -.12, 0)),
-        Pose(.36, pelvis=(.08, 0, -.34), spine=(.36, -.18, -.04), ribs=(.10, -.12, 0), head=(-.24, .14, 0),
-             left=(.56, .12, .28), left_pole=(.14, .58, .85), left_wrist=(.42, 0, 0),
-             right=(.44, -.30, 1.06), right_wrist=(.18, -.12, 0),
-             left_foot=(.22, .12, 0), right_foot=(-.26, -.12, .02), right_knee=(.10, -.28, .22)),
-        Pose(.44, pelvis=(.08, 0, -.34), spine=(.36, -.18, -.04), ribs=(.10, -.12, 0), head=(-.24, .14, 0),
-             left=(.56, .12, .28), left_pole=(.14, .58, .85), left_wrist=(.42, 0, 0),
-             right=(.44, -.30, 1.06), right_wrist=(.18, -.12, 0),
-             left_foot=(.22, .12, 0), right_foot=(-.26, -.12, .02), right_knee=(.10, -.28, .22)),
-        Pose(.58, pelvis=(.02, 0, -.20), spine=(.16, -.08, -.02), ribs=(.04, -.04, 0), head=(-.10, .06, 0),
-             left=(.44, .22, .92), right=(.48, -.22, 1.24), right_wrist=(.08, -.05, 0),
-             left_foot=(.12, .06, 0), right_foot=(-.14, -.06, 0)),
-        Pose(.74, pelvis=(0, 0, -.06), spine=(-.05, .02, 0), head=(-.03, 0, 0)),
-        Pose(.84),
-        Pose(.88),
-    ], impact=.30),
-    Clip("m10-hit-front", [
-        Pose(0),
-        Pose(.045, pelvis=(-.13, -.025, -.075), spine=(-.52, -.14, -.13), ribs=(-.25, -.08, -.12),
-             head=(.20, .12, .09), left=(-.10, .58, 1.32), right=(.26, -.39, 1.22),
-             right_wrist=(.28, -.12, 0), right_foot=(-.12, -.08, .04)),
-        Pose(.095, pelvis=(-.16, -.03, -.09), spine=(-.58, -.17, -.15), ribs=(-.27, -.08, -.13),
-             head=(.24, .15, .10), left=(-.14, .60, 1.29), right=(.22, -.42, 1.18),
-             right_wrist=(.32, -.14, 0), right_foot=(-.19, -.08, .085)),
-        Pose(.19, pelvis=(-.09, .02, -.13), spine=(-.19, .08, .04), ribs=(.12, .06, .04),
-             head=(.10, -.08, -.05), left=(.10, .56, 1.36), right=(.44, -.30, 1.32),
-             right_foot=(-.29, -.10, .025)),
-        Pose(.24, pelvis=(0, 0, -.075), spine=(.08, .06, .035), ribs=(.07, .02, .025),
-             head=(-.035, -.045, 0), left=(.23, .48, 1.35), right=(.47, -.27, 1.34), right_foot=(-.25, -.08, .01)),
-        Pose(.30, pelvis=(0, 0, -.055), spine=(.16, .04, .035), ribs=(.06, -.025, -.02),
-             head=(-.075, -.06, 0), left=(.28, .43, 1.33), right=(.48, -.24, 1.35),
-             right_foot=(-.20, -.06, 0)),
-        Pose(.43, pelvis=(0, 0, -.01), spine=(-.035, 0, -.012), head=(.025, 0, 0)),
-        Pose(.48),
-        Pose(.54),
-    ], impact=.045),
-    Clip("m10-reload", [
-        Pose(0),
-        Pose(.06),
-        Pose(.12, pelvis=(0, 0, -.02), spine=(.06, -.05, .015), ribs=(-.04, -.03, .02),
-             head=(.08, -.04, .01), left=(.28, .18, 1.15), right=(.48, -.18, 1.32), right_wrist=(-.08, .08, -.10),
-             left_pole=(-.08, .58, 1.10)),
-        Pose(.22, pelvis=(0, 0, -.035), spine=(.10, -.08, .02), ribs=(-.06, -.05, .04),
-             head=(.14, -.06, .02), left=(.18, .26, .98), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
-             left_pole=(-.12, .62, 1.06)),
-        Pose(.34, pelvis=(0, 0, -.035), spine=(.10, -.08, .02), ribs=(-.06, -.05, .04),
-             head=(.14, -.06, .02), left=(.18, .26, .98), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
-             left_pole=(-.12, .62, 1.06)),
-        Pose(.48, pelvis=(0, 0, -.035), spine=(.10, -.08, .02), ribs=(-.06, -.05, .04),
-             head=(.14, -.06, .02), left=(.46, -.06, 1.18), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
-             left_pole=(.02, .52, 1.08)),
-        Pose(.60, pelvis=(0, 0, -.03), spine=(.09, -.05, .015), ribs=(-.05, -.03, .03),
-             head=(.12, -.04, .01), left=(.48, -.06, 1.31), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
-             left_pole=(.04, .52, 1.12)),
-        Pose(.68, pelvis=(0, 0, -.03), spine=(.09, -.05, .015), ribs=(-.05, -.03, .03),
-             head=(.12, -.04, .01), left=(.48, -.06, 1.31), right=(.48, -.18, 1.32), right_wrist=(-.10, .12, -.14),
-             left_pole=(.04, .52, 1.12)),
-        Pose(.80, pelvis=(0, 0, -.02), spine=(.06, .03, -.01), ribs=(-.04, .04, 0),
-             head=(.06, .02, 0), left=(.42, -.02, 1.35), right=(.48, -.16, 1.34), right_wrist=(-.06, .06, -.06),
-             left_pole=(.02, .48, 1.16)),
-        Pose(.98, pelvis=(0, 0, -.01), spine=(-.02, .02, 0),
-             left=(.45, .18, 1.33), right=(.52, -.15, 1.36), head=(-.02, .02, 0), left_pole=(-.04, .55, 1.18)),
-        Pose(1.16),
-        Pose(1.24),
-    ]),
-    Clip("m10-death", [
-        Pose(0),
-        Pose(.10, pelvis=(-.10, -.04, -.12), spine=(-.38, -.10, -.18), ribs=(-.12, -.06, -.15),
-             head=(.23, .10, .05), left=(-.10, .55, 1.23), right=(.28, -.42, 1.16), right_wrist=(.35, -.12, 0)),
-        Pose(.24, pelvis=(-.15, -.12, -.40), spine=(.40, -.16, -.44), ribs=(.24, .12, -.30),
-             head=(.20, .17, -.10), left=(.12, .48, .67), right=(.40, -.50, .61),
-             right_wrist=(.8, -.24, -.25), left_foot=(.18, .06, 0), right_foot=(-.25, -.15, .03)),
-        Pose(.40, pelvis=(-.18, -.22, -.72), spine=(.73, -.22, -.82), ribs=(.20, .10, -.28),
-             head=(-.12, .18, -.14), left=(.28, .36, .30), right=(.44, -.56, .25),
-             right_wrist=(1.0, -.35, -.35), left_foot=(.22, .08, .04), right_foot=(-.42, -.20, .08)),
-        Pose(.60, pelvis=(-.18, -.28, -.89), spine=(.78, -.25, -1.14), ribs=(.15, .10, -.26),
-             head=(-.12, .20, -.12), left=(.28, .30, .14), right=(.43, -.55, .13),
-             right_wrist=(1.1, -.35, -.45), left_foot=(.26, .10, .04), right_foot=(-.48, -.24, .05)),
-        Pose(.82, pelvis=(-.18, -.28, -.87), spine=(.74, -.23, -1.10), ribs=(.14, .09, -.25),
-             head=(-.10, .18, -.12), left=(.27, .30, .14), right=(.42, -.54, .13),
-             right_wrist=(1.08, -.34, -.43), left_foot=(.26, .10, .04), right_foot=(-.48, -.24, .05)),
-        Pose(1.05, pelvis=(-.18, -.28, -.87), spine=(.74, -.23, -1.10), ribs=(.14, .09, -.25),
-             head=(-.10, .18, -.12), left=(.27, .30, .14), right=(.42, -.54, .13),
-             right_wrist=(1.08, -.34, -.43), left_foot=(.26, .10, .04), right_foot=(-.48, -.24, .05)),
-    ], impact=.10),
-]
-
-
-CASTS = [
+LEGACY_CASTS = [
     Clip("m10-cast-ram", [
         Pose(0),
         Pose(.045, pelvis=(.08, -.02, -.18), spine=(.65, -.10, -.09), ribs=(.18, .03, 0),
@@ -240,29 +146,6 @@ CASTS = [
              left_foot=(.11, -.08, 0), right_foot=(-.10, .04, .07)),
         Pose(.40, spine=(.055, -.08, -.035), left=(.29, .38, 1.41), right=(.56, -.17, 1.35)),
         Pose(.53), Pose(.61),
-    ]),
-    Clip("m10-cast-cryo-nova", [
-        Pose(0),
-        Pose(.06, pelvis=(0, 0, -.14), spine=(-.12, -.40, 0), ribs=(-.06, -.20, 0), head=(.02, .24, 0),
-             left=(.57, .25, 1.42), right=(-.45, -.25, 1.42), right_wrist=(0, 1.80, 0),
-             left_wrist=(-.10, -.20, 0), left_foot=(.03, .10, 0), right_foot=(-.03, -.10, 0),
-             left_pole=(.35, .62, 1.25), right_pole=(-.35, -.62, 1.25)),
-        Pose(.14, pelvis=(0, 0, -.15), spine=(-.16, -.58, 0), ribs=(-.08, -.42, 0), head=(-.05, .50, 0),
-             left=(.90, .16, 1.46), right=(-.90, -.16, 1.46), right_wrist=(0, math.pi, 0),
-             left_wrist=(-.12, -.30, 0), left_foot=(.05, .14, 0), right_foot=(-.05, -.14, 0),
-             left_pole=(.47, .55, 1.27), right_pole=(-.47, -.55, 1.27)),
-        Pose(.24, pelvis=(0, 0, -.12), spine=(-.20, -.60, 0), ribs=(-.08, -.44, 0), head=(-.07, .52, 0),
-             left=(.94, .14, 1.48), right=(-.94, -.14, 1.48), right_wrist=(0, math.pi, 0),
-             left_wrist=(-.14, -.32, 0), left_foot=(.05, .14, 0), right_foot=(-.05, -.14, 0),
-             left_pole=(.48, .54, 1.30), right_pole=(-.48, -.54, 1.30)),
-        Pose(.34, pelvis=(0, 0, -.08), spine=(.08, -.42, 0), ribs=(.035, -.26, 0), head=(.035, .34, 0),
-             left=(.72, .20, 1.44), right=(-.60, -.20, 1.44), right_wrist=(0, 2.30, 0),
-             left_foot=(.03, .09, 0), right_foot=(-.03, -.09, 0),
-             left_pole=(.33, .64, 1.24), right_pole=(-.27, -.64, 1.24)),
-        Pose(.48, pelvis=(0, 0, -.035), spine=(.035, -.12, 0), ribs=(.015, -.08, 0), head=(.015, .10, 0),
-             left=(.47, .30, 1.40), right=(.34, -.28, 1.40), right_wrist=(0, .60, 0),
-             left_pole=(.05, .77, 1.18), right_pole=(-.05, -.77, 1.18)),
-        Pose(.62), Pose(.70),
     ]),
     Clip("m10-cast-glacier", [
         Pose(0),
@@ -426,231 +309,6 @@ CASTS = [
 ]
 
 
-# The stock settles below the visor on the firing side. The legs only brace:
-# a short rear-boot set, a few centimetres of pelvis, both knees softly bent.
-BRACE_FOOT = (-.08, -.03, 0)
-SHOTGUN_CATCH = Pose(
-    5/60, firing_shoulder=(-.06, .02, -.02), shoulder_turn=(-.16, -.10, .05),
-    pelvis=(-.05, -.02, -.045), spine=(-.14, -.10, -.04), ribs=(-.12, -.05, -.03),
-    head=(.12, .08, .02), left_delta=(-.09, .01, .01), right_delta=(-.12, -.03, .01), right_pole=(-.32, -.82, 1.08),
-    right_wrist=(-.12, -.02, 0), left_foot=(0, 0, 0), right_foot=BRACE_FOOT,
-)
-
-WEAPONS = [
-    Clip("m10-fire-pistol", [
-        Pose(0),
-        Pose(.02, firing_shoulder=(-0.069, 0.028, 0.037), shoulder_turn=(-0.222, -0.13, 0.074), pelvis=(-0.051, -0.018, -0.041), spine=(-0.12, 0.074, -0.037), ribs=(-0.222, -0.148, 0.037),
-             head=(0.222, -0.046, 0.046), right_delta=(-0.118, -0.021, 0.161), right_wrist=(-.17, 0, 0),
-             left=(-.015, .54, 1.20), left_foot=(.01, .025, 0), right_foot=(-.035, -.025, 0)),
-        Pose(.045, firing_shoulder=(-.14, .065, -.045), shoulder_turn=(-0.278, -0.167, 0.093), pelvis=(-0.081, -0.023, -0.055), spine=(-0.167, 0.083, -0.037), ribs=(-0.222, -0.185, 0.046),
-             head=(0.259, -0.065, 0.056), right_delta=(-0.161, -0.032, 0.204), right_pole=(-.52, -1.02, 1.16), right_wrist=(-.28, 0, 0),
-             left=(-.045, .59, 1.23), left_foot=(.015, .035, 0), right_foot=(-.07, -.035, 0)),
-        Pose(.12, pelvis=(0.041, 0.011, -0.057), spine=(0.157, -0.102, 0.065), ribs=(0.083, 0.074, -0.037),
-             head=(-0.093, 0.037, -0.028), right_delta=(0.054, 0.011, -0.075), right_wrist=(.065, 0, 0),
-             left=(.12, .46, 1.17), left_foot=(.008, .015, 0), right_foot=(-.035, -.02, 0)),
-        Pose(.23), Pose(.29),
-    ], upper="blaster_delta"),
-    Clip("m10-fire-rifle", [
-        Pose(0),
-        # Ballistic contact travels up the chain over three 60 Hz drawings.
-        Pose(1/60, right_delta=(-0.055, -0.012, 0.020), right_wrist=(-.05, 0, 0),
-             left_delta=(-0.048, 0.010, 0.015), ribs=(-0.045, -0.03, -0.015)),
-        Pose(2/60, firing_shoulder=(-0.09, 0.03, -0.01), shoulder_turn=(-0.14, -0.10, 0.05),
-             pelvis=(-0.03, -0.01, -0.025), spine=(-0.08, -0.07, -0.03), ribs=(-0.09, -0.06, -0.025),
-             head=(0.09, 0.08, 0.02), right_delta=(-0.08, -0.02, 0.025), left_delta=(-0.07, 0.015, 0.02),
-             right_pole=(-.27, -.91, 1.12), right_wrist=(-.08, 0, 0)),
-        Pose(3/60, firing_shoulder=(-0.09, 0.03, -0.01), shoulder_turn=(-0.14, -0.10, 0.05),
-             pelvis=(-0.03, -0.01, -0.025), spine=(-0.08, -0.07, -0.03), ribs=(-0.09, -0.06, -0.025),
-             head=(0.09, 0.08, 0.02), right_delta=(-0.08, -0.02, 0.025), left_delta=(-0.07, 0.015, 0.02),
-             right_pole=(-.27, -.91, 1.12), right_wrist=(-.08, 0, 0)),
-        Pose(5/60, pelvis=(-0.015, 0, -0.015), spine=(-0.03, -0.04, -0.01),
-             ribs=(0.02, 0.02, 0.01), right_delta=(0.01, 0, -0.01)),
-        Pose(6/60),
-    ], upper="rifle_delta"),
-    Clip("m10-fire-shotgun", [
-        Pose(0),
-        # Shoulder kick: compact pocket compression keeping both hands aligned.
-        Pose(.02, firing_shoulder=(-.08, .03, .02), shoulder_turn=(-.18, -.12, .06),
-             pelvis=(-.04, -.015, -.035), spine=(-.12, -.08, -.04), ribs=(-.14, -.04, -.03),
-             head=(.10, .05, .02), left_delta=(-.08, .02, .04), right_delta=(-.11, -.02, .03),
-             right_wrist=(-.14, 0, 0), left_foot=(0, 0, 0), right_foot=(-.04, -.015, .02)),
-        SHOTGUN_CATCH, replace(SHOTGUN_CATCH, time=12/60),
-        # Unmistakable pump: fore-end racks straight back along the barrel and forward cleanly.
-        Pose(19/60, pelvis=(-.04, -.015, -.04), spine=(0.03, -0.06, 0.02), ribs=(0.02, -0.06, 0.02),
-             left_delta=(-0.10, 0.015, -0.04), right_delta=(-0.04, -0.01, -0.02), right_foot=BRACE_FOOT),
-        Pose(25/60, pelvis=(-.035, -.015, -.035), spine=(0.06, -0.05, 0.02), ribs=(0.03, -0.05, 0.02),
-             left_delta=(-0.18, 0.02, -0.06), left_pole=(-.18, .72, 1.04), right_delta=(-0.04, -0.01, -0.02),
-             right_foot=BRACE_FOOT),
-        Pose(31/60, pelvis=(-.015, 0, -.015), spine=(0.015, 0.04, -0.02), ribs=(-0.01, 0.02, -0.01),
-             left_delta=(0.04, 0.01, 0.01), right_delta=(0.01, 0, 0.01), right_foot=(-.04, -.015, .015)),
-        Pose(33/60, spine=(0.01, 0.015, -0.008), left_delta=(0.015, 0, 0), right_delta=(0.005, 0, 0.005)),
-        Pose(.58),
-    ]),
-    Clip("m10-fire-plasma", [
-        Pose(0),
-        Pose(.035, firing_shoulder=(-0.13, 0.056, 0.083), shoulder_turn=(-0.27, 0.23, 0.16), pelvis=(-0.07, 0.025, -0.065), spine=(-0.18, -0.24, 0.06), ribs=(-0.19, 0.27, -0.04),
-             head=(0.12, 0.105, -0.03), left_delta=(-0.072, 0.216, 0.09), right_delta=(-0.108, -0.027, 0.117),
-             right_wrist=(-.13, 0, 0), left_foot=(.025, .035, 0), right_foot=(-.070, -.035, 0)),
-        Pose(.145, firing_shoulder=(-0.17, 0.086, 0.091), shoulder_turn=(-0.35, 0.29, 0.24), pelvis=(-0.06, 0.03, -0.06), spine=(-0.24, -0.36, 0.09), ribs=(-0.16, 0.30, -0.045),
-             head=(0.15, 0.128, -0.038), left_delta=(-0.063, 0.27, 0.117), right_delta=(-0.09, -0.032, 0.09),
-             right_wrist=(-.10, 0, 0), left_foot=(.020, .030, 0), right_foot=(-.060, -.030, 0)),
-        Pose(.23, pelvis=(0, 0, -0.041), spine=(0.135, 0.15, -0.045), ribs=(0.075, -0.12, 0.03),
-             head=(-0.068, -0.053, 0.022), left_delta=(0.045, 0.126, -0.032), right_delta=(0.045, 0, -0.045),
-             right_wrist=(.045, 0, 0), left_foot=(.008, .015, 0), right_foot=(-.025, -.015, 0)),
-        Pose(.29), Pose(.35),
-    ], upper="prifle_delta"),
-    Clip("m10-fire-rocket", [
-        Pose(0),
-        Pose(.02, firing_shoulder=(-0.12, 0.04, 0.04), shoulder_turn=(-0.24, -0.14, 0.08), pelvis=(-0.05, -0.015, -0.05), spine=(-0.12, -0.08, -0.05), ribs=(-0.22, 0.04, -0.04),
-             head=(0.12, 0.03, 0.03), left_delta=(-0.10, 0.04, 0.08), right_delta=(-.12, -.05, -.02),
-             right_wrist=(-.16, 0, 0), right_foot=(-.04, -.015, .02)),
-        Pose(.08, firing_shoulder=(-.16, .06, -.06), shoulder_turn=(-0.28, -0.16, 0.08), pelvis=(-0.08, -0.025, -0.06), spine=(-0.24, -0.14, -0.07), ribs=(-0.22, 0.06, -0.035),
-             head=(0.16, -0.02, 0.04), left_delta=(-.14, -.05, -.04), right_delta=(-.16, -.06, -.05),
-             right_wrist=(-.18, -.02, 0), right_foot=BRACE_FOOT),
-        Pose(12/60, firing_shoulder=(-0.13, 0.035, 0.03), shoulder_turn=(-0.22, -0.12, 0.07), pelvis=(-.05, -.015, -.05), spine=(-0.15, -0.06, -0.04), ribs=(-0.14, 0.04, -0.02),
-             left_delta=(-0.09, 0.06, 0.06), right_delta=(-.11, -.05, -.03), right_wrist=(-.12, 0, 0), right_foot=BRACE_FOOT),
-        Pose(17/60, pelvis=(0, 0, 0), spine=(0.04, 0.03, 0.018), ribs=(0.03, -0.012, 0.008),
-             left_delta=(0.012, 0.04, 0.012), right_delta=(0.008, -0.006, 0.012), right_wrist=(.01, .01, 0),
-             right_foot=(-.03, -.01, .015)),
-        Pose(.36, spine=(.05, .035, .02), ribs=(0.06, -0.025, 0.015),
-             left_delta=(0.03, 0.035, -0.02), right_delta=(0.025, 0, -0.025), right_wrist=(.04, .01, 0)),
-        Pose(.48), Pose(.56),
-    ], upper="lcannon_delta"),
-    Clip("m10-switch", [
-        Pose(0),
-        Pose(.075, pelvis=(0, 0, -.07), spine=(.25, -.15, .035), ribs=(.10, -.08, .025),
-             head=(.08, -.08, 0), left=(.12, .32, 1.05), right=(.20, -.29, .94), right_wrist=(.65, -.12, .05)),
-        Pose(.15, pelvis=(0, 0, -.10), spine=(.35, -.22, .045), ribs=(.13, -.10, .03),
-             head=(.12, -.12, 0), left=(.04, .35, .95), right=(.12, -.30, .83), right_wrist=(.85, -.16, .07)),
-        Pose(.20, pelvis=(0, 0, -.08), spine=(.22, -.12, .025), ribs=(.08, -.04, .02),
-             left=(.24, .28, 1.08), right=(.34, -.23, 1.10), right_wrist=(.40, -.07, .025)),
-        Pose(.29, pelvis=(0, 0, -.035), spine=(-.09, .08, -.025), ribs=(-.045, .035, -.015),
-             left=(.47, .18, 1.42), right=(.59, -.15, 1.48), right_wrist=(-.12, .025, 0)),
-        Pose(.39, spine=(.025, -.02, .01), left_delta=(.015, 0, -.02), right_delta=(.015, 0, -.025), right_wrist=(.035, 0, 0)),
-        Pose(.49), Pose(.57),
-    ]),
-]
-
-
-HITS = [
-    Clip("m10-hit-back", [
-        Pose(0),
-        Pose(.045, pelvis=(.13, .015, -.085), spine=(.53, .10, .055), ribs=(.22, .06, .04),
-             head=(-.20, -.08, -.035), left=(.73, .32, 1.10), right=(.79, -.18, 1.14),
-             right_wrist=(.35, .08, 0), left_foot=(.16, .06, .06)),
-        Pose(.095, pelvis=(.16, .02, -.11), spine=(.61, .13, .07), ribs=(.24, .06, .045),
-             head=(-.23, -.10, -.04), left=(.80, .34, 1.04), right=(.85, -.20, 1.10),
-             right_wrist=(.42, .10, 0), left_foot=(.23, .08, .09)),
-        Pose(.20, pelvis=(0, 0, -.13), spine=(.20, -.08, -.035), ribs=(-.09, -.04, -.025),
-             head=(-.10, .06, .02), left=(.66, .38, 1.21), right=(.70, -.22, 1.28), left_foot=(.29, .07, .025)),
-        Pose(.31, pelvis=(0, 0, -.05), spine=(-.15, -.03, -.025), ribs=(-.06, .02, .015),
-             head=(.07, .04, 0), left=(.48, .32, 1.34), right=(.56, -.20, 1.38), left_foot=(.16, .04, 0)),
-        Pose(.45, spine=(.025, 0, 0)), Pose(.50), Pose(.56),
-    ]),
-    Clip("m10-hit-left", [
-        Pose(0),
-        Pose(.045, pelvis=(.015, -.14, -.075), spine=(-.08, -.13, .45), ribs=(-.04, -.08, .20),
-             head=(.08, .10, -.17), left=(.16, .32, 1.62), right=(.57, -.52, 1.28),
-             right_wrist=(.18, -.22, -.10), right_foot=(-.05, -.19, .06)),
-        Pose(.095, pelvis=(.02, -.16, -.10), spine=(-.10, -.16, .53), ribs=(-.055, -.08, .24),
-             head=(.10, .13, -.20), left=(.10, .36, 1.69), right=(.60, -.58, 1.23),
-             right_wrist=(.22, -.25, -.13), right_foot=(-.07, -.25, .08)),
-        Pose(.20, pelvis=(0, 0, -.12), spine=(.035, .08, .16), ribs=(.025, .035, -.08),
-             head=(.04, -.06, -.09), left=(.29, .43, 1.46), right=(.59, -.38, 1.33), right_foot=(-.04, -.30, .025)),
-        Pose(.31, pelvis=(0, 0, -.045), spine=(.025, .035, -.14), ribs=(-.015, -.015, -.06),
-             head=(-.035, -.04, .07), left=(.35, .32, 1.35), right=(.55, -.25, 1.39), right_foot=(-.025, -.16, 0)),
-        Pose(.45, spine=(0, 0, .025)), Pose(.50), Pose(.56),
-    ]),
-    Clip("m10-hit-right", [
-        Pose(0),
-        Pose(.045, pelvis=(.015, .14, -.075), spine=(-.08, .13, -.45), ribs=(-.04, .08, -.20),
-             head=(.08, -.10, .17), left=(.15, .65, 1.38), right=(.43, -.02, 1.26),
-             right_wrist=(.18, .22, .10), left_foot=(-.05, .19, .06)),
-        Pose(.095, pelvis=(.02, .16, -.10), spine=(-.10, .16, -.53), ribs=(-.055, .08, -.24),
-             head=(.10, -.13, .20), left=(.08, .72, 1.41), right=(.39, .05, 1.21),
-             right_wrist=(.22, .25, .13), left_foot=(-.07, .25, .08)),
-        Pose(.20, pelvis=(0, 0, -.12), spine=(.035, -.08, -.16), ribs=(.025, -.035, .08),
-             head=(.04, .06, .09), left=(.28, .52, 1.39), right=(.50, -.08, 1.32), left_foot=(-.04, .30, .025)),
-        Pose(.31, pelvis=(0, 0, -.045), spine=(.025, -.035, .14), ribs=(-.015, .015, .06),
-             head=(-.035, .04, -.07), left=(.34, .34, 1.34), right=(.55, -.16, 1.39), left_foot=(-.025, .16, 0)),
-        Pose(.45, spine=(0, 0, -.025)), Pose(.50), Pose(.56),
-    ]),
-]
-
-
-DEATHS = [
-    Clip("m10-death-back", [
-        Pose(0),
-        Pose(.08, pelvis=(.12, 0, -.10), spine=(.55, .08, .04), ribs=(.20, .04, .02), head=(-.20, -.06, 0),
-             left=(.70, .25, 1.15), right=(.75, -.20, 1.18), right_wrist=(.35, 0, 0), left_foot=(.15, .04, .04)),
-        Pose(.23, pelvis=(.16, 0, -.38), spine=(.80, -.06, -.025), ribs=(.20, .04, 0), head=(-.13, .05, 0),
-             left=(.80, .28, .70), right=(.84, -.22, .74), right_wrist=(.65, -.10, 0),
-             left_foot=(.09, .05, 0), right_foot=(-.13, -.06, .02), right_knee=(.12, -.26, .03)),
-        Pose(.42, pelvis=(.20, -.02, -.72), spine=(1.12, -.09, -.06), ribs=(.20, .03, 0), head=(-.12, .06, 0),
-             left=(1.0, .30, .22), right=(1.02, -.25, .24), right_wrist=(.90, -.12, -.05),
-             left_foot=(-.15, .08, .04), right_foot=(-.20, -.08, .05), left_knee=(.12, .26, .03), right_knee=(.12, -.26, .03)),
-        Pose(.64, pelvis=(.20, -.025, -.90), spine=(1.20, -.10, -.08), ribs=(.20, .035, 0), head=(-.12, .06, 0),
-             left=(1.02, .32, .10), right=(1.05, -.28, .13), right_wrist=(1.0, -.15, -.07),
-             left_foot=(-.18, .10, .04), right_foot=(-.24, -.10, .05), left_knee=(.10, .27, .025), right_knee=(.10, -.27, .025)),
-        Pose(.86, pelvis=(.20, -.025, -.88), spine=(1.16, -.09, -.075), ribs=(.18, .03, 0), head=(-.10, .055, 0),
-             left=(1.0, .32, .11), right=(1.03, -.28, .14), right_wrist=(.98, -.14, -.06),
-             left_foot=(-.18, .10, .04), right_foot=(-.24, -.10, .05), left_knee=(.10, .27, .025), right_knee=(.10, -.27, .025)),
-        Pose(1.08, pelvis=(.20, -.025, -.88), spine=(1.16, -.09, -.075), ribs=(.18, .03, 0), head=(-.10, .055, 0),
-             left=(1.0, .32, .11), right=(1.03, -.28, .14), right_wrist=(.98, -.14, -.06),
-             left_foot=(-.18, .10, .04), right_foot=(-.24, -.10, .05), left_knee=(.10, .27, .025), right_knee=(.10, -.27, .025)),
-    ]),
-    Clip("m10-death-left", [
-        Pose(0),
-        Pose(.08, pelvis=(.01, -.14, -.12), spine=(-.08, -.15, .45), ribs=(-.04, -.08, .20), head=(.08, .12, -.18),
-             left=(.14, .50, 1.44), right=(.32, -.45, 1.12), right_wrist=(.30, -.20, -.08), right_foot=(-.04, -.17, .04)),
-        Pose(.24, pelvis=(-.03, -.20, -.40), spine=(.30, -.20, .80), ribs=(.12, .04, .20), head=(.10, .13, -.10),
-             left=(.20, .30, 1.12), right=(.40, -.60, .65), right_wrist=(.70, -.30, -.15),
-             left_foot=(.15, .08, 0), right_foot=(-.17, -.17, .03), right_knee=(.08, -.36, .04)),
-        Pose(.43, pelvis=(-.05, -.30, -.72), spine=(.45, -.24, 1.10), ribs=(.15, .06, .20), head=(-.08, .15, -.12),
-             left=(.40, .10, .45), right=(.45, -.72, .20), right_wrist=(.85, -.38, -.25),
-             left_foot=(.22, .12, .04), right_foot=(-.25, -.22, .05), right_knee=(.05, -.40, .03)),
-        Pose(.65, pelvis=(-.06, -.32, -.89), spine=(.45, -.25, 1.28), ribs=(.13, .07, .18), head=(-.10, .15, -.10),
-             left=(.40, .05, .30), right=(.44, -.75, .12), right_wrist=(.90, -.40, -.30),
-             left_foot=(.26, .14, .04), right_foot=(-.29, -.25, .05), right_knee=(.05, -.42, .025)),
-        Pose(.88, pelvis=(-.06, -.32, -.87), spine=(.42, -.23, 1.24), ribs=(.12, .065, .17), head=(-.08, .14, -.10),
-             left=(.39, .05, .30), right=(.43, -.74, .13), right_wrist=(.88, -.38, -.28),
-             left_foot=(.26, .14, .04), right_foot=(-.29, -.25, .05), right_knee=(.05, -.42, .025)),
-        Pose(1.10, pelvis=(-.06, -.32, -.87), spine=(.42, -.23, 1.24), ribs=(.12, .065, .17), head=(-.08, .14, -.10),
-             left=(.39, .05, .30), right=(.43, -.74, .13), right_wrist=(.88, -.38, -.28),
-             left_foot=(.26, .14, .04), right_foot=(-.29, -.25, .05), right_knee=(.05, -.42, .025)),
-    ]),
-    Clip("m10-death-right", [
-        Pose(0),
-        Pose(.08, pelvis=(.01, .14, -.12), spine=(-.08, .15, -.45), ribs=(-.04, .08, -.20), head=(.08, -.12, .18),
-             left=(.12, .65, 1.35), right=(.39, -.02, 1.20), right_wrist=(.30, .20, .08), left_foot=(-.04, .17, .04)),
-        Pose(.24, pelvis=(-.03, .20, -.40), spine=(.30, .20, -.80), ribs=(.12, -.04, -.20), head=(.10, -.13, .10),
-             left=(.32, .68, .65), right=(.42, .13, 1.00), right_wrist=(.65, .30, .15),
-             left_foot=(-.17, .17, .03), right_foot=(.15, -.08, 0), left_knee=(.08, .36, .04)),
-        Pose(.43, pelvis=(-.05, .30, -.72), spine=(.45, .24, -1.10), ribs=(.15, -.06, -.20), head=(-.08, -.15, .12),
-             left=(.40, .75, .20), right=(.44, .19, .45), right_wrist=(.78, .38, .25),
-             left_foot=(-.25, .22, .05), right_foot=(.22, -.12, .04), left_knee=(.05, .40, .03)),
-        Pose(.65, pelvis=(-.06, .32, -.89), spine=(.45, .25, -1.28), ribs=(.13, -.07, -.18), head=(-.10, -.15, .10),
-             left=(.40, .78, .12), right=(.44, .22, .30), right_wrist=(.85, .40, .30),
-             left_foot=(-.29, .25, .05), right_foot=(.26, -.14, .04), left_knee=(.05, .42, .025)),
-        Pose(.88, pelvis=(-.06, .32, -.87), spine=(.42, .23, -1.24), ribs=(.12, -.065, -.17), head=(-.08, -.14, .10),
-             left=(.39, .77, .13), right=(.43, .22, .30), right_wrist=(.83, .38, .28),
-             left_foot=(-.29, .25, .05), right_foot=(.26, -.14, .04), left_knee=(.05, .42, .025)),
-        Pose(1.10, pelvis=(-.06, .32, -.87), spine=(.42, .23, -1.24), ribs=(.12, -.065, -.17), head=(-.08, -.14, .10),
-             left=(.39, .77, .13), right=(.43, .22, .30), right_wrist=(.83, .38, .28),
-             left_foot=(-.29, .25, .05), right_foot=(.26, -.14, .04), left_knee=(.05, .42, .025)),
-    ]),
-]
-
-
-READY = [
-    Clip("m10-ready-pistol", [Pose(0), Pose(.10)], upper="blaster_delta"),
-    Clip("m10-ready-rifle", [Pose(0), Pose(.10)], upper="rifle_delta"),
-    Clip("m10-ready-shotgun", [Pose(0), Pose(.10)]),
-    Clip("m10-ready-plasma", [Pose(0), Pose(.10)], upper="prifle_delta"),
-    Clip("m10-ready-rocket", [Pose(0), Pose(.10)], upper="lcannon_delta"),
-]
-
-
 # Studio stills share the heavy weapon's forward, settled support. Hand
 # targets remain relative to each weapon's authored grip.
 def portrait(weapon, upper, turn, drop, lead):
@@ -669,10 +327,8 @@ PORTRAITS = [
     portrait("plasma", "prifle_delta", -.24, -.26, .26),
 ]
 
-ALL_CLIPS = PORTRAITS + STANDARD + CASTS + WEAPONS + HITS + DEATHS + READY
 
-
-class MarineAuthor:
+class LegacyAuthor:
     """World-space animation controls attached only for authoring and baking."""
 
     BODY = ["hips", "spine", "ribs", "neck", "head", "shoulder.L", "shoulder.R"]
@@ -916,38 +572,1389 @@ class MarineAuthor:
         return action
 
 
-def author(armature, clips=STANDARD):
-    marine = MarineAuthor(armature)
-    result = [(clip, marine.action(clip)) for clip in clips]
-    worst = max(gap for gap, _ in marine.pin_report.values())
-    print(f"M10 ankle pin max gap {worst:.3e} source units across {len(marine.pin_report)} clips; "
-          f"largest reach correction {max(m for _, m in marine.pin_report.values()):.4f}")
-    if worst >= 1e-4:
-        raise RuntimeError(f"ankle-to-shin pin gap {worst} exceeds 1e-4 source units")
-    return result
+# ---------------------------------------------------------------------------
+# AAA action author: weapon-driven arms, Hermite channels, contract extras.
+# ---------------------------------------------------------------------------
+
+WEAPON_IDS = ("pistol", "rifle", "shotgun", "plasma", "rocket")
+LEGACY_UPPER = {"pistol": "blaster_delta", "rifle": "rifle_delta", "shotgun": "shotgun_delta",
+                "plasma": "prifle_delta", "rocket": "lcannon_delta"}
+_FIT_FALLBACK = {
+    "pistol": (.65146, (0, .020, -.010)), "rifle": (.60640, (0, .052, -.020)),
+    "shotgun": (.65039, (0, .058, -.025)), "plasma": (.84341, (0, .058, -.020)),
+    "rocket": (.84286, (0, .022, 0)),
+}
+_SUPPORT_FALLBACK = {"rifle": (.08, -.04, .33), "shotgun": (.09, -.035, .43),
+                     "plasma": (.08, -.04, .25), "rocket": (.08, -.16, .27)}
+# The pistol has no runtime SUPPORT_WRIST: the left hand cups the firing hand
+# (socket-local metres, measured from the reviewed blaster hold).
+PISTOL_CUP = (.075, -.17, -.15)
+
+
+def weapon_fit():
+    """Read WEAPON_FIT and SUPPORT_WRIST from the runtime so authored grips match it."""
+    fit = {k: {"scale": s, "offset": o} for k, (s, o) in _FIT_FALLBACK.items()}
+    support = dict(_SUPPORT_FALLBACK)
+    try:
+        text = WEAPONS_TS.read_text()
+        for m in re.finditer(r"(\w+):\{scale:([-\d.]+),aimYaw:([-\d.]+)(?:,gripOffset:\[([^\]]+)\])?\}", text):
+            if m[1] in fit:
+                fit[m[1]]["scale"] = float(m[2])
+                if m[4]:
+                    fit[m[1]]["offset"] = tuple(float(v) for v in m[4].split(","))
+        block = re.search(r"SUPPORT_WRIST[^=]*=\s*\{([^}]*)\}", text)
+        if block:
+            for m in re.finditer(r"(\w+):\s*\[([^\]]+)\]", block[1]):
+                support[m[1]] = tuple(float(v) for v in m[2].split(","))
+    except OSError:
+        pass
+    return fit, support
+
+
+FIT, SUPPORT_WRIST = weapon_fit()
+
+
+VEC = ("pelvis", "hips_rot", "spine", "ribs", "neck", "head", "sho_r", "sho_r_rot", "sho_l_rot",
+       "gun", "gun_rot", "rhand", "left", "lwrist", "lgun", "lfoot", "rfoot", "lfoot_rot", "rfoot_rot",
+       "lknee", "rknee", "lpole", "rpole")
+SCAL = ("cant", "carry", "lcarry", "lgun_w", "sik", "aim", "curl_l", "curl_r", "fore", "stance", "knuckles")
+
+
+def K(frame, mode="cr", **channels):
+    """A key at a 60 Hz frame. Modes: cr (smooth), ease (stop), hit (arrive fast,
+    stop dead), lin (pass through at chord speed), go (leave fast)."""
+    for name in channels:
+        if name not in VEC and name not in SCAL:
+            raise KeyError(name)
+    return (frame, mode, channels)
+
+
+@dataclass
+class Act:
+    name: str
+    frames: int
+    keys: list
+    weapon: str = "shotgun"
+    layer: str = "upper"
+    additive: bool = False
+    events: dict = field(default_factory=dict)
+    impact: int | None = None
+    interrupt: int | None = None
+    handoff: int | None = None
+    hold_end: bool = False
+    loop: bool = False
+    deck_clamp: bool = False
+    extras: dict = field(default_factory=dict)
+
+
+# --- Ready holds ------------------------------------------------------------
+# Bladed stance: the hips and chest turn right so the support shoulder comes
+# forward to the handguard; the head turns back onto the sight line. The gun is
+# shouldered beside the helmet (never through the chin) with the stock butt
+# seated in the right shoulder pad. Positions are anchor metres (X forward,
+# Y left, Z up); the deck is at z = .091.
+LONG_STANCE = dict(hips_rot=(0, -.12, 0), spine=(.03, -.14, 0), ribs=(.03, -.20, -.02),
+                   head=(.10, .42, .10), sho_l_rot=(0, -.10, 0))
+READY_BODY = {
+    "pistol": dict(spine=(.04, -.04, 0), ribs=(.03, -.05, 0), head=(.06, .09, 0)),
+    "rifle": LONG_STANCE,
+    "plasma": LONG_STANCE,
+    "shotgun": dict(LONG_STANCE, ribs=(.05, -.22, -.02), head=(.12, .44, .10)),
+    "rocket": dict(hips_rot=(0, -.16, 0), spine=(.04, -.12, -.06), ribs=(.07, -.18, -.05),
+                   head=(-.09, .40, .12), sho_l_rot=(0, -.16, 0), rfoot=(-.10, -.05, 0)),
+}
+# (socket position metres, (pitch, yaw, roll)) with the barrel level on +X.
+READY_GUN = {
+    "pistol": ((.70, -.10, 1.60), (0, 0, 0)),
+    "rifle": ((.53, -.32, 1.55), (0, 0, 0)),
+    "plasma": ((.54, -.38, 1.51), (0, 0, 0)),
+    "shotgun": ((.50, -.36, 1.54), (0, 0, 0)),
+    "rocket": ((.39, -.52, 1.60), (0, 0, 0)),
+}
+GRIP_CURL = {"pistol": 1.0, "rifle": 1.1, "plasma": 1.1, "shotgun": 1.25, "rocket": 1.35}
+WEAPON_SIK = {w: 1.0 for w in WEAPON_IDS}
+DEFAULT_POLE = {"R": (-.18, -.55, -.50), "L": (-.10, .50, -.55)}
+
+
+def ready(weapon):
+    return Act(f"m10-ready-{weapon}", 6, [], weapon=weapon, layer="upper", loop=True)
+
+
+# --- Fire ---------------------------------------------------------------------
+def peak(frame, mode="cr", scale=1.0, **channels):
+    out = {}
+    for k, v in channels.items():
+        out[k] = tuple(x * scale for x in v) if isinstance(v, tuple) else v * scale
+    return K(frame, mode, **out)
+
+
+RIFLE_PEAK = dict(sho_r=(-.040, -.008, .006), ribs=(-.072, -.035, .012), spine=(-.020, 0, 0),
+                  pelvis=(-.008, 0, 0), gun=(-.045, 0, .009), head=(-.032, .018, 0))
+FIRE = [
+    Act("m10-fire-rifle", 7, [
+        K(1, "lin", sho_r=(-.025, 0, 0), ribs=(-.035, 0, 0), gun=(-.025, 0, 0), head=(-.018, 0, 0)),
+        peak(2, "hit", **RIFLE_PEAK),
+        peak(4, scale=.40, **RIFLE_PEAK),
+        peak(6, scale=.05, **RIFLE_PEAK),
+    ], weapon="rifle", events={"fire": 0}),
+    Act("m10-fire-plasma", 16, [
+        K(1, "lin", ribs=(-.020, 0, 0), gun=(-.010, 0, 0), sho_r=(-.012, 0, 0)),
+        K(3, "hit", ribs=(-.035, 0, 0), spine=(-.010, 0, 0), gun=(-.020, 0, 0), sho_r=(-.018, 0, 0)),
+        K(8, ribs=(-.006, 0, 0), gun=(-.003, 0, 0), sho_r=(-.003, 0, 0)),
+        K(11, ribs=(.004, 0, 0)),
+    ], weapon="plasma", events={"fire": 0}),
+    Act("m10-fire-pistol", 12, [
+        K(1, "lin", gun=(-.030, 0, .010), gun_rot=(-.17, 0, 0), ribs=(-.012, 0, 0)),
+        K(3, "hit", gun=(-.032, 0, .016), gun_rot=(-.21, 0, 0), ribs=(-.02, 0, 0), head=(.01, 0, 0)),
+        K(8, gun=(-.004, 0, .002), gun_rot=(-.02, 0, 0), ribs=(-.002, 0, 0)),
+    ], weapon="pistol", events={"fire": 0}),
+    Act("m10-fire-shotgun", 40, [
+        K(2, "hit", sho_r=(-.090, -.014, .022), ribs=(-.20, -.115, .055), spine=(-.08, -.04, 0),
+          head=(-.06, .04, 0), rpole=(-.14, -.16, .21), pelvis=(-.03, 0, -.02),
+          gun=(-.073, -.050, .025), gun_rot=(-.13, -.032, 0), rfoot=(-.02, 0, 0), aim=.38),
+        K(5, sho_r=(-.072, -.015, .020), ribs=(-.18, -.095, .04), spine=(-.075, -.03, 0),
+          head=(-.09, .055, .02), rpole=(-.12, -.14, .20), pelvis=(-.026, 0, -.018),
+          gun=(-.067, -.050, .027), gun_rot=(-.11, -.028, 0), aim=.47),
+        K(9, sho_r=(-.02, 0, 0), ribs=(-.055, -.030, .018), spine=(-.022, 0, 0), head=(-.03, .025, 0),
+          rpole=(-.035, -.04, .06), pelvis=(-.01, 0, -.008), gun=(-.014, -.020, 0), gun_rot=(-.025, 0, 0), aim=.86),
+        K(12, ribs=(.012, 0, 0), spine=(.004, 0, 0), aim=1, cant=0, fore=0),
+        K(14, ribs=(.02, 0, 0), cant=.05, fore=-.005),
+        K(18, "hit", ribs=(.055, .06, 0), head=(.04, 0, 0), cant=.18, fore=-.143, lpole=(-.09, .14, .10), gun=(0, .005, -.006)),
+        K(21, ribs=(.05, .045, 0), head=(.035, 0, 0), cant=.16, fore=-.139, lpole=(-.08, .13, .08), gun=(0, .004, -.005)),
+        K(24, "hit", ribs=(.02, 0, 0), head=(.012, 0, 0), cant=-.01, fore=.008),
+        K(28, ribs=(-.006, 0, 0), cant=.004, fore=0),
+        K(33, ribs=(.002, 0, 0)),
+    ], weapon="shotgun", events={"fire": 0, "pumpBack": 18, "shell": 18, "pumpForward": 24}),
+    Act("m10-fire-rocket", 44, [
+        K(1, "lin", sho_r=(-.06, 0, 0), ribs=(-.14, 0, 0), spine=(-.08, 0, 0), pelvis=(-.05, 0, -.025),
+          head=(-.04, 0, 0), gun=(-.06, 0, 0)),
+        K(3, "hit", sho_r=(-.115, -.025, -.030), ribs=(-.20, -.17, -.08), spine=(-.10, -.055, -.045), pelvis=(-.06, 0, -.03),
+          head=(-.10, .09, .035), gun=(-.112, -.02, -.03), gun_rot=(-.045, -.06, 0), rpole=(-.18, -.12, .09),
+          aim=.48, rfoot=(-.05, 0, 0), lfoot=(0, 0, .02)),
+        K(8, sho_r=(-.096, -.024, -.036), ribs=(-.18, -.155, -.085), spine=(-.09, -.045, -.04), pelvis=(-.04, 0, -.02),
+          head=(-.08, .07, .03), gun=(-.092, -.016, -.025), gun_rot=(-.038, -.045, 0), rpole=(-.13, -.10, .07),
+          aim=.55, rfoot=(-.05, 0, 0), lfoot=(0, 0, .008)),
+        K(16, sho_r=(-.016, 0, 0), ribs=(-.04, 0, 0), spine=(-.02, 0, 0), pelvis=(-.012, 0, -.006),
+          head=(-.012, 0, 0), gun=(-.016, 0, 0), rfoot=(-.05, 0, 0)),
+        K(24, ribs=(.03, .025, .012), spine=(.008, 0, 0), gun=(.006, 0, 0), gun_rot=(.012, 0, 0), aim=1, rfoot=(-.05, 0, 0)),
+        K(32, ribs=(-.004, 0, 0), rfoot=(-.05, 0, 0)),
+        K(44, "ease", rfoot=(-.05, 0, 0)),
+    ], weapon="rocket", events={"fire": 0}),
+]
+
+
+# --- Reloads ------------------------------------------------------------------
+def mag_reload(name, weapon, frames, magwell, handle, extra=None):
+    """Rifle/plasma/pistol magazine change; frames scale the reviewed 96-frame take."""
+    s = frames / 96
+    f = lambda n: round(n * s)
+    mx, my, mz = magwell
+    hx, hy, hz = handle
+    keys = [
+        K(f(6), cant=.40, gun_rot=(.17, 0, 0), gun=(-.04, .10, -.05), head=(.20, -.18, 0), ribs=(.04, .03, 0),
+          aim=.15, sik=1),
+        K(f(12), cant=.42, gun_rot=(.18, .02, 0), gun=(-.045, .11, -.055), head=(.22, -.20, 0), ribs=(.05, .035, 0),
+          aim=0, sik=0, lgun=(mx + .03, my + .02, mz), lgun_w=1),
+        K(f(16), "hit", cant=.43, gun_rot=(.18, .02, 0), gun=(-.045, .11, -.05), head=(.23, -.20, 0),
+          ribs=(.05, .035, 0), lgun=(mx + .02, my - .01, mz), lgun_w=1, curl_l=.7),
+        K(f(21), cant=.57, gun_rot=(.17, .07, 0), gun=(-.04, .10, -.05), head=(.16, -.08, 0),
+          lgun=(mx, my - .16, mz), lgun_w=1, curl_l=1.15),
+        K(f(28), lgun_w=0, cant=.54, gun_rot=(.16, .08, 0), head=(.10, .04, 0), ribs=(.05, .09, .02),
+          left=(.32, .44, 1.13), lpole=(0, .13, .06), lwrist=(.30, .20, -.10)),
+        K(f(36), "hit", lgun_w=0, left=(.12, .32, 1.10), lwrist=(.55, .28, 0), curl_l=1.2),
+        K(f(39), lgun_w=0, left=(.14, .33, 1.13), lwrist=(.50, .24, 0), curl_l=1.25),
+        K(f(44), left=(.36, .44, 1.27), lgun_w=0, lwrist=(.22, .10, 0)),
+        K(f(48), cant=.52, gun_rot=(.17, .05, 0), head=(.22, -.16, 0), ribs=(.05, .06, 0),
+          lgun=(mx, my - .14, mz), lgun_w=1),
+        K(f(52), "hit", cant=.42, gun_rot=(.15, .02, 0), head=(.20, -.17, 0), ribs=(.08, .035, 0),
+          lgun=(mx, my, mz), curl_l=1.1),
+        K(f(55), cant=.41, gun_rot=(.16, .02, 0), ribs=(.05, .035, 0), lgun=(mx, my + .03, mz)),
+        K(f(60), cant=.30, gun_rot=(.12, .01, 0), gun=(-.03, .08, -.035), head=(.16, -.12, 0),
+          lgun=(hx, hy, hz), curl_l=.9),
+        K(f(64), "hit", cant=.28, lgun=(hx, hy, hz - .06), curl_l=1.2),
+        K(f(67), "go", cant=.26, gun_rot=(.10, .01, .017), lgun=(hx + .01, hy + .02, hz - .02), curl_l=.8),
+        K(f(69), gun_rot=(.10, .01, -.015)),
+        K(f(71), gun_rot=(.09, .0, .008), sik=0),
+        K(f(76), cant=.12, gun=(-.012, .03, -.01), gun_rot=(.04, 0, 0), head=(.08, -.04, 0), lgun_w=1, sik=.75),
+        K(f(80), cant=0, gun=(0, 0, 0), gun_rot=(0, 0, 0), head=(.01, 0, 0), ribs=(0, 0, 0), sik=1, aim=.3),
+        K(f(88), aim=1, gun=(.008, 0, .004), ribs=(-.008, 0, 0)),
+        K(f(92), gun=(-.002, 0, 0), ribs=(.003, 0, 0)),
+    ]
+    if extra:
+        keys.extend(extra)
+    return Act(name, frames, keys, weapon=weapon,
+               events={"magOut": f(16), "magIn": f(52), "boltBack": f(64), "boltRelease": f(67)})
+
+
+RELOADS = [
+    mag_reload("m10-reload", "rifle", 96, magwell=(.06, -.20, .09), handle=(.05, .13, -.04)),
+    mag_reload("m10-reload-plasma", "plasma", 102, magwell=(.08, -.20, -.04), handle=(.09, .20, .02)),
+]
+
+
+def pistol_reload():
+    return Act("m10-reload-pistol", 51, [
+        K(4, cant=.35, gun_rot=(.25, 0, 0), gun=(-.12, .06, -.08), head=(.12, -.06, 0), aim=.2, sik=.3),
+        K(7, "hit", cant=.40, gun_rot=(.28, 0, 0), gun=(-.13, .06, -.09), aim=0, sik=0,
+          left=(.40, .10, 1.30), curl_l=.6),
+        K(16, left=(.08, .21, 1.06), lwrist=(.4, 0, 0)),
+        K(19, "hit", left=(.06, .21, 1.03), curl_l=1.2),
+        K(28, cant=.38, lgun=(.02, -.30, -.03), lgun_w=1),
+        K(32, "hit", cant=.40, gun_rot=(.24, 0, 0), lgun=(.02, -.21, -.03), ribs=(.03, 0, 0)),
+        K(35, gun_rot=(.25, 0, 0), ribs=(.01, 0, 0)),
+        K(39, "go", gun_rot=(.10, 0, .02), cant=.10, lgun=(.06, .06, -.05), curl_l=.8),
+        K(43, cant=0, gun=(-.01, 0, 0), gun_rot=(0, 0, 0), sik=1, aim=.6),
+        K(47, aim=1, gun=(.006, 0, .003)),
+    ], weapon="pistol", events={"magOut": 7, "magIn": 32, "slideRelease": 39})
+
+
+def shell_reload():
+    keys = [
+        K(6, cant=.55, gun_rot=(.16, .04, 0), gun=(-.03, .08, -.06), head=(.16, -.16, 0), ribs=(.04, .04, 0),
+          aim=.2, sik=.5),
+        K(10, cant=.70, gun_rot=(.21, .05, 0), gun=(-.035, .09, -.07), head=(.20, -.20, 0), aim=0, sik=0),
+    ]
+    events = {}
+    for i in range(4):
+        c = 12 + 22 * i
+        keys += [
+            K(c + 6, "hit", left=(.13, .19, 1.13), lwrist=(.35, 0, 0), lgun_w=0, curl_l=1.1,
+              ribs=(.04, .05 + .005 * i, 0), head=(.17, -.14, 0)),
+            K(c + 11, lgun=(.00, -.20, .02), lgun_w=1, curl_l=1.15, ribs=(.04, .04, 0), head=(.20, -.20, 0)),
+            K(c + 14, "hit", lgun=(.00, -.12, .04), lgun_w=1, curl_l=1.05, gun_rot=(.205, .05, .01)),
+            K(c + 18, "go", lgun=(-.01, -.16, .00), lgun_w=1, curl_l=.8, gun_rot=(.21, .05, 0)),
+        ]
+        events[f"shell{i + 1}"] = c + 14
+    keys += [
+        K(100, cant=.50, gun_rot=(.10, .03, 0), sik=1, lgun_w=0, curl_l=1.25, head=(.12, -.10, 0)),
+        K(104, "hit", cant=.40, fore=-.09, gun_rot=(.06, .02, 0), ribs=(.05, .02, 0)),
+        K(108, "hit", cant=.20, fore=.008, gun_rot=(.02, 0, 0), ribs=(.0, 0, 0)),
+        K(110, cant=.12, fore=0, aim=.4),
+        K(116, cant=0, gun=(0, 0, 0), gun_rot=(0, 0, 0), head=(.01, 0, 0), aim=1),
+        K(120, gun=(.006, 0, .003), ribs=(-.006, 0, 0)),
+    ]
+    events.update({"pumpBack": 104, "pumpForward": 108})
+    return Act("m10-reload-shotgun", 126, keys, weapon="shotgun", events=events)
+
+
+def tube_reload():
+    # The receiver dips to the hip; the off hand takes the cartridge from
+    # the pack, follows the rear opening and seats it before the tube rises.
+    low = dict(gun=(.09, .12, -.46), gun_rot=(.26, -.28, 0), cant=-.20, carry=.45)
+    return Act("m10-reload-rocket", 126, [
+        K(4, sik=.6, aim=.6, gun=(.02, .02, -.08), gun_rot=(.08, -.04, 0), carry=.8),
+        K(10, sik=0, aim=0, left=(.40, .02, 1.50), curl_l=.6),
+        K(16, "ease", head=(.14, .10, 0), ribs=(.04, .06, 0), spine=(.03, .04, 0), **low),
+        K(26, left=(.25, .02, 1.80), lwrist=(-.60, 0, 0), head=(.06, .30, 0),
+          ribs=(-.04, .18, .04), **low),
+        K(36, left=(.02, -.11, 1.88), lwrist=(-.8, -.3, 0), head=(0, .35, 0),
+          ribs=(-.06, .20, .04), curl_l=.6),
+        K(40, "hit", left=(-.04, -.12, 1.83), curl_l=1.30, lgun_w=0),
+        K(43, left=(-.05, -.11, 1.85), curl_l=1.35, lgun_w=0),
+        K(54, left=(-.09, .13, 1.84), lwrist=(-.4, 0, 0), head=(.06, .20, 0),
+          ribs=(-.02, .12, .02), lgun_w=0),
+        K(66, left=(-.17, .08, 1.72), lwrist=(.2, 0, 0), head=(.10, -.02, 0),
+          ribs=(.02, .02, 0), lgun_w=.3),
+        K(70, lgun=(.06, .15, -.80), lgun_w=1),
+        K(74, "hit", lgun=(.04, .14, -.74), lgun_w=1, ribs=(.03, 0, 0)),
+        K(82, "hit", lgun=(.04, .14, -.65), ribs=(.08, 0, 0), head=(.12, 0, 0)),
+        K(86, lgun=(.07, .16, -.72), ribs=(.04, 0, 0), curl_l=.8),
+        K(92, lgun_w=0, left=(.24, .04, 1.48), head=(.10, .20, 0), **low),
+        K(104, gun=(.02, .02, -.06), gun_rot=(.04, -.04, 0), cant=0, carry=.9,
+          sik=.4, aim=.3, head=(.04, .12, 0)),
+        K(110, gun=(0, 0, .015), gun_rot=(-.02, 0, 0), sik=1, aim=1, carry=1),
+        K(116, gun=(0, 0, -.006), gun_rot=(.01, 0, 0), ribs=(-.01, 0, 0)),
+    ], weapon="rocket", events={"lower": 16, "grab": 40, "load": 74, "seat": 82})
+
+
+RELOADS += [pistol_reload(), shell_reload(), tube_reload()]
+
+
+# --- Switch -------------------------------------------------------------------
+SWITCH = Act("m10-switch", 40, [
+    K(3, sik=.6, aim=.7, gun=(-.02, .0, -.04), gun_rot=(.10, 0, 0)),
+    K(6, "cr", sik=0, aim=.2, left=(.30, .10, 1.36), curl_l=.7),
+    K(10, "ease", gun=(-.16, -.06, -.42), gun_rot=(.96, -.10, 0), cant=.5, carry=.3, aim=0,
+      ribs=(.05, -.15, 0), head=(.18, -.20, 0), spine=(.04, -.04, 0), left=(.26, .14, 1.30)),
+    K(14, "hit", gun=(-.18, -.07, -.46), gun_rot=(1.02, -.12, 0), cant=.55, ribs=(.06, -.17, 0),
+      head=(.20, -.22, 0)),
+    K(18, gun=(-.15, -.05, -.38), gun_rot=(.70, -.08, 0), cant=.35, ribs=(.04, -.10, 0), head=(.14, -.12, 0)),
+    K(22, gun=(-.08, -.03, -.18), gun_rot=(.35, -.03, 0), cant=.15, carry=.7, ribs=(.02, -.04, 0),
+      head=(.08, -.04, 0), left=(.40, .02, 1.42)),
+    K(26, gun=(-.02, 0, -.03), gun_rot=(.05, 0, 0), cant=.02, carry=1, aim=.5, sik=.2),
+    K(30, gun=(.0, 0, .0), gun_rot=(-.01, 0, 0), cant=0, sik=.9, ribs=(0, 0, 0), head=(0, 0, 0), aim=.9),
+    K(32, "hit", gun=(.01, 0, .004), sik=1, aim=1),
+    K(36, gun=(-.002, 0, 0)),
+], weapon="shotgun", events={"stow": 10, "swap": 14, "draw": 18, "ready": 32})
+
+
+# --- Hits (additive upper deltas from ready) ---------------------------------
+def hit_light(name, ribs, spine, head, gun, cant=0.):
+    shoulder = (gun[0] * 1.25, gun[1], .022)
+    # The ribs recoil first. The receiver sinks against the hit, leaving the
+    # firing silhouette distinct from the rising muzzle of an outgoing shot.
+    receiver = (-2.7 * ribs[0], -.6 * ribs[1] - .07, .11)
+    return Act(name, 18, [
+        peak(2, "lin", 1.10, ribs=ribs, spine=spine, head=tuple(h * .4 for h in head),
+             gun=gun, cant=cant, sho_r=shoulder),
+        peak(4, "hit", 1.75, ribs=ribs, spine=spine, head=head, gun=gun, cant=cant, sho_r=shoulder),
+        peak(7, scale=1.40, ribs=ribs, spine=spine, head=head, gun=gun, cant=cant, sho_r=shoulder),
+        K(4, aim=.28, pelvis=(0, 0, -.012), gun_rot=receiver, sik=.50,
+          left=(.40, .37, 1.49), curl_l=.65),
+        K(7, gun_rot=tuple(v * .82 for v in receiver), sik=.54),
+        K(12, gun_rot=(0, 0, 0), sik=.92),
+        K(11, ribs=tuple(-r * .25 for r in ribs), spine=tuple(-s * .2 for s in spine),
+          head=tuple(-h * .15 for h in head), gun=tuple(-g * .2 for g in gun), cant=-cant * .2, aim=.8),
+        K(15, ribs=(0, 0, 0), spine=(0, 0, 0), head=tuple(-h * .07 for h in head), gun=(0, 0, 0), cant=0, aim=1),
+    ], weapon="rifle", additive=True)
+
+
+def hit_heavy(name, ribs, spine, head, gun, cant=0., left=(.30, .36, 1.42)):
+    return Act(name, 36, [
+        K(3, "hit", ribs=ribs, spine=spine, head=tuple(h * .4 for h in head), gun=gun, cant=cant,
+          pelvis=(0, 0, -.03), aim=.3, sik=.3, left=left),
+        peak(6, "hit", 1.32, ribs=ribs, spine=spine, head=head, gun=gun, cant=cant, sho_r=(gun[0], gun[1], .035)),
+        K(11, ribs=tuple(r * .8 for r in ribs), spine=tuple(s * .75 for s in spine),
+          head=tuple(h * .7 for h in head), gun=tuple(g * .5 for g in gun), cant=cant * .5, sik=.35, aim=.5),
+        K(18, ribs=tuple(-r * .18 for r in ribs), spine=tuple(-s * .12 for s in spine),
+          head=tuple(-h * .15 for h in head), gun=tuple(-g * .1 for g in gun), cant=-cant * .1, sik=.8, aim=.85),
+        K(26, ribs=tuple(r * .04 for r in ribs), head=tuple(h * .03 for h in head), sik=1, aim=1),
+    ], weapon="rifle", additive=True)
+
+
+HITS = [
+    hit_light("m10-hit-front", ribs=(-.16, .08, .045), spine=(-.06, .03, 0), head=(-.14, -.055, 0), gun=(-.03, .025, -.01)),
+    hit_light("m10-hit-back", ribs=(.14, 0, 0), spine=(.05, 0, 0), head=(.10, 0, 0), gun=(.02, 0, -.01)),
+    hit_light("m10-hit-left", ribs=(0, .10, .14), spine=(0, .03, .05), head=(0, 0, -.08), gun=(0, -.02, 0), cant=-.10),
+    hit_light("m10-hit-right", ribs=(0, -.10, -.14), spine=(0, -.03, -.05), head=(0, 0, .08), gun=(0, .02, 0), cant=.10),
+    hit_heavy("m10-hit-heavy-front", ribs=(-.30, 0, 0), spine=(-.10, 0, 0), head=(-.24, 0, 0), gun=(-.06, 0, .03)),
+    hit_heavy("m10-hit-heavy-back", ribs=(.26, 0, 0), spine=(.10, 0, 0), head=(.20, 0, 0), gun=(.03, 0, -.04)),
+    hit_heavy("m10-hit-heavy-left", ribs=(0, .18, .26), spine=(0, .06, .10), head=(0, 0, -.16), gun=(0, -.04, 0),
+              cant=-.18, left=(.20, .45, 1.40)),
+    hit_heavy("m10-hit-heavy-right", ribs=(0, -.18, -.26), spine=(0, -.06, -.10), head=(0, 0, .16), gun=(0, .04, 0),
+              cant=.18, left=(.36, .30, 1.48)),
+]
+
+
+# --- Deaths (full body, knees first, handed to the ragdoll) ------------------
+# Kneel geometry: hips ~.58, knees on the deck, shins back, toes tucked.
+KNEEL_FEET = dict(lfoot=(-.50, -.02, -.085), rfoot=(.02, .02, -.085), lfoot_rot=(1.05, 0, 0), rfoot_rot=(1.05, 0, 0))
+
+
+def death_forward(name, contact, push, release_side=1):
+    cx, cy = push
+    return Act(name, 66, [
+        K(2, "hit", pelvis=(cx * .06, cy * .06, -.01), ribs=contact, spine=tuple(c * .3 for c in contact),
+          head=tuple(c * .3 for c in contact), stance=.6, aim=.5),
+        K(4, ribs=tuple(c * .9 for c in contact), head=tuple(c * .9 for c in contact), sik=.3),
+        K(8, pelvis=(cx * .08 - .02, cy * .08, -.16), ribs=tuple(c * .3 for c in contact), spine=(.10, 0, 0),
+          head=(-.05, 0, 0), stance=.3, aim=0, sik=0, left=(.38, .30, 1.20), curl_l=.5,
+          lfoot=(-.04, 0, 0), lknee=(.2, 0, -.2), rknee=(.2, 0, -.2)),
+        K(12, "cr", pelvis=(-.01, 0, -.28), spine=(.18, 0, .03), ribs=(.08, .04, 0), curl_r=.4,
+          gun=(.02, .02, -.30), gun_rot=(.5, .2, 0), carry=0, lfoot=(-.20, -.01, -.03), lfoot_rot=(.4, 0, 0),
+          rfoot_rot=(.4, 0, 0)),
+        K(20, "hit", hips_rot=(0, 0, 0), pelvis=(-.04, 0, -.50), spine=(.30, 0, .04), ribs=(.12, .04, 0), head=(.08, 0, 0),
+          left=(.40, .32, .80), gun=(.06, .02, -.62), gun_rot=(.9, .3, 0), stance=0, **KNEEL_FEET),
+        K(24, pelvis=(-.03, 0, -.47), spine=(.38, 0, .04), ribs=(.14, .04, 0), head=(.10, 0, 0)),
+        K(30, hips_rot=(.42, 0, 0), pelvis=(.08, 0, -.60), spine=(.58, 0, .08), ribs=(.24, .05, 0), head=(.10, .1, 0),
+          left=(.70, .34, .42), lwrist=(.6, 0, 0), gun=(.30, .05, -.95), gun_rot=(1.2, .4, 0), curl_l=.3),
+        K(36, hips_rot=(.91, 0, 0), pelvis=(.18, 0, -.72), spine=(.30, 0, .10), ribs=(.04, .05, 0), head=(-.10, .3, 0),
+          left=(.86, .36, .28), gun=(.45, .02, -1.03), lfoot=(-.62, -.02, -.10), rfoot=(-.10, .02, -.10)),
+        K(40, "hit", hips_rot=(1.30, .04, .13), pelvis=(.26, 0, -.79), spine=(.08, 0, .12), ribs=(-.10, .06, 0), head=(-.12, .70, .12),
+          left=(.95, .40, .24), gun=(.55, .0, -1.12), lfoot=(-.70, -.02, -.11), rfoot=(-.16, .02, -.11),
+          lknee=(.0, .1, -.3), rknee=(.0, -.1, -.3), lfoot_rot=(1.4, 0, 0), rfoot_rot=(1.4, 0, 0)),
+        K(44, hips_rot=(1.26, .04, .13), pelvis=(.27, 0, -.77), spine=(.09, 0, .12), ribs=(-.085, .06, 0), head=(-.14, .68, .12)),
+        K(52, "ease", hips_rot=(1.30, .04, .13), pelvis=(.27, 0, -.79), spine=(.08, 0, .12), ribs=(-.10, .06, 0), head=(-.13, .70, .12),
+          curl_l=.25, curl_r=.3),
+    ], weapon="rifle", layer="full", hold_end=True, deck_clamp=True, impact=2, handoff=55,
+        events={"impact": 2, "weaponRelease": 12, "kneesDown": 20, "chestDown": 40})
+
+
+def death_side(name, side):
+    s = side  # +1 falls to the marine's left, -1 to the right
+    return Act(name, 66, [
+        K(2, "hit", pelvis=(0, s * .06, -.01), ribs=(0, s * .10, -s * .30), spine=(0, 0, -s * .08),
+          head=(0, 0, -s * .10), stance=.6, aim=.5),
+        K(4, ribs=(0, s * .10, -s * .28), head=(0, 0, -s * .30), sik=.3),
+        K(8, pelvis=(-.02, s * .08, -.16), ribs=(.05, s * .05, -s * .12), spine=(.10, 0, -s * .05),
+          head=(0, 0, -s * .12), stance=.3, aim=0, sik=0, left=(.34, .34, 1.20), curl_l=.5,
+          lknee=(.2, 0, -.2), rknee=(.2, 0, -.2)),
+        K(12, pelvis=(-.03, s * .10, -.28), spine=(.16, 0, -s * .12), ribs=(.06, 0, -s * .08), curl_r=.4,
+          gun=(.0, .0, -.30), gun_rot=(.5, .1, 0), carry=0, lfoot_rot=(.4, 0, 0), rfoot_rot=(.4, 0, 0),
+          lfoot=(-.20, -.01, -.03)),
+        K(20, "hit", hips_rot=(0, 0, 0), pelvis=(-.04, s * .12, -.50), spine=(.24, 0, -s * .18), ribs=(.10, 0, -s * .10),
+          head=(.06, 0, -s * .1), gun=(.02, .0, -.60), gun_rot=(.9, .2, 0), stance=0, left=(.36, .36, .85),
+          **KNEEL_FEET),
+        K(30, hips_rot=(.09, 0, -s * .28), pelvis=(-.02, s * .26, -.62), spine=(.40, s * .10, -s * .70), ribs=(.10, s * .05, -s * .30),
+          head=(.06, 0, -s * .2), left=(.30, .30 + s * .25, .50) if s > 0 else (.40, .55, .60),
+          gun=(.10, s * .30, -.95)),
+        K(40, "hit", hips_rot=(.18, s * .05, -s * 1.05), pelvis=(.0, s * .40, -.80), spine=(.20, s * .10, -s * .25), ribs=(.04, s * .06, -s * .10),
+          head=(.10, -s * .2, s * .25), left=(.30, .75, .27) if s > 0 else (.30, -.15, .41),
+          gun=(.10, s * .60 + .1, -1.04), lfoot=(-.42, s * .10, -.09), rfoot=(.0, s * .14, -.09),
+          lknee=(.0, s * .3, -.3), rknee=(.0, s * .3, -.3)),
+        K(44, hips_rot=(.17, s * .05, -s * 1.02), pelvis=(.0, s * .40, -.78), spine=(.18, s * .10, -s * .24), ribs=(.04, s * .06, -s * .09)),
+        K(52, "ease", hips_rot=(.18, s * .05, -s * 1.05), pelvis=(.0, s * .40, -.80), spine=(.20, s * .10, -s * .25), ribs=(.04, s * .06, -s * .10),
+          curl_l=.25, curl_r=.3),
+    ], weapon="rifle", layer="full", hold_end=True, deck_clamp=True, impact=2, handoff=55,
+        events={"impact": 2, "weaponRelease": 12, "kneesDown": 20, "bodyDown": 40})
+
+
+DEATHS = [
+    death_forward("m10-death", contact=(-.35, 0, 0), push=(-1, 0)),
+    death_forward("m10-death-back", contact=(.30, 0, 0), push=(1, 0)),
+    death_side("m10-death-left", -1),
+    death_side("m10-death-right", 1),
+]
+
+
+# --- Casts ----------------------------------------------------------------------
+SLAM = Act("m10-cast-seismic-slam", 63, [
+    K(4, sik=0, aim=0, gun=(-.22, -.06, -.42), gun_rot=(.70, -.05, 0), carry=.2, cant=.2,
+      left=(.30, .26, 1.70), curl_l=1.3, stance=.5, ribs=(-.04, .04, 0)),
+    K(8, gun=(-.31, -.10, -.48), gun_rot=(1.03, -.34, 0), carry=0, left=(.16, .40, 2.12), lwrist=(-.5, 0, 0),
+      curl_l=1.7, spine=(-.25, .10, 0), ribs=(-.10, .06, 0), head=(-.10, 0, 0), pelvis=(-.05, 0, .02),
+      lfoot=(.02, 0, .06), stance=0),
+    K(13, "lin", hips_rot=(0, 0, 0), rfoot=(0, 0, 0), rfoot_rot=(0, 0, 0), knuckles=.15, left=(.14, .48, 2.16), lwrist=(-.6, 0, 0), spine=(-.29, .10, 0), ribs=(-.14, .06, 0),
+      head=(-.12, 0, 0), pelvis=(-.06, 0, .025), lfoot=(.04, 0, .08), curl_l=1.8),
+    K(17, "hit", knuckles=1, curl_l=1.8, left=(1.14, .36, .205), lwrist=(.98, 0, 0),
+      hips_rot=(.23, -.21, -.07), spine=(.55, -.42, -.29), ribs=(.15, -.29, -.16), lpole=(.30, .40, .90),
+      neck=(-.18, .14, .12), head=(-.09, .27, .12), pelvis=(.295, .25, -.62),
+      gun=(-.60, -.12, -.62), gun_rot=(1.55, -1.65, 0),
+      lfoot=(.025, -.035, 0), rfoot=(-.32, 0, -.085), rfoot_rot=(1.0, 0, 0), rknee=(.0, 0, -.35)),
+    K(21, knuckles=1, curl_l=1.8, left=(1.14, .36, .205), hips_rot=(.24, -.21, -.07), spine=(.57, -.42, -.29),
+      ribs=(.16, -.29, -.16), pelvis=(.305, .26, -.62), lpole=(.30, .40, .90)),
+    K(25, "go", knuckles=.88, left=(1.022, .401, .312), hips_rot=(.21, -.143, -.04), spine=(.548, -.276, -.183),
+      pelvis=(.206, .17, -.54), head=(.04, .16, .07), neck=(-.10, .10, .05), lpole=(.30, .40, .90)),
+    K(31, knuckles=.35, hips_rot=(.128, -.023, 0), left=(.60, .288, .797), lwrist=(.4, 0, 0), spine=(.37, -.08, -.023), ribs=(.035, -.003, 0), pelvis=(.06, .025, -.30), lpole=(.30, .40, .90),
+      curl_l=1.2),
+    K(41, knuckles=0, hips_rot=(.06, 0, 0), spine=(.22, 0, 0), ribs=(.03, 0, 0), pelvis=(.02, 0, -.20), head=(.08, 0, 0),
+      gun=(-.10, -.04, -.40), gun_rot=(.55, -.05, 0), carry=.3, left=(.38, .18, 1.20), stance=.4,
+      lfoot=(.06, 0, 0), rfoot=(-.12, 0, -.02), rfoot_rot=(.2, 0, 0), rknee=(0, 0, 0)),
+    K(49, spine=(.04, 0, 0), pelvis=(0, 0, -.03), gun=(-.02, 0, -.06), gun_rot=(.08, 0, 0), carry=.9,
+      cant=0, aim=1, sik=.5, stance=.9, lfoot=(0, 0, 0), rfoot=(0, 0, 0), rfoot_rot=(0, 0, 0)),
+    K(57, "hit", sik=1, gun=(.008, 0, .004), gun_rot=(0, 0, 0), spine=(-.006, 0, 0), stance=1),
+], weapon="shotgun", layer="full", impact=17, interrupt=43, deck_clamp=True,
+    events={"windup": 8, "impact": 17, "lift": 27})
+
+
+NOVA = Act("m10-cast-cryo-nova", 34, [
+    K(3, pelvis=(0, 0, -.10), spine=(.15, 0, 0), ribs=(.05, 0, 0), head=(.10, 0, 0), sik=0, aim=0, stance=.3,
+      left=(.30, .10, 1.48), lwrist=(.2, .6, 0), gun=(-.26, .20, -.04), gun_rot=(-.4, .7, 0), carry=0,
+      curl_l=1.3, curl_r=1.0),
+    K(6, "hit", pelvis=(0, 0, -.04), spine=(-.22, 0, 0), ribs=(-.08, 0, 0), head=(-.15, 0, 0), stance=0,
+      left=(.06, .62, 1.62), lwrist=(-.2, 1.2, 0), gun=(-.48, -.32, .04), gun_rot=(-.10, -1.35, 0),
+      curl_l=-.3, lfoot=(0, 0, .02), rfoot=(0, 0, .02)),
+    K(12, pelvis=(0, 0, -.05), spine=(-.24, 0, 0), ribs=(-.09, 0, 0), head=(-.16, 0, 0),
+      left=(.04, .65, 1.64), gun=(-.50, -.35, .05), gun_rot=(-.12, -1.42, 0), lfoot=(0, 0, .015),
+      rfoot=(0, 0, .015)),
+    K(18, pelvis=(0, 0, -.06), spine=(-.05, 0, 0), ribs=(0, 0, 0), head=(-.02, 0, 0), stance=.5,
+      left=(.28, .40, 1.44), lwrist=(0, .5, 0), gun=(-.28, -.12, -.04), gun_rot=(.10, -.6, 0), curl_l=.6,
+      lfoot=(0, 0, 0), rfoot=(0, 0, 0)),
+    K(24, gun=(-.06, -.02, -.02), gun_rot=(.05, -.1, 0), carry=.8, stance=.9, left=(.42, .10, 1.46),
+      pelvis=(0, 0, -.015), spine=(.02, 0, 0), aim=.6),
+    K(28, aim=1, gun=(0, 0, 0), gun_rot=(0, 0, 0), carry=1, stance=1, sik=.5),
+    K(30, "hit", sik=1, gun=(.006, 0, .003)),
+], weapon="rifle", layer="full", impact=6, interrupt=20, events={"impact": 6})
+
+
+# Legacy-tuned casts converted to the channel author. Their anticipation and
+# action silhouettes are kept; the conversion adds support-hand release and
+# regrip, aim weights, moving holds (never two identical keys), finger curl,
+# impact markers and an interrupt at 60% of recovery.
+LEGACY_CAST_TUNING = {
+    # name: (impact seconds, action curl of the free hand, curl of the gun hand)
+    "ram": (.12, 1.6, 1.0), "bulwark": (.15, 1.6, 1.0), "railbreaker": (.30, 1.2, 1.0),
+    "frost-trail": (.13, -.2, 1.0), "glacier": (.24, -.1, 1.0), "whiteout": (.30, -.25, 1.0),
+    "afterburn": (.12, 1.5, 1.0), "flashfire": (.14, -.25, 1.0), "napalm-charge": (.33, 1.3, 1.0),
+    "meltdown": (.14, -.3, 1.0), "static-step": (.12, -.2, 1.0), "overload": (.13, -.25, 1.0),
+    "tesla-pylon": (.24, 1.5, 1.0), "overclock": (.17, -.2, 1.0),
+}
+KNEE_DEFAULT = {"L": (.85, .22, .52), "R": (.85, -.22, .52)}
+
+
+def _sub(a, b):
+    return tuple(x - y for x, y in zip(a, b))
+
+
+def _add(a, b):
+    return tuple(x + y for x, y in zip(a, b))
+
+
+def convert_legacy(clip, impact, curl_free, curl_gun):
+    short = clip.name.removeprefix("m10-cast-")
+    weapon = ("rifle" if short in ("frost-trail", "glacier", "whiteout") else
+              "rocket" if short in ("afterburn", "flashfire", "napalm-charge", "meltdown") else
+              "plasma" if short in ("static-step", "overload", "tesla-pylon", "overclock") else "shotgun")
+    frames = round(clip.duration * FPS)
+    impact_frame = round(impact * FPS)
+    keys, last = [], None
+    inner = clip.poses[1:-1]
+    for p in inner:
+        f = round(p.time * FPS)
+        neutral = not any(any(v) for v in (p.pelvis, p.spine, p.ribs, p.head, p.left_foot, p.right_foot,
+                                           p.right_wrist, p.left_wrist, p.left_delta, p.right_delta,
+                                           p.firing_shoulder, p.shoulder_turn)) and p.left is None and p.right is None
+        ch = dict(pelvis=p.pelvis, spine=p.spine, ribs=p.ribs, head=p.head, sho_r=p.firing_shoulder,
+                  sho_r_rot=p.shoulder_turn, lfoot=p.left_foot, rfoot=p.right_foot,
+                  lknee=_sub(p.left_knee, KNEE_DEFAULT["L"]) if p.left_knee else (0, 0, 0),
+                  rknee=_sub(p.right_knee, KNEE_DEFAULT["R"]) if p.right_knee else (0, 0, 0),
+                  gun_rot=p.right_wrist, rhand=_add(p.right, p.right_delta) if p.right is not None else "ready")
+        if neutral:
+            ch.update(aim=1, sik=1, stance=1, carry=1, curl_l=GRIP_CURL[weapon], curl_r=1)
+            if last == "neutral":
+                continue
+            keys.append(K(f, "ease", **ch))
+            last = "neutral"
+            continue
+        ch.update(aim=0, stance=0, carry=0, curl_r=curl_gun)
+        if p.left is not None:
+            ch.update(left=_add(p.left, p.left_delta), lwrist=p.left_wrist, sik=0, curl_l=curl_free)
+        else:
+            ch.update(sik=1)
+        signature = tuple(sorted((k, v) for k, v in ch.items()))
+        if signature == last:
+            # Moving hold: keep driving into the pose rather than freezing.
+            for name in ("pelvis", "spine", "ribs", "head", "gun_rot", "lwrist"):
+                if name in ch:
+                    ch[name] = tuple(v * 1.06 for v in ch[name])
+            if "left" in ch:
+                ch["left"] = _add(ch["left"], (0, 0, .015))
+        keys.append(K(f, "hit" if f == impact_frame else "cr", **ch))
+        last = signature
+    recovery = frames - impact_frame
+    return Act(clip.name, frames, keys, weapon=weapon, layer="full", impact=impact_frame,
+               interrupt=impact_frame + round(.6 * recovery), events={"impact": impact_frame}, deck_clamp=True)
+
+
+def all_acts():
+    casts = {SLAM.name: SLAM, NOVA.name: NOVA}
+    for clip in LEGACY_CASTS:
+        short = clip.name[len("m10-cast-"):]
+        if clip.name in casts:
+            continue
+        impact, curl_free, curl_gun = LEGACY_CAST_TUNING[short]
+        casts[clip.name] = convert_legacy(clip, impact, curl_free, curl_gun)
+    # Keep the existing action durations at the nearest 60 Hz frame. The impact
+    # beats retain their timing; distribute the remaining time over the recovery.
+    for name, end in ((SLAM.name, 53), (NOVA.name, 42)):
+        act = casts[name]
+        def recut(frame):
+            if frame <= act.impact:
+                return frame
+            return act.impact + round((frame - act.impact) * (end - act.impact) / (act.frames - act.impact))
+        casts[name] = replace(act, frames=end, keys=[(recut(f), m, v) for f, m, v in act.keys],
+                              interrupt=recut(act.interrupt), events={k: recut(f) for k, f in act.events.items()})
+
+    rifles = [hit_light("m10-hit-rifle-" + side, ribs, spine, head, gun, cant)
+              for side, ribs, spine, head, gun, cant in (
+                  ("front", (-.19, .11, .065), (-.055, .03, 0), (-.12, -.055, .03), (-.035, .035, -.020), .10),
+                  ("back", (.17, -.035, 0), (.05, 0, 0), (.11, -.02, 0), (.024, 0, -.014), -.03),
+                  ("left", (0, .14, .17), (0, .03, .04), (0, .02, -.10), (0, -.025, 0), -.12),
+                  ("right", (0, -.14, -.17), (0, -.03, -.04), (0, -.02, .10), (0, .025, 0), .12))]
+    overdrives = [replace(casts["m10-cast-" + ability], name="m10-overdrive-" + element)
+                  for element, ability in (("kinetic", "railbreaker"), ("cryo", "whiteout"),
+                                           ("fire", "meltdown"), ("arc", "overclock"))]
+    return [ready(w) for w in WEAPON_IDS] + FIRE + RELOADS + [SWITCH] + HITS + rifles + DEATHS + list(casts.values()) + overdrives
+
+
+# ---------------------------------------------------------------------------
+# Evaluation
+# ---------------------------------------------------------------------------
+def _vadd(a, b, w=1.0):
+    if isinstance(a, tuple):
+        return tuple(x + y * w for x, y in zip(a, b))
+    return a + b * w
+
+
+def _vscale(a, s):
+    return tuple(x * s for x in a) if isinstance(a, tuple) else a * s
+
+
+def _vsub(a, b):
+    return tuple(x - y for x, y in zip(a, b)) if isinstance(a, tuple) else a - b
+
+
+def _zero(v):
+    return tuple(0.0 for _ in v) if isinstance(v, tuple) else 0.0
+
+
+def _tangent(keys, i, side):
+    frame, mode, value = keys[i]
+    n = len(keys)
+
+    def chord(j0, j1):
+        return _vscale(_vsub(keys[j1][2], keys[j0][2]), 1.0 / (keys[j1][0] - keys[j0][0]))
+
+    if mode == "ease":
+        return _zero(value)
+    if mode == "hit":
+        return chord(i - 1, i) if side == "in" and i > 0 else _zero(value)
+    if mode == "go":
+        return chord(i, i + 1) if side == "out" and i < n - 1 else _zero(value)
+    if mode == "lin":
+        if side == "in" and i > 0:
+            return chord(i - 1, i)
+        if side == "out" and i < n - 1:
+            return chord(i, i + 1)
+        return _zero(value)
+    if 0 < i < n - 1:
+        return chord(i - 1, i + 1)
+    return _zero(value)
+
+
+def hermite(keys, frame):
+    if not keys:
+        return None
+    if frame <= keys[0][0]:
+        return keys[0][2]
+    if frame >= keys[-1][0]:
+        return keys[-1][2]
+    i = max(j for j in range(len(keys) - 1) if keys[j][0] <= frame)
+    f0, _, v0 = keys[i]
+    f1, _, v1 = keys[i + 1]
+    h = f1 - f0
+    u = (frame - f0) / h
+    m0 = _tangent(keys, i, "out")
+    m1 = _tangent(keys, i + 1, "in")
+    h00, h10, h01, h11 = 2*u**3 - 3*u**2 + 1, u**3 - 2*u**2 + u, -2*u**3 + 3*u**2, u**3 - u**2
+    if isinstance(v0, tuple):
+        return tuple(h00*a + h10*h*ma + h01*b + h11*h*mb for a, ma, b, mb in zip(v0, m0, v1, m1))
+    return h00*v0 + h10*h*m0 + h01*v1 + h11*h*m1
+
+
+class ActionAuthor:
+    BODY = ["hips", "spine", "ribs", "neck", "head", "shoulder.L", "shoulder.R"]
+    LEGS = ["thigh.L", "shin.L", "ankle.L", "foot.L", "thigh.R", "shin.R", "ankle.R", "foot.R"]
+    FINGERS = [f"{f}.{k}.{s}" for s in "LR" for f in ("finger_index", "finger_middle", "finger_ring",
+                                                      "finger_pinky", "thumb") for k in ("01", "02", "03")]
+    ARM = {s: [f"upper_arm.{s}", f"forearm.{s}", f"hand.{s}"] for s in "LR"}
+
+    def __init__(self, armature, report=False):
+        self.arm = armature
+        self.scene = bpy.context.scene
+        self.scene.render.fps = FPS
+        self.mw = armature.matrix_world.copy()
+        self.mw_inv = self.mw.inverted()
+        self.meshes = [o for o in self.scene.objects if o.type == "MESH"]
+        self.body_mesh = bpy.data.objects.get("k10-body")
+        # Same calibration as the reviewed legacy author (anchor metres).
+        self.weapon = None
+        self.legacy_ready = {}
+        self.load_ready("shotgun")
+        ev = self.body_mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh = ev.to_mesh()
+        points = [ev.matrix_world @ v.co for v in mesh.vertices]
+        heights = [p.z for p in points]
+        self.unit = (max(heights) - min(heights)) / 2.05
+        # Boot toes rotate about the deck on kneels. Do not ground the hidden
+        # under-sole geometry that locomotion also excludes from its contacts.
+        self.sole = {}
+        self.surface_indices = np.flatnonzero(np.asarray(heights) >= -.03).astype(np.int32)
+        group_names = {g.index: g.name for g in self.body_mesh.vertex_groups}
+        self.body_indices = np.asarray([i for i in self.surface_indices.tolist() if mesh.vertices[i].groups and
+                             not group_names[max(mesh.vertices[i].groups, key=lambda g: g.weight).group]
+                             .startswith(("hand", "finger", "thumb", "upper_arm", "forearm"))], dtype=np.int32)
+        for side in "LR":
+            group = self.body_mesh.vertex_groups[f"foot.{side}"].index
+            ankle_inverse = self.ankle_rest[side].inverted()
+            self.sole[side] = [ankle_inverse @ points[i] for i in self.surface_indices.tolist()
+                               if any(g.group == group and g.weight > .5 for g in mesh.vertices[i].groups)]
+        ev.to_mesh_clear()
+        pelvis = self.world("hips").translation
+        # The authored waypoints use a 9.1 cm datum below the actual sole plane.
+        self.deck = .091
+        self.anchor = Vector((pelvis.x, pelvis.y, -self.deck * self.unit))
+        self.report_mode = report
+        self.extras = {}
+        self.reach = {}
+        self.clearance = {}
+        self.weapon_surfaces = self.load_weapon_surfaces() if report else {}
+        self.set_mesh_visibility(False)
+        print(f"M10_ACT unit={self.unit:.4f} deck={self.deck:.4f}", flush=True)
+
+    # -- basic pose helpers ------------------------------------------------
+    def set_mesh_visibility(self, visible):
+        for obj in self.meshes:
+            obj.hide_viewport = not visible
+        bpy.context.view_layer.update()
+
+    def capture_legacy(self, upper):
+        actions = {a.name: a for a in bpy.data.actions}
+        self.arm.animation_data_clear()
+        for bone in self.arm.pose.bones:
+            bone.rotation_mode = "QUATERNION"
+            bone.matrix_basis.identity()
+        self.arm.animation_data_create()
+        self.arm.animation_data.action = actions["stand"]
+        self.scene.frame_set(0)
+        bpy.context.view_layer.update()
+        pose = {b.name: b.matrix_basis.copy() for b in self.arm.pose.bones}
+        self.arm.animation_data.action = actions[upper]
+        self.scene.frame_set(0)
+        bpy.context.view_layer.update()
+        ribs = self.arm.pose.bones["ribs"]
+        for bone in [ribs, *ribs.children_recursive]:
+            pose[bone.name] = bone.matrix_basis.copy()
+        self.arm.animation_data.action = None
+        return pose
+
+    def load_ready(self, weapon):
+        if self.weapon == weapon:
+            return
+        if weapon not in self.legacy_ready:
+            self.legacy_ready[weapon] = self.capture_legacy(LEGACY_UPPER[weapon])
+        self.ready = self.legacy_ready[weapon]
+        self.weapon = weapon
+        self.restore()
+        hand_r, hand_l, tag = self.world("hand.R"), self.world("hand.L"), self.world("tag_weapon")
+        self.hand_to_socket = hand_r.inverted() @ tag
+        self.socket_to_hand = self.hand_to_socket.inverted()
+        self.grip_rotation = tag.to_quaternion().inverted() @ hand_l.to_quaternion()
+        self.hand_l_rest = hand_l.to_quaternion()
+        self.arm_reach = {}
+        for side, names in self.ARM.items():
+            upper, elbow, hand = (self.world(name).translation for name in names)
+            self.arm_reach[side] = .963 * ((elbow - upper).length + (hand - elbow).length)
+        self.ankle_rest = {s: self.world(f"ankle.{s}").copy() for s in "LR"}
+        self.shin_tip, self.tip_local = {}, {}
+        for side in "LR":
+            ankle = self.arm.pose.bones[f"ankle.{side}"].matrix
+            tail = self.arm.pose.bones[f"shin.{side}"].tail.copy()
+            self.shin_tip[side] = tail
+            self.tip_local[side] = ankle.to_3x3().inverted() @ (tail - ankle.translation)
+        self.finger_ref = {}
+        self.closed_fingers = {}
+        hand_rest = self.arm.data.bones["hand.L"].matrix_local.to_quaternion()
+        for name in self.FINGERS:
+            q = self.ready[name].to_quaternion()
+            axis, angle = q.to_axis_angle()
+            self.finger_ref[name] = (axis.copy(), angle)
+        # Each retained finger has a different local roll. Construct the fist
+        # in palm space and convert the result back to each joint's own basis.
+        for finger in ("index", "middle", "ring", "pinky"):
+            parent_goal = Quaternion()
+            for phalanx, flexion in enumerate((62, 138, 202), start=1):
+                name = f"finger_{finger}.{phalanx:02}.L"
+                bone = self.arm.data.bones[name]
+                bind = hand_rest.inverted() @ bone.matrix_local.to_quaternion()
+                radians = math.radians(flexion)
+                forward = Vector((0, math.cos(radians), -math.sin(radians)))
+                goal = (bind @ Vector((0, 1, 0))).rotation_difference(forward) @ bind
+                local_bind = bone.parent.matrix_local.to_quaternion().inverted() @ bone.matrix_local.to_quaternion()
+                self.closed_fingers[name] = local_bind.inverted() @ parent_goal.inverted() @ goal
+                parent_goal = goal
+
+    def restore(self):
+        for bone in self.arm.pose.bones:
+            bone.rotation_mode = "QUATERNION"
+            bone.matrix_basis = self.ready[bone.name].copy()
+        bpy.context.view_layer.update()
+
+    def world(self, name):
+        return self.mw @ self.arm.pose.bones[name].matrix
+
+    def position(self, metres):
+        return self.anchor + Vector(metres) * self.unit
+
+    def metres(self, point):
+        return (Vector(point) - self.anchor) / self.unit
+
+    @staticmethod
+    def delta_rotation(angles):
+        pitch, yaw, roll = angles
+        return (Quaternion((0, 0, 1), yaw) @ Quaternion((0, 1, 0), pitch) @ Quaternion((1, 0, 0), roll))
+
+    def rotate(self, name, angles):
+        if not any(angles):
+            return
+        bone = self.arm.pose.bones[name]
+        world = self.world(name)
+        q = self.delta_rotation(angles) @ world.to_quaternion()
+        bone.matrix = self.mw_inv @ Matrix.LocRotScale(world.translation, q, world.to_scale())
+        bpy.context.view_layer.update()
+
+    def translate(self, name, metres):
+        if not any(metres):
+            return
+        bone = self.arm.pose.bones[name]
+        world = self.world(name)
+        world.translation += Vector(metres) * self.unit
+        bone.matrix = self.mw_inv @ world
+        bpy.context.view_layer.update()
+
+    def mesh_low(self, indices):
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = self.body_mesh.evaluated_get(dg)
+        me = ev.to_mesh()
+        co = np.empty((len(me.vertices), 3), dtype=np.float32)
+        me.vertices.foreach_get("co", co.ravel())
+        m = self.body_mesh.matrix_world
+        r0, r1, r2, t = m[2][0], m[2][1], m[2][2], m[2][3]
+        low = float((r0 * co[:, 0] + r1 * co[:, 1] + r2 * co[:, 2])[indices].min()) + t
+        ev.to_mesh_clear()
+        return low
+
+    # -- gun / socket geometry ------------------------------------------------
+    def gun_base_matrix(self, weapon):
+        pos, rot = READY_GUN[weapon]
+        base = Matrix(((0, 0, 1), (1, 0, 0), (0, 1, 0)))  # columns: local X->+Y, Y->+Z, Z->+X
+        q = self.delta_rotation(rot) @ base.to_quaternion()
+        return Matrix.LocRotScale(self.position(pos), q, Vector((1, 1, 1)))
+
+    def support_local(self, weapon, fore=0.0):
+        if weapon == "pistol" and weapon not in SUPPORT_WRIST:
+            x, y, z = PISTOL_CUP
+            return Vector((x, y, z + fore)) * self.unit
+        wrist = SUPPORT_WRIST.get(weapon, (.08, -.04, .30))
+        s = FIT[weapon]["scale"]
+        return Vector((wrist[0] * s, wrist[1] * s, wrist[2] * s + fore)) * self.unit
+
+    # -- channels -------------------------------------------------------------------
+    def neutral(self, act, name):
+        if name in ("carry", "aim", "curl_r", "stance"):
+            return 1.0
+        if name == "sik":
+            return WEAPON_SIK[act.weapon]
+        if name == "curl_l":
+            return GRIP_CURL[act.weapon]
+        if name in SCAL:
+            return 0.0
+        if name == "rhand":
+            return tuple(self.hand_ready_m)
+        if name == "lgun":
+            return tuple(self.support_local(act.weapon) / self.unit)
+        return (0.0, 0.0, 0.0)
+
+    def ready_channels(self, act):
+        self.load_ready(act.weapon)
+        wrist = self.gun_base_matrix(act.weapon) @ self.socket_to_hand
+        self.hand_ready_m = self.metres(wrist.translation)
+        return {name: None if name == "left" else self.neutral(act, name) for name in VEC + SCAL}
+
+    def channel_keys(self, act):
+        table = {}
+        for name in VEC + SCAL:
+            keys = []
+            for frame, mode, values in act.keys:
+                if name in values and values[name] is not None:
+                    v = values[name]
+                    if v == "ready":
+                        v = self.neutral(act, name)
+                    keys.append((frame, mode, tuple(float(x) for x in v) if isinstance(v, tuple) else float(v)))
+            keys.sort(key=lambda k: k[0])
+            if name == "left":
+                table[name] = keys
+                continue
+            neutral = self.neutral(act, name)
+            if not keys or keys[0][0] > 0:
+                keys.insert(0, (0, "ease", neutral))
+            if keys[-1][0] < act.frames:
+                keys.append((act.frames, "ease", keys[-1][2] if act.hold_end else neutral))
+            table[name] = keys
+        return table
+
+    def sample(self, table, frame):
+        values = {name: hermite(keys, frame) for name, keys in table.items()}
+        for name in ("sik", "aim", "carry", "lcarry", "lgun_w", "stance"):
+            values[name] = min(1.0, max(0.0, values[name]))
+        return values
+
+    # -- phase 1: body and legs -------------------------------------------------------
+    def apply_body(self, act, v):
+        self.restore()
+        stance = READY_BODY[act.weapon]
+        w = v["stance"]
+
+        def get(name):
+            base = stance.get(name, (0, 0, 0))
+            return tuple(b * w + x for b, x in zip(base, v[name]))
+        self.translate("hips", get("pelvis"))
+        self.rotate("hips", get("hips_rot"))
+        self.rotate("spine", get("spine"))
+        self.rotate("ribs", get("ribs"))
+        self.rotate("neck", get("neck"))
+        self.rotate("head", get("head"))
+        self.translate("shoulder.R", get("sho_r"))
+        self.rotate("shoulder.R", get("sho_r_rot"))
+        self.rotate("shoulder.L", get("sho_l_rot"))
+        return get
+
+    def add_leg_controls(self):
+        self.controls = {}
+        for side, sign in [("L", 1), ("R", -1)]:
+            ankle = bpy.data.objects.new(f"m10a_ankle_{side}", None)
+            self.scene.collection.objects.link(ankle)
+            ankle.rotation_mode = "QUATERNION"
+            ankle.matrix_world = self.ankle_rest[side]
+            tip = bpy.data.objects.new(f"m10a_tip_{side}", None)
+            self.scene.collection.objects.link(tip)
+            tip.parent = ankle
+            tip.matrix_parent_inverse = Matrix.Identity(4)
+            tip.location = self.ankle_rest[side].inverted() @ (self.mw @ self.shin_tip[side])
+            knee = bpy.data.objects.new(f"m10a_knee_{side}", None)
+            self.scene.collection.objects.link(knee)
+            ik = self.arm.pose.bones[f"shin.{side}"].constraints.new("IK")
+            ik.name = "m10_leg_IK"
+            ik.pole_angle = -math.pi / 2
+            ik.target = tip
+            ik.pole_target = knee
+            ik.chain_count = 2
+            ik.use_tail = True
+            ik.use_stretch = False
+            foot = self.arm.pose.bones[f"ankle.{side}"].constraints.new("COPY_TRANSFORMS")
+            foot.target = ankle
+            foot.owner_space = foot.target_space = "WORLD"
+            self.controls[f"ankle_{side}"] = ankle
+            self.controls[f"tip_{side}"] = tip
+            self.controls[f"knee_{side}"] = knee
+
+    def key_legs(self, frame, get):
+        for side in "LR":
+            s = side.lower()
+            rest = self.ankle_rest[side]
+            q = self.delta_rotation(get(f"{s}foot_rot")) @ rest.to_quaternion()
+            loc = rest.translation + Vector(get(f"{s}foot")) * self.unit
+            ankle = self.controls[f"ankle_{side}"]
+            transform = Matrix.LocRotScale(loc, q, rest.to_scale())
+            if any(get(f"{s}foot_rot")) or get(f"{s}foot")[2] < 0:
+                row = transform[2]
+                low = min(row.x * p.x + row.y * p.y + row.z * p.z + row.w for p in self.sole[side])
+                transform[2][3] += max(0., -low)
+            ankle.matrix_world = transform
+            knee = self.controls[f"knee_{side}"]
+            knee.location = self.position(_add(KNEE_DEFAULT[side], get(f"{s}knee")))
+            ankle.keyframe_insert("location", frame=frame)
+            ankle.keyframe_insert("rotation_quaternion", frame=frame)
+            knee.keyframe_insert("location", frame=frame)
+
+    # -- phase 2: analytic arms ---------------------------------------------------------
+    @staticmethod
+    def frame_of(u, n):
+        x = u.normalized()
+        z = (n - x * n.dot(x)).normalized()
+        y = z.cross(x)
+        m = Matrix.Identity(3)
+        m.col[0], m.col[1], m.col[2] = x, y, z
+        return m
+
+    def set_world(self, name, world, parent_world):
+        pb = self.arm.pose.bones[name]
+        rest = pb.bone.matrix_local
+        prest = pb.parent.bone.matrix_local
+        pose = self.mw_inv @ world
+        parent = self.mw_inv @ parent_world
+        pb.matrix_basis = (prest.inverted() @ rest).inverted() @ parent.inverted() @ pose
+
+    def solve_arm(self, side, target, rotation, pole):
+        up, fo, ha = self.ARM[side]
+        U, Fm, H = self.world(up), self.world(fo), self.world(ha)
+        S, E0, W0 = U.translation, Fm.translation, H.translation
+        a, b = (E0 - S).length, (W0 - E0).length
+        d = target - S
+        c = d.length
+        ratio = c / (a + b)
+        cc = min(max(c, abs(a - b) + 1e-4), .975 * (a + b))
+        dn = d.normalized()
+        W = S + dn * cc
+        p = pole - S
+        p = p - dn * p.dot(dn)
+        un = p.normalized()
+        cos_a = (a * a + cc * cc - b * b) / (2 * a * cc)
+        sin_a = math.sqrt(max(0.0, 1 - cos_a * cos_a))
+        E = S + (dn * cos_a + un * sin_a) * a
+        n0 = (E0 - S).cross(W0 - E0)
+        n = (E - S).cross(W - E)
+        Ru = self.frame_of(E - S, n) @ self.frame_of(E0 - S, n0).transposed()
+        Rf = self.frame_of(W - E, n) @ self.frame_of(W0 - E0, n0).transposed()
+        one = Vector((1, 1, 1))
+        U_new = Matrix.LocRotScale(S, (Ru @ U.to_3x3().normalized()).to_quaternion(), one)
+        F_new = Matrix.LocRotScale(E, (Rf @ Fm.to_3x3().normalized()).to_quaternion(), one)
+        H_new = Matrix.LocRotScale(W, rotation, one)
+        shoulder = self.world(self.arm.pose.bones[up].parent.name)
+        self.set_world(up, U_new, shoulder)
+        self.set_world(fo, F_new, U_new)
+        self.set_world(ha, H_new, F_new)
+        return ratio, H_new
+
+    def gun_world(self, act, v, ribs_now, ribs_ready):
+        g0 = self.gun_base_matrix(act.weapon)
+        w = v["stance"]
+        stance = READY_BODY[act.weapon]
+        d = Vector(v["gun"]) + Vector(stance.get("gun", (0, 0, 0))) * w
+        d += Vector(v["rhand"]) - self.hand_ready_m
+        g = Matrix.Translation(d * self.unit) @ g0
+        pivot = (g @ self.socket_to_hand).translation
+        rot = self.delta_rotation(_add(v["gun_rot"], tuple(x * w for x in stance.get("gun_rot", (0, 0, 0)))))
+        g = Matrix.Translation(pivot) @ rot.to_matrix().to_4x4() @ Matrix.Translation(-pivot) @ g
+        g = g @ Quaternion((0, 0, 1), -v["cant"]).to_matrix().to_4x4()
+        carried = ribs_now @ ribs_ready.inverted() @ g
+        c = v["carry"]
+        pos = g.translation.lerp(carried.translation, c)
+        q = g.to_quaternion().slerp(carried.to_quaternion(), c)
+        return Matrix.LocRotScale(pos, q, Vector((1, 1, 1))), ribs_now @ ribs_ready.inverted()
+
+    def pose_arms(self, act, v, ribs_ready):
+        for name in self.ARM["L"] + self.ARM["R"] + self.FINGERS:
+            self.arm.pose.bones[name].matrix_basis = self.ready[name].copy()
+        bpy.context.view_layer.update()
+        ribs_now = self.world("ribs")
+        gun, carry = self.gun_world(act, v, ribs_now, ribs_ready)
+        # Aim the rigid prop inside both arms’ workspaces before solving either
+        # wrist. During release the free arm stops steering the receiver.
+        grip = self.support_local(act.weapon, v["fore"])
+        for _ in range(3):
+            for side, local, influence in (("R", self.socket_to_hand.translation, 1.),
+                                           ("L", grip, v["sik"])):
+                shoulder = self.world(f"upper_arm.{side}").translation
+                towards = gun @ local - shoulder
+                limit = self.arm_reach[side]
+                if towards.length > limit:
+                    gun.translation -= towards.normalized() * (towards.length - limit) * influence
+        hand_target = gun @ self.socket_to_hand
+        carry_rot = carry.to_quaternion()
+        pole_r = self.world("upper_arm.R").translation + (carry_rot @ Vector(_add(DEFAULT_POLE["R"], v["rpole"]))) * self.unit
+        ratio_r, hand_r = self.solve_arm("R", hand_target.translation, hand_target.to_quaternion(), pole_r)
+        socket = hand_r @ self.hand_to_socket
+        sq = socket.to_quaternion()
+        grip_pos = socket @ self.support_local(act.weapon, v["fore"] * (1 if act.weapon != "pistol" else 0))
+        grip_rot = sq @ self.grip_rotation
+        lw = self.delta_rotation(v["lwrist"])
+        if v["left"] is not None:
+            free = self.position(v["left"])
+            free = free.lerp(carry @ free, v["lcarry"])
+            free_rot = lw @ self.hand_l_rest
+            if v["knuckles"] > 0:
+                # The knuckle row lies along hand-local +Y; present that row
+                # to the deck and turn the curled fingers back toward the body.
+                down = Matrix(((0, 0, 1), (-1, 0, 0), (0, -1, 0))).to_quaternion()
+                free_rot = free_rot.slerp(down, min(1., v["knuckles"]))
+        else:
+            free, free_rot = grip_pos.copy(), grip_rot.copy()
+        rel = socket @ (Vector(v["lgun"]) * self.unit)
+        rel_rot = lw @ grip_rot
+        free = free.lerp(rel, v["lgun_w"])
+        free_rot = free_rot.slerp(rel_rot, v["lgun_w"])
+        # Bring free gestures inside the elbow's range before blending to the
+        # grip. Blending unreachable endpoints can straighten a partially
+        # released elbow even when the grip itself is within easy reach.
+        shoulder_l = self.world("upper_arm.L").translation
+        for point in (free, grip_pos):
+            offset = point - shoulder_l
+            if offset.length > self.arm_reach["L"]:
+                point[:] = shoulder_l + offset.normalized() * self.arm_reach["L"]
+        target = free.lerp(grip_pos, v["sik"])
+        target_rot = free_rot.slerp(grip_rot, v["sik"])
+        pole_l = self.world("upper_arm.L").translation + (carry_rot @ Vector(_add(DEFAULT_POLE["L"], v["lpole"]))) * self.unit
+        ratio_l, _ = self.solve_arm("L", target, target_rot, pole_l)
+        for name in self.FINGERS:
+            axis, angle = self.finger_ref[name]
+            k = v["curl_l"] if name.endswith(".L") else v["curl_r"]
+            base = self.ready[name]
+            curled = Quaternion(axis, angle * k)
+            if name in self.closed_fingers:
+                close = min(1., max(0., (k - 1.) / .7))
+                curled = curled.slerp(self.closed_fingers[name], close)
+            self.arm.pose.bones[name].matrix_basis = Matrix.LocRotScale(
+                base.to_translation(), curled, base.to_scale())
+        return ratio_r, ratio_l
+
+    # -- clip ------------------------------------------------------------------------------
+    def author(self, act):
+        neutral_values = self.ready_channels(act)
+        table = self.channel_keys(act)
+        n = act.frames
+        self.arm.animation_data_create()
+        self.arm.animation_data.action = None
+        self.restore()
+        action = common.new_action(self.arm, act.name, n / FPS, FPS)
+        self.scene.frame_start = 0
+        self.scene.frame_end = n
+        # Ready ribs for weapon carry: the stance with zero clip deltas.
+        self.apply_body(act, neutral_values)
+        ribs_ready = self.world("ribs").copy()
+        # Phase 1: body + leg controls, Blender IK legs, bake.
+        self.add_leg_controls()
+        samples = []
+        for frame in range(n + 1):
+            v = self.sample(table, frame)
+            samples.append(v)
+            self.scene.frame_set(frame)
+            get = self.apply_body(act, v)
+            for name in self.BODY:
+                bone = self.arm.pose.bones[name]
+                bone.keyframe_insert("location", frame=frame, group=name)
+                bone.keyframe_insert("rotation_quaternion", frame=frame, group=name)
+            self.key_legs(frame, get)
+        bpy.ops.object.select_all(action="DESELECT")
+        self.arm.select_set(True)
+        bpy.context.view_layer.objects.active = self.arm
+        bpy.ops.object.mode_set(mode="POSE")
+        for bone in self.arm.pose.bones:
+            bone.select = bone.name in self.BODY or bone.name in self.LEGS
+        bpy.ops.nla.bake(frame_start=0, frame_end=n, step=1, only_selected=True, visual_keying=True,
+                         clear_constraints=True, clear_parents=False, use_current_action=True,
+                         clean_curves=False, bake_types={"POSE"})
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for obj in self.controls.values():
+            bpy.data.objects.remove(obj, do_unlink=True)
+        self.controls = {}
+        gap = self.pin_ankles(n)
+        if act.deck_clamp:
+            # Final shoulder heights must be known before solving for deck and
+            # pouch contacts. Otherwise grounding the knees also lifts the fist.
+            self.clamp_deck(act, n, self.body_indices)
+        # Phase 2: arms against the weapon, fingers.
+        worst = [0.0, 0.0, 0.0]
+        previous = {}
+        for frame in range(n + 1):
+            self.scene.frame_set(frame)
+            v = samples[frame]
+            ratio_r, ratio_l = self.pose_arms(act, v, ribs_ready)
+            worst = [max(worst[0], ratio_r), max(worst[1], ratio_l if v["sik"] > .5 else 0), max(worst[2], ratio_l)]
+            bpy.context.view_layer.update()
+            for name in self.ARM["L"] + self.ARM["R"] + self.FINGERS:
+                pb = self.arm.pose.bones[name]
+                q = pb.rotation_quaternion
+                if name in previous and previous[name].dot(q) < 0:
+                    pb.rotation_quaternion = -q
+                previous[name] = pb.rotation_quaternion.copy()
+                pb.keyframe_insert("location", frame=frame, group=name)
+                pb.keyframe_insert("rotation_quaternion", frame=frame, group=name)
+        self.reach[act.name] = worst
+        if act.deck_clamp:
+            self.clamp_deck(act, n, self.surface_indices)
+        if self.report_mode and act.name.startswith(("m10-ready-", "m10-fire-")):
+            self.clearance[act.name] = self.helmet_contacts(act)
+        self.arm.animation_data.action = None
+        self.restore()
+        self.extras[act.name] = self.clip_extras(act, table)
+        print(f"M10_ACT {act.name} frames={n} weapon={act.weapon} layer={act.layer} reachR={worst[0]:.3f} "
+              f"reachSupport={worst[1]:.3f} reachL={worst[2]:.3f} ankleGap={gap:.1e}", flush=True)
+        return action
+
+    def plant_legs(self, frame):
+        """Refit both articulated shins to the independent, already grounded boots."""
+        for side in "LR":
+            thigh = self.arm.pose.bones[f"thigh.{side}"]
+            shin = self.arm.pose.bones[f"shin.{side}"]
+            ankle = self.arm.pose.bones[f"ankle.{side}"].matrix
+            target = ankle @ self.tip_local[side]
+            hip, knee, toe = thigh.head.copy(), shin.head.copy(), shin.tail.copy()
+            upper, lower = knee - hip, toe - knee
+            axis = target - hip
+            a, b = upper.length, lower.length
+            span = min(max(axis.length, abs(a - b) + 1e-5), a + b - 1e-5)
+            axis.normalize()
+            pole = (upper - axis * upper.dot(axis)).normalized()
+            along = (span * span + a * a - b * b) / (2 * span)
+            new_knee = hip + axis * along + pole * math.sqrt(max(0., a * a - along * along))
+            desired = hip + axis * span
+            thigh_pose, shin_pose = thigh.matrix.copy(), shin.matrix.copy()
+            for bone, pose, source, goal, origin in (
+                    (thigh, thigh_pose, upper, new_knee - hip, hip),
+                    (shin, shin_pose, lower, desired - new_knee, new_knee)):
+                q = source.rotation_difference(goal) @ pose.to_quaternion()
+                bone.matrix = Matrix.LocRotScale(origin, q, pose.to_scale())
+                bpy.context.view_layer.update()
+                bone.keyframe_insert("rotation_quaternion", frame=frame, group=bone.name)
+
+    def clamp_deck(self, act, n, indices):
+        self.set_mesh_visibility(True)
+        lifted = 0.0
+        for frame in range(n + 1):
+            self.scene.frame_set(frame)
+            low = self.mesh_low(indices) / self.unit
+            # The sole itself may sit a fraction of a millimetre below zero.
+            if low < -.001:
+                deficit = .002 - low
+                self.translate("hips", (0, 0, deficit))
+                self.arm.pose.bones["hips"].keyframe_insert("location", frame=frame, group="hips")
+                self.plant_legs(frame)
+                lifted = max(lifted, deficit)
+        self.set_mesh_visibility(False)
+        if lifted:
+            print(f"M10_ACT {act.name} deck clamp lifted hips by up to {lifted:.3f} m", flush=True)
+
+    def pin_ankles(self, n):
+        for frame in range(n + 1):
+            self.scene.frame_set(frame)
+            for side in "LR":
+                bone = self.arm.pose.bones[f"ankle.{side}"]
+                matrix = bone.matrix.copy()
+                matrix.translation = self.arm.pose.bones[f"shin.{side}"].tail - matrix.to_3x3() @ self.tip_local[side]
+                bone.matrix = matrix
+                bone.keyframe_insert("location", frame=frame, group=bone.name)
+        gap = 0.0
+        for frame in range(0, n + 1, 4):
+            self.scene.frame_set(frame)
+            for side in "LR":
+                ankle = self.arm.pose.bones[f"ankle.{side}"].matrix
+                tip = ankle.translation + ankle.to_3x3() @ self.tip_local[side]
+                gap = max(gap, (self.arm.pose.bones[f"shin.{side}"].tail - tip).length)
+        return gap
+
+    # -- extras ------------------------------------------------------------------------------
+    def clip_extras(self, act, table):
+        sec = lambda f: round(f / FPS, 4)
+        frames = list(range(0, act.frames, 2)) + [act.frames]
+        curve = lambda name: [round(min(1, max(0, hermite(table[name], f))), 3) for f in frames]
+        extras = {"m10Layer": act.layer, "m10Weapon": act.weapon, "m10Additive": act.additive,
+                  "m10Events": {k: sec(f) for k, f in act.events.items()}}
+        if act.loop:
+            extras["m10Loop"] = True
+        extras["m10AimWeight"] = curve("aim")
+        extras["m10SupportIk"] = curve("sik")
+        cant = [round(hermite(table["cant"], f), 3) for f in frames]
+        if any(cant):
+            extras["m10Cant"] = cant
+        fore = [round(hermite(table["fore"], f), 4) for f in frames]
+        if any(fore):
+            extras["m10ForeEnd"] = fore
+        if act.impact is not None:
+            extras["m10ImpactSeconds"] = sec(act.impact)
+        if act.interrupt is not None:
+            extras["m10InterruptSeconds"] = sec(act.interrupt)
+        if act.handoff is not None:
+            extras["m10RagdollHandoff"] = sec(act.handoff)
+        extras.update(act.extras)
+        return extras
+
+    def load_weapon_surfaces(self):
+        surfaces = {}
+        for weapon in WEAPON_IDS:
+            existing = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=str(ROOT / f"public/assets/models/{weapon}.glb"))
+            new = set(bpy.data.objects) - existing
+            points, polygons = [], []
+            scale, offset = FIT[weapon]["scale"], Vector(FIT[weapon]["offset"])
+            for obj in new:
+                if obj.type != "MESH":
+                    continue
+                start = len(points)
+                for vertex in obj.data.vertices:
+                    p = obj.matrix_world @ vertex.co
+                    points.append((Vector((p.x, p.z, -p.y)) * scale + offset) * self.unit)
+                polygons.extend(tuple(start + i for i in face.vertices) for face in obj.data.polygons)
+            for obj in new:
+                bpy.data.objects.remove(obj, do_unlink=True)
+            surfaces[weapon] = BVHTree.FromPolygons(points, polygons)
+        mesh = self.body_mesh
+        head = mesh.vertex_groups["head"].index
+        indices = [v.index for v in mesh.data.vertices if v.groups and
+                   max(v.groups, key=lambda g: g.weight).group == head]
+        local = {vertex: i for i, vertex in enumerate(indices)}
+        self.helmet_vertices = indices
+        self.helmet_faces = [tuple(local[i] for i in face.vertices) for face in mesh.data.polygons
+                             if all(i in local for i in face.vertices)]
+        return surfaces
+
+    def helmet_contacts(self, act):
+        self.set_mesh_visibility(True)
+        weapon = self.weapon_surfaces[act.weapon]
+        contacts = []
+        for frame in range(act.frames + 1):
+            self.scene.frame_set(frame)
+            ev = self.body_mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            mesh = ev.to_mesh()
+            transform = self.world("tag_weapon").inverted() @ ev.matrix_world
+            vertices = [transform @ mesh.vertices[i].co for i in self.helmet_vertices]
+            helmet = BVHTree.FromPolygons(vertices, self.helmet_faces)
+            if weapon.overlap(helmet):
+                contacts.append(frame)
+            ev.to_mesh_clear()
+        self.set_mesh_visibility(False)
+        return contacts
+
+
+# ---------------------------------------------------------------------------
+# GLB extras
+# ---------------------------------------------------------------------------
+CLIP_ALIASES = {"m10-reload": "m10-reload-mag", "m10-reload-shotgun": "m10-reload-shells",
+                "m10-reload-rocket": "m10-reload-tube",
+                **{f"m10-hit-{s}": f"m10-hit-light-{s}" for s in ("front", "back", "left", "right")}}
+
+
+def write_extras(path, extras):
+    doc, binary = common._read_glb(path)
+    kept = []
+    for animation in doc["animations"]:
+        if animation["name"] in extras:
+            animation["extras"] = {**animation.get("extras", {}), **extras[animation["name"]]}
+        kept.append(animation)
+    # Explicit family names and retained gameplay names share the same samples.
+    kept += [dict(a, name=CLIP_ALIASES[a["name"]]) for a in kept if a["name"] in CLIP_ALIASES]
+    doc["animations"] = kept
+    metadata = json.dumps(doc, separators=(",", ":")).encode()
+    metadata += b" " * (-len(metadata) % 4)
+    binary = bytes(binary) + b"\0" * (-len(binary) % 4)
+    glb = (struct.pack("<III", 0x46546C67, 2, 28 + len(metadata) + len(binary))
+           + struct.pack("<II", len(metadata), 0x4E4F534A) + metadata
+           + struct.pack("<II", len(binary), 0x004E4942) + binary)
+    Path(path).write_bytes(glb)
 
 
 def main():
-    # Shared import/export preserves source node names and bind-local matrices.
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    import common
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=OUTPUT)
-    parser.add_argument("--standard", action="store_true", help="Build only the five reviewed standard clips")
+    parser.add_argument("--standard", action="store_true", help="Bake the standard action takes")
+    parser.add_argument("--install", action="store_true", help="Merge the complete action and locomotion banks, compact and install")
     parser.add_argument("--clips", help="Comma-separated take names for a selective bake")
-    parser.add_argument("--install", action="store_true")
+    parser.add_argument("--report", action="store_true", help="Check posed weapon meshes against the helmet at every ready and firing frame")
+    parser.add_argument("--no-portraits", action="store_true")
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     args = parser.parse_args(argv)
     bpy.context.preferences.edit.keyframe_new_handle_type = "AUTO_CLAMPED"
     armature = common.import_existing(SOURCE)
-    selected = STANDARD if args.standard else ALL_CLIPS
-    if args.clips:
-        selected = [clip for clip in selected if clip.name in args.clips.split(',')]
+    wanted = set(args.clips.split(",")) if args.clips else None
+    if wanted:
+        wanted.update(name for name, alias in CLIP_ALIASES.items() if alias in wanted)
+    if args.standard:
+        standard = {"m10-cast-seismic-slam", "m10-hit-front", "m10-reload", "m10-death"}
+        wanted = standard if wanted is None else wanted & standard
+    shared = args.out.resolve() == OUTPUT
+    partial = wanted is not None or args.no_portraits
+    if partial and (shared or args.install) and not OUTPUT.exists():
+        # A first installation needs a complete bank to preserve the other takes.
+        wanted, args.no_portraits, partial = None, False, False
+    names = []
+    portraits = [] if args.no_portraits else [c for c in PORTRAITS if wanted is None or c.name in wanted]
+    if portraits:
+        legacy = LegacyAuthor(armature)
+        for clip in portraits:
+            names.append(legacy.action(clip).name)
+        legacy.restore()
+    author = ActionAuthor(armature, report=args.report)
+    for portrait_clip in portraits:
+        author.extras[portrait_clip.name] = {"m10Layer": "full", "m10Additive": False, "m10Events": {},
+                                           "m10AimWeight": [1.] * 4, "m10SupportIk": [1.] * 4}
+    for act in all_acts():
+        if wanted is not None and act.name not in wanted:
+            continue
+        names.append(author.author(act).name)
+    if not names:
+        parser.error("No action takes selected (m10-idle belongs to marine_locomotion.py)")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    clips = author(armature, selected)
-    common.export_motion(armature, args.out, [action.name for _, action in clips])
+    pending = args.out.with_suffix(".baking.glb")
+    common.export_motion(armature, pending, names)
+    write_extras(pending, author.extras)
+    if partial and shared:
+        common.replace_motion_clips(OUTPUT, pending)
+        pending.unlink()
+    else:
+        pending.replace(args.out)
     if args.install:
-        common.replace_motion_clips(ROOT/'public/assets/models/motion/marine-motion.glb', args.out)
+        bank = args.out
+        if partial and not shared:
+            common.replace_motion_clips(OUTPUT, args.out)
+            bank = OUTPUT
+        subprocess.run(["node", str(Path(__file__).with_name("merge_marine.mjs")),
+                        f"--actions={bank.resolve()}"], cwd=ROOT, check=True)
+    print("M10_ACT reach (R, support, L):", flush=True)
+    for name, (r, s, l) in author.reach.items():
+        flag = "  <-- hyperextension" if max(r, s) > .97 else ""
+        print(f"  {name:28s} R={r:.3f} support={s:.3f} L={l:.3f}{flag}", flush=True)
+    for name, frames in author.clearance.items():
+        print(f"M10_CLEAR {name}: helmet overlap frames {frames}", flush=True)
 
 
 if __name__ == "__main__":

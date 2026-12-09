@@ -15,7 +15,8 @@ export class PresentationHold {
     if (strength <= 0 || reduced) { this.remaining = 0; return dt; }
     const held = Math.min(dt, this.remaining);
     this.remaining -= held;
-    return dt - held;
+    // Snapshot roots keep moving, so the shared pose clock must move too.
+    return dt;
   }
 
   reset(): void { this.remaining = this.cooldown = 0; }

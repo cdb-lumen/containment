@@ -12,7 +12,7 @@ writes `.build/raw/matron-motion.glb`: 60 Hz animation-only clips on the shipped
 `matron.glb` node hierarchy. `compact-motion.mjs` packs it into
 `public/assets/models/motion/`.
 """
-from math import sin, cos, pi, tau, sqrt
+from math import sin, cos, pi, tau, sqrt, exp, radians
 from pathlib import Path
 import json
 import struct
@@ -29,11 +29,14 @@ LEG_TABLE = [(-.77, -1.02, -1.38, 1.02, 1.26, 1.18), (-.48, -.57, -.73, 1.23, 1.
              (-.12, .12, .32, 1.29, 1.59, 1.28), (.15, .63, 1.10, 1.13, 1.40, 1.19)]
 MANTLE_HEAD = V((0, -.25 * SCALE, .77 * SCALE))
 # name -> (pose source, seconds). `birth` and `brace` stay supported as aliases.
+CAST_FRAMES = 79  # 60 load, 3 expel, 2 hold, 14 settle
 CLIPS = [('idle', 'idle', 3.0), ('walk', 'walk', .90), ('bite', 'bite', .60),
-         ('attack', 'attack', 1.20), ('death', 'death', 1.40),
-         ('birth', 'attack', 1.20), ('brace', 'bite', .60)]
-RELEASE = 30 / 36
-BITE_WINDUP, BITE_PEAK, BITE_STRIKE = .38, .55, .68
+         ('attack', 'attack', CAST_FRAMES / 60), ('death', 'death', 1.40),
+         ('birth', 'attack', CAST_FRAMES / 60), ('brace', 'bite', .60),
+         ('brood-deflate', 'brood-deflate', .20),
+         *((f'hit-{d}', f'hit-{d}', .30) for d in ('front', 'left', 'right')),
+         *((f'turn-{d}', f'turn-{d}', .80) for d in ('left', 'right'))]
+BITE_WINDUP, BITE_PEAK, BITE_STRIKE = .38, 20 / 36, .68
 STRIDE_METRES = round(STEP_TRAVEL / STANCE, 4)
 
 
@@ -68,7 +71,7 @@ def pose_at_rest(legs):
         sac=(0., 0., 0.), sac_scale=(1., 1., 1.),                   # brood_sac
         skull=(0., 0., 0.), skull_loc=V((0, 0, 0)), skull_follow=0.,  # skull; follow cancels body rotation
         valve=0., mandible=0., mandible_pair=None,                  # outward / opening angle, rad
-        foot={(l.side, l.i): l.c.copy() for l in legs})
+        fold=0., foot={(l.side, l.i): l.c.copy() for l in legs})
 
 
 def choreograph(action, t, legs):
@@ -86,13 +89,13 @@ def choreograph(action, t, legs):
         p.sac = (.09 * wave + .025 * breath, 0, -.03 * sway)
         p.sac_scale = (1 + .035 * breath + .02 * wave, 1 - .012 * breath, 1 + .04 * breath + .025 * wave)
         p.valve = .05 * beat + .02 * breath
-        p.skull = (-.035 * breath + .02 * sin(tau * 2 * t), -.02 * sway, .12 * sin(tau * t + .5 * sin(tau * 2 * t)))
+        p.skull = (-.035 * breath + .02 * sin(tau * 2 * t), -.02 * sway, radians(14) * sin(tau * t))
         p.mandible = .05 * (1 - cos(tau * 3 * t)) / 2 + .03 * sin(pi * 6 * t) ** 2
         for side in (-1, 1):
             u = t * 2 - (0 if side > 0 else 1)     # the two forelegs probe in turn
             if 0 <= u < 1:
                 poise = sin(pi * u) ** 2
-                foot[(side, 0)] += V((side * .03, -.05, .05)) * poise
+                foot[(side, 0)] += V((side * .055, -.12, .105)) * poise
     elif action == 'walk':
         bob = .045 * ((1 + cos(tau * 2 * t + .6)) / 2 - .5)
         sway = sin(tau * t)
@@ -115,82 +118,114 @@ def choreograph(action, t, legs):
                 f.y += STEP_TRAVEL * (.5 - u * u * (3 - 2 * u))
                 f.z += LIFT * sin(pi * u) ** 1.5
                 f.x += l.side * .05 * sin(pi * u)
+    elif action.startswith('turn-'):
+        # Thirty degrees of actor yaw per pair touchdown (four pairs per cycle).
+        sign = 1 if action == 'turn-left' else -1
+        for l in legs:
+            phase = (t + .25 * l.i + (.5 if l.side < 0 else 0)) % 1
+            if phase < STANCE:
+                angle = (.5 * STANCE - phase) * radians(120)
+            else:
+                u = (phase - STANCE) / (1 - STANCE)
+                angle = (ease(u) - .5) * STANCE * radians(120)
+                foot[l.side, l.i].z += .14 * sin(pi * u) ** 1.5
+            v = foot[l.side, l.i]
+            angle *= sign
+            v.x, v.y = v.x * cos(angle) - v.y * sin(angle), v.x * sin(angle) + v.y * cos(angle)
+        p.rot = (.018 * sin(tau * 4 * t), .026 * sin(tau * t), 0)
     elif action == 'bite':
         W, P, S = BITE_WINDUP, BITE_PEAK, BITE_STRIKE
-        rear = rise(t, 0, W) * (1 - rise(t, W, P))
-        lunge = rise(t, W, P) * (1 - rise(t, S, 1.0))
-        flare = rise(t, 0, W) * (1 - rise(t, W, W + .05))
-        snap = rise(t, W, W + .05) * (1 - rise(t, S, .80))
-        jostle = rise(t, P, .75) * (1 - rise(t, .75, 1.0))
-        p.loc = V((0, .20 * rear - .06 * lunge, .14 * rear - .04 * lunge))
-        p.rot = (-.24 * rear + .08 * lunge, 0, 0)
-        p.skull = (-.28 * rear + .18 * lunge, 0, 0)
-        p.skull_loc = V((0, -.04 * lunge, 0))
-        p.mandible = .55 * flare - .30 * snap
-        p.sac = (.14 * rear - .10 * lunge + .07 * jostle, 0, 0)
-        p.sac_scale = (1 + .02 * rear, 1, 1 + .03 * rear)
+        gather = .92 * rise(t, 0, W * .78) + .08 * rise(t, W * .78, W)
+        rear = gather * (1 - rise(t, W, P))
+        drive = rise(t, P - 3 / 36, P) * (1 - rise(t, S + .055, 1))
+        hold = sin(tau * 5 * t) * rise(t, .26, .31) * (1 - rise(t, W, P))
+        snap = rise(t, P - .06, P) * (1 - rise(t, S + .055, .96))
+        jostle = sin(tau * 3 * max(0, t - P)) * (1 - rise(t, P, 1))
+        p.loc = V((0, .13 * rear - .35 * drive, .12 * rear - .055 * drive))
+        p.rot = (-radians(30) * rear + .10 * drive + .014 * hold, 0, 0)
+        p.skull = (-.13 * rear + radians(20) * drive, 0, .022 * hold)
+        p.skull_loc = V((0, -.045 * drive, 0))
+        p.mandible = .80 * gather * (1 - rise(t, P - .07, P)) - .27 * snap
+        p.sac = (.18 * rear - .13 * drive + .075 * jostle, 0, 0)
         p.valve = .06 * rear
         for l in legs:
-            s, f = l.side, foot[(l.side, l.i)]
-            if l.i == 0:     # foreleg rears high and wide, then slams in
-                f += V((s * .20, -.26, .44)) * rear + V((-s * .14, -.12, 0)) * lunge
-            elif l.i == 1:
-                f += V((s * .08, -.08, .15)) * rear + V((-s * .04, -.06, 0)) * lunge
-            else:            # the rear four brace wide
-                f.x += s * .14 * (rear + .5 * lunge)
-                if l.i == 3: f.y += .05 * rear
-    elif action == 'attack':
-        if t <= RELEASE:
-            load, recoil = sin(pi / 2 * t / RELEASE) ** 2, 0.
-        else:
-            u = (t - RELEASE) / (1 - RELEASE)
-            load, recoil = (1 - u) ** 2, sin(pi * u)
-        ripple = sin(tau * 4 * t) * load
-        sway = sin(tau * 3 * t) * load
-        p.loc = V((.07 * sway, .22 * load - .22 * recoil, -.30 * load + .20 * recoil))
-        p.rot = (.42 * load - .34 * recoil, .11 * sway, .08 * sway)
-        p.skull = (-.28 * load + .26 * recoil, 0, .08 * sway)
-        p.sac = (1.02 * load - .42 * recoil + .20 * ripple, 0, -.14 * sway)
-        p.sac_scale = (1 + .32 * load - .16 * recoil + .09 * ripple,
-                       1 - .10 * load + .10 * recoil,
-                       1 + .32 * load - .16 * recoil + .09 * ripple)
-        p.valve = .82 * load + .18 * recoil
-        p.mandible = .65 * load + .15 * abs(ripple) - .20 * recoil
+            if l.i >= 2: continue
+            start = S + .035 + (.07 if l.side > 0 else 0) + .045 * l.i
+            forward = rise(t, W + .025 * l.i, P + .025 * l.i)
+            back = rise(t, start, start + .13)
+            f = foot[l.side, l.i]
+            if l.i == 0:
+                f += V((l.side * .40, -.40, .85)) * rear
+            else:
+                f.z += .14 * sin(pi * forward)
+            f.y -= .30 * forward * (1 - back)
+            f.z += .13 * sin(pi * back)
+    elif action in ('attack', 'brood-deflate'):
+        # Keep the native release marker at frame 60; the valves lead the
+        # pressure pulse, then the softer sac rebounds behind them.
+        f = t * CAST_FRAMES if action == 'attack' else 60
+        release = max(0, f - 60)
+        load = sin(pi / 2 * min(1., f / 60)) ** 2 * (1 - rise(f, 60, 63))
+        squeeze = rise(f, 56, 60) * (1 - rise(f, 60, 63))
+        expel = rise(f, 60, 63) * (1 - rise(f, 65, CAST_FRAMES))
+        jig = sin(tau * (release - 5) / 5.2) * exp(-.17 * max(0, release - 5)) if release > 5 else 0
+        jig *= 1 - rise(f, 75, CAST_FRAMES)
+        if action == 'brood-deflate':
+            load *= 1 - ease(t)
+            squeeze *= 1 - ease(t)
+        ripple = sin(tau * 4 * min(f, 60) / 72) * load
+        sway = sin(tau * 3 * min(f, 60) / 72) * load
+        p.loc = V((.046 * sway, .16 * load - .065 * expel, -.23 * load + .08 * expel))
+        p.rot = (.36 * load - .13 * expel, .08 * sway, .055 * sway)
+        p.skull = (-.25 * load + .18 * expel, 0, .065 * sway)
+        p.sac = (.96 * load - .25 * expel + .12 * ripple + .16 * jig, 0, -.10 * sway)
+        girth = .28 * load + .055 * ripple - .11 * expel + .07 * jig
+        p.sac_scale = (1 + girth + .045 * squeeze, 1 - .10 * load - .08 * squeeze + .09 * expel,
+                       1 + girth + .045 * squeeze)
+        p.valve = .75 * load - .56 * squeeze + .90 * expel
+        p.mandible = .56 * load + .09 * abs(ripple) - .15 * expel
         for l in legs:
-            s, f = l.side, foot[(l.side, l.i)]
-            if l.i == 0:     # forelegs rear high & wide flanking the head
-                f += V((s * .34, -.28, .56)) * load + V((0, -.08, .12)) * abs(ripple)
-            else:            # middle/rear legs splay wide under the heaving sac
-                f.x += s * .28 * load
-                if l.i == 1: f.y -= .06 * load
-                if l.i == 3: f.y += .10 * load
+            if l.i == 0:
+                foot[l.side, l.i] += V((l.side * .29, -.23, .51)) * load
+    elif action.startswith('hit-'):
+        f = 18 * t
+        sign = {'hit-left': 1, 'hit-right': -1, 'hit-front': .30}[action]
+        recoil = rise(f, 0, 3) * (1 - rise(f, 4, 17))
+        jig = sin(tau * 6 * .30 * t) * exp(-3.3 * t) * (1 - rise(t, .82, 1))
+        p.rot = (-.032 * recoil, sign * radians(4) * recoil, 0)
+        p.loc = V((sign * .018, .014, -.013)) * recoil
+        p.skull = (-radians(10) * recoil, 0, sign * .07 * recoil)
+        p.mandible = .14 * recoil
+        p.sac = (.09 * jig, .07 * sign * jig, 0)
+        p.sac_scale = (1 + .04 * jig, 1 - .028 * jig, 1 + .04 * jig)
+        foot[-1 if sign > 0 else 1, 0].z += .06 * sin(pi * rise(f, 2, 10))
     elif action == 'death':
-        rearing = rise(t, 0, .18)
-        collapse = rise(t, .18, .80)
-        agony = rearing * (1 - collapse)
+        f = 84 * t
+        collapse = rise(f, 11, 48)
+        agony = rise(f, 0, 11) * (1 - collapse)
         shudder = sin(tau * 9 * t) * agony
-        bounce = sin(pi * rise(t, .80, 1.0)) * .03
-        p.loc = V((0, .10 * agony - .08 * collapse, .12 * agony - .42 * collapse + bounce))
-        p.rot = (-.30 * agony + .08 * collapse + .03 * shudder, .12 * collapse, .05 * collapse + .03 * shudder)
-        p.skull = (-.35 * agony + .30 * collapse, 0, .14 * collapse)
-        p.skull_loc = V((0, -.06 * collapse, 0))
-        p.mandible = .50 * agony + .25 * collapse
-        p.sac = (.25 * agony - .10 * collapse, 0, .05 * collapse)
-        p.sac_scale = (1 - .04 * collapse, 1, 1 - .05 * collapse)
+        bounce = .03 * sin(pi * rise(f, 48, 61))
+        p.loc = V((.06 * collapse, .08 * agony - .045 * collapse, .105 * agony - .42 * collapse + bounce))
+        p.rot = (-.27 * agony + .055 * collapse + .03 * shudder, .10 * collapse, .04 * collapse)
+        p.skull = (-.31 * agony + .16 * collapse, 0, .13 * collapse)
+        p.mandible = .50 * agony + .16 * collapse + .16 * rise(f, 70, 84)
+        p.sac = (.23 * agony - .26 * collapse + .095 * sin(pi * rise(f, 46, 71)), 0, .095 * collapse)
+        p.sac_scale = (1 + .065 * collapse, 1, 1 - .10 * collapse)
         p.valve = .20 * agony + .15 * collapse
+        p.fold = collapse
         for l in legs:
-            s, f = l.side, foot[(l.side, l.i)]
-            k = rise(t, .17 + .02 * (3 - l.i) + (.01 if s < 0 else 0), .86)
-            curl = V((s * (.50 + .03 * l.i), l.a.y + (l.c.y - l.a.y) * .35, .96 + .06 * (l.i % 2)))
-            f.x += (curl.x - f.x) * k + s * .12 * sin(pi * k)
-            f.y += (curl.y - f.y) * k
-            f.z += (curl.z - f.z) * k + .25 * sin(pi * k)
+            start = 14 + 3 * (3 - l.i) + (1 if l.side < 0 else 0)
+            if l.i == 1:  # hold this loaded pair until the sac reaches the deck
+                start = 41
+            k = rise(f, start, start + 35)
+            curl = V((l.side * (.74 + .055 * l.i), l.a.y + (l.c.y - l.a.y) * .45, .11 + .034 * l.i))
+            foot[l.side, l.i] = l.c.lerp(curl, k) + V((l.side * .12, 0, .12)) * sin(pi * k)
     else:
         raise ValueError(action)
     return p
 
 
-def solve_leg(leg, start, foot):
+def solve_leg(leg, start, foot, fold=0.):
     """Two rigid bones: coxa aims hip->knee, tibia knee->toe. Returns local quaternions."""
     a, b, c = leg.a, leg.b, leg.c
     l1, l2 = (b - a).length, (c - b).length
@@ -202,8 +237,29 @@ def solve_leg(leg, start, foot):
     rest_dir = (c - a).normalized()
     pole = (b - a) - rest_dir * (b - a).dot(rest_dir)   # the rest knee bend direction
     pole -= direction * pole.dot(direction)
-    if pole.length < 1e-5: pole = V((0, 0, 1)) - direction * direction.z
-    knee = start + direction * along + pole.normalized() * sqrt(max(0, l1 * l1 - along * along))
+    pole.normalize()
+    circle_center = start + direction * along
+    radius = sqrt(max(0., l1 * l1 - along * along))
+    if fold > 0 and radius > 1e-5:
+        # A knee can lie anywhere on the circle of valid two-link solutions.
+        # Take the point on that circle just above the deck. Choosing a
+        # fixed outward pole here can flip a tucked knuckle below the belly.
+        vertical = V((0, 0, 1)) - direction * direction.z
+        horizontal = direction.cross(V((0, 0, 1)))
+        if horizontal.length > 1e-5:
+            horizontal.normalize()
+            if horizontal.y * (leg.i - 1.5) < 0: horizontal.negate()
+            vertical.normalize()
+            height = .19 + .025 * (leg.i % 2)
+            v = max(-1., min(1., (height - circle_center.z) / (radius * vertical.z)))
+            folded_pole = vertical * v + horizontal * sqrt(max(0., 1 - v*v))
+            # Follow the bend around the circle instead of crossing its centre.
+            angle = pole.angle(folded_pole, 0.)
+            if pole.cross(folded_pole).dot(direction) < 0: angle = -angle
+            bend_sign = 1 if pole.cross(horizontal).dot(direction) >= 0 else -1
+            if angle * bend_sign < 0: angle += bend_sign * tau
+            pole = Quaternion(direction, angle * fold) @ pole
+    knee = circle_center + pole * radius
     q1 = (b - a).rotation_difference(knee - start)
     q2 = (c - b).rotation_difference(foot - knee)
     return q1, q1.inverted() @ q2, start - a, reach
@@ -235,7 +291,7 @@ def drive(arm, pose, legs, frame):
     worst = 0.
     for l in legs:
         start = pose.loc + MANTLE_HEAD + body @ (l.a - MANTLE_HEAD)
-        q1, q2, offset, reach = solve_leg(l, start, pose.foot[(l.side, l.i)])
+        q1, q2, offset, reach = solve_leg(l, start, pose.foot[(l.side, l.i)], pose.fold)
         worst = max(worst, abs(reach - (pose.foot[(l.side, l.i)] - start).length))
         key(l.upper, q1, offset)
         key(l.lower, q2)
@@ -295,9 +351,17 @@ def main():
         worst = author_clip(arm, source, seconds, 60)
         print(f'MATRON {name}: {seconds:.2f}s {round(seconds * 60) + 1} keys, IK reach clamp {worst:.4f} m', flush=True)
     arm.animation_data.action = None
-    output = ROOT / 'tools/assets/m10-motion/.build/raw/matron-motion.glb'
+    directory = next((Path(arg.split('=', 1)[1]) for arg in sys.argv if arg.startswith('--out-dir=')),
+                     ROOT / 'tools/assets/m10-motion/.build/raw')
+    directory.mkdir(parents=True, exist_ok=True)
+    output = directory / 'matron-motion.glb'
     export_motion(arm, output, [name for name, _, _ in CLIPS])
-    stamp_extras(output, {'walk': {'strideMetres': STRIDE_METRES}})
+    stamp_extras(output, {'walk': {'strideMetres': STRIDE_METRES, 'm10StrideMetres': STRIDE_METRES, 'm10Cycle': 54},
+                          'idle': {'m10Cycle': 180}, 'death': {'m10RagdollHandoff': 1.4},
+                          **{k: {'m10LungeMetres': .35, 'm10ImpactSeconds': .60 * BITE_PEAK} for k in ('bite', 'brace')},
+                          **{k: {'m10Events': {'release': 1.0}} for k in ('attack', 'birth')},
+                          **{f'hit-{d}': {'m10Additive': True} for d in ('left', 'right', 'front')},
+                          **{f'turn-{d}': {'m10Cycle': 48, 'm10TurnDegrees': 120} for d in ('left', 'right')}})
     print('MATRON strideMetres', STRIDE_METRES, flush=True)
 
 

@@ -4,7 +4,7 @@ import * as T from 'three';
  * For a roll around Z, only local X/Y enter the height of a vertex. The lower
  * convex hull gives that minimum at every angle without walking the skin again.
  */
-export function groundedCollapse(root: T.Group, body: T.Group): (age: number) => void {
+export function groundedCollapse(root: T.Group, body: T.Group, roll = true): (age: number) => void {
   root.updateWorldMatrix(true, true);
   const inverse = root.matrixWorld.clone().invert();
   const pivot = body.getWorldPosition(new T.Vector3()).applyMatrix4(inverse);
@@ -36,7 +36,7 @@ export function groundedCollapse(root: T.Group, body: T.Group): (age: number) =>
   const spin = new T.Quaternion(), axis = new T.Vector3(0, 0, 1);
   let lastAngle = -1;
   return age => {
-    const angle = T.MathUtils.smoothstep(age, 0, .48) * Math.PI / 2;
+    const angle = !roll ? 0 : T.MathUtils.smoothstep(age, 0, .48) * Math.PI / 2;
     if (angle === lastAngle || !hull.length) return;
     lastAngle = angle;
     const sin = Math.sin(angle), cos = Math.cos(angle);

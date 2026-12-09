@@ -22,6 +22,7 @@ export class MarineActionMotion {
     this.id = event.ability;
     this.age = 0;
     this.duration = event.phase === 'cast' ? Math.max(.12, (event.durationMs ?? 160) / 1000) : .24;
+    if (!continuation) this.motion.actionAnticipationSeconds = this.anticipating ? this.duration : 0;
   }
 
   update(time: number) {
@@ -34,7 +35,7 @@ export class MarineActionMotion {
     if (!this.anticipating && this.age >= this.duration) { this.id = ''; this.motion.setAction('', 0); }
   }
 
-  reset() { this.id = ''; this.age = 0; this.previous = undefined;this.anticipating=false;this.phaseStart=0; }
+  reset() { this.id = ''; this.age = 0; this.previous = undefined;this.anticipating=false;this.phaseStart=0;this.motion.actionAnticipationSeconds=0; }
 }
 
 /** Direction is taken from the existing damage receipt; never from visual overlap. */

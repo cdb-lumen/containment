@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {instantiateAsset} from './assets';
 import type {WeaponId} from '../game/combat/types';
-export type GunModel={root:T.Group;muzzle:T.Object3D;ejection?:T.Object3D;slide:T.Group;id:WeaponId};
+export type GunModel={root:T.Group;muzzle:T.Object3D;ejection?:T.Object3D;slide:T.Group;id:WeaponId;setForeEnd:(metres:number)=>void};
 export const WEAPON_APPEARANCE:Record<WeaponId,{recoil:number;color:number}>={
  pistol:{recoil:.075,color:0xffdfab},rifle:{recoil:.06,color:0xffcc7f},
  shotgun:{recoil:.12,color:0xffb968},plasma:{recoil:.045,color:0x69ecff},rocket:{recoil:.10,color:0xffad59},
@@ -14,18 +14,26 @@ export const WEAPON_MOTION:Record<WeaponId,{kick:number;pitch:number;returnRate:
  plasma:{kick:.008,pitch:.025,returnRate:16},
  rocket:{kick:.032,pitch:.090,returnRate:14},
 };
-export const WEAPON_FIT:Record<WeaponId,{scale:number;aimYaw:number}>={pistol:{scale:.65146,aimYaw:-5.69},rifle:{scale:.60640,aimYaw:2.99},shotgun:{scale:.65039,aimYaw:7.62},plasma:{scale:.84341,aimYaw:2.53},rocket:{scale:.84286,aimYaw:3.70}};
+export const WEAPON_FIT:Record<WeaponId,{scale:number;aimYaw:number;gripOffset:readonly [number,number,number]}>={
+ pistol:{scale:.65146,aimYaw:-5.69,gripOffset:[0,.020,-.010]},
+ rifle:{scale:.60640,aimYaw:2.99,gripOffset:[0,.052,-.020]},
+ shotgun:{scale:.65039,aimYaw:7.62,gripOffset:[0,.058,-.025]},
+ plasma:{scale:.84341,aimYaw:2.53,gripOffset:[0,.058,-.020]},
+ rocket:{scale:.84286,aimYaw:3.70,gripOffset:[0,.022,0]},
+};
 /** Wrist centers against the angled foregrip, ribbed pump, plasma foregrip and forward launcher grip. */
 export const SUPPORT_WRIST: Partial<Record<WeaponId, readonly [number, number, number]>> = {
- rifle: [.10,-.14,.34], shotgun: [.12,-.12,.44], plasma: [.10,-.15,.24], rocket: [.09,-.20,.27],
+ rifle: [.08,-.04,.33], shotgun: [.09,-.035,.43], plasma: [.08,-.04,.25], rocket: [.08,-.16,.27],
 };
 export function weaponModel(id:WeaponId):GunModel{
- const asset=instantiateAsset(id),root=new T.Group(),slide=new T.Group();root.name=`weapon-${id}`;root.add(slide);slide.add(asset.root);asset.root.scale.multiplyScalar(WEAPON_FIT[id].scale);
+ const asset=instantiateAsset(id),root=new T.Group(),slide=new T.Group();root.name=`weapon-${id}`;root.add(slide);slide.add(asset.root);asset.root.scale.multiplyScalar(WEAPON_FIT[id].scale);asset.root.position.set(...WEAPON_FIT[id].gripOffset);
  // HERO14: weapons keep their authored grey-metal atlas instead of the actor family tone.
  asset.root.traverse(o=>{if(o instanceof T.Mesh)for(const m of Array.isArray(objectMaterials(o.material))?objectMaterials(o.material):[o.material])m.userData.k10Original=true;});
  const muzzle=asset.root.getObjectByName('muzzle');if(!muzzle)throw new Error(`Missing muzzle socket: ${id}`);
  const ejection=asset.root.getObjectByName('ejection')??undefined;
- return{root,slide,muzzle,ejection,id};
+ const foreEnd=asset.root.getObjectByName('fore-end')??asset.root.getObjectByName('pump');
+ const foreEndZ=foreEnd?.position.z??0;
+ return{root,slide,muzzle,ejection,id,setForeEnd(metres){if(foreEnd)foreEnd.position.z=foreEndZ+metres/WEAPON_FIT[id].scale;}};
 }
 /** Tapered ballistic/ordnance dart along +Z with dark rear jacket and bright nose vertex colors. */
 export function createProjectileGeometry():T.BufferGeometry{
