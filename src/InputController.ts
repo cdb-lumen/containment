@@ -52,7 +52,7 @@ export class InputController {
    const slot=({ShiftLeft:'dash',ShiftRight:'dash',KeyQ:'tactical',KeyF:'power',KeyV:'overdrive'} as const)[code as 'ShiftLeft'|'ShiftRight'|'KeyQ'|'KeyF'|'KeyV'];
    if(slot){const intent=this.read();if(intent.angle!==null)game.player.angle=intent.angle;game.setAimPoint(intent.aimPoint??null);game.abilities.setIntent(intent.x,intent.y,intent.aimPoint??null);game.useAbility(slot);}
    if(code==='KeyR')game.reload(this.read().angle??game.player.angle);
-   if(code==='KeyG')game.grenade();
+   if(code==='KeyG')game.grenade(this.mouse.active?this.view.pointer(this.mouse.x,this.mouse.y):null);
    if(code==='KeyE')game.heal();
    if(/^Digit[1-5]$/.test(code))game.switchWeapon(WEAPONS[Number(code.slice(-1))-1]);
   });

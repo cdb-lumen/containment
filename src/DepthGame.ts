@@ -2172,7 +2172,16 @@ export class DepthGame {
  }
  heal(){if(this.status==='playing'&&this.combat.consumeMedkit())this.usedContractMedkit=true;}
  switchWeapon(id:WeaponId){if(this.status==='playing'){const before=this.combat.getRunResources().ammo[id].magazine;if(this.combat.switchWeapon(id)){this.stations.switched(this.combat.weaponSwapRevision);if(this.combat.snapshot.magazine>before)this.mutations.completedReload(this.player);}this.syncOverclock();}}
- grenade(){if(this.status!=='playing')return;const r=this.combat.throwGrenade(this.player.angle);if(r){const splashRadius=handlingNumber(this.combat.build,'implosion-grenade','radius')??(this.combat.hasMutation('implosion-grenade')?r.splashRadius*(1+boonStat(this.combat.build,'implosion-grenade','bonus')/100):r.splashRadius);this.bullets.push({x:this.player.x,y:this.player.y,life:1.1,kind:'grenade',request:{...r,splashRadius,weaponId:'rocket',radius:7,penetration:1,mutationShotId:this.combat.nextMutationEventId('grenade')},tracker:new ProjectileHitTracker(1)});}}
+ grenade(target?:{x:number;y:number}|null){
+  if(this.status!=='playing')return;
+  const fuse=1.1;
+  const dx=target?target.x-this.player.x:0,dy=target?target.y-this.player.y:0;
+  const r=this.combat.throwGrenade(target?Math.atan2(dy,dx):this.player.angle);
+  if(r){
+   const speed=target?Math.min(r.speed,Math.hypot(dx,dy)/fuse):r.speed;
+   const splashRadius=handlingNumber(this.combat.build,'implosion-grenade','radius')??(this.combat.hasMutation('implosion-grenade')?r.splashRadius*(1+boonStat(this.combat.build,'implosion-grenade','bonus')/100):r.splashRadius);this.bullets.push({x:this.player.x,y:this.player.y,life:fuse,kind:'grenade',request:{...r,speed,splashRadius,weaponId:'rocket',radius:7,penetration:1,mutationShotId:this.combat.nextMutationEventId('grenade')},tracker:new ProjectileHitTracker(1)});
+  }
+ }
  /** Status witnesses for a weapon contact, read before its damage applies. */
  private stationWitness(b:Bullet,t:MutationTarget){
   const cards=this.combat.build.stationCards;
@@ -2587,7 +2596,7 @@ export class DepthGame {
     b.carry=undefined;
     if(!b.tracker.remainingPenetration){const index=this.bullets.indexOf(b);if(index>=0)this.bullets.splice(index,1);continue;}
    }
-   const bulletDt=dt*(b.kind==='hazard'?hostileScale:1);b.life-=bulletDt;const dx=Math.cos(b.request.angle)*b.request.speed*bulletDt,dy=Math.sin(b.request.angle)*b.request.speed*bulletDt;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/7));let done=false;for(let i=0;i<steps&&!done;i++){
+   const bulletDt=dt*(b.kind==='hazard'?hostileScale:1);const travelDt=b.kind==='grenade'?Math.min(b.life,bulletDt):bulletDt;b.life-=bulletDt;const dx=Math.cos(b.request.angle)*b.request.speed*travelDt,dy=Math.sin(b.request.angle)*b.request.speed*travelDt;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/7));let done=false;for(let i=0;i<steps&&!done;i++){
    const from={x:b.x,y:b.y},next={x:b.x+dx/steps,y:b.y+dy/steps};const barrierBlocked=b.kind==='hazard'&&!b.preview&&this.abilities.interceptProjectile(from,next,b.request.radius,b.request.damage);if(barrierBlocked){done=true;break;}if(b.kind==='player'){if(!b.bulwarkBoosted&&this.combat.hasMutation('reinforced-bulwark')&&this.abilities.crossesBarrier(from,next))b.bulwarkBoosted=true;if(!shotRelay)this.mutations.checkShotSegment(from,next);}const shutter=b.kind==='player'&&this.relayShutter;
    const opened=b.kind==='player'&&this.rackShutter?.broken&&this.relayShutterFrame;
    if(opened&&this.rackShutter&&segmentIntersectsRect(from,next,opened))this.rackShutter.shotThrough=true;
