@@ -4,7 +4,7 @@ import type {ActorPart} from './ActorIdentity';
 const ORIGINAL_RIGS = ['breacher', 'cryo', 'pyro', 'arc'] as const;
 
 /** Select the authored, skinned rig meshes without constructing presentation geometry. */
-export function originalMarineRig(root: T.Object3D): {setRig(rig: string): void} | undefined {
+export function originalMarineRig(root: T.Object3D): {setRig(rig: string | null): void; prepareRigVariants(): () => void} | undefined {
   let original = false;
   const variants = new Map<string, T.Object3D[]>();
   root.traverse(object => {
@@ -17,15 +17,22 @@ export function originalMarineRig(root: T.Object3D): {setRig(rig: string): void}
     variants.set(match[1], nodes);
   });
   if (!original) return;
-  let selected = '';
-  const setRig = (rig: string) => {
-    const next = ORIGINAL_RIGS.includes(rig as typeof ORIGINAL_RIGS[number]) ? rig : 'breacher';
+  let selected: string | null | undefined;
+  const setRig = (rig: string | null) => {
+    const next = ORIGINAL_RIGS.includes(rig as typeof ORIGINAL_RIGS[number]) ? rig : null;
     if (selected === next) return;
     selected = next;
     for (const [name, nodes] of variants) for (const node of nodes) node.visible = name === next;
   };
-  setRig('breacher');
-  return {setRig};
+  setRig(null);
+  return {setRig, prepareRigVariants() {
+    const saved: { node: T.Object3D; visible: boolean; frustumCulled: boolean }[] = [];
+    for (const nodes of variants.values()) for (const node of nodes) {
+      saved.push({node, visible: node.visible, frustumCulled: node.frustumCulled});
+      node.visible = true; node.frustumCulled = false;
+    }
+    return () => { for (const {node, visible, frustumCulled} of saved) { node.visible = visible; node.frustumCulled = frustumCulled; } };
+  }};
 }
 
 /** Four restrained silhouettes fit below the existing helmet and inside the suit span. */

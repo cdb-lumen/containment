@@ -1,4 +1,5 @@
-import {ABILITY_CATALOG, RIG_CATALOG} from '../../../src/game/abilities/catalog';
+import {abilityStat} from '../../../src/game/abilities/abilityStats';
+import {ABILITY_CATALOG} from '../../../src/game/abilities/catalog';
 import {planPowerPlacements, segmentDistance, type PowerPlacement} from '../../../src/game/abilities/AbilitySystem';
 import type {AbilityDefinition, AbilitySlot} from '../../../src/game/abilities/contract';
 import type {DepthGame} from '../../../src/DepthGame';
@@ -6,12 +7,13 @@ import {canTraverseExpedition, hasClearExpeditionShot} from '../../../src/game/w
 
 type Point = {x: number; y: number};
 export type AimEnemy = Point & {id: number; health: number; clear: boolean; visible: boolean; vulnerable?: boolean};
-export type AbilityAim = Point & {angle: number; targets: number[]};
+export type AbilityAim = Point & {angle: number; targets: number[]; vise?: boolean};
 export type AimQueries = {
   visible: (from: Point, to: Point) => boolean;
   traverse: (from: Point, to: Point, radius: number) => boolean;
   has?: (augment: string) => boolean;
   showcaseRelay?: boolean;
+  vise?: (point:Point, ids:ReadonlySet<number>)=>readonly number[]|undefined;
   /** Native pointer projection/picking; returns the actual aim seen by InputController. */
   isBurning?: (id: number) => boolean;
   resolveAim?: (cursor: Point) => Point | null;
@@ -163,29 +165,48 @@ export function chooseAbilityAim(definition: AbilityDefinition, player: Point, o
     ).length : 0;
     const relay=queries.showcaseRelay&&definition.id==='napalm-charge'&&
       enemies.some(target=>!hits.includes(target)&&hits.some(origin=>distance(origin,target)<=120&&queries.visible(origin,target)));
-    const score=hits.length+burning*4+(riding?2:0)+(relay?3:0);
-    if(score>bestScore){bestScore=score;best={...cursor,angle,targets:hits.map(e=>e.id)};}
+    const urgentBarrier=bulwark&&hits.some(e=>distance(player,e)<115);
+    const vise=definition.slot==='power'&&!urgentBarrier&&queries.vise?.(placements[0],new Set(enemies.map(e=>e.id)));
+    const score=hits.length+burning*4+(riding?2:0)+(relay?3:0)+(vise?24:urgentBarrier&&queries.vise?48:0);
+    if(score>bestScore){bestScore=score;best={...cursor,angle,targets:vise?[...new Set([...hits.map(e=>e.id),...vise])]:hits.map(e=>e.id),vise:!!vise};}
   }
   return best;
 }
 
 /** The same catalog and legal-placement adapter feeds native and render-free snapshots. */
 export function observeAbilityAims(game: DepthGame, enemies: readonly AimEnemy[], resolveAim?: AimQueries['resolveAim']) {
-  const rig = game.abilities.snapshot.rig;
   const plans: Partial<Record<AbilitySlot, AbilityAim | null>> = {};
-  if (!rig) return plans;
   const queries: AimQueries = {
     visible: (from, to) => hasClearExpeditionShot(game.geometry, from, to),
     traverse: (from, to, radius) => canTraverseExpedition(game.geometry, from, to, radius),
     has: id => game.expedition.build.mutations.includes(id as never),
     showcaseRelay:game.node.templateId==='transmission-chamber'&&game.expedition.build.mutations.includes('ember-relay'),
     resolveAim,
+    vise:game.combat.hasMutation('deck-vise')?(point,ids)=>game.deckVisePreview(point,ids)?.ids:undefined,
     isBurning: id => game.boonStatuses(id).burning,
   };
   for (const slot of ['tactical', 'power', 'overdrive'] as const) {
-    const definition = ABILITY_CATALOG[RIG_CATALOG[rig].abilities[slot]];
-    if (definition.targeting === 'self') continue;
-    plans[slot] = game.abilities.snapshot.slots?.[slot].charges ? chooseAbilityAim(definition, game.player, enemies, queries) : null;
+    const equipped = game.abilities.snapshot.slots?.[slot];
+    if (!equipped) continue;
+    const definition = ABILITY_CATALOG[equipped.id];
+    if (definition.id === 'glacier') {
+      const walls = game.abilities.snapshot.deployables.filter(entity => entity.kind === 'ice-wall');
+      if (walls.length) {
+        const targets = enemies.filter(enemy => enemy.health > 0 && walls.some(wall =>
+          distance(wall, enemy) <= abilityStat('glacier', 'burst-radius') && queries.visible(wall, enemy)));
+        plans[slot] = targets.length ? {...game.player, angle: 0, targets: targets.map(enemy => enemy.id)} : null;
+        continue;
+      }
+    }
+    if (definition.targeting === 'self') {
+      if ((definition.id === 'cryo-nova' || definition.id === 'whiteout') && definition.shape.kind === 'circle') {
+        const radius = definition.shape.radius;
+        const targets = enemies.filter(enemy => enemy.health > 0 && enemy.visible && distance(game.player, enemy) <= radius);
+        plans[slot] = targets.length ? {...game.player, angle: 0, targets: targets.map(enemy => enemy.id)} : null;
+      }
+      continue;
+    }
+    plans[slot] = equipped.charges ? chooseAbilityAim(definition, game.player, enemies, queries) : null;
   }
   return plans;
 }

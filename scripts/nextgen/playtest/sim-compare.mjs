@@ -1,15 +1,16 @@
+import {draftGroup,draftPolicyName,preferredDivisionOf,startingModeOf} from './draft-summary.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 /** Compare one explicitly matched native/simulation campaign without hiding divergence. */
 export function compareCampaigns(native, simulation) {
-    if ((native.difficulty ?? 'standard') !== (simulation.difficulty ?? 'standard') || native.rig !== simulation.rig || native.seed !== simulation.seed || !!native.assisted !== !!simulation.assisted || !!native.legacy !== !!simulation.legacy)
-        throw Error('Campaigns must match difficulty,rig,seed,assistance and graph');
+    if ((native.difficulty ?? 'standard') !== (simulation.difficulty ?? 'standard') || draftGroup(native) !== draftGroup(simulation) || native.seed !== simulation.seed || !!native.assisted !== !!simulation.assisted || !!native.legacy !== !!simulation.legacy)
+        throw Error('Campaigns must match difficulty, policy, Division, starting mode, seed, assistance and graph');
     const nativeStats = native.final?.stats ?? native.stats, simStats = simulation.final?.stats ?? simulation.stats;
     const damage = stats => Object.values(stats.damageDealt).reduce((a, b) => a + b, 0);
     const rooms = native.rooms.map(a => { const b = simulation.rooms.find(b => b.nodeId === a.nodeId); return { room: a.depth + 1, nativeResult: a.result, simResult: b?.result ?? null, nativeSeconds: a.seconds, simSeconds: b?.seconds ?? null, secondsDelta: b ? b.seconds - a.seconds : null, timeRelativeError: b && a.seconds ? Math.abs(b.seconds - a.seconds) / a.seconds : null, nativeDamageTaken: a.damageTaken, simDamageTaken: b?.damageTaken ?? null, nativeOverdrives: a.overdrives, simOverdrives: b?.overdrives ?? null }; });
     const errors = rooms.map(r => r.timeRelativeError).filter(Number.isFinite).sort((a, b) => a - b);
-    return { rig: native.rig, seed: native.seed, nativeOutcome: native.outcome, simOutcome: simulation.outcome, matchingOutcomes: native.outcome === simulation.outcome,
+    return { policy:draftPolicyName(native), startingMode:startingModeOf(native), preferredDivision:preferredDivisionOf(native), seed: native.seed, nativeOutcome: native.outcome, simOutcome: simulation.outcome, matchingOutcomes: native.outcome === simulation.outcome,
         nativeKills: nativeStats.kills.total, simKills: simStats.kills.total, nativeOverdrives: nativeStats.overdrivesUsed, simOverdrives: simStats.overdrivesUsed,
         nativeDamageTaken: nativeStats.damageTaken, simDamageTaken: simStats.damageTaken, nativeTotalDamage: damage(nativeStats), simTotalDamage: damage(simStats),
         exactRoomTimes: rooms.filter(r => Math.abs(r.secondsDelta ?? Infinity) < 1e-5).length, matchedRooms: rooms.filter(r => r.simResult !== null).length,

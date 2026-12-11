@@ -1,3 +1,13 @@
+import { ABILITY_CATALOG } from '../../../src/game/abilities/catalog';
+import {RETURN_PAD} from '../../../src/game/roguelike/stations';
+import { observeWallBank } from './station-aim';
+import { isStationCardId, stationCard, STATION_LINK_TUNING, STATION_CATALOG_EDITION } from '../../../src/game/roguelike/stations';
+import { readyStationLinks, stationStock } from '../../../src/game/roguelike/divisions';
+import { ICE_STITCH } from '../../../src/game/roguelike/stations';
+import { iceStitchChecklist } from '../../../src/game/roguelike/divisions';
+import {chooseHandlingForm,chooseModuleDecision} from './handlingTactics.mjs';
+import type {HandlingId,HandlingForm,ModuleDecision} from '../../../src/game/roguelike/handlingVariants';
+import {draftGroup, summarizeDrafts} from './draft-summary.mjs';
 import { WEAPONS as weaponCatalog } from '../../../src/game/combat/catalog';
 import {combatPresentationHoldSeconds} from '../../../src/game/observation/combatPresentationClock';
 import {PresentationHold} from '../../../src/render/motion/PresentationHold';
@@ -18,16 +28,22 @@ import { createSystemPresentation } from '../../../src/render/abilities/system';
 import { CameraRig } from '../../../src/render/camera/CameraRig';
 import {COMBAT_VIEW_HEIGHT, aimLeadOffset, bossFocusOffset} from '../../../src/render/camera/CombatFraming';
 import { canOccupyExpedition, canTraverseExpedition, hasClearExpeditionShot } from '../../../src/game/world/expeditionGeometry';
-import { expeditionRewardOffers } from '../../../src/game/roguelike/expedition';
+import { describeDraftBuild,modulePickOutcome } from './draft-build';
+import {rankOf} from '../../../src/game/roguelike/divisions';
+import type { RewardSourceId } from '../../../src/game/roguelike/divisions';
+import { addMutation } from '../../../src/game/roguelike/builds';
+import { handlingOf, isHandlingId, isSupportFormId, isHandlingForm, withHandling } from '../../../src/game/roguelike/handlingVariants';
+import type { BuildState, MutationId } from '../../../src/game/roguelike/types';
+import { applyOffer, changesPlay, grantsInstallBonus, isNewHandling } from '../../../src/game/roguelike/cacheDraft';
 import { generateRun } from '../../../src/game/roguelike/run';
 import type { RigId } from '../../../src/game/abilities/contract';
 import {observeAbilityAims} from './ability-aim';
-import { BOT_POLICY_VERSION, COVERED_RELAY_HEALTH_FRACTION, chooseBoon, chooseRoute, chooseServicePurchase, chooseDetour, chooseRoomOrder, createHumanPolicy, distance } from './policy.mjs';
-import {botPursuitLookAhead,botWaypoint, BOT_NAVIGATION_VERSION} from './bot-navigation';
+import { BOT_POLICY_VERSION, COVERED_RELAY_HEALTH_FRACTION, createDraftPolicy, draftReceipt, takeHazard, chooseRoute, chooseServicePurchase, chooseDetour, createHumanPolicy, distance } from './policy.mjs';
+import {botFiringWaypoint,botPursuitLookAhead,botWaypoint, BOT_NAVIGATION_VERSION} from './bot-navigation';
 import {applyNativeImmediateKey, recordNativeObservedEvent, nativeWarningHazards, nativeDiagnosticBurst} from './sim-native-emulation';
 export const SIM_ACTOR_RADII=Object.fromEntries(Object.entries(ENEMIES).map(([id,enemy])=>[id,id==='queen'?92:enemy.radius]));
 const TICK = 1000 / 60;
-const {SERVICE_IDS,detourOffers} = economy;
+const {SERVICE_IDS, serviceCost,detourOffers} = economy;
 const augmentUpgrades = Reflect.get(economy, 'availableAugmentUpgrades') as typeof economy.availableAugmentUpgrades | undefined;
 
 const WIDTH = 1920, HEIGHT = 1080, VIEW = COMBAT_VIEW_HEIGHT;
@@ -138,7 +154,10 @@ export class CameraObserver {
     }
 }
 export type SimOptions = {
-    rig: RigId;
+    hazard?: 'never' | 'healthy' | 'always';
+    rig: RigId | 'mixed';
+    liaison?:'none'|'match';
+    policy?: 'focused' | 'random' | 'ice-stitch' | 'flight-deck';
     seed: number;
     difficulty?: "story" | "standard" | "veteran";
     profile?: string;
@@ -146,6 +165,12 @@ export type SimOptions = {
     rooms?: number;
     assisted?: boolean;
     legacy?: boolean;
+    preset?: boolean;
+    /** Diagnostic: `<boon>[:a|b]@<sector>[,…]` adds a card the run has not drafted, to measure it in isolation; an Amplifier
+     *  may name its handling form (`ice-lance:b@3`), and naming a form for an owned Amplifier switches it to that form. */
+    grant?: string;
+    /** Diagnostic: every Amplifier the bot claims takes this handling form, for paired A against B cohorts. */
+    forms?: 'a' | 'b';
     maxRoomSeconds?: number;
     trace?: boolean;
     readExchange?: boolean;
@@ -187,8 +212,25 @@ export function runSimulation(options: SimOptions) {
     }]));
     const weaponHits = {total:0, exposed:0};
     const featuredGuardians = new Set<number>();
+    type OpeningShot = {id:string; target:number; markAtRelease?:number; recipients:number[]; readyAtRelease:boolean;
+        targetDied?:true; flightOutcome?:'selected-hit'|'target-died-in-flight'|'intercepted'|'missed'; contacts:{id:number; mark:number|undefined; witness:boolean; ready:boolean; lethal:boolean; reason?:string}[]};
+    const firingLinks = new Map<string,{target:number; recipients:number[]}>();
+    const trackedShots = new Map<string, {link:string; shot:OpeningShot}[]>();
+    let tapOpening = false;
+    const trackedOpenings = ['ice-stitch', 'pilot-light', 'switchyard'] as const;
+    const openingStats = (link:string) => (room.gunneryOpenings ??= {})[link] ??= {
+        geometricSamples:0, availableSamples:0, windows:0, discharges:0, shotIds:[], paidDischarges:0, readyDischarges:0, readyPaidDischarges:0, selectedHits:0,
+        selectedHitPaidDischarges:0, indicatedPaidDischarges:0, shots:[] as OpeningShot[],
+    };
     const onEffect = (e: GameEffect) => {
         if(e.type==='sync-corpse') return;
+        if(e.type==='corpse' && e.id!==undefined) for (const [id, observed] of trackedShots) {
+            if (!game.bullets.some(bullet => bullet.request.mutationShotId === id)) continue;
+            for (const {shot} of observed) if (shot.target===e.id &&
+                !shot.contacts.some(contact=>contact.id===e.id)) shot.targetDied=true;
+        }
+        if(room&&e.flightDeckPayment)(room.flightDeckPayments??=[]).push(e.flightDeckPayment);
+        if(room&&e.stationReceipt)(room.iceStitchReceipts??=[]).push(e.stationReceipt);
         if(room&&e.type==='corpse'&&e.id!==undefined&&featuredGuardians.has(e.id)){
             room.featuredKill={elapsed:game.elapsed,suit:game.stats.damageTaken};
         }
@@ -265,18 +307,93 @@ export function runSimulation(options: SimOptions) {
         usage.kills += Number(lethal);
         target.kills += Number(lethal);
     };
-    game.newRun(options.seed, { rigSelect: true, difficulty: options.difficulty, shipConditions:!options.conditionsOff });
-    game.chooseRig(options.rig);
+    // `--preset` is a comparison baseline: the preferred Division's full four-ability kit from room one, as before Division Protocol.
+    game.newRun(options.seed, { difficulty: options.difficulty, liaison:options.liaison==='match'&&options.rig!=='mixed'?options.rig:undefined, shipConditions:!options.conditionsOff, ...(options.preset && options.rig !== 'mixed' ? { rig: options.rig } : {}) });
+
     if (options.legacy)
-        game.newRun(options.seed, { version: 2, rig: options.rig, difficulty: options.difficulty });
+        game.newRun(options.seed, { version: 2, rig: options.rig === 'mixed' ? undefined : options.rig, difficulty: options.difficulty });
+    const discharge = game.combat.fire.bind(game.combat);
+    game.combat.fire = angle => {
+        const live = firingLinks.size && game.combat.canDischarge ? game.gunneryView?.cues : undefined;
+        const rounds = discharge(angle);
+        if (room && rounds.length) for (const [link, selected] of firingLinks) {
+            const row = openingStats(link);
+            row.discharges++;
+            const id = rounds[0].mutationShotId;
+            if (!id) continue;
+            const shot:OpeningShot = {id, ...selected, markAtRelease:game.spotterMarkId, readyAtRelease:!!live?.some(cue =>
+                cue.link===link && cue.firingTarget===selected.target && cue.readiness==='fire-now'), contacts:[]};
+            row.shotIds.push(id);
+            row.shots.push(shot);
+            const observed = trackedShots.get(id) ?? [];
+            observed.push({link, shot});
+            trackedShots.set(id, observed);
+        }
+        if (tapOpening && rounds.length) input = {...input, fire:false};
+        return rounds;
+    };
+    // Observe the native contact before any station listener can consume the witness.
+    const beforeContact = new WeakMap<object, {burning:boolean; thermal:boolean; liveSource:boolean}>();
+    const stationWitness = game['stationWitness'].bind(game);
+    game['stationWitness'] = (...args) => {
+        const [bullet, target] = args;
+        const witness = stationWitness(...args);
+        const id = bullet.request.mutationShotId;
+        if (id && trackedShots.get(id)?.some(entry => entry.link==='pilot-light')) {
+            const mark = witness.mark;
+            beforeContact.set(witness, {burning:game.mutations.statuses(target.id).burning,
+                thermal:mark!==undefined && game.mutations.thermalWitness(mark),
+                liveSource:mark!==undefined && game.targets().some(candidate=>candidate.id===mark && candidate.health>0)});
+        }
+        return witness;
+    };
+    const stationContact = game['stationContact'].bind(game);
+    game['stationContact'] = (...args) => {
+        const [bullet, target, result, , witness, muzzle] = args;
+        const id = bullet.request.mutationShotId;
+        if (id) for (const {link, shot} of trackedShots.get(id) ?? []) {
+            const ready = game['stations']['ready'](link as typeof trackedOpenings[number], game.elapsed*1000);
+            if (result.damage<=0) continue;
+            const heat = beforeContact.get(witness);
+            const native = game['stations'];
+            const reason = link==='pilot-light' ?
+                witness.mark!==shot.markAtRelease ? 'stale mark' :
+                heat?.burning ? 'receiver burning at contact' :
+                !heat?.liveSource ? 'source dead at contact' :
+                !heat.thermal ? 'source burn lost by contact' :
+                !ready ? 'mark or cooldown spent' :
+                bullet.hitReceipt?.stationPrimaryId!==target.id || bullet.stationFirst ? 'not primary' :
+                result.died ? 'lethal receiver' : 'range or occlusion'
+                : link==='ice-stitch' ?
+                    witness.mark!==shot.markAtRelease ? 'stale mark' :
+                    !witness.chill ? 'chill lost by contact' :
+                    !ready ? 'mark or cooldown spent' :
+                    !result.died && native['swap']===bullet.hitReceipt?.swap ? 'fresh mark on swap' :
+                    !native['iceLane'](target,muzzle,{targets:()=>game.targets(),visible:(a,b)=>hasClearExpeditionShot(game.geometry,a,b)})?.candidates.length ?
+                        shot.recipients.some(id=>game.targets().some(candidate=>candidate.id===id && candidate.health>0)) ?
+                            'recipient outside lane at contact' : 'recipient dead at contact'
+                        : 'lane present at contact'
+                : undefined;
+            shot.contacts.push({id:target.id, mark:witness.mark, witness:link==='switchyard' ? witness.grid :
+                link==='pilot-light' ? witness.burn : witness.chill, ready, lethal:result.died, reason});
+        }
+        stationContact(...args);
+    };
     if (options.assisted) {
         const hurt = game.hurt.bind(game);
         game.hurt = (n, ...context) => hurt(n * .15, ...context);
     }
+    const preferredDivision = options.rig === 'mixed' ? null : options.rig;
+    const policy = options.policy ?? 'focused', draft = createDraftPolicy(policy, options.seed, preferredDivision);
     const report = { mode: 'sim-human-v1', difficulty: options.difficulty ?? 'standard', policyVersion: BOT_POLICY_VERSION, navigationVersion: BOT_NAVIGATION_VERSION, rig: options.rig, seed: options.seed, profile:human.profile, humanParameters:human.config, assisted: !!options.assisted, legacy: !!options.legacy,
-        policy: 'Shared seeded human policy; 100ms observations, rate-limited inputs, 60Hz GameFeel, real DepthGame actions; analytic camera observer.',
+        policy, preferredDivision, liaison:game.expedition.run.liaison??null, startingMode:options.legacy||options.preset&&options.rig!=='mixed'?'preset' as const:'draft' as const, drafts: [] as (ReturnType<typeof draftReceipt>&{form:HandlingForm|null;pickedExistingMove:boolean;offeredSupportHandling:boolean;offeredExistingMove:boolean;offeredHandling:boolean;amplifierHold:boolean;offeredModuleDecision:boolean;moduleDecision:ModuleDecision|null;moduleAmplifier:HandlingId|null;moduleSubjectClass:'support'|'amplifier'|null;moduleOutcome:ReturnType<typeof modulePickOutcome>|null})[], modulePicks:{level:0,keep:0,switch:0,adopt:0,exchange:0}, handlingPicks: [] as {card:HandlingId;form:HandlingForm;depth:number}[], kitFullDepth: null as number | null, finalBuild: null as ReturnType<typeof describeDraftBuild> | null,
+        finalFitting: null as string|null, fittingOffered: null as string|null,
+        servicePurchases: [] as {depth:number;id:string;augment?:string}[],
+        granted: [] as {depth:number;id:string}[],
+        fittingUnaffordable: [] as string[],
+        combatPolicy: 'Shared seeded human policy; 100ms observations, rate-limited inputs, 60Hz GameFeel, real DepthGame actions; analytic camera observer.',
         limitations: ['No GPU, audio or DOM. Uses shared camera follow/framing/ability-event hooks, exact actor metrics and held-screen ray/torso selection; resource preparation and RAF synchronization are omitted. Matched browser validation remains required before using campaign outcomes as native-policy predictions.'],
-        weaponUsage, weaponHits, rooms: [] as any[], outcome: 'running', finalReason: null as string | null, deathRoom: null as number | null, stats: null as any, final: null as any, wallSeconds: 0, trace: options.trace ? [] as any[] : undefined };
+        weaponUsage, weaponHits, rooms: [] as any[], outcome: 'running', finalReason: null as string | null, deathRoom: null as number | null, stats: null as any, damageByCard: {} as NonNullable<typeof game.stats.damageByCard>, suitByCard: {} as NonNullable<typeof game.stats.suitByCard>, final: null as any, wallSeconds: 0, trace: options.trace ? [] as any[] : undefined };
     let room: any, input: GameInput = { x: 0, y: 0, fire: false, angle: null, autoAim: false }, decisions = 0, hardest = -1;
     let stopEnemyObserver: (()=>void)|undefined;
     const observeRoomAttacks = () => {
@@ -300,6 +417,10 @@ export function runSimulation(options: SimOptions) {
         for (const t of game.targets().filter(t => t.id < 0 && t.health > 0))
             enemies.push({ ...t, type: 'queen', clear: clear(t.x, t.y), visible: camera.visible(t.x, t.y), screen:camera.project(t.x,t.y), vulnerable: t.id !== -1 || game.boss.snapshot.vulnerable });
         const nearest = [...enemies].sort((a, b) => distance(a, game.player) - distance(b, game.player))[0];
+        // Seek something the marine can hurt: an escort held at its hatch (or a shutter-protected spitter) must not
+        // stand in for the guardian it protects when the bot looks for its next fight.
+        const hittable = enemies.filter(e => e.vulnerable !== false);
+        const nearestHittable = nearest?.vulnerable === false ? hittable.sort((a, b) => distance(a, game.player) - distance(b, game.player))[0] ?? nearest : nearest;
         const objective=game.siege;
     const suit=game.combat.snapshot;
     const suitFraction=(suit.health+suit.armor)/(suit.maxHealth+suit.maxArmor);
@@ -312,14 +433,17 @@ export function runSimulation(options: SimOptions) {
     const siege=bank?{...objective!,...bank,coveredIntent:!!takeCover}:objective;
     const gate=game.floorControls.filter(p=>p.kind==='gate'&&Number.isFinite(p.threats)).sort((a,b)=>b.threats-a.threats)[0];
     const shutterBait=game.shutterBait;
-    const goal=gate??shutterBait??(siege&&siege.remainingMs>0?siege:nearest);
-        const waypoint = goal ? botWaypoint(game, goal) ?? goal : null;
+    const objectiveGoal=gate??shutterBait??(siege&&siege.remainingMs>0?siege:null);
+    const contact=enemies.length===1&&enemies[0].visible&&!enemies[0].clear?enemies[0]:null;
+    const combatRecovery=!!contact&&!objectiveGoal&&game.elapsed-lastProgressElapsed>=2;
+    const goal=objectiveGoal??nearestHittable;
+    const waypoint=(combatRecovery&&contact?botFiringWaypoint(game,contact,point=>clear(contact.x,contact.y,point),point=>!game.abilities.blocksMovement(game.player,point,game.player.radius)):null)??(goal?botWaypoint(game, goal) ?? goal:null);
         for (const enemy of enemies) {
-            const {burning,chilled}=game.boonStatuses(enemy.id);
-            Object.assign(enemy,{burning,chilled});
+            const {burning,chilled,frozen,shocked}=game.boonStatuses(enemy.id);
+            Object.assign(enemy,{burning,chilled,frozen,shocked});
         }
-        const seeking = waypoint && !enemies.some(e => e.visible && e.clear);
-        const pursuitRecovery=!!seeking&&game.node.templateId==='overload-floor'&&game.elapsed-lastProgressElapsed>30;
+        const seeking = waypoint && !enemies.some(e => e.visible && e.clear && e.vulnerable !== false);
+        const pursuitRecovery=!!seeking&&(combatRecovery||game.node.templateId==='overload-floor'&&game.elapsed-lastProgressElapsed>30||!!siege&&siege.remainingMs>0&&!enemies.length&&!game.encounterRemaining&&Math.hypot(game.player.x-siege.x,game.player.y-siege.y)>siege.radius&&game.elapsed-lastProgressElapsed>6);
         const lookAhead = seeking
             ? botPursuitLookAhead(game,waypoint,90,pursuitRecovery||!!siege?.choosing&&!enemies.length&&!game.encounterRemaining) : 90;
         const candidates = [];
@@ -342,11 +466,18 @@ export function runSimulation(options: SimOptions) {
         const telegraph = game.boss.snapshot.pendingTelegraph;
         const grille = game.recoveryGrille;
         const returnPoint=grille?.returnPosition??(grille?.returnRange===undefined&&!grille?.returnAisleSide?grille:{x:grille.x+Math.cos(grille.angle)*195,y:grille.y+Math.sin(grille.angle)*195});
-        return { storyHoldGrace:game.storyHoldGrace, pursuitRecovery, recoveryGrille:grille&&(camera.visible(grille.x,grille.y)||!!grille.returnPosition&&camera.visible(grille.returnPosition.x,grille.returnPosition.y))?{...grille,waypoint:options.readExchange&&returnPoint&&(grille.returnPosition||grille.returnRange!==undefined||grille.returnArcCosine!==undefined||grille.returnAisleSide)?(botWaypoint(game,returnPoint)??returnPoint):undefined}:undefined, drawnExchange, build:game.expedition.build, elapsed:game.elapsed, drill:game.awakeningDrill, difficulty:game.difficulty, nodeId:game.node.id, node:game.node, resources:game.combat.getRunResources(), reloadingWeapons: Object.keys(game.combat.getRunResources().ammo).filter(id => game.combat.isWeaponReloading(id as import('../../../src/game/combat/types').WeaponId)), rig: options.rig, plateLessonTarget:game.weaponLessonPrompt?.target?.id, gate,shutterBait,siege, player: { ...game.player, screen:camera.project(game.player.x,game.player.y) }, weaponRange:weaponCatalog[game.combat.snapshot.weaponId].projectileSpeed*2, combat: { ...game.combat.snapshot, weapon: game.combat.snapshot.weaponId }, enemies, candidates,
+        const charges=game.handlingCharges;
+        const supportSite = game.supportSalvage;
+        const seen=(p:{x:number;y:number})=>camera.visible(p.x,p.y);
+        const bankAim=observeWallBank(game,enemies);
+        return { bankAim:bankAim?{...bankAim,screen:camera.project(bankAim.x,bankAim.y)}:undefined,flightDeckSite:game.flightDeckSite,returnPadTuning:Object.fromEntries(RETURN_PAD.stats.map(({key,value})=>[key,value])),flightDeckDashDistance:(()=>{const id=game.abilities.snapshot.slots?.dash?.id,shape=id&&ABILITY_CATALOG[id].shape;return shape&&shape.kind==='dash'?shape.distance:undefined;})(),spotterMarkId:game.spotterMarkId,gunneryCues:game.gunneryView?.cues,iceStitchSetupCandidates:game.iceStitchSetupCandidates,stationLinkTuning:STATION_LINK_TUNING, iceStitchTuning:Object.fromEntries(ICE_STITCH.stats.map(s=>[s.key,s.value])), storyHoldGrace:game.storyHoldGrace, combatRecovery, pursuitRecovery, recoveryGrille:grille&&(camera.visible(grille.x,grille.y)||!!grille.returnPosition&&camera.visible(grille.returnPosition.x,grille.returnPosition.y))?{...grille,waypoint:options.readExchange&&returnPoint&&(grille.returnPosition||grille.returnRange!==undefined||grille.returnArcCosine!==undefined||grille.returnAisleSide)?(botWaypoint(game,returnPoint)??returnPoint):undefined}:undefined, drawnExchange, supportSites: supportSite && supportSite.remainingMs > 0 && seen(supportSite.at) ? [supportSite] : [], supportBreachEntry: game.supportBreachEntry, supportReturnMark: game.supportReturnMark, supportRiposteMarks: game.supportRiposteMarks, focusBreakMark: game.focusBreakMark, handlingTuning:game.handlingTuning, handlingCharges:{rodId:charges.rodId,orbs:charges.orbs.filter(seen),fuses:charges.fuses.filter(seen)}, build:game.expedition.build, elapsed:game.elapsed, drill:game.awakeningDrill, difficulty:game.difficulty, nodeId:game.node.id, node:game.node, resources:game.combat.getRunResources(), reloadingWeapons: Object.keys(game.combat.getRunResources().ammo).filter(id => game.combat.isWeaponReloading(id as import('../../../src/game/combat/types').WeaponId)), rig: game.abilities.snapshot.rig, plateLessonTarget:game.weaponLessonPrompt?.target?.id, gate,shutterBait,siege, player: { ...game.player, screen:camera.project(game.player.x,game.player.y) }, weaponRange:weaponCatalog[game.combat.snapshot.weaponId].projectileSpeed*2, combat: { ...game.combat.snapshot, weapon: game.combat.snapshot.weaponId }, enemies, candidates,
+            clearDashLanding: (point:{x:number;y:number}) => canTraverseExpedition(game.geometry,game.player,point,game.player.radius)&&!game.abilities.blocksMovement(game.player,point,game.player.radius),
+            clearWalk: (from:{x:number;y:number},to:{x:number;y:number}) => canTraverseExpedition(game.geometry,from,to,game.player.radius)&&!game.abilities.blocksMovement(from,to,game.player.radius),
+            clearSight: (from:{x:number;y:number},to:{x:number;y:number}) => hasClearExpeditionShot(game.geometry,from,to),
             abilityAims: observeAbilityAims(game,enemies,point=>{
                 const projected=camera.project(point.x,point.y,0);
                 return camera.pointer({x:Math.max(4,Math.min(1916,projected.x)),y:Math.max(4,Math.min(1000,projected.y))},game,options.metrics??{});
-            }), abilities: game.abilities.snapshot, conditionObservation:game.conditionObservation??null, hazards: [...(telegraph ? [{ x: telegraph.targetX, y: telegraph.targetY, radius: telegraph.radius, kind:'warning', visible:camera.visible(telegraph.targetX,telegraph.targetY) }] : []),
+            }), abilities: game.usableAbilities, conditionObservation:game.conditionObservation??null, hazards: [...(telegraph ? [{ x: telegraph.targetX, y: telegraph.targetY, radius: telegraph.radius, kind:'warning', visible:camera.visible(telegraph.targetX,telegraph.targetY) }] : []),
                 ...game.pools.map(p=>({id:`pool:${p.id}`,x:p.x,y:p.y,radius:p.radius,kind:'pool',visible:camera.visible(p.x,p.y),warningRemainingMs:Math.max(0,p.warning)*1000})),
                 ...game.bullets.filter(b => b.kind === 'hazard' && !b.preview).map(b => ({ id:`shot:${b.sourceX}:${b.sourceY}:${b.request.angle}`,x:b.x,y:b.y,radius:35,collisionRadius:b.request.radius,kind:'projectile',visible:camera.visible(b.x,b.y),vx:Math.cos(b.request.angle)*b.request.speed*game.abilities.hostileTimeScale,vy:Math.sin(b.request.angle)*b.request.speed*game.abilities.hostileTimeScale })),
                 ...nativeWarningHazards(events.filter(e=>e.id===undefined||enemies.some(enemy=>enemy.id===e.id&&Math.hypot(enemy.x-e.x,enemy.y-e.y)<2)),game.elapsed,game.enemies.snapshot.enemies).map(h=>({...h,visible:camera.visible(h.x,h.y)}))] };
@@ -380,7 +511,18 @@ export function runSimulation(options: SimOptions) {
                     for(const enemy of game.enemies.snapshot.enemies)
                         if(enemy.champion)featuredGuardians.add(enemy.id);
                 }
+                const before=game.flightDeckSite, paid=room?.flightDeckPayments?.length??0;
                 game.update(step, input);
+                const after=game.flightDeckSite;
+                if(room&&before?.cue?.bright&&after?.serial===before.serial&&after.entries>before.entries){
+                    room.brightPadEntries=(room.brightPadEntries??0)+1;
+                    if(room.flightDeckPayments?.slice(paid).some((entry:{card:string})=>entry.card==='cold-crossing'))
+                        room.brightPadPaid=(room.brightPadPaid??0)+1;
+                }
+                if (trackedShots.size) {
+                    const airborne = new Set(game.bullets.map(bullet => bullet.request.mutationShotId));
+                    for (const id of trackedShots.keys()) if (!airborne.has(id)) trackedShots.delete(id);
+                }
             });
             kit.time += camera.update(game, dt / 1000);
             remaining -= dt;
@@ -391,11 +533,32 @@ export function runSimulation(options: SimOptions) {
         if (!room)
             return;
         const stats = game.stats;
-        Object.assign(room, { result, meleeLockDelays:game.encounter.meleeLockDelays, cleanupSeconds: Object.values<number>(room.cleanupByBeat ?? {}).reduce((sum, value) => sum + value, 0), topDamageSources:game.roomDamage, seconds: game.elapsed - room.startedElapsed, damageTaken: stats.damageTaken - room.startStats.damageTaken,
+        Object.assign(room, { result, heldFlightDeck:game.expedition.build.stationCards?.filter(id=>id==='return-pad'||id==='cold-crossing')??[], meleeLockDelays:game.encounter.meleeLockDelays, cleanupSeconds: Object.values<number>(room.cleanupByBeat ?? {}).reduce((sum, value) => sum + value, 0), topDamageSources:game.roomDamage, seconds: game.elapsed - room.startedElapsed, damageTaken: stats.damageTaken - room.startStats.damageTaken,
             hitsTaken: pressure.get(game.node.id)?.hitsTaken ?? 0, firstHitElapsed:pressure.get(game.node.id)?.firstHitElapsed??null, timeToDeathFromFullHealth:result==='dead'&&lastFullHealthElapsed!==null?game.elapsed-lastFullHealthElapsed:null, timeToDeathFromFirstHit:result==='dead'&&pressure.get(game.node.id)?.firstHitElapsed!=null?game.elapsed-pressure.get(game.node.id)!.firstHitElapsed!:null, hitTimes:pressure.get(game.node.id)?.hitTimes??[], pressure: pressure.get(game.node.id)?.byFamily ?? {},
+            protocolTriggers: Object.fromEntries(Object.entries(game.combat.protocolTriggers).map(([id,count])=>[id,count-(room.startProtocols[id]??0)])),
+            damageByCard: stats.roomDamageByCard ?? {},
+            suitByCard: stats.roomSuitByCard ?? {},
             damageDealt: Object.fromEntries(Object.entries(stats.damageDealt).map(([key, value]) => [key, value - room.startStats.damageDealt[key]])),
             abilityUses: Object.fromEntries(Object.entries(stats.abilityUses).map(([key, value]) => [key, value - room.startStats.abilityUses[key]])),
             overdrives: stats.overdrivesUsed - room.startStats.overdrivesUsed, endCredits: game.combat.snapshot.credits, endHealth: game.combat.snapshot.health, endArmor: game.combat.snapshot.armor });
+        for(const [link, row] of Object.entries(room.gunneryOpenings ?? {}) as [string,ReturnType<typeof openingStats>][]) {
+            const byId = new Map<string,NonNullable<GameEffect['stationReceipt']>>(
+                (room.iceStitchReceipts ?? []).filter((receipt:NonNullable<GameEffect['stationReceipt']>) => receipt.link===link)
+                    .map((receipt:NonNullable<GameEffect['stationReceipt']>)=>[receipt.shotId, receipt]));
+            for (const shot of row.shots) {
+                const payment = byId.get(shot.id);
+                const hit = shot.contacts.some(contact=>contact.id===shot.target);
+                shot.flightOutcome = hit ? 'selected-hit' : shot.targetDied ? 'target-died-in-flight' :
+                    shot.contacts.length ? 'intercepted' : 'missed';
+                row.paidDischarges += Number(!!payment);
+                row.readyDischarges += Number(shot.readyAtRelease);
+                row.readyPaidDischarges += Number(shot.readyAtRelease && !!payment);
+                row.selectedHits += Number(hit);
+                row.selectedHitPaidDischarges += Number(hit && !!payment);
+                row.indicatedPaidDischarges += Number(!!payment?.recipients.some(id=>shot.recipients.includes(id)));
+                trackedShots.delete(shot.id);
+            }
+        }
         if(room.featuredKill){
             room.postGuardianSeconds=game.elapsed-room.featuredKill.elapsed;
             room.postGuardianSuit=stats.damageTaken-room.featuredKill.suit;
@@ -415,14 +578,97 @@ export function runSimulation(options: SimOptions) {
         }
         if (game.status !== 'playing') {
             if (game.status === 'reward' && ['medical', 'armory'].includes(game.node.kind) && game.expedition.run.completedNodeIds.includes(game.node.id) && !report.rooms.some(r => r.nodeId === game.node.id))
-                report.rooms.push({ id: game.node.templateId, nodeId: game.node.id, depth: game.node.depth, nodeKind:game.node.kind, openingGrammar:game.encounter.grammar, holdout:!options.legacy&&[9,19].includes(game.node.depth), guardian:game.encounterGuardian, result: 'clear', autoClear: true, seconds: 0, damageTaken: 0, hitsTaken: 0, pressure: {}, damageDealt: { weapon: 0, ability: 0, status: 0, boon: 0 }, abilityUses: { dash: 0, tactical: 0, power: 0, overdrive: 0 }, overdrives: 0, boons: [...game.expedition.build.mutations] });
+                report.rooms.push({ id: game.node.templateId, nodeId: game.node.id, depth: game.node.depth, nodeKind:game.node.kind, openingGrammar:game.encounter.grammar, holdout:!options.legacy&&[9,19].includes(game.node.depth), guardian:game.encounterGuardian, result: 'clear', autoClear: true, seconds: 0, damageTaken: 0, hitsTaken: 0, pressure: {}, damageByCard: {}, damageDealt: { weapon: 0, ability: 0, status: 0, boon: 0 }, abilityUses: { dash: 0, tactical: 0, power: 0, overdrive: 0 }, overdrives: 0, boons: [...game.expedition.build.mutations,...(game.expedition.build.stationCards??[])] });
             input = { x: 0, y: 0, fire: false, angle: null, autoAim: false };
             screen = null;
             if (game.status === 'reward') {
-                const offers = expeditionRewardOffers(game.expedition);
-                if (offers.length)
-                    game.chooseMutation(chooseBoon(offers.map(o => o.id), options.rig, [...game.expedition.build.mutations]));
-                else {const purchase=chooseServicePurchase(SERVICE_IDS.filter(id=>game.canPurchaseService(id)),game.combat.snapshot,game.expedition.build,game.expedition.run);if(purchase)game.purchaseService(purchase,purchase==='rig-return'?game.returningRigAugments.at(-1):augmentUpgrades?.(game.expedition.build).at(-1));else game.claimResources();}
+                for (const entry of (options.grant ?? '').split(',').filter(Boolean)) {
+                    const [spec, sector] = entry.split('@') as [string, string];
+                    if(isStationCardId(spec)){
+                        const build=game.expedition.build;
+                        if(game.node.depth+1<Number(sector)||build.stationCards?.includes(spec))continue;
+                        try{
+                            const next=applyOffer(build,{key:spec,station:spec,kind:'station',class:stationCard(spec)?.kind==='station-link'?'crosslink':'support',division:'logistics',slot:'passive',tier:0});
+                            game.expedition=Object.freeze({...game.expedition,build:next});game.combat.setBuild(next);
+                            report.granted.push({depth:game.node.depth,id:spec});
+                        }catch{/* Retry when the producer is fitted. */}
+                        continue;
+                    }
+                    const [id, form] = spec.split(':') as [MutationId, string | undefined];
+                    const shaped = (build: BuildState) => isHandlingId(id) && isHandlingForm(form) ? withHandling(build, id, form) : build;
+                    if (game.node.depth + 1 < Number(sector)) continue;
+                    if (game.expedition.build.mutations.includes(id)) {
+                        if (!isHandlingId(id) || !isHandlingForm(form) || handlingOf(game.expedition.build, id) === form) continue;
+                        const switched = shaped(game.expedition.build);
+                        game.expedition = Object.freeze({ ...game.expedition, build: switched });
+                        game.combat.setBuild(switched);
+                        continue;
+                    }
+                    // A card whose recipe the build does not meet yet is granted at the first later reward where it does.
+                    let granted;
+                    try { granted = shaped(addMutation(game.expedition.build, id)); } catch { continue; }
+                    game.expedition = Object.freeze({ ...game.expedition, build: granted });
+                    game.combat.setBuild(granted);
+                    report.granted.push({ depth: game.node.depth, id });
+                }
+                const offers = game.rewardOffers, build = game.expedition.build, depth = game.node.depth;
+                const run = game.expedition.run;
+                const bonusKeys = run.version===3&&run.phase==='reward'&&!run.bonusDraft?offers.filter(offer=>grantsInstallBonus(build,offer,depth,run.swapped)).map(offer=>offer.key):[];
+                const pursuesDeck=policy==='flight-deck'&&!build.stationCards?.includes('cold-crossing');
+                const deckDoor=pursuesDeck?offers.filter(card=>!bonusKeys.includes(card.key)&&game.signalOptions(card.key).includes('flight-deck')):[];
+                const stationOffer=offers.some(card=>card.key==='return-pad'||card.key==='cold-crossing');
+                const step=game.cacheStep, promised=offers.filter(card=>card.key===step?.card);
+                const choices=deckDoor.length&&!stationOffer?[...deckDoor,...promised.filter(card=>!deckDoor.includes(card))]:offers;
+                const offer = draft.card(choices,bonusKeys,policy==='ice-stitch'||pursuesDeck?describeDraftBuild(build):undefined,step??undefined);
+                const serviceAugment = (id: string) => id==='final-fitting'?game.finalFitting?.id:id==='rig-return'?game.returningRigAugments.filter(augment=>game.canPurchaseService('rig-return',augment)).at(-1):id==='upgrade'?augmentUpgrades?.(build).at(-1):undefined;
+                const purchase = !offer && chooseServicePurchase(SERVICE_IDS.filter(id=>game.canPurchaseService(id,serviceAugment(id))),game.combat.snapshot,build,game.expedition.run);
+                const fitting=game.finalFitting;
+                if(fitting&&!fitting.installed)report.fittingOffered=fitting.id;
+                const augment=purchase?serviceAugment(purchase):undefined;
+                const alternatives=purchase==='final-fitting'?SERVICE_IDS.filter(id=>id!==purchase&&game.canPurchaseService(id,serviceAugment(id))):[];
+                if (purchase && game.purchaseService(purchase,augment)) {
+                    report.servicePurchases.push({depth,id:purchase,augment});
+                    if(purchase==='final-fitting'){
+                        report.finalFitting=augment??null;
+                        report.fittingUnaffordable=alternatives.filter(id=>game.combat.snapshot.credits<serviceCost(id,depth));
+                    }
+                    continue;
+                }
+                const amplifier = offer && isNewHandling(offer, build);
+                const form:HandlingForm|undefined = amplifier ? chooseHandlingForm(amplifier, build, options.seed, options.forms) : undefined;
+                const handling = offer ? game.moduleHandling?.(offer.key) ?? null : null;
+                const moduleDecision:ModuleDecision|undefined = handling && offer
+                    ? chooseModuleDecision({...handling,depth,targetLevel:rankOf(build,offer.target!).level},build,options.seed,options.forms)
+                    : undefined;
+                const moduleOutcome = offer?.kind === 'overclock' ? modulePickOutcome(handling,moduleDecision) : null;
+                if (moduleDecision && !game.holdRewardChoice(offer!.key,moduleDecision)) throw Error(`Module hold rejected: ${offer!.key}`);
+                if (amplifier==='ricochet-rounds'&&form&&!game.holdRewardChoice(offer!.key,form))
+                    throw Error('Wall Bank fit hold rejected');
+                const recipe=draft.recipe?.(build);
+                if(recipe && recipe!==game.expedition.run.recipePin) game.pinRecipe(recipe);
+                const signals = game.signalOptions(offer?.key);
+                const followUp = game.followUp(offer?.key);
+                const signal = draft.signal(signals, {...describeDraftBuild(offer ? moduleOutcome==='exchange'&&handling
+                    ? applyOffer(build,{...offer,key:handling.amplifier,kind:'boon',class:isSupportFormId(handling.amplifier)?'support':'amplifier',mutation:handling.amplifier,tier:0})
+                    : amplifier==='ricochet-rounds'&&form?withHandling(applyOffer(build,offer),amplifier,form):applyOffer(build, offer) : build),followUp}) as RewardSourceId | undefined;
+                const hazard = takeHazard(options.hazard,signal!==undefined&&game.hazardOptions(offer?.key).includes(signal),game.combat.snapshot);
+                const hazardCacheKind = game.activeHazard;
+                const hazardCacheReward = game.activeHazardReward;
+                const hazardOffers = game.hazardOptions(offer?.key).flatMap(source=>{
+                    const wager=game.hazardWager(source,offer?.key);
+                    return wager?[{source,...wager}]:[];
+                });
+                const chosenWager=hazardOffers.find(wager=>wager.source===signal);
+                const shop = ['healing','supplies'].includes(game.node.reward);
+                const receipt = {followUp:followUp?{link:followUp.link,stage:followUp.stage,source:followUp.source,pinned:followUp.pinned}:null,cacheStep:step?{link:step.link,stage:step.stage,card:step.card??null}:null,returnPadReach:stationStock('flight-deck',build,depth,STATION_CATALOG_EDITION)==='return-pad',stationReach:readyStationLinks(build,depth,STATION_CATALOG_EDITION).map(link=>link.id),iceStitchReach:!build.stationCards?.includes(ICE_STITCH.id)&&iceStitchChecklist(build,depth,build.stationCards??[]).every(row=>row.met),pickedExistingMove:!!offer&&changesPlay(offer),offeredSupportHandling:offers.some(card=>{const id=isNewHandling(card,build);return !!id&&isSupportFormId(id);}),form:form??null,moduleDecision:moduleDecision??null,moduleAmplifier:handling?.amplifier??null,moduleSubjectClass:handling?(isSupportFormId(handling.amplifier)?'support' as const:'amplifier' as const):null,moduleOutcome,offeredModuleDecision:offers.some(card=>!!game.moduleHandling?.(card.key)),offeredExistingMove:offers.some(changesPlay),offeredHandling:offers.some(card=>isNewHandling(card,build)),amplifierHold:offers.some(card=>card.handlingHold),...draftReceipt(depth, shop&&!offer?game.node.reward:game.rewardSource ?? (run.phase==='starting-boon'?'starting':null), offers, offer?.key, signals, signal, !!run.bonusDraft),...(!offer&&!shop?{salvaged:true}:{}),...(hazard||hazardCacheKind?{hazard:true}:{}),...(hazardOffers.length?{hazardOffers}:{}),...(hazardCacheKind?{hazardCacheKind,hazardCacheReward}:{}),...(hazardCacheReward==='swift'?{hazardHealed:run.hazardPayout}:{}),...(hazardCacheReward==='misfire'?{hazardCredits:run.hazardPayout}:{}),...(run.bonusDraftReason?{bonusDraftReason:run.bonusDraftReason}:{}),...(hazard&&signal?{hazardTaken:true,hazardKind:chosenWager?.cost,hazardReward:chosenWager?.reward}:{})};
+                if (offer) {
+                    if (!game.chooseOffer(offer.key, signal,hazard,moduleDecision??form)) throw Error(`Offer rejected: ${offer.key}`);
+                    if(moduleOutcome)report.modulePicks[moduleOutcome]++;
+                    if(handling&&moduleOutcome!=='keep'&&(moduleDecision==='a'||moduleDecision==='b'))report.handlingPicks.push({card:handling.amplifier,form:moduleDecision,depth});
+                    if (amplifier && form) report.handlingPicks.push({card:amplifier,form,depth});
+                } else game.claimResources(null, signal,hazard);
+                report.drafts.push(receipt);
+                if (describeDraftBuild(game.expedition.build).full) report.kitFullDepth ??= depth;
             }
             else if (game.status === 'route') {
                 const graph = generateRun(options.seed, game.expedition.run.version);
@@ -434,7 +680,7 @@ export function runSimulation(options: SimOptions) {
                     if (!choice)
                         throw Error('No earned route');
                     const augment=augmentUpgrades?.(game.expedition.build).at(-1);
-                    const detour=game.expedition.run.roomOrder&&[5,13].includes(game.node.depth)?chooseRoomOrder(game.expedition.run,game.node.depth,options.rig,options.roomOrder):detourOffers(game.expedition.run).length?chooseDetour(game.combat.snapshot,game.node.depth,['direct','salvage'].map(detour=>({detour,condition:game.conditionFor?.(choice.depth,detour==='salvage'),variant:game.openingName?.(choice.depth,detour==='salvage'),disabled:detour==='salvage'&&(game.node.depth===6&&game.combat.snapshot.credits<70||game.node.depth===10&&(!augment||game.combat.snapshot.credits<180))})),options.profile,game.expedition.run.runStructure?options.seed:undefined):undefined;
+                    const detour=detourOffers(game.expedition.run).length?chooseDetour(game.combat.snapshot,game.node.depth,['direct','salvage'].map(detour=>({detour,condition:game.conditionFor?.(choice.depth,detour==='salvage'),variant:game.openingName?.(choice.depth,detour==='salvage'),disabled:detour==='salvage'&&(game.node.depth===6&&game.combat.snapshot.credits<70||game.node.depth===10&&(!augment||game.combat.snapshot.credits<180))})),options.profile,game.expedition.run.runStructure?options.seed:undefined):undefined;
                     game.route(choice.id,augmentUpgrades&&game.node.depth===10&&(!augment||game.combat.snapshot.credits<180)?'direct':detour,augment);
                 }
                 feel.reset();
@@ -454,12 +700,38 @@ export function runSimulation(options: SimOptions) {
                 break;
             }
             progressSignature = ''; lastProgressElapsed = game.elapsed;
-            room = { id: game.node.templateId, nodeId: game.node.id, depth: game.node.depth, nodeKind:game.node.kind, openingGrammar:game.encounter.grammar, holdout:!options.legacy&&[9,19].includes(game.node.depth), guardian:game.encounterGuardian, variant:game.openingName?.(), condition:game.condition?.name, result: 'playing', grilleClosures:0, grilleEscortsCancelled:0, startedElapsed: game.elapsed, startStats: game.stats,
-                startCredits: game.combat.snapshot.credits, startHealth: game.combat.snapshot.health, startArmor: game.combat.snapshot.armor, boons: [...game.expedition.build.mutations] };
+            room = { hazardKind:game.activeHazard,hazardReward:game.activeHazardReward,id: game.node.templateId, nodeId: game.node.id, depth: game.node.depth, nodeKind:game.node.kind, openingGrammar:game.encounter.grammar, holdout:!options.legacy&&[9,19].includes(game.node.depth), guardian:game.encounterGuardian, variant:game.openingName?.(), condition:game.condition?.name, result: 'playing', grilleClosures:0, grilleEscortsCancelled:0, startedElapsed: game.elapsed, startStats: game.stats, startProtocols:{...game.combat.protocolTriggers},
+                startCredits: game.combat.snapshot.credits, startHealth: game.combat.snapshot.health, startArmor: game.combat.snapshot.armor, boons: [...game.expedition.build.mutations,...(game.expedition.build.stationCards??[])] };
             report.rooms.push(room);
         }
         const statsBefore = game.stats, playerBefore = { ...game.player };
         const s = snapshot(), decision = human.decide(s), target = decision.target, move = decision.movement;
+        firingLinks.clear();
+        tapOpening = !!target?.gunneryOpening && !target.holdFire;
+        for(const link of trackedOpenings) {
+            if(!room.boons.includes(link)) continue;
+            const cues = (s.gunneryCues ?? []).filter(cue=>cue.link===link);
+            const baselineReady = !s.combat.reloading && s.combat.fireCooldownRemainingMs<=0 &&
+                s.combat.swapRemainingMs<=0 && (s.combat.magazine>0 || game.abilities.overclocked && s.combat.weapon!=='rocket');
+            const available = cues.filter(cue=>(cue.readiness ?? (baselineReady ? 'fire-now' : 'line-up'))==='fire-now');
+            const row = openingStats(link);
+            if(cues.length) row.geometricSamples++;
+            if(available.length) {
+                row.availableSamples++;
+                if(!row.open) row.windows++;
+            }
+            row.open = !!available.length;
+            const selected = available.filter(cue=>cue.firingTarget===target?.id);
+            if(target && selected.length && !target.holdFire && decision.weapon===s.combat.weapon)
+                firingLinks.set(link,{target:target.id,recipients:[...new Set(selected.flatMap(cue=>cue.recipients))]});
+        }
+        if (room.boons.includes('ice-stitch')) {
+            const legal = s.gunneryCues?.find(c => c.link === 'ice-stitch');
+            const stage = legal ? legal.iceLineUp ?? 'legal shot' : game.iceStitchSetupStage;
+            (room.iceSetupStages ??= {})[stage] = (room.iceSetupStages[stage] ?? 0) + 1;
+            if (legal && target?.id === legal.firingTarget)
+                room.iceShotSelections = (room.iceShotSelections ?? 0) + 1;
+        }
         const weapon = decision.weapon;
         if (s.combat.weapon !== weapon) game.switchWeapon(weapon);
         if (target) {
@@ -469,7 +741,7 @@ export function runSimulation(options: SimOptions) {
         const weaponScreen: {x:number;y:number}|null = screen;
         const readInput = (): GameInput => {
             const point = screen ? camera.pointer(screen, game, options.metrics ?? {}) : null;
-            return {x: move.dx, y: move.dy / .81, fire: !!target, angle: point ? Math.atan2(point.y-game.player.y,point.x-game.player.x) : null, aimPoint: point, autoAim: false};
+            return {x: move.dx, y: move.dy / .81, fire: !!target && !target.holdFire, angle: point ? Math.atan2(point.y-game.player.y,point.x-game.player.x) : null, aimPoint: point, autoAim: false};
         };
         input = readInput();
         const actions = decision.actions;
@@ -498,6 +770,8 @@ export function runSimulation(options: SimOptions) {
             movesRejectedByFriendlyWall:s.candidates.filter(candidate=>candidate.blockedByFriendlyWall).map(({dx,dy})=>({dx,dy})),
             enemies: s.enemies.map(e => ({ id: e.id, type: e.type, x: e.x, y: e.y, health: e.health, clear: e.clear, visible: e.visible, meleePhase: e.meleePhase, meleeAngle:e.meleeAngle, meleeShape:e.meleeShape, meleeRemainingMs:e.meleeRemainingMs, pendingAttack: e.pendingAttack, chargeMs: e.chargeMs })), screen: { ...screen } });
         advance(decision.stepMs);
+        tapOpening = false;
+        firingLinks.clear();
         const progressStats = game.stats;
         const crossing=game.siege;
         if(crossing?.choosing&&!room.relayCrossing)room.relayCrossing={startDamage:progressStats.damageTaken,
@@ -520,7 +794,13 @@ export function runSimulation(options: SimOptions) {
     }
     if (report.outcome === 'running')
         report.outcome = 'decision-limit';
+    report.finalBuild = describeDraftBuild(game.expedition.build);
+    // How often each Cross-link and Singular actually fired in combat (diagnostic, not a gate).
+    (report as Record<string, unknown>).protocolTriggers = { ...game.combat.protocolTriggers };
+    if (options.legacy && report.finalBuild.full) report.kitFullDepth ??= 0;
     report.stats = game.stats;
+    report.damageByCard = game.stats.damageByCard ?? {};
+    report.suitByCard = game.stats.suitByCard ?? {};
     const finalState = snapshot();
     report.final = {...finalState, node: {...game.node}, status: game.status, phase: game.expedition.run.phase,
         elapsed: game.elapsed, objective: game.encounterObjective, encounter: game.encounter, remaining: game.encounterRemaining, stats: game.stats, resources: game.combat.getRunResources(),
@@ -534,7 +814,7 @@ export function runSimulation(options: SimOptions) {
 function median(values: number[]) { const a = values.filter(Number.isFinite).sort((a, b) => a - b), i = Math.floor(a.length / 2); return a.length ? a.length % 2 ? a[i] : (a[i - 1] + a[i]) / 2 : null; }
 /** Preserve per-run and per-depth distributions for an explicitly selected cohort. */
 export function summarizeSimulations(reports: ReturnType<typeof runSimulation>[]) {
-    const rigs = [...new Set(reports.map(r => r.rig))];
+    const rigs = [...new Set(reports.map(draftGroup))];
     const describe = (rs: typeof reports) => {
         const rooms = rs.flatMap(r => r.rooms), clears = rooms.filter(r => ['clear', 'complete'].includes(r.result));
         const histogram: Record<string, number> = {};
@@ -551,5 +831,5 @@ export function summarizeSimulations(reports: ReturnType<typeof runSimulation>[]
             byDepth: Array.from({ length: 20 }, (_, depth) => { const all = rooms.filter(r => r.depth === depth), done = all.filter(r => ['clear', 'complete'].includes(r.result)); return { room: depth + 1, entered: all.length, cleared: done.length, medianSeconds: median(done.map(r => r.seconds)), medianDamageTaken: median(all.map(r => r.damageTaken)), medianHitsTaken: median(all.map(r => r.hitsTaken)), hitHistogram:Object.fromEntries([...new Set(all.map(r=>r.hitsTaken))].sort((a,b)=>a-b).map(hits=>[hits,all.filter(r=>r.hitsTaken===hits).length])), medianOverdrives: median(all.map(r => r.overdrives)), maxOverdrives: Math.max(0, ...all.map(r => r.overdrives)) }; }),
             wallSeconds: rs.reduce((n, r) => n + r.wallSeconds, 0) };
     };
-    return { total: describe(reports), rigs: Object.fromEntries(rigs.map(rig => [rig, describe(reports.filter(r => r.rig === rig))])) };
+    return { total: {...describe(reports), draftBalance:summarizeDrafts(reports)}, groups: Object.fromEntries(rigs.map(rig => [rig, {...describe(reports.filter(r => draftGroup(r) === rig)), draftBalance:summarizeDrafts(reports.filter(r => draftGroup(r) === rig))}])) };
 }

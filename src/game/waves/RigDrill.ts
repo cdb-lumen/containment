@@ -12,6 +12,34 @@ export const RIG_DRILL_PROMPTS: Partial<Record<AugmentId, string>> = {
   'live-wire': 'Q · Tether one target, then step sideways to sweep the other',
 };
 
+/**
+ * An augment that works on more than one thing: what the drill can be done with, best first, as the `needs` key of the
+ * kit ability or weapon Core, and the line shown for it. The Overdrive comes last because its meter has to be lent.
+ */
+const DRILL_OPTIONS: Partial<Record<AugmentId, readonly (readonly [key: string, prompt: string])[]>> = {
+  'shard-harvest': [
+    ['ability:cryo-nova', RIG_DRILL_PROMPTS['shard-harvest']!],
+    ['cryogenic', 'LMB · Freeze a target with Cryogenic rounds, then keep shooting it to send shards into its neighbor'],
+    ['ability:whiteout', 'V · Freeze a target with Whiteout, then shoot it to send shards into its neighbor'],
+  ],
+  'ember-relay': [
+    ['ability:napalm-charge', RIG_DRILL_PROMPTS['ember-relay']!],
+    ['ability:afterburn', 'SHIFT · Dash past one target with Afterburn and let the fire spread from its trail'],
+    ['ability:meltdown', 'V · Keep one target inside Meltdown and let the fire spread'],
+  ],
+};
+/** Drills that need the Overdrive: the game lends a full meter for them and takes it back afterwards. */
+const OVERDRIVE_KEYS: readonly string[] = ['ability:meltdown', 'ability:whiteout'];
+/**
+ * The drill for what the build holds (`held`: its kit abilities and weapon Core as `needs` keys), so the line never names
+ * a key whose ability it lacks. `overdrive` says the drill cannot be done without a charged meter; `key` is the one thing
+ * the drill practises when the augment works on several, so nothing else the player has running is cleaned up after it.
+ */
+export function rigDrillPlan(augment: AugmentId, held: readonly string[]): { prompt: string; overdrive: boolean; key?: string } {
+  const option = DRILL_OPTIONS[augment]?.find(([key]) => held.includes(key));
+  return option ? { key: option[0], prompt: option[1], overdrive: OVERDRIVE_KEYS.includes(option[0]) } : { prompt: RIG_DRILL_PROMPTS[augment] ?? '', overdrive: augment === 'meltdown-core' };
+}
+
 export function demonstratedAugment(augment: AugmentId, event: AbilityEvent, targets: readonly number[]): boolean {
   if (!event.targetIds?.some(id => targets.includes(id))) return false;
   switch (augment) {

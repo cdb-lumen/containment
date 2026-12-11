@@ -9,7 +9,9 @@ import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {loadavg,cpus} from 'node:os';
 import {chromium} from 'playwright';
-import {BOT_POLICY_VERSION, COVERED_RELAY_HEALTH_FRACTION, RIGS, chooseBoon, chooseRoute, chooseServicePurchase, chooseDetour, chooseRoomOrder, createHumanPolicy, quantiles, distance, pointerFirePlan, assessLoading, routeOptions} from './policy.mjs';
+import {build} from 'vite';
+import {BOT_POLICY_VERSION, COVERED_RELAY_HEALTH_FRACTION, RIGS, createDraftPolicy, draftReceipt, takeHazard, chooseRoute, chooseServicePurchase, chooseDetour, createHumanPolicy, quantiles, distance, pointerFirePlan, assessLoading, routeOptions} from './policy.mjs';
+import * as handlingTactics from './handlingTactics.mjs';
 import {sampleWorldPng} from './visuals.mjs';
 import {BOT_NAVIGATION_VERSION} from './bot-navigation-version.mjs';
 import {loadEarnedBoundary} from './resume.mjs';
@@ -26,9 +28,11 @@ const args = process.argv.slice(2);
 const options = Object.fromEntries(args.map(arg => {
   assert(/^--[a-z-]+(?:=.*)?$/.test(arg), `Invalid argument ${arg}`);
   const [key, ...value] = arg.slice(2).split('=');
-  assert(['startup-timeout-ms','screenshot-timeout-ms','difficulty','profile','rig','seed','rooms','label','headed','assisted','legacy','checkpoints','realtime','max-room-seconds','max-wall-seconds','resume-boundary','death-probe','checkpoint-screens','fast','dist-dir','storyboard-room','room-pressure','actor-zones','weapon-jobs','exchange-marks','grille-rule'].includes(key), `Unknown option ${key}`);
+  assert(['forms','hazard','startup-timeout-ms','screenshot-timeout-ms','difficulty','profile','policy','rig','rigs','seed','rooms','label','headed','assisted','legacy','checkpoints','realtime','max-room-seconds','max-wall-seconds','resume-boundary','death-probe','checkpoint-screens','fast','dist-dir','storyboard-room','room-pressure','actor-zones','weapon-jobs','exchange-marks','grille-rule'].includes(key), `Unknown option ${key}`);
   return [key, value.length ? value.join('=') : true];
 }));
+assert(options.forms===undefined||['a','b'].includes(options.forms),'forms must be a or b');
+assert(options.hazard===undefined||['never','healthy','always'].includes(options.hazard),'hazard must be never, healthy or always');
 assert(options['grille-rule']===undefined||['staged-arc','staged-side'].includes(options['grille-rule']),'Unknown grille rule');
 const screenshotTimeout=Number(options['screenshot-timeout-ms']??20000);
 assert(Number.isFinite(screenshotTimeout)&&screenshotTimeout>0,'screenshot-timeout-ms must be positive');
@@ -41,16 +45,23 @@ const capturedJobs=new Set();
 assert(!storyboardRoom||typeof storyboardRoom==='string'&&storyboardRooms.every(id=>/^[a-z][a-z0-9-]+$/.test(id)),'Invalid storyboard room');
 assert(!storyboardRoom||!options.fast&&!options.realtime,'Storyboards require the ordinary fixed clock with every tick rendered');
 const checkpointScreens=options['checkpoint-screens']?new Set(String(options['checkpoint-screens']).split(',')):null;
-if(checkpointScreens){options.checkpoints=true;for(const kind of checkpointScreens)assert(['menu','menu-settings','menu-controls','menu-credits','rig-select','starting-boon','combat','pause','pause-loadout','pause-settings','pause-controls','reward','route','shop','destroy-confirm','dead','complete'].includes(kind),`Unknown checkpoint screen ${kind}`);}
+if(checkpointScreens){options.checkpoints=true;for(const kind of checkpointScreens)assert(['menu','menu-settings','menu-controls','menu-credits','starting-boon','combat','pause','pause-loadout','pause-settings','pause-controls','reward','route','shop','destroy-confirm','dead','complete'].includes(kind),`Unknown checkpoint screen ${kind}`);}
 const shouldProbe=kind=>!!options.checkpoints&&(!checkpointScreens||checkpointScreens.has(kind));
 const resumed=options['resume-boundary']?await loadEarnedBoundary(resolve(options['resume-boundary'])):null;
 assert(!options.difficulty || ['story','standard','veteran'].includes(options.difficulty), 'difficulty must be story, standard or veteran');
 const difficulty = options.difficulty ?? resumed?.parent.difficulty ?? 'standard';
-const rig = options.rig ?? resumed?.parent.rig ?? 'arc', seed = Number(options.seed ?? resumed?.checkpoint.run.seed ?? 1729), roomLimit = Number(options.rooms ?? 20);
+const rig = options.rigs ?? options.rig ?? resumed?.parent.rig ?? 'arc', seed = Number(options.seed ?? resumed?.checkpoint.run.seed ?? 1729), roomLimit = Number(options.rooms ?? 20);
 if(resumed){assert.equal(difficulty,resumed.parent.difficulty??'standard','Cannot change difficulty while resuming');assert.equal(rig,resumed.parent.rig,'Cannot change rig while resuming');assert.equal(seed,resumed.checkpoint.run.seed,'Cannot change seed while resuming');assert.equal(!!options.assisted,resumed.parent.assisted,'Cannot change assistance while resuming');}
 assert(!(options.fast&&options.realtime),'Fast draw decimation cannot be combined with passive realtime observation');
 assert(!(options.realtime&&options.assisted),'Passive live observation cannot reduce incoming damage; use fixed stepping for assisted coverage');
-assert(RIGS.includes(rig), 'Rig must be breacher/cryo/pyro/arc');
+assert([...RIGS,'mixed'].includes(rig), 'Preferred Division must be breacher/cryo/pyro/arc/mixed');
+const parentPolicy = resumed?.parent.policy ?? 'focused';
+const policy = options.policy ?? parentPolicy, preferredDivision = rig === 'mixed' ? null : rig;
+assert(['focused','random','flight-deck'].includes(policy), 'Invalid draft policy');
+if (resumed) assert.equal(policy, parentPolicy, 'Cannot change draft policy while resuming');
+const draft = createDraftPolicy(policy, seed, preferredDivision);
+draft.restore(resumed?.state.draftPolicyState);
+let pendingDraft;
 assert(Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff, 'Invalid uint32 seed');
 assert(Number.isInteger(roomLimit) && roomLimit >= 1 && roomLimit <= 20, 'rooms must be 1..20');
 const maxWallSeconds=Number(options['max-wall-seconds']??3600);assert(Number.isFinite(maxWallSeconds)&&maxWallSeconds>=10&&maxWallSeconds<=7200,'max-wall-seconds must be 10..7200');
@@ -68,14 +79,21 @@ for(const file of (await readdir(resolve(distRoot,'assets'))).filter(file=>/\.(j
 const distributionSourceSHA=await readFile(resolve(distRoot,'SOURCE_SHA'),'utf8').then(value=>value.trim()).catch(()=>null);
 const readExchange=options['exchange-marks']==='on'||options['exchange-marks']===undefined&&difficulty==='standard';
 const human = createHumanPolicy(seed,options.profile??resumed?.parent.profile??'competent',readExchange);
+const navigationModule=await build({configFile:false,publicDir:false,logLevel:'error',build:{
+  ssr:fileURLToPath(new URL('../../../src/game/world/expeditionGeometry.ts',import.meta.url)),write:false,
+}});
+const {canTraverseExpedition,hasClearExpeditionShot}=await import(
+  `data:text/javascript;base64,${Buffer.from(navigationModule.output.find(chunk=>chunk.type==='chunk').code).toString('base64')}`);
+
+
 const report = {
   profile:human.profile, humanParameters:human.config,
-  label, rig, seed, difficulty, hostLoad:{start:loadavg(),logicalCores:cpus().length}, distributionDirectory:distRoot, distributionSourceSHA, distributionAssets, assisted: !!options.assisted, incomingDamageScale: options.assisted ? .15 : 1,
+  label, rig, seed, difficulty, policy, preferredDivision, startingMode:resumed?.parent.startingMode??((resumed?.parent.legacy??options.legacy)?'preset':'draft'), drafts:resumed?.state.drafts??[], kitFullDepth:resumed?.state.kitFullDepth??null, hostLoad:{start:loadavg(),logicalCores:cpus().length}, distributionDirectory:distRoot, distributionSourceSHA, distributionAssets, assisted: !!options.assisted, incomingDamageScale: options.assisted ? .15 : 1,
   legacy: resumed?.parent.legacy??!!options.legacy, fastRendering:!!options.fast, lifecycleOnly:!!options['death-probe'], presentation:true, roomLimit, harnessHashes, head: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   branch: execFileSync('git',['branch','--show-current'],{encoding:'utf8'}).trim(), started: new Date().toISOString(),
   policyVersion:BOT_POLICY_VERSION, navigationVersion:BOT_NAVIGATION_VERSION,
   screenProgressGuard:'post-action-observation-v1',
-  policy: `Seeded ${human.profile} human limits over native WASD/mouse: delayed warning attention, threat-load misses, lagged aim with error, movement commitments and input rate limits. Rig-path drafts, safer routes and keyboard activation for screen decisions.`,
+  combatPolicy: `Seeded ${human.profile} human limits over native WASD/mouse: delayed warning attention, threat-load misses, lagged aim with error, movement commitments and input rate limits. Division Protocol drafts, safer routes and keyboard activation for screen decisions.`,
   clock: options.realtime ? 'native production RAF, passive observation; no audio/effect/core wrappers' : options.fast ? 'native fixed 60Hz; 100ms human-policy observations; scene/camera every tick, GPU draw at batch end' : 'native fixed 60Hz; 100ms human-policy observations; render every fixed tick',
   rooms: resumed?resumed.parent.rooms.filter(r=>['clear','complete'].includes(r.result)&&resumed.checkpoint.run.completedNodeIds.includes(r.nodeId)):[], errors: resumed?[...resumed.parent.errors]:[], defects: resumed?[...resumed.parent.defects]:[], checkpoints: [], screenshots: [], inputs: [], outcome: 'running',
   limitations: ['Legacy damageSourcesInferred uses proximity; topDamageSources and deathCause use the authoritative room ledger.', 'Accelerated CPU samples include rendering submission, not GPU completion; RAF diagnostics are separately retained.', 'A deterministic seed does not guarantee identical outcomes across policy/render timing; input trace is retained.', 'Audio spy tracks source lifecycle, not perceived sound quality.'],
@@ -86,7 +104,7 @@ if(storyboardRoom){
 }
 const storyboardFor=id=>report.storyboards?.find(board=>board.room===id);
 if(options.fast)report.limitations.push('Fast rendering omits intermediate GPU submissions only; timings/draw counts are not a production performance certificate. Preparation and evidence frames are fully drawn.');
-if(options['death-probe'])report.policy='Separate lifecycle-only natural death fixture: native UI start, intentionally idle in the first fight; no damage/state injection. Excluded from campaign balance cohorts.';
+if(options['death-probe'])report.combatPolicy='Separate lifecycle-only natural death fixture: native UI start, intentionally idle in the first fight; no damage/state injection. Excluded from campaign balance cohorts.';
 if(resumed)report.continuation={source:resumed.source,parentLabel:resumed.parent.label,parentHead:resumed.parent.head,parentWallSeconds:resumed.parent.wallSeconds,provenRooms:resumed.checkpoint.run.completedNodeIds,explanation:'Continues a recorded earned boundary through real Continue; no unfought rooms are advanced.'};
 const escape = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let previousEvents=[];
@@ -96,7 +114,7 @@ async function save() {
   report.wallSeconds = (performance.now()-wallStart)/1000;report.totalWallSeconds=report.wallSeconds+(resumed?.parent.totalWallSeconds??resumed?.parent.wallSeconds??0);
   await writeFile(resolve(out,'report.json'), JSON.stringify(report,null,2));
   const images = report.screenshots.map(f => `<figure><a href="${escape(f)}"><img loading="lazy" src="${escape(f)}"></a><figcaption>${escape(f)}</figcaption></figure>`).join('');
-  await writeFile(resolve(out,'index.html'), `<!doctype html><meta charset="utf-8"><title>${escape(label)}</title><style>body{background:#111820;color:#dde9ef;font:15px system-ui;margin:24px}table{border-collapse:collapse}td,th{padding:9px;border:1px solid #526170}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}figure{margin:0}img{width:100%}pre{white-space:pre-wrap}</style><h1>${escape(label)}</h1><p>${escape(report.outcome)} · ${report.assisted?'ASSISTED 15% incoming damage':'UNASSISTED'} · seed ${seed} · ${escape(report.clock)}</p><p>${escape(report.policy)}</p><p>Encounter profile: ${report.profileTransition?'MIXED / UNKNOWN CONTINUATION':report.tuningEnabled===true?'I5 STORY PROFILE ENABLED':report.tuningEnabled===false?'PRE-TUNING PROFILE':'HISTORICAL'}</p><a href="report.json">Full JSON</a> · <a href="trace.ndjson">Read state + native input trace</a><table><tr><th>Room</th><th>Result</th><th>Sim seconds</th><th>Damage taken</th><th>Ability damage</th><th>Heap MB</th><th>GPU geometry/texture</th></tr>${report.rooms.map(r=>`<tr><td>${escape(r.id)}</td><td>${escape(r.result)}</td><td>${r.seconds?.toFixed(1)}</td><td>${r.damageTaken?.toFixed(1)}</td><td>${r.damageDealt?.ability?.toFixed(1)}</td><td>${(r.memory?.heap/1e6)?.toFixed(1)}</td><td>${r.memory?.geometries}/${r.memory?.textures}</td></tr>`).join('')}</table><pre>${escape(JSON.stringify(report.defects,null,2))}</pre><section>${images}</section>`);
+  await writeFile(resolve(out,'index.html'), `<!doctype html><meta charset="utf-8"><title>${escape(label)}</title><style>body{background:#111820;color:#dde9ef;font:15px system-ui;margin:24px}table{border-collapse:collapse}td,th{padding:9px;border:1px solid #526170}section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}figure{margin:0}img{width:100%}pre{white-space:pre-wrap}</style><h1>${escape(label)}</h1><p>${escape(report.outcome)} · ${report.assisted?'ASSISTED 15% incoming damage':'UNASSISTED'} · seed ${seed} · ${escape(report.clock)}</p><p>${escape(report.combatPolicy)}</p><p>Encounter profile: ${report.profileTransition?'MIXED / UNKNOWN CONTINUATION':report.tuningEnabled===true?'I5 STORY PROFILE ENABLED':report.tuningEnabled===false?'PRE-TUNING PROFILE':'HISTORICAL'}</p><a href="report.json">Full JSON</a> · <a href="trace.ndjson">Read state + native input trace</a><table><tr><th>Room</th><th>Result</th><th>Sim seconds</th><th>Damage taken</th><th>Ability damage</th><th>Heap MB</th><th>GPU geometry/texture</th></tr>${report.rooms.map(r=>`<tr><td>${escape(r.id)}</td><td>${escape(r.result)}</td><td>${r.seconds?.toFixed(1)}</td><td>${r.damageTaken?.toFixed(1)}</td><td>${r.damageDealt?.ability?.toFixed(1)}</td><td>${(r.memory?.heap/1e6)?.toFixed(1)}</td><td>${r.memory?.geometries}/${r.memory?.textures}</td></tr>`).join('')}</table><pre>${escape(JSON.stringify(report.defects,null,2))}</pre><section>${images}</section>`);
 }
 function listen(p) {
   p.setDefaultTimeout(20000);
@@ -134,9 +152,13 @@ async function snapshot(stagnantSince=Infinity) {
       const v=r.camera.position.clone().set(x/32,height,y/32).project(r.camera);
       return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2,depth:v.z};
     };
-    const enemies=g.enemies.snapshot.enemies.filter(e=>e.health>0).map(e=>({...e,reserveLeader:!!g.encounter.reserve&&e.priority,interceptionEscort:g.isCrossingEscort?.(e.id)??false,vulnerable:!g.isGuardianReserveEscort?.(e.id)&&!g.isShutterProtected(e.id),burning:g.boonStatuses(e.id).burning,chilled:g.boonStatuses(e.id).chilled,clear:d.botShotClear(e.x,e.y),plasmaClear:d.botShotClear(e.x,e.y,g.player,'plasma'),visible:r.visible(e.x,e.y),screen:project(e.x,e.y)}));
+    const enemies=g.enemies.snapshot.enemies.filter(e=>e.health>0).map(e=>({...e,reserveLeader:!!g.encounter.reserve&&e.priority,interceptionEscort:g.isCrossingEscort?.(e.id)??false,vulnerable:!g.isGuardianReserveEscort?.(e.id)&&!g.isShutterProtected(e.id),...g.boonStatuses(e.id),clear:d.botShotClear(e.x,e.y),plasmaClear:d.botShotClear(e.x,e.y,g.player,'plasma'),visible:r.visible(e.x,e.y),screen:project(e.x,e.y)}));
     for(const t of g.targets().filter(t=>t.id<0&&t.health>0)) enemies.push({...t,burning:g.boonStatuses(t.id).burning,type:'queen',clear:d.botShotClear(t.x,t.y),visible:r.visible(t.x,t.y),screen:project(t.x,t.y),vulnerable:t.id!==-1||g.boss.snapshot.vulnerable});
+    const charges=g.handlingCharges, seen=p=>r.visible(p.x,p.y);
+    const supportSite = g.supportSalvage;
     const nearest=[...enemies].sort((a,b)=>Math.hypot(a.x-g.player.x,a.y-g.player.y)-Math.hypot(b.x-g.player.x,b.y-g.player.y))[0];
+    // Seek something the marine can hurt (sim-core.ts does the same): a held escort or protected spitter never stands in for its guardian.
+    const nearestHittable=nearest?.vulnerable===false?enemies.filter(e=>e.vulnerable!==false).sort((a,b)=>Math.hypot(a.x-g.player.x,a.y-g.player.y)-Math.hypot(b.x-g.player.x,b.y-g.player.y))[0]??nearest:nearest;
     const objective=g.siege;
     const suit=g.combat.snapshot;
     const suitFraction=(suit.health+suit.armor)/(suit.maxHealth+suit.maxArmor);
@@ -148,9 +170,13 @@ async function snapshot(stagnantSince=Infinity) {
     const siege=bank?{...objective,...bank,coveredIntent:!!takeCover}:objective;
     const gate=g.floorControls.filter(p=>p.kind==='gate').sort((a,b)=>b.threats-a.threats)[0];
     const shutterBait=g.shutterBait;
-    const goal=gate??shutterBait??(siege&&siege.remainingMs>0?siege:nearest);const waypoint=goal ? d.botWaypoint(goal)??goal : null;
-    const seeking=waypoint&&!enemies.some(e=>e.visible&&e.clear);
-    const pursuitRecovery=!!seeking&&g.node.templateId==='overload-floor'&&g.elapsed-stagnantSince>30;
+    const objectiveGoal=gate??shutterBait??(siege&&siege.remainingMs>0?siege:null);
+    const contact=enemies.length===1&&enemies[0].visible&&!enemies[0].clear?enemies[0]:null;
+    const combatRecovery=!!contact&&!objectiveGoal&&g.elapsed-stagnantSince>=2;
+    const goal=objectiveGoal??nearestHittable;
+    const waypoint=(combatRecovery&&contact?d.botFiringWaypoint(contact):null)??(goal?d.botWaypoint(goal)??goal:null);
+    const seeking=waypoint&&!enemies.some(e=>e.visible&&e.clear&&e.vulnerable!==false);
+    const pursuitRecovery=!!seeking&&(combatRecovery||g.node.templateId==='overload-floor'&&g.elapsed-stagnantSince>30||!!siege&&siege.remainingMs>0&&!enemies.length&&!g.encounterRemaining&&Math.hypot(g.player.x-siege.x,g.player.y-siege.y)>siege.radius&&g.elapsed-stagnantSince>6);
     const lookAhead=seeking
       ?d.botPursuitLookAhead(waypoint,pursuitRecovery||!!siege?.choosing&&!enemies.length&&!g.encounterRemaining):90;
     const candidates=[];
@@ -166,11 +192,12 @@ async function snapshot(stagnantSince=Infinity) {
     const marks=d.drawnExchange();
     const hatch=g.delayedPincerHatch;
     const perf=window.__containmentPerformance;
+    const bankAim=d.botWallBank?.(enemies);
     const slots=[...document.querySelectorAll('[data-ability]')].map(n=>({slot:n.dataset.ability,state:n.dataset.state,value:n.querySelector('.ability-value')?.textContent}));
     return {
       variant:g.openingName?.(),condition:g.condition?.name,conditionObservation:g.conditionObservation??null,drill:g.awakeningDrill,encounterGuardian:d.encounterGuardian,rig:g.abilities.snapshot.rig,status:g.status,uiState:document.body.dataset.state,phase:g.expedition.run.phase,canContinue:g.canContinue,
-      pursuitRecovery,storyHoldPrompt:g.storyHoldPrompt,storyHoldGrace:g.storyHoldGrace,recoveryGrille:grille&&(r.visible(grille.x,grille.y)||!!grille.returnPosition&&r.visible(grille.returnPosition.x,grille.returnPosition.y))?{...grille,waypoint:readGrille&&(grille.returnPosition||grille.returnRange!==undefined||grille.returnArcCosine!==undefined||grille.returnAisleSide)?d.botWaypoint(returnPoint)??returnPoint:undefined}:undefined,drawnExchange:marks,manualExchange:g.manualExchange,markedClosedEntry:g.markedClosedEntry?.id,delayedPincerHatch:hatch&&{...hatch,visible:r.visible(hatch.breach.x,hatch.breach.y)},relayShelter:g.relayShelter,relayCoverPreview:g.relayCoverPreview,plateLessonTarget:g.weaponLessonPrompt?.target?.id,edgeTells:[...document.querySelectorAll('[data-ranged-shot="true"]:not([hidden])')].map(el=>Number(el.dataset.enemyId)),gate,shutterBait,siege,encounter:g.encounter,run:g.expedition.run,build:g.expedition.build,node:g.node,elapsed:g.elapsed,difficulty:g.difficulty,player:{...g.player,screen:project(g.player.x,g.player.y)},
-      weaponRange:d.botWeaponRange(),combat:{...g.combat.snapshot,weapon:g.combat.snapshot.weaponId},resources:g.combat.getRunResources(),reloadingWeapons:Object.keys(g.combat.getRunResources().ammo).filter(id=>g.combat.isWeaponReloading(id)),abilities:g.abilities.snapshot,abilityAims:Object.fromEntries(Object.entries(d.botAbilityAims(enemies)).map(([slot,aim])=>[slot,aim?{...aim,screen:project(aim.x,aim.y,0)}:null])),enemies,candidates,
+      bankAim:bankAim?{...bankAim,screen:project(bankAim.x,bankAim.y)}:null,flightDeckSite:g.flightDeckSite,returnPadTuning:d.returnPadTuning,flightDeckDashDistance:d.flightDeckDashDistance(),spotterMarkId:g.spotterMarkId,gunneryCues:g.gunneryView?.cues,iceStitchSetupCandidates:g.iceStitchSetupCandidates,stationLinkTuning:d.stationLinkTuning,iceStitchTuning:d.iceStitchTuning,combatRecovery,pursuitRecovery,storyHoldPrompt:g.storyHoldPrompt,storyHoldGrace:g.storyHoldGrace,recoveryGrille:grille&&(r.visible(grille.x,grille.y)||!!grille.returnPosition&&r.visible(grille.returnPosition.x,grille.returnPosition.y))?{...grille,waypoint:readGrille&&(grille.returnPosition||grille.returnRange!==undefined||grille.returnArcCosine!==undefined||grille.returnAisleSide)?d.botWaypoint(returnPoint)??returnPoint:undefined}:undefined,drawnExchange:marks,manualExchange:g.manualExchange,markedClosedEntry:g.markedClosedEntry?.id,delayedPincerHatch:hatch&&{...hatch,visible:r.visible(hatch.breach.x,hatch.breach.y)},relayShelter:g.relayShelter,relayCoverPreview:g.relayCoverPreview,plateLessonTarget:g.weaponLessonPrompt?.target?.id,edgeTells:[...document.querySelectorAll('[data-ranged-shot="true"]:not([hidden])')].map(el=>Number(el.dataset.enemyId)),gate,shutterBait,siege,encounter:g.encounter,run:g.expedition.run,supportSites: supportSite && supportSite.remainingMs > 0 && seen(supportSite.at) ? [supportSite] : [], supportBreachEntry: g.supportBreachEntry, supportReturnMark: g.supportReturnMark, supportRiposteMarks: g.supportRiposteMarks, focusBreakMark: g.focusBreakMark, handlingTuning:g.handlingTuning,handlingCharges:{rodId:charges.rodId,orbs:charges.orbs.filter(seen),fuses:charges.fuses.filter(seen)},build:g.expedition.build,node:g.node,nodeId:g.node.id,geometry:g.geometry,elapsed:g.elapsed,difficulty:g.difficulty,player:{...g.player,screen:project(g.player.x,g.player.y)},
+      weaponRange:d.botWeaponRange(),combat:{...g.combat.snapshot,weapon:g.combat.snapshot.weaponId},resources:g.combat.getRunResources(),reloadingWeapons:Object.keys(g.combat.getRunResources().ammo).filter(id=>g.combat.isWeaponReloading(id)),abilities:g.usableAbilities??g.abilities.snapshot,abilityAims:Object.fromEntries(Object.entries(d.botAbilityAims(enemies)).map(([slot,aim])=>[slot,aim?{...aim,screen:project(aim.x,aim.y,0)}:null])),enemies,candidates,
       hazards:[...(g.boss.snapshot.pendingTelegraph?[{x:g.boss.snapshot.pendingTelegraph.targetX,y:g.boss.snapshot.pendingTelegraph.targetY,radius:g.boss.snapshot.pendingTelegraph.radius,kind:'warning',visible:r.visible(g.boss.snapshot.pendingTelegraph.targetX,g.boss.snapshot.pendingTelegraph.targetY)}]:[]),...g.pools.map(p=>({id:`pool:${p.id}`,x:p.x,y:p.y,radius:p.radius,kind:'pool',visible:r.visible(p.x,p.y),warningRemainingMs:Math.max(0,p.warning)*1000})),...g.bullets.filter(b=>b.kind==='hazard'&&!b.preview).map(b=>({id:`shot:${b.sourceX}:${b.sourceY}:${b.request.angle}`,x:b.x,y:b.y,radius:35,collisionRadius:b.request.radius,kind:'projectile',visible:r.visible(b.x,b.y),vx:Math.cos(b.request.angle)*b.request.speed*g.abilities.hostileTimeScale,vy:Math.sin(b.request.angle)*b.request.speed*g.abilities.hostileTimeScale})),...enemies.filter(e=>e.pendingAttack==='spit'&&e.windupMs>0).map(e=>({id:`native:${e.id}`,x:e.lockX,y:e.lockY,radius:9,kind:'warning',warningRemainingMs:e.windupMs,visible:r.visible(e.lockX,e.lockY)})),...d.events.filter(e=>e.type==='enemy-warning'&&!e.meleeShape&&e.id===undefined&&g.elapsed-e.at<(e.durationMs??800)/1000).map(e=>({x:e.targetX??e.x,y:e.targetY??e.y,radius:e.radius??50,kind:'warning',warningRemainingMs:Math.max(0,(e.durationMs??800)-(g.elapsed-e.at)*1000),visible:r.visible(e.targetX??e.x,e.targetY??e.y)}))],
       actorVisibility:d.inspectActorVisibility?.({fast:true})??null,
       feintsStarted:g.enemies.feintsStarted,boss:g.boss.snapshot,remaining:g.encounterRemaining,stats:g.stats,topDamageSources:g.roomDamage,deathExchange:g.deathExchange,events:d.events,performance:perf,preparation:r.preparationDiagnostics??[],
@@ -178,11 +205,15 @@ async function snapshot(stagnantSince=Infinity) {
       visualOverlays:['#presentation-beat','#contextual-onboarding'].flatMap(selector=>{const el=document.querySelector(selector);if(!el||el.hidden||!el.getClientRects().length)return [];const b=el.getBoundingClientRect();return [{left:b.left,top:b.top,right:b.right,bottom:b.bottom}];}),
       onboarding:{visible:!document.querySelector('#contextual-onboarding')?.hidden,copy:document.querySelector('#contextual-onboarding')?.textContent,seen:localStorage.getItem('containment.onboarding.v1')},
       hud:{slots,insets:{...r.hudInsets},framing:r.combatFramingDiagnostics?{...r.combatFramingDiagnostics,selectedIds:[...r.combatFramingDiagnostics.selectedIds]}:null,viewport:{width:innerWidth,height:innerHeight},marine:r.playerScreenBounds(g.player.radius),health:document.querySelector('#health')?.textContent,magazine:document.querySelector('#magazine')?.textContent,opaqueBounds:['#status-hud','#action-bar','.vitals','#boss-hud','#radar-hud','#hud-toasts'].flatMap(selector=>{const el=document.querySelector(selector);if(!el||el.hidden||!el.getClientRects().length)return [];const b=el.getBoundingClientRect();return b.width&&b.height?[{id:selector,obscuresThreat:el.dataset.obscuresThreat==='true',opacity:getComputedStyle(el).opacity,bounds:{left:b.left,top:b.top,right:b.right,bottom:b.bottom}}]:[];})},
+      draftBuild:d.describeDraftBuild(),offers:g.rewardOffers,bonusKeys:[...document.querySelectorAll('[data-mutation]:has([data-hint="bonus"])')].map(card=>card.dataset.mutation),
+      signals:g.signalOptions(),cacheStep:g.cacheStep,rewardSource:g.rewardSource,activeHazard:g.activeHazard,activeHazardReward:g.activeHazardReward,
+      rewardStep:document.querySelector('#overlay [data-reward-step]')?.dataset.rewardStep,
       loading:r.roomLoading||d.canStepNative===false||r.roomKey!==g.node.id||document.querySelector('#world')?.getAttribute('aria-busy')==='true',
-      actions:[...document.querySelectorAll('#overlay button:not(:disabled)')].filter(b=>!b.hidden&&b.getBoundingClientRect().width>0).map(b=>({id:b.id,mutation:b.dataset.mutation,route:b.dataset.route,inspect:b.dataset.inspectRoute,purchase:b.dataset.purchase,detour:b.dataset.detour,disabled:b.getAttribute('aria-disabled')==='true',condition:b.dataset.detour&&g.conditionFor?.(g.node.depth+1,b.dataset.detour==='salvage'),variant:b.dataset.detour&&g.openingName?.(g.node.depth+1,b.dataset.detour==='salvage'),text:b.textContent})),
+      actions:[...document.querySelectorAll('#overlay button:not(:disabled)')].filter(b=>!b.hidden&&b.getBoundingClientRect().width>0).map(b=>({id:b.id,mutation:b.dataset.mutation,signal:b.dataset.signal,hazard:b.dataset.hazard!==undefined,hazardKind:b.dataset.hazard,hazardReward:b.dataset.reward,route:b.dataset.route,inspect:b.dataset.inspectRoute,purchase:b.dataset.purchase,detour:b.dataset.detour,disabled:b.getAttribute('aria-disabled')==='true',condition:b.dataset.detour&&g.conditionFor?.(g.node.depth+1,b.dataset.detour==='salvage'),variant:b.dataset.detour&&g.openingName?.(g.node.depth+1,b.dataset.detour==='salvage'),text:b.textContent})),
       audio:window.__containmentPlaytestAudio?{starts:window.__containmentPlaytestAudio.starts,stops:window.__containmentPlaytestAudio.stops,loopsStarted:window.__containmentPlaytestAudio.loopsStarted,loopsStopped:window.__containmentPlaytestAudio.loopsStopped}:null,
     };
   }, {coveredRelayHealthFraction:COVERED_RELAY_HEALTH_FRACTION,committedToCover,stagnantSince,readGrille:readExchange});
+  state.draftPolicyState=draft.state;
   committedToCover=state.siege?.choosing===true&&state.siege.coveredIntent===true;
   return state;
 }
@@ -210,7 +241,7 @@ async function shot(name,s,options={}) {
     });
     return{contacts,damageReceipts,actorVisibilityFull:d.inspectActorVisibility?.()??null,insets:{...i},marine:r.playerScreenBounds(g.player.radius),framing:r.combatFramingDiagnostics,roomFraming:r.roomCombatFraming?{...r.roomCombatFraming.diagnostics}:null};
   });
-  await writeFile(resolve(out,`${name}.json`),JSON.stringify(s,null,2));
+  await writeFile(resolve(out,`${name}.json`),JSON.stringify({...s,drafts:report.drafts,kitFullDepth:report.kitFullDepth},null,2));
   try{samplePng(bytes);}catch(error){report.defects.push({kind:'black-frame',area:'render',severity:'high',evidence:file,error:String(error)});}
   if(s.status==='playing'&&!s.loading){
     const world=sampleWorldPng(bytes,[...(s.hud?.opaqueBounds??[]),...(s.visualOverlays??[])]);
@@ -302,12 +333,11 @@ try {
   const difficultyCard = page.locator(`[data-difficulty="${difficulty}"]`);
   await difficultyCard.press('Space');
   await page.locator('#difficulty-begin').press('Space');
-  await page.waitForFunction(()=>window.__containmentDebug.game.expedition.run.phase==='rig-select');
+  await page.waitForFunction(()=>window.__containmentDebug.game.expedition.run.phase==='starting-boon');
   if(options.legacy) {
-    await page.locator(`[data-rig="${rig}"]`).press('Space');await page.locator('#equip-rig').press('Space');
-    await page.evaluate(({seed,rig})=>window.__containmentDebug.startLegacyRun(seed,rig),{seed,rig});
+    await page.evaluate(({seed,rig})=>window.__containmentDebug.startLegacyRun(seed,rig),{seed,rig:preferredDivision??'breacher'});
     const initial=await snapshot();
-    report.legacyBootstrap={method:'Guarded initial legacy campaign factory after native rig selection; legacy has no title-menu entry.',run:initial.run,build:initial.build,resources:initial.resources,stats:initial.stats};
+    report.legacyBootstrap={method:'Guarded initial legacy campaign factory from untouched Starting Cache; legacy has no title-menu entry.',run:initial.run,build:initial.build,resources:initial.resources,stats:initial.stats};
     assert.equal(initial.run.version,2);assert.equal(initial.node.depth,0);assert.equal(initial.run.completedNodeIds.length,0);assert.equal(initial.build.mutations.length,0);
   }
   }
@@ -337,10 +367,12 @@ try {
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));s=await snapshot();last=s;
     }
     loadingSince=null;loadingHost=null;loadingRecorded=false;
+    if(s.draftBuild.full)report.kitFullDepth??=report.drafts.at(-1)?.depth??s.node.depth;
     const key=screenStateKey(s);
     if(key!==screenKey){screenSince=performance.now();screenKey=key;}
-    const checkpointKind=s.phase==='reward'&&s.actions.some(a=>a.id==='claim')?'shop':s.status==='route'&&s.actions.some(a=>a.id==='destroy-ship')?'destroy-confirm':s.phase;
-    if(shouldProbe(checkpointKind)&&!probed.has(checkpointKind)&&['rig-select','starting-boon','reward','route','shop','destroy-confirm'].includes(checkpointKind)) {
+    const shop=['healing','supplies'].includes(s.node.reward);
+    const checkpointKind=s.phase==='reward'&&shop?'shop':s.status==='route'&&s.actions.some(a=>a.id==='destroy-ship')?'destroy-confirm':s.phase;
+    if(shouldProbe(checkpointKind)&&!probed.has(checkpointKind)&&['starting-boon','reward','route','shop','destroy-confirm'].includes(checkpointKind)) {
       probed.add(checkpointKind);s=await probe(checkpointKind);continue;
     }
     if(['dead','complete'].includes(s.status)) {
@@ -351,16 +383,83 @@ try {
     }
     if(s.status!=='playing') {
       await release();
-      if(s.status==='reward'&&['medical','armory'].includes(s.node.kind)&&s.run.completedNodeIds.includes(s.node.id)&&!report.rooms.some(r=>r.nodeId===s.node.id)){report.rooms.push({id:s.node.templateId,nodeId:s.node.id,depth:s.node.depth,nodeKind:s.node.kind,openingGrammar:s.encounter?.grammar,holdout:!report.legacy&&[9,19].includes(s.node.depth),guardian:s.encounterGuardian,result:'clear',autoClear:true,seconds:0,damageTaken:0,damageDealt:{weapon:0,ability:0,status:0,boon:0},abilityUses:{dash:0,tactical:0,power:0,overdrive:0},overdrives:0,boons:s.build.mutations,memoryStart:s.memory,memory:s.memory,performance:s.performance,credits:s.combat.credits});await shot(`r${s.node.depth+1}-${s.node.templateId}-clear`,s);await save();}
-      if(s.phase==='rig-select') {
-        await page.locator(`[data-rig="${rig}"]`).press('Space');await page.locator('#equip-rig').press('Space');
-      } else if(s.status==='reward') {
-        const ids=s.actions.map(a=>a.mutation).filter(Boolean);
-        if(ids.length){const id=chooseBoon(ids,rig,s.build.mutations);await page.locator(`[data-mutation="${id}"]`).press('Space');}
-        else {
-          const purchase=chooseServicePurchase(s.actions.map(a=>a.purchase).filter(Boolean),s.combat,s.build,s.run);
-          if(purchase)await page.locator(`[data-purchase="${purchase}"]:not(:disabled)`).last().press('Space');
-          else if(s.actions.some(a=>a.id==='claim'))await page.locator('#claim').press('Space');
+      if(s.status==='reward'&&['medical','armory'].includes(s.node.kind)&&s.run.completedNodeIds.includes(s.node.id)&&!report.rooms.some(r=>r.nodeId===s.node.id)){report.rooms.push({id:s.node.templateId,nodeId:s.node.id,depth:s.node.depth,nodeKind:s.node.kind,openingGrammar:s.encounter?.grammar,holdout:!report.legacy&&[9,19].includes(s.node.depth),guardian:s.encounterGuardian,result:'clear',autoClear:true,seconds:0,damageTaken:0,damageDealt:{weapon:0,ability:0,status:0,boon:0},abilityUses:{dash:0,tactical:0,power:0,overdrive:0},overdrives:0,boons:[...s.build.mutations,...(s.build.stationCards??[])],memoryStart:s.memory,memory:s.memory,performance:s.performance,credits:s.combat.credits});await shot(`r${s.node.depth+1}-${s.node.templateId}-clear`,s);await save();}
+      if(s.status==='reward') {
+        const wager={...(s.activeHazard?{hazardCacheKind:s.activeHazard,hazardCacheReward:s.activeHazardReward}:{}),...(s.activeHazardReward==='swift'?{hazardHealed:s.run.hazardPayout}:{}),...(s.activeHazardReward==='misfire'?{hazardCredits:s.run.hazardPayout}:{}),...(s.run.bonusDraftReason?{bonusDraftReason:s.run.bonusDraftReason}:{})};
+        const recipe=draft.recipe?.(s.build);
+        if(recipe&&recipe!==s.run.recipePin&&s.rewardStep==='cards'){
+          const choice=page.locator(`[data-reward-step="cards"] [data-recipe-pin="${recipe}"]`).first();
+          if(await choice.count()){
+            const picker=page.locator('[data-reward-step="cards"] .recipe-pursuit details');
+            if(!await picker.getAttribute('open') && !await choice.isVisible())await picker.locator('summary').press('Enter');
+            await choice.press('Space');
+            continue;
+          }
+        }
+        if(s.rewardStep==='signal'){
+          // Hazard buttons repeat a signal's source; the plain pair comes first and stays the default.
+          const signals=s.actions.filter(a=>a.signal&&!a.hazard).map(a=>a.signal), risky=s.actions.filter(a=>a.signal&&a.hazard).map(a=>a.signal);
+          if(signals.length){
+            const receipt=pendingDraft??{...draftReceipt(s.node.depth,shop?s.node.reward:s.rewardSource,[],null,signals,draft.signal(signals,s.draftBuild),!!s.run.bonusDraft),...(!shop&&!s.offers.length?{salvaged:true}:{})};
+            const signal=signals.includes(receipt.chosenSignal)?receipt.chosenSignal:signals[0];
+            const hazard=takeHazard(options.hazard??'never',risky.includes(signal),s.combat);
+            await page.locator(`button[data-signal="${signal}"]${hazard?'[data-hazard]':':not([data-hazard])'}`).press('Space');
+            report.drafts.push({...receipt,...wager,signalOptions:signals,chosenSignal:signal,hazardOffers:s.actions.filter(a=>a.hazard).map(a=>({source:a.signal,cost:a.hazardKind,reward:a.hazardReward})),...(hazard?{hazardTaken:true,hazardKind:s.actions.find(a=>a.signal===signal&&a.hazard)?.hazardKind,hazardReward:s.actions.find(a=>a.signal===signal&&a.hazard)?.hazardReward}:{})});
+            pendingDraft=undefined;
+          }
+        }else{
+          const shown=s.offers.filter(offer=>s.actions.some(a=>a.mutation===offer.key));
+          let preferred=shown;
+          if(policy==='flight-deck'&&!s.build.stationCards?.includes('cold-crossing')&&
+              !shown.some(card=>card.key==='return-pad'||card.key==='cold-crossing')){
+            const door=await page.evaluate(keys=>keys.filter(key=>window.__containmentDebug.game.signalOptions(key).includes('flight-deck')),
+                shown.filter(card=>!s.bonusKeys.includes(card.key)).map(card=>card.key));
+            if(door.length)preferred=shown.filter(card=>door.includes(card.key)||card.key===s.cacheStep?.card);
+          }
+          const offer=draft.card(preferred,s.bonusKeys,s.draftBuild,s.cacheStep??undefined);
+          if(offer){
+            const {signals,build}=await page.evaluate(key=>({signals:window.__containmentDebug.game.signalOptions(key),build:window.__containmentDebug.describeDraftBuild(key)}),offer.key);
+            const actions=await page.evaluate(keys=>keys.map(key=>window.__containmentDebug.game.rewardOfferActions(key)),shown.map(card=>card.key));
+            const receipt={...draftReceipt(s.node.depth,s.rewardSource??'starting',shown,offer.key,signals,draft.signal(signals,build),!!s.run.bonusDraft),...wager,
+              pickedExistingMove:actions[shown.indexOf(offer)]?.existing??false,offeredExistingMove:actions.some(action=>action.existing),
+              offeredHandling:actions.some(action=>!!action.handling),offeredModuleDecision:actions.some(action=>action.module)};
+            await page.locator(`button.choice-card[data-mutation="${offer.key}"]`).press('Space');
+            if(await page.locator('[data-reward-step="handling"]').isVisible()){
+              const handling=await page.evaluate(key=>window.__containmentDebug.game.moduleHandling(key),offer.key);
+              if(handling){
+                const firstForm=page.locator('button[data-handling="a"], button[data-handling="b"]').first();
+                // A Module offer carries the level it grants: the target holds one less now.
+                const targetLevel=s.draftBuild.ownedBoons.find(owned=>owned.key===offer.target)?.level??offer.level-1;
+                receipt.moduleDecision=handlingTactics.chooseModuleDecision?.({...handling,depth:s.node.depth,targetLevel},s.draftBuild,s.run.seed,options.forms)
+                  ??await firstForm.getAttribute('data-handling');
+                receipt.moduleAmplifier=handling.amplifier;
+                receipt.moduleSubjectClass=await page.locator('.handling-fit').getAttribute('data-handling-subject-class');
+                receipt.moduleOutcome=receipt.moduleDecision==='level'?'level':handling.kind==='exchange'?'exchange':
+                  receipt.moduleDecision==='original'||receipt.moduleDecision===handling.current?'keep':handling.current===null?'adopt':'switch';
+                await page.locator(`button[data-handling="${receipt.moduleDecision}"]`).press('Space');
+              }else{
+                receipt.form=handlingTactics.chooseHandlingForm(offer.mutation,s.draftBuild,s.run.seed,options.forms);
+                await page.locator(`button[data-handling="${receipt.form}"]`).press('Space');
+              }
+            }
+            if(offer.kind==='overclock'&&!receipt.moduleOutcome)receipt.moduleOutcome='level';
+            if(await page.locator('[data-reward-step="signal"]').isVisible()){
+              if(offer.mutation==='ricochet-rounds'){
+                const projected=await page.evaluate(key=>({signals:window.__containmentDebug.game.signalOptions(key),build:window.__containmentDebug.describeDraftBuild(key)}),offer.key);
+                receipt.chosenSignal=draft.signal(projected.signals,projected.build);
+              }
+              pendingDraft=receipt;
+            }else report.drafts.push(receipt);
+            if(s.bonusKeys.includes(offer.key))await page.locator('[data-reward-bonus="true"] button.choice-card[data-mutation]').first().waitFor({state:'visible'});
+          }else{
+            const purchase=chooseServicePurchase(s.actions.map(a=>a.purchase).filter(Boolean),s.combat,s.build,s.run);
+            if(purchase)await page.locator(`[data-purchase="${purchase}"]:not(:disabled)`).last().press('Space');
+            else if(s.actions.some(a=>a.id==='claim')){
+              const receipt={...draftReceipt(s.node.depth,shop?s.node.reward:s.rewardSource,[],null,s.signals,draft.signal(s.signals,s.draftBuild)),...(!shop&&!s.offers.length?{salvaged:true}:{}),...wager};
+              await page.locator('#claim').press('Space');
+              if(s.signals.length>=2)pendingDraft=receipt;else report.drafts.push(receipt);
+            }
+          }
         }
       } else if(s.status==='route') {
         if(s.actions.some(a=>a.id==='destroy-ship')) await page.locator('#destroy-ship').press('Space');
@@ -368,14 +467,14 @@ try {
           const routes=routeOptions(s.actions);
           const route=chooseRoute(routes,s.combat.health);
           if(s.actions.some(a=>a.detour)){
-            if(s.run.runStructure&&[2,5,6,10,13].includes(s.node.depth)){
+            if(s.run.runStructure&&[2,6,10].includes(s.node.depth)){
               const skip=page.locator('#skip-clear-record');
               if(await skip.isVisible())await skip.press('Space');
               await page.locator('.route-briefing').waitFor({state:'visible'});
               await page.locator('.route-briefing img').evaluateAll(async images=>{await Promise.allSettled(images.map(image=>image.decode()));});
               await shot(`junction-r${s.node.depth+2}`,await snapshot(),{animations:'disabled'});
             }
-            const preferred=s.run.roomOrder&&[5,13].includes(s.node.depth)?chooseRoomOrder(s.run,s.node.depth,rig):chooseDetour(s.combat,s.node.depth,s.actions,report.profile,s.run.runStructure?seed:undefined);
+            const preferred=chooseDetour(s.combat,s.node.depth,s.actions,report.profile,s.run.runStructure?seed:undefined);
             const choice=s.actions.some(a=>a.detour===preferred&&!a.disabled)?preferred:'direct';
             await page.locator(`[data-detour="${choice}"]:not(:disabled):not([aria-disabled="true"])`).last().press('Space');
           }
@@ -399,7 +498,7 @@ try {
     if(room?.nodeId!==s.node.id) {
       if(room?.result==='playing')await finishRoom(s,'transition');
       if(report.rooms.filter(r=>r.result==='clear').length>=roomLimit){report.outcome='room-limit';report.final=s;break;}
-      room={id:s.node.templateId,nodeId:s.node.id,depth:s.node.depth,nodeKind:s.node.kind,openingGrammar:s.encounter?.grammar,holdout:!report.legacy&&[9,19].includes(s.node.depth),guardian:s.encounterGuardian,variant:s.variant,condition:s.condition,startedElapsed:s.elapsed,startStats:s.stats,result:'playing',cpuSamples:[],damageSourcesInferred:{},memoryStart:s.memory,boons:[...s.build.mutations],loadingHolds:[]};
+      room={hazardKind:s.activeHazard,hazardReward:s.activeHazardReward,id:s.node.templateId,nodeId:s.node.id,depth:s.node.depth,nodeKind:s.node.kind,openingGrammar:s.encounter?.grammar,holdout:!report.legacy&&[9,19].includes(s.node.depth),guardian:s.encounterGuardian,variant:s.variant,condition:s.condition,startedElapsed:s.elapsed,startStats:s.stats,result:'playing',cpuSamples:[],damageSourcesInferred:{},memoryStart:s.memory,boons:[...s.build.mutations,...(s.build.stationCards??[])],loadingHolds:[]};
       room.timingReset=await page.evaluate(()=>{const d=window.__containmentDebug;if(!d.resetStepPerformance)return false;d.resetStepPerformance();return true;});
       room.abilityReceipts={};room.denials={};
       report.rooms.push(room);console.log(`${label}: room ${s.node.depth+1} ${s.node.templateId}`);
@@ -417,10 +516,23 @@ try {
       // Rollback is intentional. Restart this room measurement after re-choosing the boundary.
       room.result='checkpoint-interrupted';room=null;continue;
     }
-    const decision=human.decide(s);
+    const geometry=s.geometry;
+    const decision=human.decide({...s,
+      clearWalk:(from,to)=>canTraverseExpedition(geometry,from,to,s.player.radius),
+      clearSight:(from,to)=>hasClearExpeditionShot(geometry,from,to),
+      clearDashLanding:point=>canTraverseExpedition(geometry,s.player,point,s.player.radius),
+    });
     const target=options['death-probe']?null:decision.target,movement=options['death-probe']?{dx:0,dy:0}:decision.movement;
+    if(target&&!target.screen)target.screen=await page.evaluate(({x,y})=>{
+      const r=window.__containmentDebug.renderer;
+      const v=r.camera.position.clone().set(x/32,.65,y/32).project(r.camera);
+      return {x:(v.x+1)*innerWidth/2,y:(1-v.y)*innerHeight/2};
+    },{x:target.x,y:target.y});
     await move(movement.dx,movement.dy);
-    if(target){const point={x:Math.max(4,Math.min(1916,target.screen.x)),y:Math.max(4,Math.min(1000,target.screen.y))};for(const action of pointerFirePlan(point,s.hud.marine,shooting)){if(action.type==='down'){await page.mouse.down();shooting=true;}else await page.mouse.move(action.x,action.y);}}
+    if(target?.holdFire){
+      if(shooting){await page.mouse.up();shooting=false;}
+      await page.mouse.move(Math.max(4,Math.min(1916,target.screen.x)),Math.max(4,Math.min(1000,target.screen.y)));
+    }else if(target){const point={x:Math.max(4,Math.min(1916,target.screen.x)),y:Math.max(4,Math.min(1000,target.screen.y))};for(const action of pointerFirePlan(point,s.hud.marine,shooting)){if(action.type==='down'){await page.mouse.down();shooting=true;}else await page.mouse.move(action.x,action.y);}}
     else if(shooting){await page.mouse.up();shooting=false;}
     // Execute the shared weapon policy via native keys.
     const desired=decision.weapon;
@@ -435,6 +547,7 @@ try {
     if(target)await page.mouse.move(Math.max(4,Math.min(1916,target.screen.x)),Math.max(4,Math.min(1000,target.screen.y)));
     const freshEvents=newEventReceipts(previousEvents,s.events);previousEvents=s.events;
     for(const event of freshEvents){
+      if(event.stationReceipt)(room.iceStitchReceipts??=[]).push(event.stationReceipt);
       if(event.type==='spitter-escort-arrived')room.spitterEscort={id:event.id,fired:false,intercepted:false};
       if(room.spitterEscort&&event.id===room.spitterEscort.id){
         if(event.type==='enemy-attack')room.spitterEscort.fired=true;
@@ -501,10 +614,16 @@ try {
       room.shutterImpact='relay-racks-shutter-impact.png';
     }
     for(const e of freshEvents){if(e.type!=='ability'||!e.ability)continue;const a=e.ability,bucket=room.abilityReceipts[a.ability]??={phases:{},reportedDamage:0};bucket.phases[a.phase]=(bucket.phases[a.phase]??0)+1;bucket.reportedDamage+=a.totalDamage??0;if(a.phase==='denied')room.denials[a.denial]=(room.denials[a.denial]??0)+1;}
-    const input={tick:steps++,elapsed:s.elapsed,room:s.node.templateId,dx:movement.dx,dy:movement.dy,target:target?.id,aim:target?{screen:{x:Math.max(4,Math.min(1916,target.screen.x)),y:Math.max(4,Math.min(1000,target.screen.y))},world:{x:target.x,y:target.y}}:null,fire:!!target,stepMs:decision.stepMs,keys:actions,abilityAims:s.abilityAims,weapon:desired};
+    const input={tick:steps++,elapsed:s.elapsed,room:s.node.templateId,dx:movement.dx,dy:movement.dy,target:target?.id,aim:target?{screen:{x:Math.max(4,Math.min(1916,target.screen.x)),y:Math.max(4,Math.min(1000,target.screen.y))},world:{x:target.x,y:target.y}}:null,fire:!!target&&!target.holdFire,stepMs:decision.stepMs,keys:actions,abilityAims:s.abilityAims,weapon:desired};
     report.inputs.push(input);
     await appendFile(resolve(out,'trace.ndjson'),JSON.stringify({input,events:freshEvents,state:{storyHoldGrace:s.storyHoldGrace,recoveryGrille:s.recoveryGrille,exchangeStep:decision.exchangeStep,drawnExchange:s.drawnExchange,room:s.node.templateId,encounter:s.encounter,status:s.status,phase:s.phase,elapsed:s.elapsed,feintsStarted:s.feintsStarted,player:s.player,combat:s.combat,remaining:s.remaining,edgeTells:s.edgeTells,gate:s.gate,siege:s.siege,markedClosedEntry:s.markedClosedEntry,delayedPincerHatch:s.delayedPincerHatch,relayShelter:s.relayShelter,relayCoverPreview:s.relayCoverPreview,enemies:s.enemies.map(e=>({id:e.id,type:e.type,champion:e.champion,armor:e.armor,broodDestination:e.broodDestination,health:e.health,x:e.x,y:e.y,clear:e.clear,visible:e.visible,windupMs:e.windupMs,pendingAttack:e.pendingAttack,chargeMs:e.chargeMs,meleePhase:e.meleePhase})),stats:s.stats,abilities:s.abilities}})+'\n');
-    if(options.realtime)await page.waitForTimeout(decision.stepMs);else await advance(decision.stepMs);
+    if(target?.gunneryOpening && !target.holdFire && shooting){
+      const tapMs=Math.min(1000/60,decision.stepMs);
+      if(options.realtime)await page.waitForTimeout(tapMs);else await advance(tapMs);
+      await page.mouse.up();shooting=false;
+      const rest=decision.stepMs-tapMs;
+      if(rest>0){if(options.realtime)await page.waitForTimeout(rest);else await advance(rest);}
+    }else if(options.realtime)await page.waitForTimeout(decision.stepMs);else await advance(decision.stepMs);
     let after=await snapshot();last=after;
     if(room.id==='relay-racks'&&!room.shutterBreak&&after.status==='playing'){
       const impact=newEventReceipts(s.events,after.events).find(event=>event.type==='wall-slam'&&!event.wall);
@@ -579,6 +698,7 @@ try {
   if(page)await shot('failure',await snapshot().catch(()=>({}))).catch(()=>{});
 } finally {
   if(last&&!report.final)report.final=last;
+  report.finalBuild=report.final?.draftBuild??null;
   if(hardestFrames.length){const sheet=stitchPngFrames(hardestFrames,640);await writeFile(resolve(out,'hardest-sprite.png'),sheet.png);report.screenshots.push('hardest-sprite.png');}
   await save();await browser?.close();await new Promise(ok=>server?server.close(ok):ok());
 }

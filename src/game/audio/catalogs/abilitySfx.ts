@@ -90,6 +90,8 @@ const WORLD_PHASES: readonly WorldPhase[] = ['impact', 'cast', 'tick', 'end', 'b
 export function resolveAbilitySfx(ability: AbilityId, phase: WorldPhase): {
   clipId: string; rate: number; level: number; priority: number; interval: number;
 } {
+  // Thruster Evade has no recorded take of its own: a lighter, faster pass of the kinetic actuator puff.
+  if (ability === 'evade') return { clipId: 'ability-cast-kinetic', rate: 1.18, level: .4, priority: 56, interval: .08 };
   const { element, slot } = ABILITY_CATALOG[ability];
   const overdrive = slot === 'overdrive';
   switch (phase) {
@@ -127,10 +129,14 @@ export function resolveAbilityLoopSfx(ability: AbilityId): string | null {
   return clipsById.get(id)?.loop ? id : null;
 }
 
-export function rigClipIds(rig: RigId): readonly string[] {
+export function rigAbilityIds(rig: RigId): readonly AbilityId[] {
+  return Object.values(ABILITY_CATALOG).filter(ability => ability.rig === rig && !ability.neutral).map(ability => ability.id);
+}
+
+export function rigClipIds(kit: RigId | readonly AbilityId[]): readonly string[] {
   const ids = new Set<string>();
-  for (const ability of Object.values(ABILITY_CATALOG)) {
-    if (ability.rig !== rig) continue;
+  for (const id of typeof kit === 'string' ? rigAbilityIds(kit) : kit) {
+    const ability = ABILITY_CATALOG[id];
     for (const phase of WORLD_PHASES) ids.add(resolveAbilitySfx(ability.id, phase).clipId);
     const loop = resolveAbilityLoopSfx(ability.id);
     if (loop !== null) ids.add(loop);

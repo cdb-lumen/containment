@@ -137,7 +137,8 @@ export class OverdrivePayoff {
 
   update(frame: AbilityFrame): void {
     const snapshot = frame.snapshot, game = frame.game, player = game?.player;
-    const rig = snapshot?.rig;
+    const rig = snapshot?.slots?.overdrive?.division;
+    if (!rig) { this.clear(); return; }
     const active = !!(frame.visible && snapshot && rig && rig !== 'breacher' && snapshot.overdrive.active && player);
     const dt = Math.max(0, frame.dt);
     if (rig && active) this.rig = rig;

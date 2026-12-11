@@ -1,18 +1,22 @@
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import plan from './studio-plan.mjs';
 
+const sharp=createRequire(resolve('package.json'))('sharp');
+
 const args=process.argv.slice(2);
-const argument=args.find(arg=>!arg.startsWith('--out='));
-const directory=args.find(arg=>arg.startsWith('--out='))?.slice(6);
+const option=name=>args.find(arg=>arg.startsWith(`--${name}=`))?.slice(name.length+3);
+const argument=args.find(arg=>!/^--(out|dist)=/.test(arg));
+const directory=option('out');
 const filter=argument?.startsWith('--only=')?new RegExp(argument.slice(7)):null;
 const creatureCards=argument==='--creature-cards';
 const description=filter||creatureCards?undefined:argument;
 const shots=description?JSON.parse(await readFile(description,'utf8')):plan;
-const dist=resolve('dist'), out=directory?resolve(directory):resolve('public/assets/ui/studio',description?'custom':'.');
+const dist=resolve(option('dist')??'dist'), out=directory?resolve(directory):resolve('public/assets/ui/studio',description?'custom':'.');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png'};
 const server=createServer(async(req,res)=>{
   try{
@@ -28,9 +32,10 @@ try{
   let room;
   await mkdir(out,{recursive:true});
   const manifest=(filter||creatureCards)&&!directory?JSON.parse(await readFile(resolve(out,'manifest.json'),'utf8')):{};
+  // Plan shots marked `explicit` (key art: title plates, ending) render only when an --only filter names them.
   const entries=Object.entries(shots).filter(([name,shot])=>creatureCards
-    ? shot.subjects?.some(subject=>subject.kind==='enemy'||subject.kind==='pod')
-    : !filter||filter.test(name));
+    ? !shot.explicit&&shot.subjects?.some(subject=>subject.kind==='enemy'||subject.kind==='pod')
+    : filter?filter.test(name):description||!shot.explicit);
   const portraits=entries.filter(([,shot])=>shot.source==='selection24');
   if(entries.length){
     await new Promise((done,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',done);});
@@ -77,12 +82,19 @@ try{
       await page.evaluate(id=>window.__containmentDebug.gotoRoom(id,{rig:'breacher'}),nextRoom);
       room=nextRoom;
     }
+    const started=performance.now();
     const data=await page.evaluate(input=>window.__containmentDebug.studio(input),shot);
-    const bytes=Buffer.from(data.split(',')[1],'base64');
-    const file=name+(data.startsWith('data:image/png;')?'.png':'.webp');
+    const rendered=Buffer.from(data.split(',')[1],'base64');
+    // Supersampled cinematic cards are downsized here with a Lanczos filter.
+    const raw=(shot.cine?.ss??1)>1?await sharp(rendered).resize(shot.width,shot.height,{kernel:'lanczos3'}).png().toBuffer():rendered;
+    const wantWebp=shot.format==='webp'||(!shot.transparent&&shot.format!=='png');
+    const bytes=data.startsWith('data:image/png;')&&wantWebp
+      ? await sharp(raw).webp({quality:Math.round((shot.webpQuality??.88)*100),alphaQuality:95,effort:5}).toBuffer()
+      : raw;
+    const file=name+(wantWebp?'.webp':'.png');
     await writeFile(resolve(out,file),bytes);
     manifest[name]={file,bytes:bytes.length,shot};
-    console.log(`${file} (${bytes.length} bytes)`);
+    console.log(`${file} (${bytes.length} bytes, ${((performance.now()-started)/1000).toFixed(1)} s)`);
   }
   await writeFile(resolve(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 }finally{

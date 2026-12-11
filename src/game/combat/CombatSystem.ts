@@ -1,7 +1,11 @@
+import { STATION_LINKS, isStationCardId } from '../roguelike/stations';
+import {handlingOf, handlingNumber} from '../roguelike/handlingVariants';
+import { boonStat } from '../roguelike/boonStats';
 import { WEAPONS } from './catalog';
 import type { WeaponId } from './types';
 import { createBuild, BuildEventResolver, deriveBuildStats, isValidBuildState, type BuildEvent, type BuildResolution, type ResourceSnapshot } from '../roguelike/builds';
-import { isValidRunResources } from '../roguelike/checkpoints';
+import { potency } from '../roguelike/divisions';
+import { STATION_CAPSTONE_IDS, isValidRunResources, type CapstoneId, type ProtocolTriggers } from '../roguelike/checkpoints';
 import type { BuildState, RunResources } from '../roguelike/types';
 
 const WEAPON_IDS = Object.freeze(Object.keys(WEAPONS) as WeaponId[]);
@@ -49,6 +53,8 @@ export type ProjectileRequest = Readonly<{
   /** Shared across pellets so mutations resolve once per shot/target. */
   mutationShotId?: string;
   primed?:boolean;
+  bullRush?: boolean;
+  bullRushBonus?: number;
   precision?: boolean;
   damage: number;
   speed: number;
@@ -209,9 +215,14 @@ export class ProjectileHitTracker {
         : 0;
   }
 
+  hasHit(targetId: ProjectileTargetId): boolean { return this.#hitTargets.has(targetId); }
+
   get remainingPenetration(): number {
     return this.#remainingPenetration;
   }
+
+  extend() { this.#remainingPenetration += 1; }
+  retract() { this.#remainingPenetration = Math.max(0, this.#remainingPenetration - 1); }
 
   hit(targetId: ProjectileTargetId): ProjectileHitResult {
     if (
@@ -228,6 +239,8 @@ export class ProjectileHitTracker {
 }
 
 /** Framework-free, deterministic state owner for player combat. */
+/** Presentation-only: which branch of a two-outcome capstone fired. */
+export type ProtocolNote = 'frozen' | 'shattered' | 'resisted';
 export class CombatSystem {
   #weaponId: WeaponId = INITIAL_WEAPON;
   #ammo = createAmmoState();
@@ -303,20 +316,75 @@ export class CombatSystem {
   #build: BuildState = createBuild();
   #mutationState = new BuildEventResolver();
   #mutationSequence = 0;
-  #cycleCharged = false;
-  #cyclePrimed = false;
+  #bullRushRemainingMs = 0;
+
+  #bullRushAngle = 0;
+  landBullRush(point: {x:number;y:number}, start: {x:number;y:number}): void {
+    const form = handlingOf(this.#build,'bull-rush');
+    if (!form || !this.hasMutation('bull-rush') || this.#dead) return;
+    const dx = point.x-start.x, dy = point.y-start.y;
+    if (Math.hypot(dx,dy) < handlingNumber(this.#build,'bull-rush','travel')!) return;
+    this.#bullRushAngle = Math.atan2(dy,dx) + (form === 'b' ? Math.PI : 0);
+    this.#bullRushRemainingMs = handlingNumber(this.#build,'bull-rush','window')!;
+  }
+
+  armBullRush(durationMs = boonStat(this.#build,'bull-rush','window')): void {
+    if (!handlingOf(this.#build,'bull-rush') && !this.#dead && this.hasMutation('bull-rush') && Number.isFinite(durationMs) && durationMs > 0) {
+      this.#bullRushRemainingMs = Math.max(this.#bullRushRemainingMs, durationMs);
+    }
+  }
 
   setBuild(build: BuildState): boolean {
     if (!isValidBuildState(build)) return false;
-    this.#build = { mutations: [...build.mutations],...(build.rig?{rig:build.rig}:{}) };
+    // One frozen snapshot: kit, ranks and upgrades travel with the build, and per-hit validation and potency lookups can cache on it.
+    this.#build = Object.freeze({ ...build, mutations: Object.freeze([...build.mutations]),
+      ...(build.stationCards ? {stationCards: Object.freeze([...build.stationCards])} : {}),
+      ...(build.handlingVariants ? { handlingVariants: Object.freeze({...build.handlingVariants}) } : {}),
+      ...(build.augmentUpgrades ? { augmentUpgrades: Object.freeze([...build.augmentUpgrades]) } : {}),
+      ...(build.handlingVariants ? { handlingVariants: Object.freeze({...build.handlingVariants}) } : {}),
+      ...(build.kit ? { kit: Object.freeze({ ...build.kit }) } : {}),
+      ...(build.ranks ? { ranks: Object.freeze(Object.fromEntries(Object.entries(build.ranks).map(([key, rank]) => [key, Object.freeze({ ...rank })]))) } : {}) });
     this.#emit();
     return true;
   }
 
-  get build(): BuildState { return { mutations: [...this.#build.mutations],...(this.#build.rig?{rig:this.#build.rig}:{}) }; }
+  /** The frozen build snapshot; identity changes only when setBuild is called. */
+  get build(): BuildState { return this.#build; }
+  /** Rarity × Overclock multiplier for an owned boon (`MutationId`) or equipped ability (`ability:<id>`). */
+  potency(key: string): number { return potency(this.#build, key); }
 
   nextMutationEventId(prefix = 'event'): string {
     return `${prefix.slice(0, 32)}-${this.#mutationSequence++}`;
+  }
+
+  constructor(private readonly onProtocolTrigger?: (id: CapstoneId, first: boolean, point: {x:number;y:number}, note?: ProtocolNote, angle?: number, outcome?: string) => void) {}
+
+  #protocolTriggers: Partial<Record<CapstoneId, number>> = {
+    'return-pad':0,'cold-crossing':0,
+    'bank-warrant':0,'pilot-light':0,'switchyard':0,'return-round':0,'ice-stitch':0,'return-stroke':0,'deck-vise':0,'frost-pocket':0,'flash-vent':0,'icebreaker':0,'backdraft':0,'jumper-cable':0,'body-check':0,'flashover':0,'cold-circuit':0,'avalanche':0,'live-fuse':0,'comet-trail':0,'short-circuit':0,
+    'thermal-shock':0,superconductor:0,'brittle-impact':0,'plasma-arc':0,'meteor-slam':0,
+    'ground-fault':0,'demolition-protocol':0,'zero-kelvin':0,firestorm:0,'storm-network':0,
+  };
+
+  get protocolTriggers(): ProtocolTriggers {
+    const counts: Partial<Record<CapstoneId, number>> = {...this.#protocolTriggers};
+    for (const link of STATION_LINKS) if (!this.build.stationCards?.includes(link.id)) delete counts[link.id];
+    if(!this.build.stationCards?.includes('return-pad'))delete counts['return-pad'];
+    return Object.freeze(counts) as ProtocolTriggers;
+  }
+
+  /** `note` names which of a capstone's outcomes happened, so its mark never announces one the enemy did not suffer. */
+  recordProtocolTrigger(id: CapstoneId, point: {x:number;y:number}, note?: ProtocolNote, angle?: number, outcome?: string): void {
+    // Only an owned capstone counts: a save refuses a trigger count for a card the build does not hold.
+    if (isStationCardId(id) ? !this.build.stationCards?.includes(id) : !this.hasMutation(id)) return;
+    const previous = this.#protocolTriggers[id] ?? 0;
+    this.#protocolTriggers[id] = previous + 1;
+    const first = previous === 0;
+    this.onProtocolTrigger?.(id,first,point,note,Number.isFinite(angle)?angle:undefined,outcome);
+  }
+
+  restoreProtocolTriggers(counts?: Partial<ProtocolTriggers>): void {
+    for (const id of STATION_CAPSTONE_IDS) this.#protocolTriggers[id] = counts?.[id] ?? 0;
   }
 
   resetMutationEncounter(): void {
@@ -326,7 +394,8 @@ export class CombatSystem {
       ammo.shotSequence = 0;
       ammo.heat = 0;
     }
-    this.#cycleCharged = this.#cyclePrimed = false;
+    this.#bullRushRemainingMs = 0;
+    this.#bullRushAngle = 0;
     this.#swapRemainingMs = this.#pistolReadyMs = 0;
     // Keep IDs monotonic: in-flight requests from an old encounter cannot alias.
   }
@@ -502,6 +571,7 @@ export class CombatSystem {
     let changed = this.#swapRemainingMs > 0;
     this.#swapRemainingMs = Math.max(0, this.#swapRemainingMs - deltaMs);
     this.#pistolReadyMs = Math.max(0, this.#pistolReadyMs - deltaMs);
+    this.#bullRushRemainingMs = Math.max(0, this.#bullRushRemainingMs - deltaMs);
     for (const weaponId of WEAPON_IDS) {
       const ammo = this.#ammo[weaponId];
       if (weaponId !== this.#weaponId && ammo.reloadRemainingMs !== undefined) {
@@ -550,36 +620,65 @@ export class CombatSystem {
     if (changed) this.#emit();
   }
 
-  fire(aimAngle: number): readonly ProjectileRequest[] {
-    const ammo = this.#ammo[this.#weaponId];
-    const usesAmmo = !this.#overclock || this.#weaponId === 'rocket';
-    if (
-      !Number.isFinite(aimAngle) ||
-      this.#dead ||
-      this.#reloading ||
-      this.#swapRemainingMs > 0 ||
-      ammo.cooldownRemainingMs > 0 ||
-      (usesAmmo && ammo.magazine === 0)
-    ) {
-      return Object.freeze([]);
-    }
+  /** Geometry of the next discharge, without spending ammo or advancing its spread sequence. */
+  /** Unprimed direct damage, without consuming the next shot or its bonuses. */
+  get baseProjectileDamage() {
+    return WEAPONS[this.#weaponId].damage * this.#modifiers.damageMultiplier * deriveBuildStats(this.#build, this.#weaponId).projectileDamageMultiplier;
+  }
 
-    const weapon = WEAPONS[this.#weaponId];
-    const precision = this.#weaponId === 'pistol' && !this.#pistolReadyMs;
-    if (this.#weaponId === 'pistol') this.#pistolReadyMs = 650;
+  shotPaths(aimAngle: number) {
+    const weapon = WEAPONS[this.#weaponId], ammo = this.#ammo[this.#weaponId];
     const spreadRadians = (weapon.spreadRadians + ammo.bloomRadians) * this.#modifiers.spreadMultiplier;
     // Independent per-weapon low-discrepancy sequence: no global RNG or boon-event coupling.
     const sample = ((ammo.shotSequence + 1) * 0.618033988749895) % 1 * 2 - 1;
     const stats = deriveBuildStats(this.#build, this.#weaponId);
+    return Array.from({ length: weapon.pellets }, (_, index) => {
+      const gap = weapon.pellets > 1 ? spreadRadians / (weapon.pellets - 1) : 0;
+      const fanOffset = -spreadRadians / 2 + gap * index;
+      // Mirror a small inner-pellet shift; fixed edges and bounded gaps keep close shots reliable.
+      const inner = index > 0 && index < weapon.pellets - 1;
+      const spreadOffset = weapon.pellets === 1
+        ? sample * spreadRadians / 2
+        : fanOffset + (inner ? Math.sign(fanOffset) * sample * gap * 0.1 : 0);
+      return {
+        speed: weapon.projectileSpeed, radius: weapon.projectileRadius, angle: aimAngle + spreadOffset,
+        penetration: weapon.penetration + this.#modifiers.penetrationBonus + stats.penetrationBonus,
+        splashRadius: weapon.splashRadius,
+      };
+    });
+  }
+
+  get canDischarge(): boolean {
+    const ammo = this.#ammo[this.#weaponId];
+    return !this.#dead && !this.#reloading && this.#swapRemainingMs <= 0 &&
+      ammo.cooldownRemainingMs <= 0 && (ammo.magazine > 0 || this.#overclock && this.#weaponId !== 'rocket');
+  }
+
+  get pistolPrecisionReady(): boolean {
+    return this.#weaponId === 'pistol' && !this.#pistolReadyMs;
+  }
+
+  fire(aimAngle: number): readonly ProjectileRequest[] {
+    if (!Number.isFinite(aimAngle) || !this.canDischarge) return Object.freeze([]);
+    const ammo = this.#ammo[this.#weaponId];
+    const usesAmmo = !this.#overclock || this.#weaponId === 'rocket';
+
+    const weapon = WEAPONS[this.#weaponId];
+    const precision = this.#weaponId === 'pistol' && !this.#pistolReadyMs;
+    if (this.#weaponId === 'pistol') this.#pistolReadyMs = 650;
+    const paths = this.shotPaths(aimAngle);
+    const stats = deriveBuildStats(this.#build, this.#weaponId);
     const mutationShotId = this.nextMutationEventId('shot');
-    const cyclePrimed=this.hasMutation('magnetic-feed')&&this.#cyclePrimed;
+    const rushForm = handlingOf(this.#build,'bull-rush');
+    const rushArmed = this.hasMutation('bull-rush') && this.#bullRushRemainingMs > 0;
+    const bullRush = rushArmed && (!rushForm || Math.cos(aimAngle-this.#bullRushAngle) >= Math.cos(handlingNumber(this.#build,'bull-rush','halfAngle')!*Math.PI/180));
+    if (rushArmed) this.#bullRushRemainingMs = 0;
+    const rushBonus = bullRush ? (rushForm ? handlingNumber(this.#build,'bull-rush','bonus')!*this.potency('bull-rush') : boonStat(this.#build,'bull-rush','bonus')/100) : 0;
     const resolution = this.resolveMutationEvent({ id: mutationShotId, cause: { chainId: mutationShotId, depth: 0 },
       type: 'shot', weapon: this.#weaponId, magazineBefore: Math.max(1,ammo.magazine) });
     const reloadBonus = resolution.commands.reduce((factor, command) => command.type === 'shot-bonus' ? factor * command.damageMultiplier : factor, 1);
-    const shotBonus = reloadBonus * (cyclePrimed ? 1.5 : 1);
+    const shotBonus = reloadBonus * (1 + rushBonus);
     const primed = shotBonus > 1;
-    this.#cyclePrimed = false;
-    this.#cycleCharged = this.hasMutation('magnetic-feed') && !primed;
     if(usesAmmo) {
       ammo.magazine -= 1;
       if (this.#weaponId === 'plasma') ammo.heat = Math.min(PLASMA_HEAT_LIMIT, ammo.heat + 1);
@@ -588,23 +687,12 @@ export class CombatSystem {
     ammo.bloomRadians = Math.min(weapon.maxBloomRadians, ammo.bloomRadians + weapon.bloomPerShotRadians);
     ammo.shotSequence = (ammo.shotSequence + 1) >>> 0;
 
-    const requests = Array.from({ length: weapon.pellets }, (_, index) => {
-      const gap = weapon.pellets > 1 ? spreadRadians / (weapon.pellets - 1) : 0;
-      const fanOffset = -spreadRadians / 2 + gap * index;
-      // Mirror a small inner-pellet shift; fixed edges and bounded gaps keep close shots reliable.
-      const inner = index > 0 && index < weapon.pellets - 1;
-      const spreadOffset = weapon.pellets === 1
-        ? sample * spreadRadians / 2
-        : fanOffset + (inner ? Math.sign(fanOffset) * sample * gap * 0.1 : 0);
+    const requests = paths.map(path => {
       return Object.freeze({
         weaponId: this.#weaponId,
-        mutationShotId,precision,...(primed?{primed:true}:{}),
+        mutationShotId,precision,...(primed?{primed:true}:{}),...(bullRush?{bullRush:true,...(rushForm?{bullRushBonus:rushBonus}:{})}:{}),
         damage: weapon.damage * this.#modifiers.damageMultiplier * stats.projectileDamageMultiplier * shotBonus,
-        speed: weapon.projectileSpeed,
-        radius: weapon.projectileRadius,
-        angle: aimAngle + spreadOffset,
-        penetration: weapon.penetration + this.#modifiers.penetrationBonus + stats.penetrationBonus,
-        splashRadius: weapon.splashRadius,
+        ...path,
         knockback: weapon.knockback,
       });
     });
@@ -654,6 +742,9 @@ export class CombatSystem {
     this.#emit();
   }
 
+  #weaponSwapRevision = 0;
+  get weaponSwapRevision(){return this.#weaponSwapRevision;}
+
   switchWeapon(weaponId: WeaponId): boolean {
     if (!isWeaponId(weaponId) || weaponId === this.#weaponId) return false;
 
@@ -663,10 +754,10 @@ export class CombatSystem {
       previous.reloadDurationMs = this.#reloadDurationMs;
     }
     this.#cancelReload();
-    if(this.hasMutation('magnetic-feed') && this.#cycleCharged){this.#cyclePrimed=true;this.#cycleCharged=false;}
     const baselinePair = (this.#weaponId === 'rifle' || this.#weaponId === 'shotgun') &&
       (weaponId === 'rifle' || weaponId === 'shotgun');
     this.#weaponId = weaponId;
+    this.#weaponSwapRevision++;
     this.#swapRemainingMs = baselinePair ? 0 : weaponId === 'pistol' ? 90 : 150;
     const next = this.#ammo[weaponId];
     if (next.reloadRemainingMs !== undefined) {
@@ -739,22 +830,36 @@ export class CombatSystem {
     return true;
   }
 
-  restoreHealth(amount: number): number {
-    const reward = positiveInteger(amount);
-    if (this.#dead || reward === 0) return 0;
+  get hasMissingHealth(){return this.#health<INITIAL_HEALTH;}
 
-    const restored = Math.min(reward, INITIAL_HEALTH - this.#health);
+  restoreHealth(amount: number, effectiveCap = Infinity): number {
+    const reward = positiveInteger(Math.round(amount));
+    if (this.#dead || reward === 0 || !(effectiveCap > 0)) return 0;
+
+    const restored = Math.min(reward, INITIAL_HEALTH - this.#health, effectiveCap);
     this.#health += restored;if(restored>0)this.#healListener?.();
-    this.#mutationHeal(reward);
+    this.#mutationHeal(effectiveCap === Infinity ? reward : restored);
     this.#emit();
     return restored;
   }
 
-  restoreArmor(amount: number): number {
-    const reward = positiveInteger(amount);
-    if (this.#dead || reward === 0 || this.#armor >= this.#maxArmor) return 0;
+  restoreSuit(amount: number): number {
+    const reward = positiveInteger(Math.round(amount));
+    if (this.#dead || reward === 0) return 0;
+    const health = Math.min(reward, INITIAL_HEALTH - this.#health);
+    const armor = Math.min(reward - health, this.#maxArmor - this.#armor);
+    this.#health += health;
+    this.#armor += armor;
+    if (health > 0) this.#healListener?.();
+    this.#emit();
+    return Math.min(reward, health + armor);
+  }
 
-    const restored = Math.min(reward, this.#maxArmor - this.#armor);
+  restoreArmor(amount: number, effectiveCap = Infinity): number {
+    const reward = positiveInteger(Math.round(amount));
+    if (this.#dead || reward === 0 || !(effectiveCap > 0) || this.#armor >= this.#maxArmor) return 0;
+
+    const restored = Math.min(reward, this.#maxArmor - this.#armor, effectiveCap);
     this.#armor += restored;
     this.#emit();
     return restored;
@@ -821,6 +926,7 @@ export class CombatSystem {
   }
 
   reset(): void {
+    this.restoreProtocolTriggers();
     this.#overclock=false;
     this.#supplyClock=0;this.#supplyTicks={rifle:0,shotgun:0,plasma:0};
     this.#weaponId = INITIAL_WEAPON;

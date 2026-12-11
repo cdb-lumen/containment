@@ -12,7 +12,7 @@ const WHITE = 0xe8fbff;
 const GHOST_LIMIT = 3;
 const RECEIPT_LIMIT = 64;
 const EMPTY_ENEMIES: readonly EnemySnapshot[] = [];
-const RIG_ELEMENTS = { breacher: 'kinetic', cryo: 'cryo', pyro: 'pyro', arc: 'arc' } as const;
+const THRUSTER_STEEL = 0xdce9ef;
 const CAST_SLOTS = ['tactical', 'power', 'overdrive'] as const;
 type Ghost = { live: boolean; x: number; z: number; angle: number; age: number; life: number; color: number; lean: number };
 type Receipt = { rail: boolean; railAngle: number; railX: number; railZ: number; landed: boolean; ignition: number; live: boolean; id: number; element: AbilityElement; age: number; life: number; emitted: boolean };
@@ -51,6 +51,13 @@ class SystemPresentation implements AbilityPresentation {
     if (this.disposed || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const k = this.kit, color = ELEMENT_COLORS[event.element];
     if (event.phase === 'denied' || event.phase === 'ready') return;
+    if (event.ability === 'evade') {
+      if (event.phase === 'dash-start' && !k.reducedMotion) {
+        const a = event.angle ?? 0, px = x / UNIT, pz = y / UNIT;
+        k.beam(px - Math.cos(a) * .85, .85, pz - Math.sin(a) * .85, px, .9, pz, THRUSTER_STEEL, .065, .13, false);
+      }
+      return;
+    }
     if (event.phase === 'cast') this.selected.delete(event.ability);
     this.payoff.event(event, x, y);
     if (event.phase === 'cast' || event.phase === 'dash-start') { this.castAge = 0; this.castColor = color; }
@@ -156,9 +163,10 @@ class SystemPresentation implements AbilityPresentation {
     const p = g?.player;
     if (p) {
       const x = p.x / UNIT, z = p.y / UNIT;
-      const color = snapshot?.rig ? ELEMENT_COLORS[RIG_ELEMENTS[snapshot.rig]] : FRIENDLY;
-      const electricalDash = snapshot?.rig === 'arc' && snapshot.dashing;
-      const trailing = !electricalDash && (snapshot?.dashing || this.dashTime > .07);
+      const dash = snapshot?.slots?.dash;
+      const color = dash?.division ? ELEMENT_COLORS[ABILITY_CATALOG[dash.id].element] : THRUSTER_STEEL;
+      const electricalDash = dash?.division === 'arc' && dash.id === 'static-step';
+      const trailing = !!dash?.division && !electricalDash && (snapshot?.dashing || this.dashTime > .07);
       this.ghostClock -= dt;
       if (trailing && dt > 0 && this.ghostClock <= 0 && !k.reducedMotion) {
         this.ghost(x, z, p.angle, color, snapshot?.dashing ? .22 : .06);
@@ -286,7 +294,7 @@ class SystemPresentation implements AbilityPresentation {
     const slots = frame.snapshot?.slots;
     if (slots) for (const slot of CAST_SLOTS) {
       const state = slots[slot];
-      if (state.castRemainingMs > 0) {
+      if (state && state.castRemainingMs > 0) {
         const duration = Math.max(1, ABILITY_CATALOG[state.id].castMs);
         brace = Math.max(brace, .45 + .55 * (1 - state.castRemainingMs / duration));
       }

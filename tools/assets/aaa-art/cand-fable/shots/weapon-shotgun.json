@@ -1,0 +1,133 @@
+{
+  "name": "weapon-shotgun",
+  "size": [
+    1280,
+    720
+  ],
+  "supersample": 2,
+  "samples": 128,
+  "subjects": [
+    {
+      "kind": "weapon",
+      "id": "gun",
+      "weapon": "shotgun",
+      "loc": [
+        0,
+        0,
+        0
+      ],
+      "yaw": 0,
+      "finish": {
+        "wear": 0.8,
+        "bevel": 0.004
+      },
+      "tilt": 4,
+      "cant": -8,
+      "ground": true
+    }
+  ],
+  "camera": {
+    "mode": "orbit",
+    "frame": "gun",
+    "azimuth": 62,
+    "elevation": 3,
+    "lens": 58,
+    "fill": 0.66,
+    "fill_w": 0.86,
+    "anchor": [
+      0.5,
+      0.55
+    ],
+    "front": [
+      1,
+      0,
+      0
+    ],
+    "dof": {
+      "focus": "gun",
+      "fstop": 3.2
+    }
+  },
+  "set": {
+    "kind": "stage",
+    "strip": "#59d7ff",
+    "accent": "#f2a52a",
+    "wall": 3.0,
+    "strip_height": 1.5,
+    "tray": {
+      "size": [
+        2.9,
+        1.5
+      ],
+      "height": 0.1,
+      "dark": true
+    },
+    "items": [
+      {
+        "prop": "shell",
+        "at": [
+          0.3,
+          0.62
+        ]
+      },
+      {
+        "prop": "shell",
+        "at": [
+          0.39,
+          0.6
+        ]
+      },
+      {
+        "prop": "shell",
+        "at": [
+          0.48,
+          0.58
+        ]
+      },
+      {
+        "prop": "shell",
+        "at": [
+          0.12,
+          0.68
+        ],
+        "lying": true,
+        "yaw": 65
+      },
+      {
+        "prop": "shell",
+        "at": [
+          -0.8,
+          0.62
+        ],
+        "lying": true,
+        "yaw": -30
+      }
+    ],
+    "wall_glow": 13
+  },
+  "lights": {
+    "rig": "product",
+    "accent": "#f2a52a",
+    "rim": "#7fd6ff",
+    "key": "#e6f1ff",
+    "scale": [
+      1,
+      1,
+      2.5,
+      3,
+      1,
+      1,
+      1
+    ]
+  },
+  "world": [
+    "#06121a",
+    0.5
+  ],
+  "post": {
+    "preset": "product",
+    "exposure": 0.3,
+    "haze": 0.03,
+    "dof_ink": true
+  }
+}

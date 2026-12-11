@@ -1,3 +1,4 @@
+import {fieldRecordTotals, type FieldRecord} from '../fieldRecord';
 import type {DepthGame} from '../../DepthGame';
 import {icon} from '../icons';
 import {titleKeyArt} from './title/keyArt';
@@ -14,12 +15,13 @@ export type ContinueSummary = Readonly<{rig: string; sector: number; total: numb
 const drawerHeading=(title:string,close='close-drawer')=>`<div class="drawer-heading"><h2>${title}</h2><button id="${close}" class="secondary">Close</button></div>`;
 
 /** Self-contained front door, with one native action per menu row. */
-export function titleScreen(game: DepthGame, settings: string, settingsOpen: boolean, creditsOpen: boolean, controlsOpen = false, continuation?: ContinueSummary | null): string {
+export function titleScreen(game: DepthGame, settings: string, settingsOpen: boolean, creditsOpen: boolean, controlsOpen = false, continuation?: ContinueSummary | null, fieldRecord?: FieldRecord): string {
   const drawer = settingsOpen || creditsOpen || controlsOpen;
   const base = import.meta.env.BASE_URL;
   return `<main class="title-screen screen-enter ${drawer?'drawer-open':''}" data-menu-presentation="rendered">${titleKeyArt()}
     <div class="title-copy"><h1 aria-label="Containment Depth"><span class="title-seal" aria-hidden="true"><i></i><i></i><i></i></span><span class="title-word">CONTAINMENT</span><span class="title-depth"><i></i><b>DEPTH</b><i></i></span></h1><p class="premise">Restore the uplink. Warn New Earth.</p>
     <nav class="menu-buttons" aria-label="Main menu"><button class="primary menu-start" id="start"><span>Start expedition</span>${arrow()}</button>${game.canContinue?`<button class="secondary menu-continue" id="continue"><span><b>Continue</b><small>${continuation?`${escapeHtml(continuation.rig)} · Sector ${serial(continuation.sector)}/${continuation.total}`:'Last checkpoint'}</small></span>${arrow()}</button>`:''}<div class="title-utilities"><button id="settings" class="menu-utility" aria-expanded="${settingsOpen}">${icon('settings')}<span>Settings</span></button><button id="controls" class="menu-utility" aria-expanded="${controlsOpen}">${icon('keyboard')}<span>Controls</span></button><button id="menu-credits" class="menu-utility" aria-expanded="${creditsOpen}">${icon('credits-info')}<span>Credits</span></button></div></nav>
+    ${fieldRecord?.runs?`<p class="title-field-record">${fieldRecordTotals(fieldRecord)} · Deepest sector ${fieldRecord.bestSector}</p>`:''}
     <span class="title-version">v${version}</span></div>
     ${settingsOpen?`<aside class="title-drawer configuration-drawer" aria-label="Settings">${drawerHeading('Settings')}${settings}</aside>`:''}
     ${controlsOpen?`<aside class="title-drawer controls-drawer" aria-label="Controls">${drawerHeading('Controls')}${controlsScreen()}</aside>`:''}

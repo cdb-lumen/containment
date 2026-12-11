@@ -9,11 +9,11 @@ export function boonElement(boon: MutationDefinition): BoonElement {
   if (boon.rig) return RIG_CATALOG[boon.rig].element;
   if (['incendiary', 'scavenger', 'combustion'].includes(boon.id)) return 'pyro';
   if (['caustic-rounds', 'toxic-bloom'].includes(boon.id)) return 'acid';
-  if (['arc-filament', 'conductive-shell', 'ball-lightning', 'cryo-conductor'].includes(boon.id)) return 'arc';
+  if (['arc-filament', 'conductive-shell', 'ball-lightning', 'cryo-conductor', 'blitz-reset', 'aftershock'].includes(boon.id)) return 'arc';
   if (boon.family === 'Cryo' || boon.id === 'shock-absorber') return 'cryo';
-  if (['blood-price', 'blood-capacitor', 'reactive-barrier'].includes(boon.id)) return 'kinetic';
-  if (boon.family === 'Recovery') return 'recovery';
-  if (boon.family === 'Kinetic' || ['volatile-remains', 'last-shell', 'aftershock'].includes(boon.id)) return 'kinetic';
+  if (['blood-price', 'blood-capacitor', 'reactive-barrier', 'bull-rush', 'implosion-grenade'].includes(boon.id)) return 'kinetic';
+  if (boon.family === 'Recovery' || ['breach-harvest', 'phase-drain', 'adrenaline-surge'].includes(boon.id)) return 'recovery';
+  if (boon.family === 'Kinetic' || ['volatile-remains', 'last-shell'].includes(boon.id)) return 'kinetic';
   return 'arc';
 }
 

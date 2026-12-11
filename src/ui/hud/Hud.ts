@@ -1,9 +1,15 @@
+import {acknowledgeCombatLesson, queueClosingLesson, takeHandedOffLessonIds} from '../gameAdapter';
+import {GUNNERY, SPOTTER_SIGHT} from '../../game/roguelike/stations';
+import {takeModuleFits} from './moduleFitNotice';
+import {isHandlingId} from '../../game/roguelike/handlingVariants';
+import {fittedCardName} from '../gameAdapter';
+import {emptySlotCues} from './emptySlotCues';
 import {conditionChip} from '../conditionChip';
 import {getWeaponSituation} from '../gameAdapter';
 import type {WeaponId} from '../../game/combat/types';
 import {captureWeaponPointer} from './weaponInput';
 import {MasteryHints} from './MasteryHints';
-import {getAwakeningDrill, getMasteryPreview, getRoomOpening, getShipCondition} from '../gameAdapter';
+import {getAwakeningDrill, getMasteryPreview, getRoomOpening, getShipCondition, getHazardLabel, getAbilityRechargeRate} from '../gameAdapter';
 import {EncounterCues} from './EncounterCues';
 import {TargetMarkers} from './TargetMarkers';
 import {SiegeLabel} from './SiegeLabel';
@@ -11,7 +17,7 @@ import {getCombatDamageElement} from '../gameAdapter';
 import { invalidateHudLayout, getHudInsets, beginHudOcclusion, markHudOcclusion, markHudWarningOcclusion, finishHudOcclusion, clearHudOcclusion } from './layout';
 import type { DepthGame } from '../../DepthGame';
 import type { DepthRenderer } from '../../render/DepthRenderer';
-import { familyCount } from '../../game/roguelike/builds';
+import {abilityKey, boonMeta, DIVISIONS, equippedAbilities, rankOf} from '../../game/roguelike/divisions';
 import { MUTATION_CATALOG } from '../../game/roguelike/mutationCatalog';
 import { conciseStoryStatus } from '../../game/roguelike/storyRooms';
 import {combatObjective, combatStoryWarning} from '../storyPresentation';
@@ -20,8 +26,8 @@ import { ACT_NAMES, runLength } from '../../game/roguelike/run';
 import { ROOM_TEMPLATES } from '../../game/roguelike/roomTemplates';
 import { ABILITY_CATALOG } from '../../game/abilities/catalog';
 import type { AbilitySlotSnapshot, AbilitiesSnapshot } from '../../game/abilities/contract';
-import {setChip, effectChip} from '../boonChips';
-import { boonElement, boonIcon } from '../boonPresentation';
+import {ownedBoonChip, resonanceReadout} from '../boonChips';
+import { boonIcon } from '../boonPresentation';
 import { playerFacingText } from '../units';
 import { getAbilities, setPlacementPreview, createPlacementPreview, readPlacementPreview, placementPointer, setHudCoachedTarget, setHudInsets, projectWorld, projectActorBounds } from '../gameAdapter';
 import { icon } from '../icons';
@@ -30,6 +36,10 @@ import { CombatText } from './CombatText';
 import { ThreatIndicators } from './ThreatIndicators';
 import { HudToasts } from './Toasts';
 import { Radar } from './Radar';
+import {CapstoneFeedback} from './CapstoneFeedback';
+import {WorkStrip} from './WorkStrip';
+import {cardGlyph} from './cardGlyphs';
+import {forgetUnreadCards, provideUnreadCards} from './unreadCards';
 import type { HudEffect } from './effects';
 import { ContextualOnboarding } from '../onboarding';
 import { AbilityHints } from './AbilityHints';
@@ -53,10 +63,9 @@ function setHudAttribute(node:Element,name:string,value:string):void {
 function setHudProperty(style:CSSStyleDeclaration,name:string,value:string):void {
     if(style.getPropertyValue(name)!==value)style.setProperty(name,value);
 }
-const abilityColors: Record<string, string> = { kinetic: '#ffd063', cryo: '#7fd6ff', pyro: '#ff7a2e', arc: '#b79cff', recovery: '#d7ffdb', acid: '#9dff5a' };
 /** Cached DOM snapshots; events and frame ticks feed bounded presentation pools. */
 export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud: () => void, preferences: () => HudPreferences = () => ({ combatText: true, radar: false }), storage: Pick<Storage,'getItem'|'setItem'> | null = null): HudController {
-    const ids = ['hud', 'suit-vitals', 'story-hud', 'story-status', 'room-objective', 'story-presentation', 'story-line', 'health', 'armor', 'hp-bar', 'hp-lag', 'armor-bar', 'armor-lag', 'weapon-name', 'current-weapon-icon', 'magazine', 'reserve', 'reload-label', 'reload-bar', 'depth-label', 'room-name', 'room-condition', 'boss-hud', 'boss-phase', 'boss-bar', 'build-strip', 'credits', 'medkit-count', 'grenade-count', 'encounter-count', 'vital-state', 'ability-bar'] as const;
+    const ids = ['hud', 'suit-vitals', 'story-hud', 'story-status', 'room-objective', 'story-presentation', 'story-line', 'health', 'armor', 'hp-bar', 'hp-lag', 'armor-bar', 'armor-lag', 'weapon-name', 'current-weapon-icon', 'magazine', 'reserve', 'reload-label', 'reload-bar', 'depth-label', 'room-name', 'room-condition', 'room-hazard', 'boss-hud', 'boss-phase', 'boss-bar', 'build-strip', 'credits', 'medkit-count', 'grenade-count', 'encounter-count', 'vital-state', 'ability-bar'] as const;
     let layoutDirty = true;
     const nodes = Object.fromEntries(ids.map(id => [id, el(id)])) as Record<typeof ids[number], HTMLElement>;
     // Font/content/CSS changes can resize a panel without resizing the canvas.
@@ -86,11 +95,18 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
     const phases = Array.from(document.querySelectorAll<HTMLElement>('[data-boss-phase]'));
     const slots = (['dash', 'tactical', 'power', 'overdrive'] as const).map(slot => {
         const node = document.querySelector<HTMLElement>(`[data-ability="${slot}"]`)!;
-        return { slot, node, icon: node.querySelector<HTMLElement>('.ability-icon')!, title: node.querySelector<HTMLElement>('.ability-title')!, value: node.querySelector<HTMLElement>('.ability-value')!, charges: node.querySelector<HTMLElement>('.ability-charges'), progress: node.querySelector<SVGCircleElement>('.dial-progress'), meter: node.querySelector<HTMLElement>('.overdrive-meter i'), pips: Array.from(node.querySelectorAll<HTMLElement>('.dash-pips i')), ability: '', denied: 0, denial: 'No charge', flash: 0 };
+        return { slot, node, icon: node.querySelector<HTMLElement>('.ability-icon')!, title: node.querySelector<HTMLElement>('.ability-title')!, value: node.querySelector<HTMLElement>('.ability-value')!, charges: node.querySelector<HTMLElement>('.ability-charges'), progress: node.querySelector<SVGCircleElement>('.dial-progress'), meter: node.querySelector<HTMLElement>('.overdrive-meter i'), pips: Array.from(node.querySelectorAll<HTMLElement>('.dash-pips i')), ability: undefined as AbilitySlotSnapshot['id'] | null | undefined, motion: undefined as Animation | undefined, installPending: false, denied: 0, denial: 'No charge', flash: 0 };
     });
     const weaponBank = document.querySelector<HTMLElement>('.weapon-bank')!;
     const dockSegments = [weaponBank, ...slots.map(slot => slot.node)];
     const statusPanel = el('status-hud');
+    const capstones = new CapstoneFeedback(nodes.hud, statusPanel, game, renderer);
+    // A card that pays by restoring the suit has no hit to mark, so its first payoff is marked at the marine.
+    const workStrip = new WorkStrip(statusPanel, game);
+    let spotterReading: {revision: number; key: string; seconds: number; visible: () => boolean} | undefined;
+    let spotterFirst: {revision: number; key: string; outcome: string} | undefined;
+    capstones.onCardShown = key => workStrip.markShown(key);
+    provideUnreadCards(game, () => game.status === 'dead' || game.status === 'complete' ? capstones.unread() : []);
     const denial = document.createElement('aside');
     denial.id = 'ability-denial'; denial.className = 'reticle-denial'; denial.hidden = true;
     denial.setAttribute('role','status'); denial.setAttribute('aria-live','polite');
@@ -263,21 +279,47 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
     const protect = () => Object.assign(bounds, renderer.playerScreenBounds(game.player.radius));
     let lessonActive = false;
     let mastery: ReturnType<typeof getMasteryPreview> | null = null;
-    const updateAbility = (entry: typeof slots[number], s: AbilitySlotSnapshot, snapshot: AbilitiesSnapshot) => {
-        const definition = ABILITY_CATALOG[s.id];
-        if (entry.ability !== s.id) {
+    const updateAbility = (entry: typeof slots[number], s: AbilitySlotSnapshot | null, snapshot: AbilitiesSnapshot) => {
+        const id = s?.id ?? null;
+        if (entry.ability !== id) {
+            const installing = id && entry.ability !== undefined;
             layoutDirty = true;
-            entry.icon.innerHTML = icon(s.id);
-            entry.title.textContent = definition.name;
-            entry.node.removeAttribute('title');
-            entry.node.setAttribute('aria-label', `${definition.name}: ${playerFacingText(definition.summary)}`);
-            entry.ability = s.id;
-            abilityHints.update(entry.slot, s.id);
-            entry.node.style.setProperty('--ability-color', abilityColors[definition.element]);
-            entry.node.dataset.element = definition.element;
+            entry.denied = entry.flash = 0;
+            entry.motion?.cancel();
+            entry.icon.innerHTML = id ? icon(id) : '';
+            entry.title.textContent = id ? ABILITY_CATALOG[id].name : 'Empty';
+            entry.node.style.setProperty('--ability-color', s?.division ? DIVISIONS[s.division].color : '#9aa6b2');
+            if (id) entry.node.dataset.element = ABILITY_CATALOG[id].element;
+            else delete entry.node.dataset.element;
+            entry.ability = id;
+            abilityHints.update(entry.slot, id);
+            entry.installPending = !!installing;
         }
+        if (entry.installPending && game.status === 'playing' && !document.getElementById('hud')?.hidden) {
+            entry.installPending = false;
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                entry.motion = entry.node.animate([
+                    {boxShadow:'0 0 0 transparent', offset:0},
+                    {boxShadow:'0 0 16px var(--ability-color)', offset:.32},
+                    {boxShadow:'0 0 0 transparent', offset:1},
+                ], {duration:600, easing:'ease-in-out'});
+        }
+        if (!s) {
+            if (entry.node.dataset.state !== 'empty') {
+                entry.node.dataset.state = 'empty';
+                for (const attr of ['data-reason','data-state-label','data-charges','data-cooldown','data-flash','data-mastery'])
+                    entry.node.removeAttribute(attr);
+                entry.node.setAttribute('aria-label', `${entry.slot}: Empty`);
+                entry.value.textContent = 'Empty';
+                if (entry.charges) entry.charges.textContent = '';
+                for (const pip of entry.pips) pip.hidden = true;
+            }
+            return;
+        }
+        const definition = ABILITY_CATALOG[s.id];
         const overdrive = entry.slot === 'overdrive';
-        let state = entry.denied > 0 ? 'denied' : s.castRemainingMs > 0 ? 'casting' : s.activeRemainingMs > 0 ? 'active' : (overdrive ? snapshot.overdrive.ready : s.ready) ? 'ready' : 'cooling';
+        const locked = s.id === game.hazardLock;
+        let state = locked ? 'cooling' : entry.denied > 0 ? 'denied' : s.castRemainingMs > 0 ? 'casting' : s.activeRemainingMs > 0 ? 'active' : (overdrive ? snapshot.overdrive.ready : s.ready) ? 'ready' : 'cooling';
         const previous = entry.node.dataset.state;
         if (previous && previous !== state && state === 'ready')
             entry.flash = entry.slot === 'overdrive' ? 0 : .22;
@@ -289,7 +331,9 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         if(entry.title.textContent!==title)entry.title.textContent=title;
         setHudAttribute(entry.node,'data-mastery',String(mastering));
         let value = 'READY';
-        if (state === 'denied')
+        if (locked)
+            value = 'LOCKED';
+        else if (state === 'denied')
             value = entry.denial;
         else if (s.castRemainingMs > 0)
             value = `Casting ${seconds(s.castRemainingMs)}`;
@@ -298,8 +342,8 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         else if (overdrive)
             value = snapshot.overdrive.roomLimited && snapshot.overdrive.charge >= 1 ? 'NEXT ROOM' : snapshot.overdrive.ready ? 'READY' : `${Math.floor(clamp(snapshot.overdrive.charge) * 100)}%`;
         else if (!s.ready)
-            value = s.cooldownRemainingMs > 0 ? seconds(s.cooldownRemainingMs) : s.charges <= 0 ? 'No charge' : snapshot.dashing || snapshot.slots && (snapshot.slots.dash.castRemainingMs > 0 || snapshot.slots.tactical.castRemainingMs > 0 || snapshot.slots.power.castRemainingMs > 0 || snapshot.slots.overdrive.castRemainingMs > 0) ? 'Casting' : entry.slot === 'power' ? 'BLOCKED' : 'Unavailable';
-        const reason = state === 'cooling' && s.cooldownRemainingMs > 0 ? 'Recharging' : '';
+            value = s.cooldownRemainingMs > 0 ? seconds(s.cooldownRemainingMs / getAbilityRechargeRate(game)) : s.charges <= 0 ? 'No charge' : snapshot.dashing || snapshot.slots && (Object.values(snapshot.slots).some(slot => (slot?.castRemainingMs ?? 0) > 0)) ? 'Casting' : entry.slot === 'power' ? 'BLOCKED' : 'Unavailable';
+        const reason = locked ? 'Locked by hazard' : state === 'cooling' && s.cooldownRemainingMs > 0 ? 'Recharging' : '';
         setHudAttribute(entry.node,'data-reason',reason);
         if(reason)setHudAttribute(entry.node,'data-state-label',reason);
         else if(entry.node.hasAttribute('data-state-label'))entry.node.removeAttribute('data-state-label');
@@ -334,6 +378,7 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
             setHudProperty(pip.style,'--pip-charge',`${clamp(recharge)*100}%`);
         }
     };
+    let emptyHintAt = -Infinity;
     const hud = (() => {
         if (disposed)
             return;
@@ -426,6 +471,8 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         width('reload-bar', s.reloading ? 1 - s.reloadRemainingMs / Math.max(1, s.reloadDurationMs) : 0);
         text('depth-label', `${(game.storyRoom?.environment ?? ACT_NAMES[Math.min(2, Math.floor(game.node.depth / 4))]).toUpperCase()} · ${String(game.node.depth + 1).padStart(2, '0')} / ${runLength(game.expedition.run.version)}`);
         text('room-name', ROOM_TEMPLATES[game.node.templateId].name);
+        const hazard=getHazardLabel(game);
+        text('room-hazard',hazard);hidden('room-hazard',!hazard);
         const condition=getShipCondition(game),state=game.conditionState;
         const conditionPhase=state?.ventLive?'Vent ':condition?.id==='conduit'?(state?.conduitLive?'Live ':'Live in '):'';
         const chip=condition?conditionChip(condition,state?.countdown,conditionPhase):'';
@@ -442,60 +489,26 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         nodes['boss-hud'].classList.toggle('exposed', q.vulnerable);
         for (const node of phases)
             node.dataset.active = String(node.dataset.bossPhase === phase);
-        const build = game.expedition.build, buildKey = build.mutations.join('|');
+        const build = game.expedition.build;
+        const boons = [...build.mutations, ...equippedAbilities(build).map(abilityKey)];
+        const buildKey = boons.map(key => {const {tier,level} = rankOf(build,key); return `${key}:${tier}:${level}:${isHandlingId(key)?build.handlingVariants?.[key]??'':''}`;}).join('|');
+        capstones.sync(playing, buildKey+'|'+(build.stationCards??[]).join('|'), build);
+        const moduleFits = takeModuleFits(game);
+        if (moduleFits) for (const [id, message] of moduleFits) {
+            toasts.show(message, boonIcon(MUTATION_CATALOG[id]), 'reward', `boon:${id}`, DIVISIONS[boonMeta(id).division].color);
+            owned.add(id);
+        }
         if (buildKey !== lastBuild) {
-            if (buildSeen && build.mutations.length > 0) buildReveal = 2;
+            if (buildSeen && boons.length) buildReveal = 2;
             lastBuild = buildKey;
             layoutDirty = true;
-            nodes['build-strip'].replaceChildren();
-            for (const family of ['Kinetic', 'Cryo', 'Reactor', 'Recovery']) {
-                const count = familyCount(build, family);
-                if (!count)
-                    continue;
-                const group = document.createElement('span');
-                group.className = 'boon-group';
-                group.dataset.family = family;
-                group.dataset.bonus = String(count >= 3);
-                const familyBoons = build.mutations.filter(id => MUTATION_CATALOG[id].family === family);
-                const names = familyBoons.map(id => MUTATION_CATALOG[id].name);
-                group.title = `${family}: ${names.join(', ')}${count >= 3 ? ' · Set bonus active' : ''}`;
-                group.setAttribute('aria-label', group.title);
-                group.innerHTML = setChip(family,count);
-                const stack = document.createElement('span');
-                stack.className = 'boon-owned-stack';
-                const shownEffects = new Set<string>();
-                for (const id of familyBoons.slice(0, 3)) {
-                    const boon = MUTATION_CATALOG[id];
-                    const glyph = document.createElement('span');
-                    glyph.className = 'boon-owned';
-                    glyph.dataset.boon = id;
-                    glyph.dataset.rarity = boon.rarity;
-                    glyph.title = `${boon.name} · ${playerFacingText(boon.description)} · Counts toward ${boon.family} set`;
-                    glyph.style.color=abilityColors[boonElement(boon)];
-                    glyph.style.borderColor=abilityColors[boonElement(boon)];
-                    glyph.setAttribute('aria-label', glyph.title);
-                    const effect = boonElement(boon);
-                    glyph.dataset.repeatEffect = String(shownEffects.has(effect));
-                    shownEffects.add(effect);
-                    glyph.innerHTML = effectChip(boon);
-                    stack.append(glyph);
-                }
-                if (familyBoons.length > 3) {
-                    const more = document.createElement('span');
-                    more.className = 'boon-more';
-                    more.textContent = `+${familyBoons.length - 3}`;
-                    more.title = familyBoons.slice(3).map(id => `${MUTATION_CATALOG[id].name} · ${playerFacingText(MUTATION_CATALOG[id].description)}`).join(' / ');
-                    stack.append(more);
-                }
-                group.append(stack);
-                nodes['build-strip'].append(group);
-            }
+            nodes['build-strip'].innerHTML = resonanceReadout(build) + boons.map(key => ownedBoonChip(build,key)).join('');
             // A new expedition drops the previous build. Forget removed ownership so
             // the same boon can announce its successful acquisition on a later run.
             for (const id of owned) if (!build.mutations.some(mutation => mutation === id)) owned.delete(id);
             for (const id of build.mutations) {
                 if (buildSeen && !owned.has(id))
-                    toasts.show(`${MUTATION_CATALOG[id].name} acquired`, boonIcon(MUTATION_CATALOG[id]), 'reward', `boon:${id}`, abilityColors[boonElement(MUTATION_CATALOG[id])]);
+                    toasts.show(`${fittedCardName(build,id)} acquired`, boonIcon(MUTATION_CATALOG[id]), 'reward', `boon:${id}`, DIVISIONS[boonMeta(id).division].color);
                 owned.add(id);
             }
         }
@@ -511,7 +524,8 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         encounterTrack.setAttribute('aria-valuemin','0'); encounterTrack.setAttribute('aria-valuemax',String(roomPeak)); encounterTrack.setAttribute('aria-valuenow',String(defeated));
         encounterTrack.setAttribute('aria-valuetext',`${encounterRemaining} enemies remaining`);
         const abilities = getAbilities(game);
-        hidden('ability-bar', !abilities?.rig || !abilities.slots);
+        hidden('ability-bar', !abilities?.slots);
+        if (!abilities?.slots) for (const entry of slots) {entry.ability = undefined; entry.installPending = false; entry.motion?.cancel();}
         mastery = playing ? getMasteryPreview(game) : null;
         if (abilities?.slots)
             for (const entry of slots)
@@ -672,6 +686,31 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
     hud.effect = (event: HudEffect) => {
         if (disposed || game.status !== 'playing')
             return;
+        if (event.type === 'protocol-trigger' && event.protocol) {capstones.trigger(event.protocol, !!event.firstProtocolTrigger, event.x, event.y, event.protocolNote, event.angle, event.outcome);return;}
+        // The first payoff of a card picked this run is named where it lands (at the marine for a restore), as well as on the strip.
+        // A card the player already knows is named again, briefly, where it paid or did its job, unless combat text is off or reduced.
+        if (event.type === 'card-paid') {
+            if (!event.card || event.stationReceipt) return;
+            if (event.card === 'boon:spotter-sight' && event.outcome) {
+                const card = event.outcome === 'Staggered mark' ? workStrip.fresh(event.card) : undefined;
+                if (card) {
+                    queueClosingLesson(game, {id: card.fit, cardName: card.name, text: `${card.name} · ${event.outcome}`});
+                    spotterFirst = {revision: game.roomRevision, key: card.fit, outcome: event.outcome};
+                } else if (preferences().combatText !== false) {
+                    toasts.show(`${SPOTTER_SIGHT.name} · ${event.outcome}`, 'loadout', 'combat', event.card, GUNNERY.color);
+                }
+                return;
+            }
+            const card = workStrip.fresh(event.card);
+            if (card) {
+                if (!workStrip.hasReadout(card.fit)) queueClosingLesson(game, {id: card.fit, cardName: card.name, text: `${card.name} · ${event.outcome ?? 'First payment'}`});
+                capstones.card(card.fit, card.name, card.color, event.x, event.y, cardGlyph(event.card), event.outcome);
+                return;
+            }
+            const pref = preferences(), known = pref.combatText !== false && pref.combatTextDensity !== 'reduced' ? workStrip.familiar(event.card) : undefined;
+            if (known) capstones.echo(known.fit, known.name, known.color, event.x, event.y, cardGlyph(event.card), event.outcome);
+            return;
+        }
         if (event.shutterBroken) {
             shutterImpact = {x: event.x, y: event.y, until: game.elapsed + 2.4, revision: game.roomRevision};
         }
@@ -714,13 +753,27 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
             const entry = slots.find(s => s.slot === event.ability!.slot);
             if (!entry)
                 return;
+            if (event.ability.denial === 'empty') {
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    entry.motion?.cancel();
+                    entry.motion = entry.node.animate([{transform:'translateY(0)'},{transform:'translateY(2px)'},{transform:'translateY(0)'}], {duration:220,easing:'ease-in-out'});
+                }
+                const now = performance.now();
+                if (now - emptyHintAt >= 8000) {
+                    emptyHintAt = now;
+                    emptySlotCues.get(game)?.();
+                    if (preferences().hints !== false) toasts.show('No ability installed. Draft one from a Cache.', 'loadout', 'warning', 'empty-slot');
+                }
+                return;
+            }
+            if (getAbilities(game)?.slots?.[entry.slot]?.id !== event.ability.ability) return;
             if (event.ability.phase === 'denied') {
                 entry.denied = .32;
                 entry.flash = 0;
                 entry.node.dataset.flash = 'false';
                 entry.node.dataset.state = 'denied';
                 const reason = event.ability.denial as string | undefined;
-                entry.denial = reason==='blocked' ? entry.slot==='overdrive'&&getAbilities(game)?.overdrive.roomLimited ? 'Next room' : entry.slot==='power' ? 'Need clear ground' : 'Unavailable' : ({cooldown:'Recharging',casting:'Casting','no-charge':'No charge','no-rig':'Choose a rig','no-target':'No target'} as Record<string,string>)[reason??'no-charge'] ?? 'No target';
+                entry.denial = reason==='blocked' ? entry.slot==='overdrive'&&getAbilities(game)?.overdrive.roomLimited ? 'Next room' : entry.slot==='power' ? 'Need clear ground' : 'Unavailable' : ({cooldown:'Recharging',casting:'Casting','no-charge':'No charge','no-rig':'No ability installed','no-target':'No target'} as Record<string,string>)[reason??'no-charge'] ?? 'No target';
                 let cursorReason=entry.denial;
                 let attempted=pointerKnown?placementPointer(renderer,game,aimPointerX,aimPointerY):null;
                 if(Number.isFinite(event.ability.targetX)&&Number.isFinite(event.ability.targetY)) {deniedAim.x=event.ability.targetX!;deniedAim.y=event.ability.targetY!;attempted=deniedAim;}
@@ -752,7 +805,31 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         if (disposed)
             return;
         const elapsed = Number.isFinite(dt) ? Math.max(0, Math.min(dt, .1)) : 0;
-        if (game.status === 'playing') encounterCues.tick(elapsed);
+        const handedOff = takeHandedOffLessonIds(game);
+        if (handedOff) {
+            capstones.retireHandedOff(handedOff);
+            for (const id of handedOff) workStrip.acknowledgeReceipt(id);
+        }
+        if (spotterFirst) {
+            const {key, revision, outcome} = spotterFirst;
+            spotterFirst = undefined;
+            if (!handedOff?.has(key) && game.status === 'playing' && game.roomRevision === revision && preferences().combatText !== false) {
+                const visible=toasts.show(`${SPOTTER_SIGHT.name} · ${outcome}`, 'loadout', 'combat', key, GUNNERY.color);
+                spotterReading={key,revision,visible,seconds:0};
+                workStrip.markShown(key);
+            }
+        }
+        if(spotterReading){
+            const entry=spotterReading;
+            if(handedOff?.has(entry.key))toasts.dismiss(entry.key);
+            if(handedOff?.has(entry.key)||entry.revision!==game.roomRevision||!entry.visible()) spotterReading=undefined;
+            else if(game.status==='playing'&&(entry.seconds+=elapsed)>=.9){
+                acknowledgeCombatLesson(game,entry.key);
+                spotterReading=undefined;
+            }
+        }
+        if (game.status === 'playing') {encounterCues.tick(elapsed);capstones.tick(elapsed);}
+        workStrip.tick(elapsed);
         for (const warning of warnings) warning.life = Math.max(0, warning.life - elapsed);
         buildReveal=Math.max(0,buildReveal-elapsed);
         denialLife=Math.max(0,denialLife-elapsed);deniedPlacementLife=Math.max(0,deniedPlacementLife-elapsed);
@@ -776,7 +853,7 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         else if(deniedPlacementLife>0) setPlacementPreview(renderer,deniedPlacement);
         else {
             const snapshot=getAbilities(game),power=snapshot?.slots?.power;
-            const casting=snapshot?.slots&&(snapshot.slots.dash.castRemainingMs>0||snapshot.slots.tactical.castRemainingMs>0||snapshot.slots.power.castRemainingMs>0||snapshot.slots.overdrive.castRemainingMs>0);
+            const casting=snapshot?.slots&&(Object.values(snapshot.slots).some(slot => (slot?.castRemainingMs ?? 0) > 0));
             const aiming=(pointerActive||powerAim)&&power&&power.charges>0&&!casting&&!snapshot?.dashing;
             placement.intent=powerAim?'aiming':'idle';
             setPlacementPreview(renderer,aiming&&readPlacementPreview(game,pointerKnown?placementPointer(renderer,game,aimPointerX,aimPointerY):null,placement)?placement:null);
@@ -815,6 +892,7 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         if (disposed)
             return;
         disposed = true;
+        forgetUnreadCards(game);
         document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',onKey);document.removeEventListener('pointermove',onPointer);window.removeEventListener('blur',onBlur);window.removeEventListener('resize',onBlur);
         denial.remove();setPlacementPreview(renderer,null);
         combatText.dispose();
@@ -822,6 +900,8 @@ export function createHud(game: DepthGame, renderer: DepthRenderer, positionHud:
         siegeLabel.dispose();
         targetMarkers.dispose();
         toasts.dispose();
+        capstones.dispose();
+        workStrip.dispose();
         radar.dispose();
         panelResize?.disconnect();
         clearHudOcclusion(); setHudInsets(renderer, getHudInsets());

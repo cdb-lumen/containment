@@ -16,9 +16,9 @@
 }
 #overlay.menu-overlay:has(.title-screen[data-menu-presentation='cinematic']) { background: transparent; }
 #overlay.modal-overlay { align-items: safe center; justify-content: center; padding: 24px 40px; }
-#overlay.modal-overlay:has(.pause-panel) { align-items: flex-start; padding-top: clamp(24px, 6.5vh, 80px); }
+#overlay.modal-overlay:has(.pause-panel) { align-items: flex-start; --pause-top: clamp(24px, 6.5vh, 80px); --pause-bottom: clamp(8px, calc(80px - var(--pause-top)), 24px); padding-block: var(--pause-top) var(--pause-bottom); }
 @media (max-height: 800px) {
-  #overlay.modal-overlay:has(.pause-panel) { padding-top: 20px; }
+  #overlay.modal-overlay:has(.pause-panel) { --pause-top: 20px; --pause-bottom: 24px; }
 }
 
 /* ---------- Modal panel (§7.1) ---------- */
@@ -127,7 +127,7 @@
 /* Clear banner: one slim line — status, optional log, dismiss. */
 #overlay .room-record {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: start;
   gap: 4px 14px;
   min-height: 36px;
@@ -346,3 +346,54 @@
 }
 #overlay .destroy-panel #destroy-ship:hover:not(:disabled) { background: #4d1d17; border-color: var(--danger); box-shadow: 0 0 18px rgba(255, 90, 54, 0.18); }
 #overlay .destroy-alternative { margin-top: 8px; }
+
+#overlay .room-record .room-credit { color: var(--muted); font-weight: 400; }
+#overlay .room-record:has(.record-context[open]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+#overlay .result-details > summary { max-width: 100%; }
+#overlay .damage-credit-summary { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#overlay .damage-credit { margin: 10px 0 16px; }
+#overlay .damage-credit h3 { margin: 0 0 2px; }
+/* Two columns read down then across, so the biggest contributors share the first rows. */
+#overlay .damage-credit ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(4, auto); column-gap: 32px; }
+#overlay .damage-credit li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(24px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+#overlay .damage-credit-track { display: block; height: 5px; background: var(--hairline); }
+#overlay .damage-credit-track i { display: block; height: 100%; }
+#overlay .damage-credit-suit { margin: 8px 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+#overlay .loadout-credit { color: var(--muted); white-space: nowrap; }
+#overlay :is(.build-socket, .build-divisions li):has(.loadout-credit) > small { white-space: nowrap; }
+
+#overlay :is(.room-record, .debrief-panel) .record-first-payment {
+  grid-column: 1 / -1;
+  display: grid;
+  color: var(--text);
+  font-size: clamp(16px, 1.15vw, 22px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+#overlay .debrief-panel > .record-first-payment {
+  max-width: 1180px;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--hairline);
+  border-inline-start: 2px solid currentColor;
+  background: var(--panel);
+}
+
+#overlay .debrief-panel > .record-first-payment p {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+
+#overlay .debrief-recipe p[data-paid-result] {
+  color: var(--text);
+  font-size: clamp(16px, 1.04vw, 20px);
+}

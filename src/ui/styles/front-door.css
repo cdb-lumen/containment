@@ -829,7 +829,10 @@
    ===================================================================== */
 #overlay .panel.pause-panel {
   width: min(1180px, 100%);
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh - var(--pause-top) - var(--pause-bottom));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 24px 32px 20px;
 }
 #overlay .pause-panel > .screen-heading {
@@ -883,7 +886,8 @@
   box-shadow: inset 0 -1px 0 var(--accent);
 }
 #overlay .pause-panel .pause-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-#overlay .pause-panel #pause-tabpanel { min-height: 200px; outline-offset: 4px; border-radius: var(--radius-sm); }
+#overlay .pause-panel > :not(#pause-tabpanel) { flex-shrink: 0; }
+#overlay .pause-panel #pause-tabpanel { min-height: 0; overflow: auto; overscroll-behavior: contain; outline-offset: -2px; border-radius: var(--radius-sm); }
 
 /* Resume: portrait, sector coordinate and current objective. */
 #overlay .pause-panel .resume-content {
@@ -1133,4 +1137,31 @@
   #overlay .title-screen .title-drawer,
   #overlay :is(.rig-panel, .pause-panel) .ability-detail:is(:hover, :focus-within) .ability-rules { animation: none; }
   #overlay .rig-panel .rig-inspect > summary::before { transition: none; }
+}
+
+#overlay .pause-panel .loadout-recipes > summary {
+  padding: 8px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  cursor: pointer;
+}
+#overlay .pause-panel .loadout-recipes[open] > .build-capstones { margin-top: 8px; }
+@media (max-height: 800px) {
+  #overlay .pause-panel .division-loadout > .recipe-pursuit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-block: 0;
+  }
+  #overlay .pause-panel .loadout-recipes > summary { padding-block: 6px; }
+  #overlay .pause-panel .division-loadout { gap: 6px; }
+  #overlay .pause-panel .loadout-station {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  #overlay .pause-panel .loadout-station :is(h3,p) { margin: 0; }
 }

@@ -22,6 +22,7 @@ export interface AbilityFrame {
 }
 /** Rig modules own no simulation, timers outside the presentation clock, or global resources. */
 export interface AbilityPresentation {
+    hasLiveEffects?(): boolean;
     event(event: AbilityEvent, x: number, y: number): void;
     update(frame: AbilityFrame): void;
     clear(): void;

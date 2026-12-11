@@ -1,0 +1,7 @@
+{
+  "name": "probe-brute", "size": [560, 480], "transparent": true, "samples": 16, "supersample": 1,
+  "subjects": [{"kind": "creature", "id": "c", "creature": "brute", "action": "attack", "progress": 0.3}],
+  "camera": {"mode": "orbit", "frame": "c", "azimuth": 35, "elevation": -6, "lens": 40, "fill": 0.9, "fill_w": 0.95},
+  "lights": {"rig": "threat", "accent": "brute", "gain": 2.5},
+  "post": {"preset": "subject"}
+}

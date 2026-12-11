@@ -156,15 +156,9 @@ class Salvage(Suit):
 
     def leg(self, side):
         super().leg(side)
-        th, sh, ft = ('thigh.' + side, 'shin.' + side, 'foot.' + side)
-        a, b = self.j[th], self.j[sh]
-        s = 1 if side == 'R' else -1
-        self.loft('hip articulation ' + side, [
-            (a + V((-s*.020, 0, .108)), .073, .082, {'hips': 1}),
-            (a + V((-s*.009, 0, .056)), .100, .101, {'hips': .79, th: .21}),
-            (a, .122, .111, {'hips': .45, th: .55}),
-            (a.lerp(b, .18), .126, .120, {th: 1}),
-        ], 'fabric')
+        self.hip_articulation(side)
+        sh, ft = 'shin.' + side, 'foot.' + side
+        b = self.j[sh]
         # Last shin ring projects inside the moving boot throat rather than
         # ending flush against the shin-weighted end cap.
         foot = self.j[ft]
@@ -175,6 +169,17 @@ class Salvage(Suit):
             (ankle.lerp(foot, .06), .060, .064, {sh: .65, ft: .35}),
             (ankle.lerp(foot, .30) + V((0, 0, -.031)), .064, .062, {sh: .21, ft: .79}),
             (ankle.lerp(foot, .58) + V((0, 0, -.062)), .060, .058, {ft: 1}),
+        ], 'fabric')
+
+    def hip_articulation(self, side):
+        th, sh = 'thigh.' + side, 'shin.' + side
+        a, b = self.j[th], self.j[sh]
+        s = 1 if side == 'R' else -1
+        self.loft('hip articulation ' + side, [
+            (a + V((-s*.020, 0, .108)), .073, .082, {'hips': 1}),
+            (a + V((-s*.009, 0, .056)), .100, .101, {'hips': .79, th: .21}),
+            (a, .122, .111, {'hips': .45, th: .55}),
+            (a.lerp(b, .18), .126, .120, {th: 1}),
         ], 'fabric')
 
     def glove(self, side):

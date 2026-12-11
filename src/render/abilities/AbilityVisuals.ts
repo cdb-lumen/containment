@@ -1,5 +1,6 @@
 import { advanceCastPulse, castField, startCastPulse } from '../lighting/CastPulse';
 import * as T from 'three';
+import { ABILITY_CATALOG, ABILITY_SLOTS } from '../../game/abilities/catalog';
 import { PlacementPreview, type PlacementPreviewState } from './PlacementPreview';
 import { AbilityPriorityMask, bindPriorityMask, type HostilePrioritySource } from './PriorityMask';
 import type { AbilitiesSnapshot, AbilityEvent, RigId } from '../../game/abilities/contract';
@@ -72,12 +73,19 @@ export class AbilityVisuals extends AbilityGeometry {
         if (event.phase === 'cast')
             super.event(event, x, y);
         startCastPulse(event, x, y);
-        this.kit.contact(event, x, y);
-        this.registry.get(event.rig)?.event(event, x, y);
+        if (event.ability !== 'evade') {
+            this.kit.contact(event, x, y);
+            this.registry.get(event.rig)?.event(event, x, y);
+        }
         this.system?.event(event, x, y);
     }
     private readonly castMaterials = new Set<T.Material>();
     private protectionMask = 0;
+    private readonly active = new Set<RigId>();
+    private includeAbility(id: keyof typeof ABILITY_CATALOG): void {
+        const definition = ABILITY_CATALOG[id];
+        if (!definition.neutral) this.active.add(definition.rig);
+    }
 
     override update(snapshot: AbilitiesSnapshot | undefined, dt: number, visible = true, game?: DepthGame, marine?: T.Object3D, camera?: T.Camera, marineBody?: T.Object3D): void {
         if (this.dead)
@@ -90,7 +98,21 @@ export class AbilityVisuals extends AbilityGeometry {
         if (!visible && this.wasVisible)
             this.clear();
         this.wasVisible = visible;
-        const protect = snapshot?.rig === 'pyro' ? 3 : snapshot?.rig === 'arc' ? 1 : 0;
+        this.active.clear();
+        if (visible) {
+            for (const slot of ABILITY_SLOTS) {
+                const division = snapshot?.slots?.[slot]?.division;
+                if (division) this.active.add(division);
+            }
+            if (snapshot) {
+                for (const zone of snapshot.zones) if (zone.remainingMs > 0) this.includeAbility(zone.ability);
+                for (const deployable of snapshot.deployables) if (deployable.remainingMs > 0) this.includeAbility(deployable.ability);
+                for (const link of snapshot.links ?? []) this.includeAbility(link.ability);
+            }
+            for (const [division, presentation] of this.registry)
+                if (!this.active.has(division) && presentation.hasLiveEffects?.()) this.active.add(division);
+        }
+        const protect = (this.active.has('pyro') ? 3 : 0) | (this.active.has('arc') ? 1 : 0);
         if (this.protectionMask !== protect) {
             this.protectionMask = protect;
             for (const material of this.castMaterials) {
@@ -124,8 +146,8 @@ export class AbilityVisuals extends AbilityGeometry {
         f.game = game;
         f.marine = marine;
         f.marineBody = marineBody;
-        if (visible && snapshot?.rig)
-            this.registry.get(snapshot.rig)?.update(f);
+        for (const [division, presentation] of this.registry)
+            if (this.active.has(division)) presentation.update(f);
         this.system?.update(f);
         this.placementPreview.update(this.kit.time, this.kit.reducedMotion, visible);
         this.kit.end();

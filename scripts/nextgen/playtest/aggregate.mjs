@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {draftGroup, draftPolicyName, preferredDivisionOf, startingModeOf, summarizeDrafts} from './draft-summary.mjs';
 import assert from 'node:assert/strict';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
@@ -104,7 +105,7 @@ export function summarizeRun(report, reportPath = null) {
   }));
   const finalFixedStep = report.final?.performance?.debugFixedStep;
   return {
-    label: report.label, reportPath, rig: report.rig, seed: report.seed, difficulty: report.difficulty ?? 'standard',
+    label: report.label, reportPath, rig: report.rig, policy: draftPolicyName(report), startingMode: startingModeOf(report), preferredDivision: preferredDivisionOf(report), drafts: report.drafts, finalBuild: report.finalBuild, depthReached: report.final?.node?.depth ?? rooms.at(-1)?.depth, seed: report.seed, difficulty: report.difficulty ?? 'standard',
     assisted: report.assisted === true, incomingDamageScale: report.incomingDamageScale ?? 1,
     legacy: report.legacy === true, roomLimit: report.roomLimit,
     tuningEnabled: report.tuningEnabled, profileTransition: report.profileTransition ?? null,
@@ -152,7 +153,7 @@ export function summarizeRun(report, reportPath = null) {
 /** Group only explicitly selected runs, separating assistance, graphs and recorded profiles. */
 export function aggregateReports(reports) {
   const runs = reports.map(({report, path, triage}) => summarizeRun(applyTriage(report, triage), path));
-  const groupKey = run => `${run.assisted ? 'assisted' : 'unassisted'}:${run.legacy ? 'legacy-v2' : 'story-v3'}:${run.rig}:${run.difficulty ?? 'standard'}${run.profileTransition ? ':mixed-profile' : typeof run.tuningEnabled === 'boolean' ? run.tuningEnabled ? ':tuning' : ':production' : ''}`;
+  const groupKey = run => `${run.assisted ? 'assisted' : 'unassisted'}:${run.legacy ? 'legacy-v2' : 'story-v3'}:${draftGroup(run)}:${run.difficulty ?? 'standard'}${run.profileTransition ? ':mixed-profile' : typeof run.tuningEnabled === 'boolean' ? run.tuningEnabled ? ':tuning' : ':production' : ''}`;
   const keys = [...new Set(runs.map(groupKey))].sort();
   const groups = keys.map(key => {
     const selected = runs.filter(run => groupKey(run) === key);
@@ -180,7 +181,7 @@ export function aggregateReports(reports) {
       };
     }).sort((a, b) => a.depth - b.depth);
     return {
-      key, rig: selected[0].rig, assisted: selected[0].assisted, legacy: selected[0].legacy,
+      key, policy: selected[0].policy, startingMode: selected[0].startingMode, preferredDivision: selected[0].preferredDivision, draftBalance: summarizeDrafts(selected), assisted: selected[0].assisted, legacy: selected[0].legacy,
       runs: selected.length, labels: selected.map(run => run.label),
       deepestRoom: Math.max(...selected.map(run => run.deepestRoom)),
       fullClears: selected.filter(run => run.fullClear).length,
@@ -235,7 +236,7 @@ export function renderSummary(summary) {
     const timing = run.fixedStep.latest;
     return `<article><h2>${escapeHtml(run.label)} · ${escapeHtml(run.outcome)}</h2><p>Seed ${run.seed} · ${run.assisted ? 'ASSISTED' : 'UNASSISTED'} · deepest ${run.deepestRoom} · cleared ${run.roomsCleared} · <a href="${escapeHtml(run.reportPath ? pathToFileURL(run.reportPath).href : '#')}">source JSON</a></p><p>Exact latest fixed-step update+render ms: p50 ${number(timing?.updateRenderMs?.p50)}, p95 ${number(timing?.updateRenderMs?.p95)}, max ${number(timing?.updateRenderMs?.max)}; samples ${timing?.samples ?? '—'}, retained ${timing?.retained ?? '—'}. ${escapeHtml(run.fixedStep.scope)}</p><p>Damage ${escapeHtml(JSON.stringify(run.damageDealt))}; uses ${escapeHtml(JSON.stringify(run.abilityUses))}; Overdrives ${run.overdrives}.</p><p>Memory first → last delta: heap ${number(run.memory.delta.heap === null ? null : run.memory.delta.heap / 1e6)} MB, geometries ${run.memory.delta.geometries ?? '—'}, textures ${run.memory.delta.textures ?? '—'}.</p><details><summary>Per-room memory / exact timings / checkpoint receipts</summary><pre>${escapeHtml(JSON.stringify({memory: run.memory, timing: run.fixedStep.snapshots, checkpoints: run.checkpoints}, null, 2))}</pre></details></article>`;
   }).join('');
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Containment campaign playtests</title><style>body{font:15px system-ui;background:#111820;color:#e0ebf0;margin:24px;line-height:1.5}a{color:#99dcff}table{border-collapse:collapse;width:100%}td,th{border:1px solid #526170;padding:8px;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere}article{border-top:1px solid #526170;margin-top:24px}li{margin:8px 0}</style><h1>Containment campaign playtests</h1><p>${escapeHtml(summary.selection)}</p><ul>${summary.caveats.map(caveat => `<li>${escapeHtml(caveat)}</li>`).join('')}</ul><table><thead><tr><th>Mode / graph / rig</th><th>Runs</th><th>Deepest</th><th>Ending clear rate</th><th>Median cleared room s</th><th>End states</th><th>Deaths by room</th><th>Errors/active defects (dismissed)</th></tr></thead><tbody>${rows}</tbody></table>${runs}<h2>Errors and active defect receipts</h2><pre>${escapeHtml(JSON.stringify(summary.findings, null, 2))}</pre><h2>Dismissed collector findings</h2><pre>${escapeHtml(JSON.stringify(summary.dismissedFindings ?? [], null, 2))}</pre></html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Containment campaign playtests</title><style>body{font:15px system-ui;background:#111820;color:#e0ebf0;margin:24px;line-height:1.5}a{color:#99dcff}table{border-collapse:collapse;width:100%}td,th{border:1px solid #526170;padding:8px;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere}article{border-top:1px solid #526170;margin-top:24px}li{margin:8px 0}</style><h1>Containment campaign playtests</h1><p>${escapeHtml(summary.selection)}</p><ul>${summary.caveats.map(caveat => `<li>${escapeHtml(caveat)}</li>`).join('')}</ul><table><thead><tr><th>Mode / graph / policy / Division</th><th>Runs</th><th>Deepest</th><th>Ending clear rate</th><th>Median cleared room s</th><th>End states</th><th>Deaths by room</th><th>Errors/active defects (dismissed)</th></tr></thead><tbody>${rows}</tbody></table>${runs}<h2>Errors and active defect receipts</h2><pre>${escapeHtml(JSON.stringify(summary.findings, null, 2))}</pre><h2>Dismissed collector findings</h2><pre>${escapeHtml(JSON.stringify(summary.dismissedFindings ?? [], null, 2))}</pre></html>`;
 }
 
 /** Resolve explicitly selected report labels or report directories; never sweep stale attempts. */
@@ -262,7 +263,7 @@ async function main() {
   await mkdir(out, {recursive: true});
   await writeFile(join(out, 'campaign-summary.json'), JSON.stringify(summary, null, 2));
   await writeFile(join(out, 'campaign-summary.html'), renderSummary(summary));
-  console.log(`${summary.runs.length} selected runs, ${summary.groups.length} rig/mode/graph groups: ${join(out, 'campaign-summary.html')}`);
+  console.log(`${summary.runs.length} selected runs, ${summary.groups.length} policy/Division/mode/graph groups: ${join(out, 'campaign-summary.html')}`);
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

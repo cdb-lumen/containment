@@ -14,7 +14,7 @@ export function applyNativeImmediateKey(game: DepthGame, key: string, read: () =
         game.abilities.setIntent(intent.x, intent.y, intent.aimPoint ?? null);
         game.useAbility(slot);
     }
-    if (key === 'r') game.reload();
+    if (key === 'r') game.reload(read().angle??game.player.angle);
     if (key === 'g') game.grenade();
     if (key === 'e') game.heal();
     if (/^[1-5]$/.test(key)) game.switchWeapon(WEAPONS[Number(key) - 1]);

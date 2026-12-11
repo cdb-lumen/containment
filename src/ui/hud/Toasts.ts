@@ -21,7 +21,7 @@ export class HudToasts {
             this.pool.push({ node, label, glyph, life: 0, key: '' });
         }
     }
-    show(text: string, glyph = 'check', kind = 'info', key = text, elementColor = ''): void {
+    show(text: string, glyph = 'check', kind = 'info', key = text, elementColor = ''): () => boolean {
         let toast = this.pool.find(t => t.key === key && t.life > 0) ?? this.pool.find(t => !t.life);
         if (!toast) {
             toast = this.pool[0];
@@ -37,6 +37,7 @@ export class HudToasts {
         toast.glyph.style.color = elementColor;
         toast.node.dataset.kind = kind;
         toast.node.hidden = false;
+        return () => toast.key === key && toast.label.textContent === text && !toast.node.hidden;
     }
     /** Remove a keyed announcement when its live condition is consumed. */
     dismiss(key: string): void {

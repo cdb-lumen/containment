@@ -4,6 +4,7 @@ import type { CueRecipe, SynthLayer } from './synthesis';
 /** Complete contract inventory, also used to build the audition controls. */
 export const UI_CUES = [
   'hover', 'select', 'confirm', 'back', 'denied', 'tab', 'toggle', 'slider',
+  'rarity-enhanced', 'rarity-prototype', 'rarity-experimental', 'capstone-reveal', 'signal-select', 'overclock-acquired', 'slot-empty',
   'draft-reveal', 'boon-acquired', 'rig-equip', 'reroll', 'purchase',
   'room-enter', 'room-clear', 'boss-intro', 'overdrive-ready', 'ability-ready',
   'low-health', 'death', 'victory', 'checkpoint',
@@ -41,6 +42,13 @@ const recipes: Readonly<Record<UiCue, CueRecipe>> = {
   tab: cue('tab', .11, [tick(1100, 0, .4, .085), tick(1650, .025, .2, .07), air(.035, .1, 3400)], { rms: .032 }),
   toggle: cue('toggle', .16, [tick(550, 0, .4, .08), tick(1100, .04, .22, .1), air(.045, .12, 1800)], { rms: .038 }),
   slider: cue('slider', .05, [tick(1320, 0, .3, .045), air(.03, .12, 3800)], { rms: .022, interval: .045 }),
+  'rarity-enhanced': stinger('rarity-enhanced', 0.23, [tone(560, 0, 0.21, 0.4), tone(740, 0.065, 0.165, 0.4)]),
+  'rarity-prototype': stinger('rarity-prototype', 0.31, [tone(588, 0, 0.21, 0.4), tone(784, 0.065, 0.21, 0.4), tone(988, 0.13, 0.18, 0.4)]),
+  'rarity-experimental': stinger('rarity-experimental', 0.48, [tone(392, 0, 0.21, 0.55), tone(588, 0.055, 0.21, 0.55), tone(880, 0.12, 0.21, 0.55), tone(1174, 0.19, 0.21, 0.55)]),
+  'capstone-reveal': stinger('capstone-reveal', 0.39, [tone(440, 0, 0.21, 0.4), tone(660, 0.075, 0.21, 0.4), tone(880, 0.13, 0.21, 0.4)]),
+  'signal-select': stinger('signal-select', 0.18, [tone(540, 0, 0.18, 0.4), tone(720, 0.042, 0.138, 0.4)]),
+  'overclock-acquired': stinger('overclock-acquired', 0.32, [tone(494, 0, 0.21, 0.4), tone(660, 0.055, 0.21, 0.4), tone(988, 0.11, 0.21, 0.4)]),
+  'slot-empty': cue('slot-empty', 0.09, [tick(374, 0, .22, .075)]),
   'draft-reveal': stinger('draft-reveal', .75, [
     air(.4, .25, 3400), tone(220, .04, .6, .45), tone(330, .12, .56, .35),
     tick(880, .22, .16, .45), tick(1320, .32, .12, .38),

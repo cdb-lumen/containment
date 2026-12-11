@@ -22,12 +22,15 @@ export function installBoonInspection(root: HTMLElement): () => void {
     }
     const target = event.target instanceof HTMLElement ? event.target : null;
     const card = target?.closest<HTMLElement>('[data-mutation]');
-    if (card && root.contains(card) && (event.code === 'KeyI' || event.key.toLowerCase() === 'i')) {
+    if ((pinned || card && root.contains(card)) && (event.code === 'KeyI' || event.key.toLowerCase() === 'i')) {
       event.preventDefault();
-      if (pinned === card) clearPinned();
-      else { clearPinned(); pinned = card; card.dataset.inspect = 'true'; }
-    } else if (dismissesBoonInspection(event.key, Boolean(root.querySelector('[data-mutation]')), Boolean(pinned || held.size))) {
+      if (event.repeat) return;
+      if (pinned) clearPinned();
+      else if (card) { pinned = card; card.dataset.inspect = 'true'; }
+    } else if (dismissesBoonInspection(event.key, Boolean(root.querySelector('[data-reward-step="cards"] [data-mutation]')), Boolean(pinned || held.size))) {
       clearPinned(); held.clear(); sync();
+      event.preventDefault(); event.stopImmediatePropagation();
+    } else if ((pinned || held.size && (card && root.contains(card) || root.querySelector('[data-mutation]:hover'))) && (/^[1-3rx]$/i.test(event.key)||/^Digit[1-3]$/.test(event.code)||event.code==='KeyR'||event.code==='KeyX'||event.key==='Enter'||event.key===' ')) {
       event.preventDefault(); event.stopImmediatePropagation();
     } else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) {
       const inspected = pinned ?? (held.size ? card ?? root.querySelector<HTMLElement>('[data-mutation]:hover') : null);
@@ -50,13 +53,9 @@ export function installBoonInspection(root: HTMLElement): () => void {
       event.preventDefault(); event.stopImmediatePropagation();
     }
   }
-  function onFocusOut(event: FocusEvent): void {
-    if (pinned && !pinned.contains(event.relatedTarget as Node | null)) clearPinned();
-  }
   function reset(): void { clearPinned(); held.clear(); sync(); }
   document.addEventListener('keydown', onKeyDown, true);
   document.addEventListener('keyup', onKeyUp);
-  root.addEventListener('focusout', onFocusOut);
   root.addEventListener('click', onClick, true);
   window.addEventListener('blur', reset);
   return () => {
@@ -64,7 +63,6 @@ export function installBoonInspection(root: HTMLElement): () => void {
     delete document.body.dataset.inspect;
     document.removeEventListener('keydown', onKeyDown, true);
     document.removeEventListener('keyup', onKeyUp);
-    root.removeEventListener('focusout', onFocusOut);
     root.removeEventListener('click', onClick, true);
     window.removeEventListener('blur', reset);
   };

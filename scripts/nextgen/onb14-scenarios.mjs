@@ -1,8 +1,6 @@
 async function stageDrill(phase) {
   const d=window.__containmentDebug,g=d.game;
-  await d.startRun(1729,{rig:'cryo'});
-  document.querySelector('[data-mutation]').click();
-  await d.prepare();
+  await d.gotoRoom('awakening-bay',{rig:'cryo',seed:1729});
   d.invulnerable(true);
   g.skipStory();
   for(let step=0;step<240&&!g.awakeningDrill;step++){

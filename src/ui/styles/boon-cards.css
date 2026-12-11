@@ -332,3 +332,171 @@ body[data-inspect='true'] #overlay .choice-card:is(:hover, :focus-within) .boon-
   #overlay .reward-art img { transition: none; }
   .reward-acquired { display: none; }
 }
+
+#overlay .pinned-recipe-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  color: #b8c5cc;
+  font-size: clamp(18px, 1.25vw, 24px);
+  font-weight: 700;
+}
+#overlay .pinned-recipe-mark[data-logistics='true'] { color: #e8fbff; }
+#overlay .pinned-recipe-mark::before {
+  content: '';
+  width: .55em;
+  height: .55em;
+  border: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+#overlay .recipe-card-title:has(.pinned-recipe-mark) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+@media (max-height: 800px) {
+  #overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit[data-pin-offered='true'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  #overlay .draft-panel[data-reward-step='cards']:has([data-pin-offered='true']) .choice-grid .reward-art {
+    height: 54px;
+  }
+}
+#overlay .debrief-recipe {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+}
+#overlay .debrief-recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+/* The one question an ending asks sits under the facts and the short buttons, across the whole panel. */
+#overlay .debrief-recipe .debrief-repeat-ask {
+  grid-column: 1 / -1;
+  color: var(--text-strong);
+  font-size: clamp(17px, 1.15vw, 22px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+/* A carried Repeat: its panel, the card or signal that can answer it, and the fit it paid with. */
+#overlay .repeat-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: #e8fbff;
+  color: #071018;
+  font-size: clamp(16px, 1.1vw, 21px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+#overlay .repeat-mark[data-repeat-mark='step'] {
+  border: 2px solid #e8fbff;
+  background: transparent;
+  color: #e8fbff;
+}
+#overlay .recipe-card-title:has(.repeat-mark) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+#overlay .draft-panel[data-reward-source] .choice-card[data-repeat-card='goal'][data-mutation] { box-shadow: 0 0 0 3px #e8fbff, 0 0 22px #e8fbff55; }
+@media (max-height: 800px) {
+  #overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit[data-repeat-goal][data-pin-offered] { row-gap: 0; padding-block: 4px; margin-block: 6px; }
+  #overlay .draft-panel[data-reward-step='cards']:has([data-repeat-goal][data-pin-offered='true']) .choice-grid .reward-art { height: 36px; }
+}
+#overlay .handling-option small[data-repeat-fit] {
+  padding: 1px 8px;
+  border-radius: var(--radius);
+  background: #e8fbff;
+  color: #071018;
+  font-weight: 700;
+}
+#overlay .division-signals [data-signal] .repeat-mark { grid-column: 2; justify-self: start; }
+@media (max-height: 800px) {
+  /* The mark shares the signal's title row, so a Repeat adds no height to a short screen. */
+  #overlay .draft-panel[data-reward-step='signal'] .division-signals [data-signal]:has(.repeat-mark) { position: relative; }
+  #overlay .draft-panel[data-reward-step='signal'] .division-signals [data-signal] .repeat-mark { position: absolute; top: 6px; right: 8px; }
+}
+#overlay .recipe-pursuit[data-repeat-goal] { border-left-color: #e8fbff; }
+#overlay .recipe-pursuit[data-repeat-goal] > b { color: #ffffff; }
+#overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit[data-repeat-goal],
+#overlay .pause-panel .division-loadout > .recipe-pursuit[data-repeat-goal] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+#overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe[data-unfinished='true']) .completion-ending {
+  min-height: 47dvh;
+}
+@media (max-height: 800px) {
+  #overlay .panel.debrief-panel[data-outcome='dead']:has(.debrief-recipe[data-unfinished='true']) {
+    padding-block: 14px;
+  }
+  #overlay .debrief-panel[data-outcome='dead']:has(.debrief-recipe[data-unfinished='true']) .incoming-report {
+    margin-block: 8px;
+    padding-block: 9px;
+  }
+  #overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe[data-unfinished='true']) .completion-ending {
+    min-height: 38dvh;
+  }
+}
+#overlay .debrief-panel[data-outcome='complete'] > .debrief-recipe {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+/* The ending art gives up height so the next-run panel, its question and the restart buttons share one screen. */
+#overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe):not(:has(.result-details[open])) .completion-ending {
+  min-height: 38dvh;
+}
+@media (max-height: 800px) {
+  #overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe):not(:has(.result-details[open])) .completion-ending {
+    min-height: 28dvh;
+    padding-block: 8px;
+  }
+  #overlay .panel.debrief-panel:has(.debrief-recipe):not(:has(.result-details[open])) { padding-block: 8px; }
+  #overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe):not(:has(.result-details[open])) > .completion-ending { margin-top: -8px; }
+  #overlay .debrief-panel:has(.debrief-recipe) .field-record .next-goal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-block: 0 4px;
+    padding-block: 5px;
+  }
+  #overlay .debrief-panel:has(.debrief-recipe):not(:has(.result-details[open])) > :is(.record-first-payment, .run-record) { margin-bottom: 6px; }
+  #overlay .debrief-panel:has(.debrief-recipe):not(:has(.result-details[open])) > :is(.debrief-recipe, .field-record) { margin-block: 5px; }
+  #overlay .debrief-panel:has(.debrief-recipe):not(:has(.result-details[open])) > [data-station-debrief] { margin-block: 0 2px; }
+  #overlay .debrief-panel[data-outcome='dead']:has(.debrief-recipe):not(:has(.result-details[open])) .incoming-report {
+    margin-block: 4px;
+    padding-block: 6px;
+  }
+  #overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe):not(:has(.result-details[open])) > .result-actions { margin-top: 6px; padding-top: 6px; }
+  #overlay .debrief-panel[data-outcome='complete']:has(.debrief-recipe):not(:has(.result-details[open])) > .result-details { margin-top: 6px; }
+}
+#overlay .debrief-recipe[data-unfinished='true'] .debrief-recipe-actions > :first-child {
+  color: var(--text-strong);
+  border-color: #b8c5cc;
+}
+#overlay .recipe-complete-receipt {
+  --division: #b8c5cc;
+  color: var(--text-strong);
+  font-size: var(--text-md);
+  border-inline-start: 3px solid var(--division);
+}
+#overlay .recipe-complete-receipt[data-logistics='true'] { --division: #e8fbff; }
+/* Short desktop windows: keep every exact value inside the Details panel without scrolling (Return Round with a fitted parent has nine rows). */
+@media (max-height: 800px) {
+  #overlay .boon-inspect-detail .division-stats { gap: 3px 8px; margin: 6px 0; }
+  #overlay .boon-inspect-detail .division-stat strong { font-size: 17px; line-height: 1.1; }
+}

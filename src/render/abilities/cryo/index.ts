@@ -99,6 +99,8 @@ class CryoPresentation implements AbilityPresentation {
     // VFX15: the FlagshipFx Shock front owns the edge; no second boundary ring.
   }
 
+  hasLiveEffects(): boolean { return this.waves.some(p => p.live) || this.zones.some(p => p.id >= 0) || this.walls.some(p => p.id >= 0); }
+
   update(frame: AbilityFrame): void {
     if (this.disposed || !frame.visible) return;
     const k = this.kit, dt = frame.dt;

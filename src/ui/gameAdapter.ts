@@ -1,3 +1,14 @@
+import type {ClosingLesson} from '../game/roguelike/checkpoints';
+export type {ClosingLesson} from '../game/roguelike/checkpoints';
+import { STATIONS, stationForLink, stationCard } from '../game/roguelike/stations';
+import {handlingOf as getCardHandling, handlingName, isHandlingId} from '../game/roguelike/handlingVariants';
+import type {BuildState} from '../game/roguelike/types';
+export {getCardHandling};
+import {completeExpeditionRoom,expeditionRewardOffers,expeditionRewardSource,expeditionBroodPiece} from '../game/roguelike/expedition';
+import {lockoutModuleAvailable} from '../game/roguelike/cacheDraft';
+import type {HazardKind} from '../game/roguelike/types';
+import {DRAFT_TUNING} from '../game/roguelike/cacheDraft';
+import {abilityDivision, boonMeta, kitOf} from '../game/roguelike/divisions';
 import {orderRoom} from '../game/roguelike/orderJunctions';
 import {storyBeats} from '../game/waves/authoredEncounters';
 import {hudObstructs} from './hud/layout';
@@ -10,9 +21,11 @@ import {ROCKET_ARM_DISTANCE} from '../game/combat/catalog';
 import {deployableContact, planPowerPlacements} from '../game/abilities/AbilitySystem';
 import type {DepthGame} from '../DepthGame';
 import type {DepthRenderer} from '../render/DepthRenderer';
-import type {AbilitiesSnapshot, AbilitySlot, RigId} from '../game/abilities/contract';
+import {MUTATION_CATALOG} from '../game/roguelike/mutationCatalog';
+import type {MutationId} from '../game/roguelike/types';
+import type {AbilityId, AbilitiesSnapshot, AbilitySlot, RigId} from '../game/abilities/contract';
 import {GRAPHICS_PRESETS, resolveGraphicsOptions, type GraphicsOptions} from '../render/graphicsOptions';
-import type {RunStatsSnapshot} from '../game/abilities/RunStats';
+import type {DamageCardKey, RunStatsSnapshot} from '../game/abilities/RunStats';
 import type {GraphicsTier} from '../render/FrameBudget';
 import {ENEMY_ATTACK_SHAPES} from '../game/enemies/attackShapes';
 import {canTraverseExpedition} from '../game/world/expeditionGeometry';
@@ -21,6 +34,62 @@ import {enemyShotRadius} from '../game/combat/enemyContact';
 import {ABILITY_CATALOG} from '../game/abilities/catalog';
 import type {PlacementPreviewState, PlacementPreviewPoint, PlacementAbility} from '../render/abilities/PlacementPreview';
 import type {ScreenBox} from './hud/weaponInput';
+export function fittedCardName(build: BuildState, id: MutationId): string {
+  const name = MUTATION_CATALOG[id].name;
+  if (!isHandlingId(id)) return name;
+  const form = getCardHandling(build, id);
+  return form ? `${name} · ${handlingName(id, form)}` : name;
+}
+
+const hazardPercent=(ratio:number)=>Math.round(ratio*100);
+export function hazardCost(kind:import('../game/roguelike/types').HazardKind,personal=false,lock?:import('../game/abilities/contract').AbilityId|null){
+ const {incomingDamage,rechargeRate,enemyHealth,enemySpeed,weaponDamage,lockMs}=DRAFT_TUNING.hazard;
+ switch(kind){
+  case 'hits':return `Enemies hit ${hazardPercent(incomingDamage-1)}% harder`;
+  case 'jam':return `${personal?'Your abilities':'Abilities'} recharge ${hazardPercent(1-rechargeRate)}% slower`;
+  case 'lockout':return lock?personal?`Your ${ABILITY_CATALOG[lock].name} (${ABILITY_CATALOG[lock].slot==='tactical'?'Q':'F'}) is locked for the first ${Math.round(lockMs/1000)} seconds`:`${ABILITY_CATALOG[lock].name} locked`:'Ability locked';
+  case 'swift':return `Enemies move ${hazardPercent(enemySpeed-1)}% faster`;
+  case 'misfire':return personal?`Your weapon deals ${hazardPercent(1-weaponDamage)}% less damage`:`weapon damage ${hazardPercent(1-weaponDamage)}% lower`;
+  case 'brood':return `Enemies have ${hazardPercent(enemyHealth-1)}% more health`;
+ }
+}
+export function hazardReward(kind:HazardKind,piece?:string,forecast=false){
+ const {swiftHeal,misfireCredits}=DRAFT_TUNING.hazard;
+ switch(kind){
+  case 'hits':return 'Every card with a rarity arrives one tier higher';
+  case 'jam':return 'Pick two cards from the Cache';
+  case 'brood':return `The Cache holds a missing piece of your build${piece?` · ${piece}`:''}`;
+  case 'lockout':return 'A free Module level after your pick'+(forecast?', or one rarity higher if nothing can level':'');
+  case 'swift':return `The Cache restores ${swiftHeal} health, then armor`;
+  case 'misfire':return `The Cache pays ${misfireCredits} credits`;
+ }
+}
+const roomWagerLabels=new WeakMap<DepthGame['expedition'],string>();
+function roomWagerReward(game:DepthGame){
+ const expedition=game.expedition;
+ const cached=roomWagerLabels.get(expedition);
+ if(cached!==undefined)return cached;
+ let reward=game.activeHazardReward!;
+ if(reward==='brood'||reward==='lockout'){
+  // Project the first Cache without paying or changing the live room.
+  const projected=completeExpeditionRoom(expedition,expedition.resources);
+  const source=expeditionRewardSource(projected);
+  if(reward==='brood'&&(!source||!expeditionBroodPiece(projected,source,undefined,true)))reward='hits';
+  if(reward==='lockout'&&!lockoutModuleAvailable(projected.build,expeditionRewardOffers(projected)))reward='hits';
+ }
+ const text=hazardReward(reward);
+ roomWagerLabels.set(expedition,text);
+ return text;
+}
+export const getAbilityRechargeRate=(game:DepthGame)=>game.activeHazard==='jam'?DRAFT_TUNING.hazard.rechargeRate:1;
+export const getHazardLabel=(game:DepthGame)=>{
+ if(game.status!=='playing'||!game.activeHazard)return '';
+ const reward=roomWagerReward(game);
+ if(game.activeHazard!=='lockout')return `Hazard · ${hazardCost(game.activeHazard).toLowerCase()} · ${reward}`;
+ // The lock counts down in whole seconds and then says it is over, so the tag never claims a lock that has ended.
+ const ability=game.hazardLockAbility,left=game.hazardLockRemainingMs;
+ return ability?`Hazard · ${ABILITY_CATALOG[ability].name} ${left>0?`locked · ${Math.ceil(left/1000)} s`:'unlocked'} · ${reward}`:`Hazard · ability locked · ${reward}`;
+};
 export {getShopProjection} from './shopProjection';
 
 type NextRenderer = DepthRenderer & {
@@ -116,7 +185,7 @@ export function setUiFixture(game: DepthGame, fixture: UiFixture | null): void {
   else fixtures.delete(game);
 }
 
-/** Title always remains reachable, even when an abandoned run awaits a rig. */
+/** Title always remains reachable, even when an abandoned run awaits a Cache pick. */
 export function getUiPhase(game: DepthGame): string {
   return fixtures.get(game)?.phase ?? (game.status === 'menu' ? 'menu' : String(game.expedition.run.phase));
 }
@@ -167,10 +236,11 @@ export function createPlacementPreview(): UiPlacementPreview {
 /** Read the same native range clamp, wall orientation and augment offsets as the power slot. */
 export function readPlacementPreview(game: DepthGame, aim: {x:number;y:number} | null, out: UiPlacementPreview): boolean {
   const snapshot=getAbilities(game),slot=snapshot?.slots?.power;
-  if (game.status!=='playing'||!slot||!placementAbilities.has(slot.id)) return false;
+  if (game.status!=='playing'||!slot||slot.id===game.hazardLock||!placementAbilities.has(slot.id)) return false;
   // Ice Road is traversable and aligned with aim; the retained Glacier preview can only promise a perpendicular barrier.
   // Native placement still validates the road strip; suppress that misleading presentation until a strip preview exists.
-  if(slot.id==='glacier'&&game.combat.hasMutation('ice-road'))return false;
+  const road=slot.id==='glacier'&&game.combat.hasMutation('ice-road');
+  out.viseAngle=undefined;
   if (aim&&(!Number.isFinite(aim.x)||!Number.isFinite(aim.y))) return false;
   const d=ABILITY_CATALOG[slot.id],p=game.player,angle=p.angle;
   if (!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(angle)) return false;
@@ -197,6 +267,9 @@ export function readPlacementPreview(game: DepthGame, aim: {x:number;y:number} |
       point.radius=slot.id==='tesla-pylon'?(src.bodyRadius??18):(src.radius??(d.shape.kind==='circle'?d.shape.radius:0));
       point.length=src.length;
     }
+    const recalling=slot.id==='glacier'&&snapshot?.deployables.some(d=>d.kind==='ice-wall');
+    out.viseAngle=slot.ready&&!recalling?game.deckVisePreview(planned[0])?.angle:undefined;
+    if(road){out.pointCount=0;if(out.viseAngle===undefined)return false;}
     out.valid=true;out.reason=undefined;
     return true;
   }
@@ -308,8 +381,8 @@ export function getCameraFootprint(renderer: DepthRenderer, out: {x: number; y: 
 export function getViewportWidth(renderer: DepthRenderer): number {return renderer.viewportWidth ?? renderer.canvas.clientWidth;}
 export function getViewportHeight(renderer: DepthRenderer): number {return renderer.viewportHeight ?? renderer.canvas.clientHeight;}
 
-/** Project using the public camera matrices; accepts an output object for pooled UI. */
-export function projectWorld(renderer: DepthRenderer, x: number, y: number, out: ScreenPoint, height = .8): ScreenPoint {
+/** Project using the public camera matrices; accepts an output object for pooled UI. `visible` keeps `inset` pixels clear of every edge. */
+export function projectWorld(renderer: DepthRenderer, x: number, y: number, out: ScreenPoint, height = .8, inset = 32): ScreenPoint {
   const next = renderer as NextRenderer;
   const width = getViewportWidth(renderer), viewportHeight = getViewportHeight(renderer);
   const v = renderer.camera?.matrixWorldInverse?.elements;
@@ -337,7 +410,7 @@ export function projectWorld(renderer: DepthRenderer, x: number, y: number, out:
     out.x = (nx + 1) * width / 2;
     out.y = (1 - ny) * viewportHeight / 2;
   }
-  out.visible = inFrustum && Number.isFinite(out.x) && Number.isFinite(out.y) && out.x > 32 && out.y > 32 && out.x < width - 32 && out.y < viewportHeight - 32;
+  out.visible = inFrustum && Number.isFinite(out.x) && Number.isFinite(out.y) && out.x > inset && out.y > inset && out.x < width - inset && out.y < viewportHeight - inset;
   return out;
 }
 
@@ -406,11 +479,14 @@ type AudioLifecycle = {
   game: DepthGame; revision: number; inRoom: boolean; status: string; checkpoint: string; boss: boolean;
 };
 const audioLifecycles = new WeakMap<object, AudioLifecycle>();
+const capstoneCues = new WeakSet<DepthGame>();
+export const requestCapstoneCue = (game: DepthGame) => {capstoneCues.add(game);};
 type AudioLifecycleOptions = Readonly<{paused?: boolean; loading?: boolean}>;
 
 /** Publish actual transport state; passive menus keep UI live while their music is stopped. */
 export function syncAudioDirector(audio: LegacyAudio, game: DepthGame, options: AudioLifecycleOptions = {}): void {
   const playing = game.status === 'playing';
+  if (playing && !options.paused && !options.loading && capstoneCues.delete(game)) playPresentationCue(audio, 'capstone-reveal');
   const boss = game.boss.snapshot;
   const intensity = playing ? Math.min(1, game.enemies.activeCount / 12 + (boss.active ? .3 : 0)) : 0;
   if (!hasAudioDirector(audio)) { audio.setMusicIntensity(intensity); return; }
@@ -533,11 +609,9 @@ export function getCombatDamageElement(game: DepthGame, event: import('./hud/eff
   if (event.element) return event.element;
   if (event.ability?.element) return event.ability.element;
   if (event.elements?.length === 1) return event.elements[0];
-  const rig = getAbilities(game)?.rig;
-  if (event.source === 'ability') return rig === 'breacher' ? 'kinetic' : rig ?? undefined;
   if (event.source !== 'status') return undefined;
   const mutations = game.expedition.build.mutations;
-  const burning = rig === 'pyro' || mutations.includes('incendiary');
+  const burning = Object.values(kitOf(game.expedition.build)).some(id => ABILITY_CATALOG[id].element === 'pyro') || mutations.includes('incendiary');
   const poisoned = mutations.includes('caustic-rounds');
   const frostbite = mutations.includes('frostbite');
   if (Number(burning) + Number(poisoned) + Number(frostbite) !== 1) return undefined;
@@ -557,15 +631,15 @@ export function getMasteryPreview(game: DepthGame) {
   const nearby = (point: {x:number;y:number}, range: number) => targets.filter(enemy =>
     Math.hypot(enemy.x-point.x,enemy.y-point.y)<=range && hasClearExpeditionShot(game.geometry,point,enemy));
   const walls = abilities?.deployables.filter(entity => entity.kind==='ice-wall') ?? [];
-  const shatter = walls.find(wall => targets.some(enemy =>
-    deployableContact(wall,enemy,enemy,enemy.radius+16)!==null));
-  const ignite = slots?.tactical.id==='flashfire' && slots.tactical.ready ? nearby(player,300).filter(enemy =>
+  const shatter = slots?.power?.id === 'glacier' ? walls.find(wall => targets.some(enemy =>
+    deployableContact(wall,enemy,enemy,enemy.radius+16)!==null)) : undefined;
+  const ignite = slots?.tactical?.id==='flashfire' && slots.tactical.ready ? nearby(player,300).filter(enemy =>
     Math.cos(Math.atan2(enemy.y-player.y,enemy.x-player.x)-player.angle)>=Math.cos(.61) && game.boonStatuses(enemy.id).burning) : [];
-  const dash = slots && ABILITY_CATALOG[slots.dash.id].shape;
+  const dash = slots?.dash && ABILITY_CATALOG[slots.dash.id].shape;
   const angle = player.moving ? Math.atan2(player.vy,player.vx) : player.angle;
   const dx=Math.cos(angle),dy=Math.sin(angle),distance=dash?.kind==='dash'?dash.distance:0;
   const endpoint = {x:player.x+dx*distance,y:player.y+dy*distance};
-  const crush = slots?.dash.id==='ram' && slots.dash.ready ? nearby(player,distance+22).find(enemy => {
+  const crush = slots?.dash?.id==='ram' && slots.dash.ready ? nearby(player,distance+22).find(enemy => {
     const x=enemy.x-player.x,y=enemy.y-player.y,along=x*dx+y*dy,side=-x*dy+y*dx;
     if(along<0||along>distance||Math.abs(side)>22||!canTraverseExpedition(game.geometry,player,enemy,4))return false;
     const direction=Math.sign(side)||1;
@@ -573,10 +647,10 @@ export function getMasteryPreview(game: DepthGame) {
     return abilities?.deployables.some(wall=>wall.kind==='barrier'&&wall.health>0&&
       deployableContact(wall,enemy,shove,enemy.radius)!==null);
   }) : undefined;
-  const arcOrigin = slots?.dash.id==='static-step' && slots.dash.ready && canTraverseExpedition(game.geometry,player,endpoint,player.radius) ? endpoint : null;
+  const arcOrigin = slots?.dash?.id==='static-step' && slots.dash.ready && canTraverseExpedition(game.geometry,player,endpoint,player.radius) ? endpoint : null;
   const first = (point:{x:number;y:number},range:number,aim:{x:number;y:number}) => nearby(point,range)
     .sort((a,b)=>Math.hypot(a.x-aim.x,a.y-aim.y)-Math.hypot(b.x-aim.x,b.y-aim.y)||a.id-b.id)[0];
-  const overload=slots?.tactical.id==='overload' && slots.tactical.ready ? first(player,520,
+  const overload=slots?.tactical?.id==='overload' && slots.tactical.ready ? first(player,520,
     game.currentAimPoint??{x:player.x+Math.cos(player.angle)*520,y:player.y+Math.sin(player.angle)*520}) : undefined;
   const step = arcOrigin && first(arcOrigin,160,arcOrigin);
   const next = overload && !game.expedition.build.mutations.includes('live-wire')
@@ -652,3 +726,86 @@ export function drawnExchange(game: DepthGame, renderer: DepthRenderer) {
 }
 
 export function getRepairDecision(game:DepthGame){return game.repairDecision;}
+
+const creditLabels = {weapon:'Weapons', ability:'Other abilities', boon:'Other cards', status:'Other statuses', 'status:burn':'Burn', 'status:cinder':'Cinder pools'} as const;
+
+/** Borrow the existing immutable statistics snapshot without transforming its room tallies. */
+export function getRoomCardTallies(game: DepthGame): Pick<RunStatsSnapshot, 'roomDamageByCard' | 'roomSuitByCard'> {
+  return game.stats;
+}
+
+/** What each of these cards gives back, in the words the player reads on the suit readout. */
+export const suitKinds: Readonly<Partial<Record<MutationId, string>>> = {'phase-drain': 'armor', 'adrenaline-surge': 'armor', 'breach-harvest': 'health and armor'};
+/** Health and armor the player's cards gave back: the credit of a pick that deals no damage. */
+export function getSuitCredit(game: DepthGame, scope: 'room' | 'run') {
+  const stats = getRunStats(game);
+  return (Object.entries(scope === 'room' ? stats.roomSuitByCard ?? {} : stats.suitByCard ?? {}) as [`boon:${MutationId}`, number][])
+    .filter(([, amount]) => amount >= 1).sort(([a, x], [b, y]) => y - x || (a < b ? -1 : a > b ? 1 : 0)).map(([key, amount]) => {
+      const id = key.slice(5) as MutationId;
+      return {key, amount: Math.round(amount), name: fittedCardName(game.expedition.build,id), division: boonMeta(id).division, kind: suitKinds[id] ?? 'health and armor'};
+    });
+}
+
+export function getDamageCredit(game: DepthGame, scope: 'room' | 'run') {
+  const stats = getRunStats(game);
+  const rows = Object.entries(scope === 'room' ? stats.roomDamageByCard ?? {} : stats.damageByCard ?? {})
+    .filter(([, amount]) => amount > 0) as [DamageCardKey, number][];
+  const total = (scope === 'room' ? rows.map(([, amount]) => amount) : Object.values(stats.damageDealt)).reduce((sum, amount) => sum + amount, 0);
+  return rows.sort(([a, x], [b, y]) => y - x || (a < b ? -1 : a > b ? 1 : 0)).map(([key, amount]) => {
+    const share = total ? amount / total : 0;
+    if (key.startsWith('ability:')) {
+      const id = key.slice(8) as AbilityId;
+      return {key, amount, share, name: ABILITY_CATALOG[id].name, division: abilityDivision(id)};
+    }
+    if (key.startsWith('boon:')) {
+      const cardId = key.slice(5), station = stationCard(cardId);
+      if (station) return {key, amount, share, name: station.definition.name, division: undefined, tint: STATIONS[station.kind==='station-tool'?station.definition.source:stationForLink(station.definition)].color};
+      const id = cardId as MutationId;
+      return {key, amount, share, name: fittedCardName(game.expedition.build,id), division: boonMeta(id).division};
+    }
+    return {key, amount, share, name: creditLabels[key as keyof typeof creditLabels],
+      division: key === 'status:burn' || key === 'status:cinder' ? 'pyro' as const : undefined};
+  });
+}
+
+// A closing receipt belongs to the boundary, not the combat HUD.
+const pendingLessons = new WeakMap<DepthGame, {revision: number; lessons: Map<string, ClosingLesson>}>();
+const handedOffIds = new WeakMap<DepthGame, ReadonlySet<string>>();
+
+export function queueClosingLesson(game: DepthGame, lesson: ClosingLesson): void {
+    let pending = pendingLessons.get(game);
+    if (!pending || pending.revision !== game.roomRevision) {
+        pending = {revision: game.roomRevision, lessons: new Map()};
+        pendingLessons.set(game, pending);
+    }
+    if (!pending.lessons.has(lesson.id)) pending.lessons.set(lesson.id, lesson);
+}
+
+export function acknowledgeCombatLesson(game: DepthGame, id: string): void {
+    pendingLessons.get(game)?.lessons.delete(id);
+}
+
+export function settleClosingLessons(game: DepthGame): boolean {
+    const pending = pendingLessons.get(game);
+    pendingLessons.delete(game);
+    if (!pending?.lessons.size || pending.revision !== game.roomRevision) return false;
+    game.setUnreadLessons([...pending.lessons.values()]);
+    handedOffIds.set(game, new Set(pending.lessons.keys()));
+    return true;
+}
+
+export function clearClosingLessons(game: DepthGame, reset = false): void {
+    pendingLessons.delete(game);
+    if (reset) handedOffIds.delete(game);
+    else if (game.unreadLessons.length) game.setUnreadLessons([]);
+}
+
+export function getClosingLessons(game: DepthGame): readonly ClosingLesson[] {
+    return ['reward', 'complete', 'dead'].includes(game.status) ? game.unreadLessons : [];
+}
+
+export function takeHandedOffLessonIds(game: DepthGame): ReadonlySet<string> | undefined {
+    const ids = handedOffIds.get(game);
+    handedOffIds.delete(game);
+    return ids;
+}

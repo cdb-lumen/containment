@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {draftGroup, draftPolicyName, preferredDivisionOf, startingModeOf, summarizeDrafts} from './draft-summary.mjs';
 import {readFile, writeFile, mkdir, readdir} from 'node:fs/promises';
 import {resolve, join, dirname, basename} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -56,7 +57,7 @@ export function balanceSummary(reports) {
     }
     return {label, runs: selected.length, sources};
   });
-  const groupKey = r => `${r.assisted ? 'assisted' : 'organic'}:${r.legacy ? 'v2' : 'v3'}:${r.rig}:${r.difficulty ?? 'standard'}${r.profileTransition ? ':mixed-profile' : typeof r.tuningEnabled === 'boolean' ? r.tuningEnabled ? ':tuning' : ':production' : ''}${cohorts.length > 1 ? `@${cohortName(r)}` : ''}`;
+  const groupKey = r => `${r.assisted ? 'assisted' : 'organic'}:${r.legacy ? 'v2' : 'v3'}:${draftGroup(r)}:${r.difficulty ?? 'standard'}${r.profileTransition ? ':mixed-profile' : typeof r.tuningEnabled === 'boolean' ? r.tuningEnabled ? ':tuning' : ':production' : ''}${cohorts.length > 1 ? `@${cohortName(r)}` : ''}`;
   const groups = [...new Set(reports.map(groupKey))].sort().map(key => {
     const runs = reports.filter(r => groupKey(r) === key);
     const rooms = runs.flatMap(r => r.rooms ?? []);
@@ -91,7 +92,7 @@ export function balanceSummary(reports) {
     const hasRoomMetadata = rooms.some(r => known(r.nodeKind ?? r.kind) || Object.hasOwn(r, 'guardian'));
     const ordinary = hasRoomMetadata ? strictOrdinary.map(e => e.room).filter(cleared) : nonHoldout;
     const violations = strictOrdinary.filter(e => e.room.overdrives > 1).map(({room, seed}) => ({seed, room: room.depth + 1, nodeId: room.nodeId, uses: room.overdrives, result: room.result}));
-    return {key, cohort: cohortName(runs[0]), rig: runs[0].rig, sources: sourceIdentity(runs), runs: runs.length, seeds: runs.map(r => r.seed), heads: [...new Set(runs.map(r => r.head))],
+    return {key, cohort: cohortName(runs[0]), policy: draftPolicyName(runs[0]), startingMode: startingModeOf(runs[0]), preferredDivision: preferredDivisionOf(runs[0]), draftBalance: summarizeDrafts(runs), sources: sourceIdentity(runs), runs: runs.length, seeds: runs.map(r => r.seed), heads: [...new Set(runs.map(r => r.head))],
       completion: runs.filter(r => r.outcome === 'complete').length / runs.length,
       outcomes, deaths, roomsPerOverdrive: distribution(cadence),
       pooledRoomsPerOverdrive: rooms.filter(cleared).length / total(stats.map(s => s?.overdrivesUsed)),
@@ -133,7 +134,7 @@ async function main() {
     if (path.endsWith('.json')) reports.push({...JSON.parse(await readFile(path, 'utf8')), summaryCohort: label});
     else for (const f of (await readdir(path)).filter(f => f.endsWith('.json') && !['summary.json', 'campaign-summary.json'].includes(f))) {
       const r = JSON.parse(await readFile(join(path, f), 'utf8'));
-      if (r.rig && Array.isArray(r.rooms)) reports.push({...r, summaryCohort: label});
+      if (Array.isArray(r.rooms)) reports.push({...r, summaryCohort: label});
     }
   }
   const summary = balanceSummary(reports);

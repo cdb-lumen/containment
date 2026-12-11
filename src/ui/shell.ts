@@ -13,10 +13,10 @@ export function renderShell(): string {
   <div id="desktop-stock"><span>${key('E')}${icon('medkit')}<b id="medkit-count" data-hud-critical>2</b><span>Medkit</span></span><span>${key('G')}${icon('grenade')}<b id="grenade-count" data-hud-critical>3</b><span>Grenade</span></span></div>
  </div></div>
  <div id="boss-hud" hidden><div class="boss-heading"><span>${icon('boss')}The Queen</span><span id="boss-phase"></span></div><div class="meter boss-meter"><i id="boss-bar"></i></div><div class="boss-phase-track"><span data-boss-phase="armored">I · ARMORED</span><span data-boss-phase="exposed">II · EXPOSED</span><span data-boss-phase="nests">III · NESTS</span></div></div>
- <div id="status-hud" aria-label="Room objective. Full room records are available in Pause."><div class="room-heading"><div class="room-label"><span id="depth-label"></span><b id="room-name" data-hud-critical></b><div id="room-condition" hidden></div></div><button id="pause" class="icon-button" aria-label="Pause game">${icon('pause')}</button></div>
+ <div id="status-hud" aria-label="Room objective. Full room records are available in Pause."><div class="room-heading"><div class="room-label"><span id="depth-label"></span><b id="room-name" data-hud-critical></b><div id="room-condition" hidden></div><div id="room-hazard" hidden></div></div><button id="pause" class="icon-button" aria-label="Pause game">${icon('pause')}</button></div>
   <div id="run-stock"><span id="credits" data-hud-critical></span><span id="encounter-count" data-hud-critical></span></div>
   <aside id="story-hud" hidden><p id="story-status" role="status"></p><p id="room-objective" data-hud-critical></p><div id="story-presentation"><span id="story-line"></span><button id="skip-story" aria-label="Skip dialogue">Skip ${key('↵')}</button></div></aside>
-  <div id="build-strip" aria-label="Owned boon effects and sets"></div>
+  <div id="build-strip" aria-label="Owned boons and Division Resonance"></div>
  </div>
  <div id="action-bar">
   <div class="weapon-bank"><div class="weapon-hud"><div class="weapon-info"><span id="current-weapon-icon">${icon('pistol')}</span><span id="weapon-name">PISTOL</span><span class="reload-key">${key('R')}</span></div><div class="ammo-line"><b id="magazine" data-hud-critical>12</b><span id="reserve" data-hud-critical>/ ∞</span><small id="reload-label" data-hud-critical></small></div><div class="reload-line"><i id="reload-bar"></i></div></div>

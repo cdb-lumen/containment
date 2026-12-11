@@ -11,6 +11,7 @@ import type { GameEffect } from '../../DepthGame';
 /** Interface and presentation-beat sounds. */
 export type UiCue =
   | 'hover' | 'select' | 'confirm' | 'back' | 'denied' | 'tab' | 'toggle' | 'slider'
+  | 'rarity-enhanced' | 'rarity-prototype' | 'rarity-experimental' | 'capstone-reveal' | 'signal-select' | 'overclock-acquired' | 'slot-empty'
   | 'draft-reveal' | 'boon-acquired' | 'rig-equip' | 'reroll' | 'purchase'
   | 'room-enter' | 'room-clear' | 'boss-intro' | 'overdrive-ready' | 'ability-ready'
   | 'low-health' | 'death' | 'victory' | 'checkpoint';

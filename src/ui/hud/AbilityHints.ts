@@ -64,11 +64,18 @@ export class AbilityHints {
     document.addEventListener('keydown',this.onKey);document.addEventListener('keyup',this.onKey);window.addEventListener('blur',this.onBlur);
   }
 
-  update(slot: AbilitySlot, id: AbilityId): void {
+  update(slot: AbilitySlot, id: AbilityId | null): void {
     const hint = this.hints.find(item => item.slot === slot);
     if (!hint || hint.ability === id) return;
+    hint.ability = id ?? '';
+    if (!id) {
+      hint.available = false;
+      hint.node.hidden = true;
+      hint.node.replaceChildren();
+      this.dirty = true;
+      return;
+    }
     const definition = ABILITY_CATALOG[id];
-    hint.ability = id;
     const name = document.createElement('b'); name.textContent = definition.name;
     const rules = document.createElement('span'); rules.textContent = playerFacingText(definition.description);
     const stats = document.createElement('small'); stats.textContent = definition.stats.map(stat => `${stat.label}: ${playerFacingStat(stat.label, stat.value)}`).join(' · ');
@@ -94,7 +101,7 @@ export class AbilityHints {
     if(revision!==this.layoutRevision||playing!==this.playing) {this.layoutRevision=revision;this.playing=playing;this.dirty=true;this.refresh();}
     if(this.dirty) {
       for(const hint of this.hints) {
-        hint.available=!hint.anchor.closest('[hidden]');
+        hint.available=!!hint.ability&&!hint.anchor.closest('[hidden]');
         if(hint.available) {
           this.copyBounds(hint.anchorBounds,hint.anchor);
           hint.node.style.setProperty('--ability-color',getComputedStyle(hint.anchor).getPropertyValue('--ability-color').trim() || '#9fe8ff');

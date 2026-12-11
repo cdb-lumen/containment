@@ -18,6 +18,12 @@ const pluck = (gain: number, frequency: number, extra: Partial<SynthLayer> = {})
 
 /** Each move has its own material/gesture, rather than a shared per-element beep. */
 const SIGNATURES: Readonly<Record<AbilityId, Signature>> = {
+  evade: {
+    duration: .13, castDuration: .13,
+    impact: [],
+    cast: [noise(.32, 1250, { attack: .014, decay: 5 }), tone(.13, 118, 167, { attack: .012, decay: 5 })],
+    tail: [],
+  },
   ram: {
     duration: .30,
     impact: [tone(.85, 160, 48, { decay: 7 }), noise(.9, 1100, { duration: .09, decay: 6 }), metal(.3, 273, { delay: .018, decay: 8 })],

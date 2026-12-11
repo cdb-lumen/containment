@@ -932,3 +932,57 @@ body:not([data-state=playing]) #hud button { pointer-events: none; }
   letter-spacing: -0.01em;
 }
 .siege-label[data-mode=cover] { font-size: clamp(16px, 2.2vw, 36px); letter-spacing: -0.01em; }
+
+#hud [data-ability][data-state=empty] { outline: 1px solid #9aa6b255; outline-offset: -1px; border-radius: 4px; color: var(--muted); }
+#hud [data-ability][data-state=empty] :is(.dial-progress,.dash-pips,.dash-duration,.overdrive-duration,.overdrive-meter,.overdrive-top > span) { display: none; }
+#hud .overdrive-slot[data-state=empty] .overdrive-body { grid-column: 1 / -1; }
+#hud [data-ability] .ability-icon { color: var(--ability-color); }
+#hud .ability-slot[data-state=cooling] .dial-progress { stroke: var(--ability-color); }
+#hud .overdrive-meter i { background: var(--ability-color); }
+.division-boon-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; color: var(--division); border: 1px solid currentColor; border-radius: 3px; }
+.division-boon-chip .icon { width: 14px; height: 14px; }
+.division-boon-chip i { color: var(--rarity); font-style: normal; }
+.division-resonance { display: inline-flex; align-items: center; gap: 4px; }
+.division-resonance > span { width: 7px; height: 7px; border: 1px solid var(--division); border-radius: 50%; }
+.division-resonance > [data-resonant=true] { background: var(--division); box-shadow: 0 0 5px var(--division); }
+
+#hud :is(#capstone-strip, #work-strip):not([hidden]) { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 5px; }
+#hud :is(#capstone-strip > span, #work-strip > .work-chip) {
+  position: relative; flex: 0 1 19px; min-width: 0; text-align: center;
+  font: 700 10px/17px var(--font-body); color: var(--division-a);
+  background: color-mix(in srgb, var(--division-b) calc(9% + var(--pulse, 0) * 55%), #111820);
+  border-bottom: 1px solid var(--division-b); pointer-events: auto;
+}
+#hud :is(#capstone-strip > span:is(:hover, :focus-visible), #work-strip > .work-chip:hover)::after {
+  content: attr(data-label); position: absolute; z-index: 1; pointer-events: none;
+  top: 100%; right: 0; padding: 3px 6px; white-space: nowrap; color: var(--text); background: #111820;
+}
+#hud #work-strip { min-width: 0; }
+#hud #work-strip > .work-chip { flex: 0 0 19px; }
+#hud #work-strip > .work-readout {
+  flex: 1 1 0; min-width: 0; margin-left: 4px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; color: var(--text);
+  font: 700 11px/18px var(--font-body);
+}
+/* A card's first payoff of the run ("New: ...") takes its own row, so its name and number are never cut short. */
+#hud #work-strip[data-first]:not([hidden]) { flex-wrap: wrap; }
+#hud #work-strip[data-first] > .work-readout { flex: 0 0 100%; margin-left: 0; font-size: 12px; }
+#hud #capstone-callout {
+  position: fixed; top: var(--hud-inset); left: 50%; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 1px;
+  padding: 8px 22px 9px; max-width: 43vw; color: var(--text); background: #111820;
+  border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--division-a), var(--division-b)) 1;
+  text-align: center; font: 500 var(--text-sm)/1.3 var(--font-body);
+}
+#hud #capstone-callout[hidden] { display: none; }
+#hud #capstone-callout small { color: var(--muted); font: 700 var(--text-2xs)/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+#hud #capstone-callout b {
+  font: 700 clamp(20px, 1.6vw, 28px)/1.15 var(--font-display, var(--font-body));
+  background: linear-gradient(90deg, var(--division-a), var(--division-b)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hud #capstone-callout:not([hidden]) { animation: capstone-callout-in 260ms ease-out both; }
+  @keyframes capstone-callout-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+}
+
+#hud #room-hazard { width:fit-content; margin-top:4px; padding:2px 6px; border:1px solid #899ba9; background:#202d37; color:#eef4f8; font-size:clamp(11px,.8vw,15px); line-height:1.15; }

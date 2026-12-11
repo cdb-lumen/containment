@@ -174,6 +174,27 @@ export function botWaypoint(game: BotGame, target: Point): Point | null {
   return fallback;
 }
 
+/** Try a firing position instead of chasing the contact's occupied cell. */
+export function botFiringWaypoint(game: BotGame, target: Point, clear: (point:Point)=>boolean,
+  traverse: (point:Point)=>boolean): Point | null {
+  const {player}=game;
+  const candidates: Point[]=[];
+  for(const length of [24,48,90,160,240]){
+    for(let i=0;i<8;i++){
+      const angle=i*Math.PI/4;
+      const point={x:player.x+Math.cos(angle)*length,y:player.y+Math.sin(angle)*length};
+      if(!clear(point))continue;
+      if(canTraverseExpedition(game.geometry,player,point,player.radius)&&traverse(point))return point;
+      if(canOccupyExpedition(game.geometry,point,player.radius))candidates.push(point);
+    }
+  }
+  for(const point of candidates.sort((a,b)=>distance(a,player)-distance(b,player)||distance(a,target)-distance(b,target))){
+    const waypoint=botWaypoint(game,point);
+    if(waypoint&&distance(waypoint,player)>=8&&traverse(waypoint))return waypoint;
+  }
+  return null;
+}
+
 /** Shorten only blocked pursuit probes. A legal straight approach retains the normal look-ahead. */
 export function botPursuitLookAhead(game: BotGame, waypoint:Point, normal:number, requireProgress=false):number {
   const {player,geometry}=game;

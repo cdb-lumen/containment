@@ -1,0 +1,7 @@
+{
+  "name": "probe-hero", "size": [640, 640], "transparent": true, "samples": 24, "supersample": 1,
+  "subjects": [{"kind": "hero", "id": "hero", "rig": "breacher", "weapon": "shotgun"}],
+  "camera": {"mode": "orbit", "frame": "hero", "azimuth": 30, "elevation": 0, "lens": 60, "fill": 0.9, "fill_w": 0.95},
+  "lights": {"rig": "portrait", "accent": "breacher"},
+  "post": {"preset": "subject"}
+}

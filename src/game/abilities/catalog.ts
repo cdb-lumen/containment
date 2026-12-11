@@ -17,6 +17,7 @@ export const RIG_BURN_DAMAGE = 2;
 export const DASH_CHARGES = 2;
 export const DASH_RECHARGE_MS = 2_600;
 export const DASH_DISTANCE = 150;
+export const EVADE_DISTANCE = 130;
 export const DASH_DURATION_MS = 140;
 export const DASH_INVULNERABLE_MS = 220;
 export const PYRO_DASH_INVULNERABLE_MS = 400;
@@ -36,36 +37,42 @@ const dash = (
   ability({
     id, rig, slot: 'dash', element, name, summary, description,
     targeting: 'direction',
-    shape: { kind: 'dash', distance: rig==='pyro'?PYRO_DASH_DISTANCE:DASH_DISTANCE, width: 44 },
+    shape: { kind: 'dash', distance: id==='afterburn'?PYRO_DASH_DISTANCE:id==='evade'?EVADE_DISTANCE:DASH_DISTANCE, width: 44 },
     castMs: 0,
-    cooldownMs: rig==='pyro'?PYRO_DASH_RECHARGE_MS:DASH_RECHARGE_MS,
-    charges: DASH_CHARGES,
+    cooldownMs: id==='afterburn'?PYRO_DASH_RECHARGE_MS:DASH_RECHARGE_MS,
+    charges: id==='evade'?1:DASH_CHARGES,
     durationMs,
     range: 0,
-    stats: [{ label: 'Charges', value: String(DASH_CHARGES) }, { label: 'Recharge', value: seconds(rig==='pyro'?PYRO_DASH_RECHARGE_MS:DASH_RECHARGE_MS) }, ...extra],
+    stats: [{ label: 'Charges', value: String(id==='evade'?1:DASH_CHARGES) }, { label: 'Recharge', value: seconds(id==='afterburn'?PYRO_DASH_RECHARGE_MS:DASH_RECHARGE_MS) }, ...extra],
   });
 
 export const ABILITY_CATALOG: Readonly<Record<AbilityId, AbilityDefinition>> = Object.freeze({
+  // ── BUILT-IN ────────────────────────────────────────────────────────────────
+  evade: Object.freeze({...dash('evade', 'breacher', 'kinetic', 'Thruster Evade',
+    'Dash clear of danger.',
+    'Dash in your movement direction. You cannot be hit while dashing. Carries no Division payload until a Division dash replaces it.',
+    0, [{ label: 'Distance', value: String(EVADE_DISTANCE) }, { label: 'Invulnerability', value: '0.22 s' }]), neutral: true as const}),
+
   // ── BREACHER ────────────────────────────────────────────────────────────────
   ram: dash('ram', 'breacher', 'kinetic', 'Ram',
     'Shove enemies aside or crush them against Bulwark.',
-    'Dash in your movement direction. You cannot be hit while dashing. Enemies you pass through take 18 damage and are shoved sideways and staggered. If your shove would hit Bulwark within 90 units, crush the enemy for 68 damage instead.',
-    0, [{ label: 'Damage', value: '18' }, { label: 'Bulwark crush', value: '68 damage' }]),
+    'Dash in your movement direction. You cannot be hit while dashing. Enemies you pass through take 28 damage, are shoved sideways and staggered for 0.4 seconds; a shove into a wall is a wall slam. If your shove would hit Bulwark within 90 units, crush the enemy for 68 damage instead.',
+    0, [{ label: 'Damage', value: '28' }, { label: 'Bulwark crush', value: '68 damage' }]),
   'seismic-slam': ability({
     id: 'seismic-slam', rig: 'breacher', slot: 'tactical', element: 'kinetic', name: 'Seismic Slam',
     summary: 'Shockwave that launches everything around you.',
-    description: 'Drive the rig into the deck. After a short wind-up a shockwave deals 90 damage and launches enemies outward. Launched enemies can slam into walls and trigger Breacher boons.',
+    description: 'Drive the rig into the deck. After a short wind-up a shockwave deals 90 damage and launches enemies outward. Enemies launched into a wall take up to 30 slam damage and are staggered for 0.3 seconds.',
     targeting: 'self', shape: { kind: 'circle', radius: 230 },
     castMs: 220, cooldownMs: 6_000, charges: 1, durationMs: 0, range: 0,
     stats: [{ label: 'Damage', value: '90' }, { label: 'Radius', value: '230' }, { label: 'Cooldown', value: seconds(6_000) }],
   }),
   bulwark: ability({
     id: 'bulwark', rig: 'breacher', slot: 'power', element: 'kinetic', name: 'Bulwark',
-    summary: 'Block enemies and spit, then crush enemies against the barricade with Ram.',
-    description: 'Project a wide barricade in front of you for 6 seconds. It blocks enemy movement and enemy projectiles. Your own shots pass through it. Ram enemies sideways into the barricade to crush them.',
+    summary: 'Launch enemies as the barricade erupts, then block enemies and spit.',
+    description: 'Erupt a wide barricade in front of you, damaging enemies it catches and throwing them forward. Enemies thrown into walls take a wall slam. The barricade blocks enemies and their projectiles, but your shots pass through it. Ram enemies sideways into it to crush them.',
     targeting: 'direction', shape: { kind: 'wall', length: 220, thickness: 18 },
-    castMs: 0, cooldownMs: 20_000, charges: 1, durationMs: 6_000, range: 70,
-    stats: [{ label: 'Duration', value: seconds(6_000) }, { label: 'Width', value: '220' }, { label: 'Ram crush', value: '+50 damage' }, { label: 'Cooldown', value: seconds(20_000) }],
+    castMs: 0, cooldownMs: 16_000, charges: 1, durationMs: 6_000, range: 70,
+    stats: [{ label: 'Duration', value: seconds(6_000) }, { label: 'Width', value: '220' }, { label: 'Eruption', value: '65 damage' }, { label: 'Cooldown', value: seconds(16_000) }],
   }),
   railbreaker: ability({
     id: 'railbreaker', rig: 'breacher', slot: 'overdrive', element: 'kinetic', name: 'Railbreaker',
@@ -79,28 +86,28 @@ export const ABILITY_CATALOG: Readonly<Record<AbilityId, AbilityDefinition>> = O
   // ── CRYO ────────────────────────────────────────────────────────────────────
   'frost-trail': dash('frost-trail', 'cryo', 'cryo', 'Frost Trail',
     'Dash and leave a strip of chilling frost.',
-    'Dash in your movement direction. You cannot be hit while dashing. The path freezes over for 2.5 seconds and chills enemies that cross it.',
+    'Dash in your movement direction. You cannot be hit while dashing. The path freezes over for 2.5 seconds and applies two chill stacks per pulse to enemies that cross it.',
     2_500, [{ label: 'Frost', value: seconds(2_500) }]),
   'cryo-nova': ability({
     id: 'cryo-nova', rig: 'cryo', slot: 'tactical', element: 'cryo', name: 'Cryo Nova',
-    summary: 'Ring of cold. Chills hard; freezes the already chilled.',
-    description: 'Vent coolant in a ring around you: 30 damage and heavy chill. Enemies that were already chilled are frozen solid for 1.5 seconds.',
+    summary: 'Flash-freeze nearby enemies and keep chilled targets frozen longer.',
+    description: 'Vent coolant in a ring around you: 45 damage, heavy chill and a 0.6-second flash freeze. Enemies that were already chilled instead take 100 damage and freeze for 2.4 seconds.',
     targeting: 'self', shape: { kind: 'circle', radius: 210 },
-    castMs: 0, cooldownMs: 12_000, charges: 1, durationMs: 0, range: 0,
-    stats: [{ label: 'Damage', value: '30' }, { label: 'Freeze', value: seconds(1_500) }, { label: 'Cooldown', value: seconds(12_000) }],
+    castMs: 0, cooldownMs: 7_500, charges: 1, durationMs: 0, range: 0,
+    stats: [{ label: 'Damage', value: '45 / 100 chilled' }, { label: 'Freeze', value: seconds(2_400) }, { label: 'Cooldown', value: seconds(7_500) }],
   }),
   glacier: ability({
     id: 'glacier', rig: 'cryo', slot: 'power', element: 'cryo', name: 'Glacier',
-    summary: 'Raise an ice wall. Press F again to shatter it early.',
-    description: 'Raise a wall of ice at the cursor for 5 seconds. It blocks enemies and enemy projectiles. Press F again to shatter all active walls for 100 damage each. Walls that expire or break shatter for 45 damage. Both bursts chill nearby enemies.',
+    summary: 'Raise an ice wall and press F again to shatter it early.',
+    description: 'Raise a wall of ice at the cursor for 5 seconds. It blocks enemies and enemy projectiles. Press F again to shatter all active walls for 100 damage each. Walls that expire or break shatter for 45 damage. Both bursts chill nearby enemies and deal 60 bonus damage to enemies that were already chilled.',
     targeting: 'point', shape: { kind: 'wall', length: 200, thickness: 26 },
-    castMs: 150, cooldownMs: 18_000, charges: 1, durationMs: 5_000, range: 420,
-    stats: [{ label: 'Duration', value: seconds(5_000) }, { label: 'Manual shatter', value: '100' }, { label: 'Passive shatter', value: '45' }, { label: 'Cooldown', value: seconds(18_000) }],
+    castMs: 150, cooldownMs: 14_000, charges: 1, durationMs: 5_000, range: 420,
+    stats: [{ label: 'Duration', value: seconds(5_000) }, { label: 'Manual shatter', value: '100' }, { label: 'Passive shatter', value: '45' }, { label: 'Cooldown', value: seconds(14_000) }],
   }),
   whiteout: ability({
     id: 'whiteout', rig: 'cryo', slot: 'overdrive', element: 'cryo', name: 'Whiteout',
-    summary: 'A blizzard follows you. Frozen enemies shatter.',
-    description: 'For 8 seconds a blizzard rages around you: constant chill and damage, a freeze pulse every 2 seconds, and enemies killed while frozen shatter for area damage. One activation per ordinary story room; charge carries between rooms.',
+    summary: 'Carry a blizzard with you that shatters frozen enemies.',
+    description: 'For 8 seconds a blizzard rages around you: constant chill and damage, a freeze pulse every 1.5 seconds, and enemies killed while frozen shatter for area damage. One activation per ordinary story room; charge carries between rooms.',
     targeting: 'self', shape: { kind: 'circle', radius: 300 },
     castMs: 0, cooldownMs: 0, charges: 1, durationMs: 8_000, range: 0,
     stats: [{ label: 'Duration', value: seconds(8_000) }, { label: 'Radius', value: '300' }],
@@ -121,7 +128,7 @@ export const ABILITY_CATALOG: Readonly<Record<AbilityId, AbilityDefinition>> = O
   }),
   'napalm-charge': ability({
     id: 'napalm-charge', rig: 'pyro', slot: 'power', element: 'pyro', name: 'Napalm Charge',
-    summary: 'Lob a canister. The pool keeps burning.',
+    summary: 'Lob a canister that leaves a burning pool.',
     description: 'Lob a canister to the cursor. It bursts into a burning pool for 5 seconds, dealing 6.5 damage every 0.25 seconds and igniting everything standing in it. Native rig burn deals 2 damage every 0.25 seconds for 1.5 seconds; refreshing preserves its tick cadence.',
     targeting: 'point', shape: { kind: 'circle', radius: 120 },
     castMs: 150, cooldownMs: 12_000, charges: 1, durationMs: 5_000, range: 480,
@@ -158,9 +165,10 @@ export const ABILITY_CATALOG: Readonly<Record<AbilityId, AbilityDefinition>> = O
     stats: [{ label: 'Duration', value: seconds(9_000) }, { label: 'Zap', value: '26' }, { label: 'Cooldown', value: seconds(18_000) }],
   }),
   overclock: ability({
-    id: 'overclock', rig: 'arc', slot: 'overdrive', element: 'arc', name: 'Overclock',
+    // Display name only: the id stays `overclock` for saves. "Overclock" in the draft means the Module that levels a boon.
+    id: 'overclock', rig: 'arc', slot: 'overdrive', element: 'arc', name: 'Time Dilation',
     summary: 'Time slows for everything except you.',
-    description: 'For 6 seconds enemies and their projectiles move in slow motion while you do not. You fire faster, reload instantly and spend no ammunition. One activation per ordinary story room; charge carries between rooms.',
+    description: 'For 6 seconds enemies and their projectiles move at 30% speed while you move normally. Your magazine is refilled, you fire 50% faster and shots cost no ammunition; rockets still do. One activation per ordinary story room; charge carries between rooms.',
     targeting: 'self', shape: { kind: 'circle', radius: 0 },
     castMs: 0, cooldownMs: 0, charges: 1, durationMs: 6_000, range: 0,
     stats: [{ label: 'Duration', value: seconds(6_000) }, { label: 'Enemy speed', value: '30%' }],
@@ -191,7 +199,7 @@ export const RIG_CATALOG: Readonly<Record<RigId, RigDefinition>> = Object.freeze
   arc: rig({
     id: 'arc', element: 'arc', name: 'Arc', tagline: 'Tempo and chains',
     description: 'Lightning that jumps, gadgets that hold a lane, and a clock that runs for you alone.',
-    boonPath: 'Reactor cycling',
+    boonPath: 'Voltaic relays',
     abilities: { dash: 'static-step', tactical: 'overload', power: 'tesla-pylon', overdrive: 'overclock' },
   }),
 });
@@ -199,4 +207,6 @@ export const RIG_CATALOG: Readonly<Record<RigId, RigDefinition>> = Object.freeze
 export const RIG_IDS = Object.freeze(Object.keys(RIG_CATALOG) as RigId[]);
 export const ABILITY_SLOTS = Object.freeze(['dash', 'tactical', 'power', 'overdrive'] as const satisfies readonly AbilitySlot[]);
 /** Default desktop key label per slot, for HUD keycaps. */
+/** The dash every marine starts with; Division dashes replace it. */
+export const NEUTRAL_DASH: AbilityId = 'evade';
 export const ABILITY_KEYS: Readonly<Record<AbilitySlot, string>> = Object.freeze({ dash: 'SHIFT', tactical: 'Q', power: 'F', overdrive: 'V' });

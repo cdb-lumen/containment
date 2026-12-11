@@ -1,0 +1,7 @@
+{
+  "name": "probe-shotgun", "size": [640, 360], "transparent": true, "samples": 16, "supersample": 1,
+  "subjects": [{"kind": "weapon", "id": "w", "weapon": "shotgun"}],
+  "camera": {"mode": "orbit", "frame": "w", "azimuth": 25, "elevation": 15, "lens": 60, "fill": 0.8, "fill_w": 0.9},
+  "lights": {"rig": "product", "accent": "breacher", "gain": 2.5},
+  "post": {"preset": "subject"}
+}

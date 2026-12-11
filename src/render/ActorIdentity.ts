@@ -29,6 +29,9 @@ export const CREATURE_DECK_TINTS: Readonly<Partial<Record<string, DeckPigment>>>
 };
 export const RIG_ACCENTS = Object.freeze({breacher:0xffd063,cryo:0x7fd6ff,pyro:0xff7a2e,arc:0xb79cff});
 
+export const NEUTRAL_RIG_ACCENT = 0xaebbc4;
+export const rigAccent = (rig: string | null) => RIG_ACCENTS[rig as keyof typeof RIG_ACCENTS] ?? NEUTRAL_RIG_ACCENT;
+
 export type ActorPart = {
   position:[number,number,number];
   scale:[number,number,number];
@@ -320,7 +323,7 @@ export function alienIdentity(root:T.Group,kind:string,span:number,height:number
 }
 
 /** Rig lamps mount on the torso and shoulders, leaving the original marine/weapon silhouette intact. */
-export function marineIdentity(root:T.Group) {
+export function marineIdentity(root:T.Group): {setRig(rig:string|null):void; prepareRigVariants?():()=>void} {
   const original=originalMarineRig(root);if(original)return original;
   const parts:Part[]=[
     {position:[-.29,1.52,.005],scale:[.09,.012,.045],role:0,shape:'seam'},
@@ -335,15 +338,15 @@ export function marineIdentity(root:T.Group) {
     {position:[0,1.78,.12],scale:[.12,.012,.035],role:0,shape:'seam'},
   ];
   parts.push(...marineRigAnatomy());
-  const material=new T.ShaderMaterial({uniforms:{rigKind:{value:13},rigColor:{value:new T.Color(RIG_ACCENTS.breacher)}},vertexShader:'attribute float identityRole;varying vec3 n;varying float role;void main(){role=identityRole;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float rigKind;uniform vec3 rigColor;varying vec3 n;varying float role;void main(){if(role>12.5&&abs(role-rigKind)>.25)discard;vec3 color=role<.5?vec3(.65,.93,1.0):role>12.5?mix(vec3(.09,.16,.19),rigColor,.22):rigColor;float facing=abs(normalize(n).z);float light=role<.5?.40:.48+.32*smoothstep(.35,.55,facing);gl_FragColor=vec4(color*light,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>}'});
+  const material=new T.ShaderMaterial({uniforms:{rigKind:{value:12},rigColor:{value:new T.Color(NEUTRAL_RIG_ACCENT)}},vertexShader:'attribute float identityRole;varying vec3 n;varying float role;void main(){role=identityRole;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform float rigKind;uniform vec3 rigColor;varying vec3 n;varying float role;void main(){if(role>12.5&&abs(role-rigKind)>.25)discard;vec3 color=role<.5?vec3(.65,.93,1.0):role>12.5?mix(vec3(.09,.16,.19),rigColor,.22):rigColor;float facing=abs(normalize(n).z);float light=role<.5?.40:.48+.32*smoothstep(.35,.55,facing);gl_FragColor=vec4(color*light,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>}'});
   material.userData.actorMaterial=true;
   const mesh=new T.Mesh(identityGeometry('k7-marine-physical-rigs',parts,root),material);mesh.name='marine-rig-accents';root.add(mesh);
   const ribs=root.getObjectByName('ribs');if(ribs){root.updateMatrixWorld(true);ribs.attach(mesh);}
-  let current='';
+  let current: string | null = null;
   const vertexPosition=mesh.getVertexPosition;
   mesh.getVertexPosition=function(index:number,target:T.Vector3){
     const role=mesh.geometry.getAttribute('identityRole').getX(index);
     return role>12.5&&Math.abs(role-material.uniforms.rigKind.value)>.25?target.set(0,1.4,0):vertexPosition.call(this,index,target);
   };
-  return {setRig(rig:string){if(rig===current)return;current=rig;material.uniforms.rigKind.value=13+Math.max(0,['breacher','cryo','pyro','arc'].indexOf(rig));material.uniforms.rigColor.value.setHex(RIG_ACCENTS[rig as keyof typeof RIG_ACCENTS]??RIG_ACCENTS.breacher);}};
+  return {setRig(rig:string|null){if(rig===current)return;current=rig;material.uniforms.rigKind.value=13+['breacher','cryo','pyro','arc'].indexOf(rig??'');material.uniforms.rigColor.value.setHex(rigAccent(rig));}};
 }

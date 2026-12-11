@@ -1,0 +1,247 @@
+/* World-anchored capstone marks. CapstoneFeedback supplies position, eased progress and fade.
+   Steam cloud, forked bolt, flying shards, plasma orb, eruption fan, floor echoes,
+   closing dashed ring, expanding wave, flame pillar and linked diamond. */
+#hud #capstone-bursts { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+#hud .capstone-burst { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: var(--fade, 0); will-change: transform, opacity; }
+#hud .capstone-burst[hidden] { display: none; }
+#hud .capstone-burst i {
+  position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%;
+  box-sizing: border-box;
+  transform: scale(calc(.3 + .7 * var(--p, 0)));
+}
+#hud .capstone-burst:is([data-shape="out"], [data-shape="in"]) i {
+  border: 3px solid var(--division-a);
+}
+#hud .capstone-burst[data-shape="out"] i { transform: scale(calc(.3 + 1.6 * var(--p, 0))); }
+#hud .capstone-burst[data-shape="in"] i { transform: scale(calc(1.9 - 1.5 * var(--p, 0))); border-style: dashed; }
+#hud .capstone-burst[data-shape="pillar"] i {
+  left: -32px; top: -204px; width: 64px; height: 214px; border: 0; border-radius: 0; box-shadow: none;
+  clip-path: polygon(50% 0, 63% 32%, 78% 64%, 100% 100%, 0 100%, 22% 64%, 37% 32%);
+  background: linear-gradient(to top, color-mix(in srgb, var(--division-a) 50%, #fff) 0, var(--division-a) 26%, color-mix(in srgb, var(--division-b) 78%, transparent) 72%, transparent);
+  transform-origin: 50% 100%; transform: scaleY(calc(.15 + .85 * var(--p, 0)));
+}
+#hud .capstone-burst[data-shape="steam"] i {
+  left: -78px; top: -78px; width: 156px; height: 156px; border: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--division-b) 52%, transparent) 0 16%, #eef5f899 30%, #eef5f866 58%, transparent 72%);
+
+  transform: scale(calc(.35 + .8 * var(--p, 0)));
+}
+#hud .capstone-burst[data-shape="bolt"] i {
+  left: -38px; top: -91px; width: 76px; height: 94px; border-radius: 0;
+  background: linear-gradient(130deg, var(--division-a) 42%, color-mix(in srgb, var(--division-b) 65%, white));
+  clip-path: polygon(76% 0, 40% 43%, 67% 38%, 18% 100%, 37% 56%, 7% 66%, 48% 0);
+  transform-origin: 18% 100%;
+}
+#hud .capstone-burst[data-shape="shards"] i {
+  left: -65px; top: -60px; width: 130px; height: 120px; border-radius: 0;
+  background: linear-gradient(45deg, var(--division-a), color-mix(in srgb, var(--division-b) 75%, white));
+  /* Each triangle returns to its base along the same edge, leaving the impact centre open. */
+  clip-path: polygon(50% 50%, 32% 32%, 4% 5%, 23% 36%, 32% 32%, 50% 50%,
+    55% 27%, 66% 0, 61% 30%, 55% 27%, 50% 50%, 72% 45%, 100% 32%, 75% 53%, 72% 45%, 50% 50%,
+    60% 70%, 79% 100%, 67% 66%, 60% 70%, 50% 50%, 29% 61%, 0 83%, 33% 69%, 29% 61%, 50% 50%);
+}
+#hud .capstone-burst[data-shape="orb"] i {
+  left: -44px; top: -92px; width: 88px; height: 88px; border: 3px solid var(--division-b); box-shadow: 0 0 0 3px #111820b3;
+  background: radial-gradient(circle at 42% 38%, color-mix(in srgb, var(--division-a) 35%, white) 0 12%,
+    var(--division-a) 24%, color-mix(in srgb, var(--division-b) 70%, #111820) 52%, #111820b3 70%);
+}
+#hud .capstone-burst[data-shape="orb"] i::after {
+  content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid var(--division-a); box-shadow: 0 0 0 2px #11182099;
+}
+#hud .capstone-burst[data-shape="fan"] i {
+  left: -64px; top: -110px; width: 128px; height: 111px; border-radius: 0; transform-origin: bottom;
+  background: linear-gradient(to top, var(--division-b), color-mix(in srgb, var(--division-a) 68%, transparent));
+  clip-path: polygon(50% 100%, 0 22%, 32% 48%, 24% 0, 49% 46%, 64% 4%, 62% 53%, 100% 16%);
+}
+#hud .capstone-burst[data-shape="echo"] i {
+  left: -84px; top: -12px; width: 168px; height: 37px; border: 2px solid var(--division-a);
+}
+#hud .capstone-burst[data-shape="echo"] i::after {
+  content: ""; position: absolute; inset: 6px 24px; border: 2px solid var(--division-b); border-radius: 50%;
+}
+#hud .capstone-burst[data-shape="network"] i {
+  left: -42px; top: -112px; width: 84px; height: 84px; border-radius: 0; border: 3px solid var(--division-a);
+  background: #111820a6; box-shadow: 0 0 0 3px #111820b3;
+  transform: rotate(45deg) scale(calc(.5 + .5 * var(--p, 0)));
+}
+#hud .capstone-burst[data-shape="network"] i::before {
+  content: ""; position: absolute; left: -9px; top: -9px; width: 14px; height: 14px; border-radius: 50%;
+  background: color-mix(in srgb, var(--division-b) 60%, white); box-shadow: 81px 0 color-mix(in srgb, var(--division-b) 60%, white), 0 81px color-mix(in srgb, var(--division-b) 60%, white), 81px 81px color-mix(in srgb, var(--division-b) 60%, white);
+}
+#hud .capstone-burst[data-shape="network"] i::after {
+  content: ""; position: absolute; inset: 22px; border: 2px solid var(--division-b);
+}
+#hud .capstone-burst span {
+  position: absolute; left: var(--tag-x, 0px); top: var(--tag-y, 52px); transform: translateX(-50%); padding: 3px 9px 4px; white-space: nowrap;
+  color: var(--text); background: #111820; border-bottom: 2px solid; border-image: linear-gradient(90deg, var(--division-a), var(--division-b)) 1;
+  font: 700 var(--text-xs, 12px)/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase;
+}
+#hud .capstone-burst[data-teach-return] span {
+  white-space: pre; text-align: center; text-transform: none;
+  font-size: 22px; letter-spacing: .01em;
+}
+#hud #capstone-strip .return-round-receipt {
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  padding-inline: 5px; background: #111820; color: var(--text);
+  font: 700 11px/17px var(--font-body);
+}
+/* First hit of a card picked this run: four corner brackets around the point of impact, in the card's Division colour. */
+#hud .capstone-burst[data-shape="card"] i {
+  left: -31px; top: -31px; width: 62px; height: 62px; border-radius: 0; --c: var(--division-a);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) left top / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) right top / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) right top / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) left bottom / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) left bottom / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) right bottom / 18px 3px no-repeat, linear-gradient(var(--c), var(--c)) right bottom / 3px 18px no-repeat;
+  filter: drop-shadow(0 0 2px #111820) drop-shadow(0 0 1px #111820);
+  transform: scale(calc(1.5 - .5 * var(--p, 0)));
+}
+/* A known card paying again: its silhouette at the point and its name close under it in the card's Division colour, no
+   brackets. Repeats paint under every other name, which keeps its text on top. */
+#hud .capstone-burst { z-index: 2; }
+#hud .capstone-burst[data-shape="card-echo"] { z-index: 1; }
+/* Every first-payoff name carries its card's silhouette, small and still, so a card in a stack of marks keeps its shape. A mark
+   stacked on an older one at the same point draws no brackets or big silhouette of its own. */
+#hud .capstone-burst span b.glyph { position: relative; display: inline-block; left: auto; top: auto; zoom: .5; margin-right: 10px; vertical-align: -6px; --p: 1; filter: none; }
+#hud .capstone-burst span small.label { font: inherit; letter-spacing: inherit; }
+#hud .capstone-burst[data-stacked] > i, #hud .capstone-burst[data-stacked] > b.glyph { display: none; }
+#hud .capstone-burst[data-shape="card-echo"] span {
+  padding: 2px 7px 3px; color: var(--division-a); background: rgba(17, 24, 32, .86); border-bottom: 0;
+  font-size: var(--text-2xs, 11px); letter-spacing: .1em;
+}
+/* Reduced motion keeps the silhouette, drawn at its final size with no growth. */
+@media (prefers-reduced-motion: reduce) { #hud .capstone-burst i { --p: 1; } }
+
+/* Resonant links use a dark plate so their silhouettes survive bright impacts. */
+#hud .capstone-burst:is([data-shape="flare"], [data-shape="crystal"], [data-shape="wave"], [data-shape="sparks"], [data-shape="streak"], [data-shape="cross"]) i {
+  background: #111820b3;
+}
+#hud .capstone-burst:is([data-shape="flare"], [data-shape="crystal"], [data-shape="wave"], [data-shape="sparks"], [data-shape="streak"], [data-shape="cross"]) i::before,
+#hud .capstone-burst:is([data-shape="crystal"], [data-shape="cross"]) i::after {
+  content: ""; position: absolute; inset: 9px;
+  background: linear-gradient(130deg, var(--division-a), var(--division-b));
+}
+#hud .capstone-burst[data-shape="flare"] i::before {
+  clip-path: polygon(50% 35%, 41% 20%, 52% 0, 60% 19%, 50% 35%, 65% 43%, 67% 25%, 92% 17%, 85% 40%, 65% 43%, 65% 58%, 83% 55%, 100% 72%, 78% 79%, 65% 58%, 51% 65%, 60% 82%, 48% 100%, 41% 82%, 51% 65%, 35% 58%, 31% 77%, 8% 84%, 16% 63%, 35% 58%, 35% 43%, 17% 44%, 0 28%, 23% 22%, 35% 43%);
+}
+#hud .capstone-burst[data-shape="crystal"] i {
+  clip-path: polygon(24% 4%, 76% 4%, 100% 50%, 76% 96%, 24% 96%, 0 50%);
+}
+#hud .capstone-burst[data-shape="crystal"] i::before,
+#hud .capstone-burst[data-shape="crystal"] i::after {
+  clip-path: polygon(24% 4%, 76% 4%, 100% 50%, 76% 96%, 24% 96%, 0 50%, 24% 4%, 28% 12%, 9% 50%, 28% 88%, 72% 88%, 91% 50%, 72% 12%, 28% 12%);
+}
+#hud .capstone-burst[data-shape="crystal"] i::after { inset: 26px; }
+#hud .capstone-burst[data-shape="wave"] i::before {
+  clip-path: polygon(10% 27%, 50% 0, 90% 27%, 90% 38%, 50% 13%, 10% 38%, 10% 27%, 10% 59%, 50% 32%, 90% 59%, 90% 70%, 50% 45%, 10% 70%, 10% 59%, 10% 89%, 50% 62%, 90% 89%, 90% 100%, 50% 75%, 10% 100%, 10% 89%);
+}
+#hud .capstone-burst[data-shape="sparks"] i::before {
+  clip-path: polygon(50% 39%, 39% 31%, 40% 22%, 48% 11%, 49% 20%, 57% 0, 63% 26%, 58% 36%, 50% 39%, 23% 87%, 7% 81%, 2% 72%, 15% 54%, 17% 66%, 25% 48%, 34% 76%, 29% 84%, 23% 87%, 73% 87%, 63% 79%, 63% 71%, 72% 58%, 73% 69%, 83% 51%, 92% 76%, 86% 85%, 73% 87%);
+}
+#hud .capstone-burst[data-shape="streak"] i::before {
+  clip-path: polygon(0 96%, 68% 24%, 87% 14%, 99% 23%, 100% 40%, 81% 57%);
+  background: linear-gradient(135deg, var(--division-a) 30%, var(--division-b) 56%, color-mix(in srgb, var(--division-b) 36%, white) 70%);
+}
+#hud .capstone-burst[data-shape="cross"] i::before,
+#hud .capstone-burst[data-shape="cross"] i::after {
+  clip-path: polygon(60% 2%, 82% 2%, 57% 42%, 71% 42%, 22% 98%, 42% 57%, 29% 57%);
+  transform: rotate(23deg);
+}
+#hud .capstone-burst[data-shape="cross"] i::after { transform: rotate(-67deg); background: var(--division-b); }
+
+#hud .capstone-burst:is([data-shape="split"], [data-shape="crescent"], [data-shape="clamp"], [data-shape="ram"]) i {
+  background: #111820b3;
+}
+#hud .capstone-burst:is([data-shape="split"], [data-shape="crescent"], [data-shape="clamp"], [data-shape="ram"]) i::before,
+#hud .capstone-burst:is([data-shape="split"], [data-shape="clamp"]) i::after {
+  content: ""; position: absolute; inset: 9px;
+  background: var(--division-a);
+}
+#hud .capstone-burst[data-shape="split"] i::before {
+  clip-path: polygon(25% 4%, 75% 4%, 88% 27%, 14% 75%, 0 50%);
+}
+#hud .capstone-burst[data-shape="split"] i::after {
+  clip-path: polygon(92% 34%, 100% 50%, 75% 96%, 25% 96%, 18% 82%);
+}
+#hud .capstone-burst[data-shape="crescent"] i::before {
+  border-radius: 50%;
+  mask: radial-gradient(circle at 21% 76%, transparent 54%, black 57%);
+}
+#hud .capstone-burst[data-shape="clamp"] i::before {
+  inset: 12px 13px 15px; background: none;
+  border: 5px solid var(--division-a); border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+}
+#hud .capstone-burst[data-shape="clamp"] i::after {
+  inset: auto 8px 11px; height: 13px;
+  background: radial-gradient(circle at 7px 50%, var(--division-a) 6px, transparent 7px),
+              radial-gradient(circle at calc(100% - 7px) 50%, var(--division-a) 6px, transparent 7px);
+}
+#hud .capstone-burst[data-shape="ram"] i::before {
+  clip-path: polygon(6% 6%, 77% 50%, 6% 94%, 28% 50%, 6% 6%, 83% 6%, 99% 6%, 99% 94%, 83% 94%, 83% 6%);
+}
+
+#hud .capstone-burst:is([data-shape="ice-teeth"], [data-shape="vent-strokes"]) i {
+  border: 0;
+  box-shadow: none;
+  transform: scale(calc(.76 + .42 * var(--p, 0)));
+}
+#hud .capstone-burst:is([data-shape="ice-teeth"], [data-shape="vent-strokes"]) i::before,
+#hud .capstone-burst:is([data-shape="ice-teeth"], [data-shape="vent-strokes"]) i::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+}
+#hud .capstone-burst[data-shape="ice-teeth"] i::before {
+  background: #7fd6ff;
+  clip-path: polygon(15% 83%, 26% 25%, 46% 12%, 46% 83%, 56% 83%, 62% 44%, 79% 26%, 88% 83%);
+}
+#hud .capstone-burst[data-shape="ice-teeth"] i::after {
+  background: #e8fbff;
+  clip-path: polygon(8% 82%, 92% 82%, 84% 93%, 16% 93%);
+}
+#hud .capstone-burst[data-shape="vent-strokes"] i::before {
+  background: #ff7a2e;
+  clip-path: polygon(24% 40%, 91% 10%, 70% 31%, 30% 46%, 100% 44%, 91% 56%, 30% 55%, 76% 75%, 69% 86%, 24% 61%);
+}
+#hud .capstone-burst[data-shape="vent-strokes"] i::after {
+  background: #e8fbff;
+  clip-path: polygon(12% 32%, 24% 38%, 24% 63%, 12% 70%);
+}
+#hud .capstone-burst[data-shape="vent-strokes"] i {
+  transform: rotate(var(--vent-angle, 0rad)) scale(calc(.76 + .42 * var(--p, 0)));
+}
+
+#hud .capstone-burst:is([data-shape="return-bolt"], [data-shape="vise-jaws"]) i {
+  border: 0;
+  box-shadow: none;
+  transform: rotate(var(--vent-angle, 0rad)) scale(calc(1.20 - .34 * var(--p, 0)));
+}
+#hud .capstone-burst:is([data-shape="return-bolt"], [data-shape="vise-jaws"]) i::before,
+#hud .capstone-burst:is([data-shape="return-bolt"], [data-shape="vise-jaws"]) i::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+}
+#hud .capstone-burst[data-shape="return-bolt"] i::before {
+  background: var(--mark-fill, #b79cff);
+  clip-path: polygon(12% 42%, 41% 42%, 53% 24%, 53% 43%, 73% 43%, 66% 24%, 100% 50%, 66% 76%, 73% 57%, 49% 57%, 35% 77%, 36% 57%, 12% 57%);
+}
+#hud .capstone-burst[data-shape="return-bolt"] i::after {
+  background: var(--mark-accent, #e8fbff);
+  clip-path: polygon(8% 38%, 21% 38%, 16% 62%, 3% 62%);
+}
+#hud .capstone-burst[data-shape="vise-jaws"] i::before {
+  background: #ffb454;
+  clip-path: polygon(8% 23%, 33% 23%, 33% 32%, 17% 32%, 17% 68%, 33% 68%, 33% 77%, 8% 77%, 8% 23%, 92% 23%, 92% 77%, 67% 77%, 67% 68%, 83% 68%, 83% 32%, 67% 32%, 67% 23%);
+}
+#hud .capstone-burst[data-shape="vise-jaws"] i::after {
+  background: #e8fbff;
+  clip-path: circle(7% at center);
+}
+
+/* A pad receipt is laid out beside the bodies it describes: its silhouette rides above its name instead of covering the point. */
+#hud .capstone-burst[data-beside] i {
+  left: calc(var(--tag-x, 0px) - 46px); top: calc(var(--tag-y, 52px) - 70px);
+  transform: scale(calc(.2 + .25 * var(--p, 0)));
+}

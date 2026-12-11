@@ -1,0 +1,63 @@
+{
+  "name": "portrait-breacher",
+  "size": [
+    1024,
+    1024
+  ],
+  "transparent": true,
+  "supersample": 2,
+  "samples": 128,
+  "subjects": [
+    {
+      "kind": "hero",
+      "id": "hero",
+      "rig": "breacher",
+      "weapon": "shotgun",
+      "attitude": [
+        [
+          "ribs",
+          8,
+          "pitch"
+        ],
+        [
+          "head",
+          -6,
+          "pitch"
+        ]
+      ],
+      "finish": {
+        "glow": 10
+      }
+    }
+  ],
+  "camera": {
+    "mode": "orbit",
+    "frame": "hero",
+    "azimuth": -15,
+    "elevation": -5,
+    "lens": 50,
+    "frame_z": [
+      0.47,
+      1.0
+    ],
+    "fill": 0.94,
+    "fill_w": 0.94,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "lights": {
+    "rig": "portrait",
+    "accent": "breacher",
+    "rim": "#7fd6ff",
+    "key": "#ffe6c8",
+    "gain": 2.0
+  },
+  "post": {
+    "preset": "subject",
+    "exposure": 0.0,
+    "fade_bottom": 0.75,
+    "fade_height": 0.3
+  }
+}

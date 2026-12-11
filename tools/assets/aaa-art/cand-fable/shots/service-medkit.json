@@ -1,0 +1,102 @@
+{
+  "name": "service-medkit",
+  "size": [
+    1120,
+    448
+  ],
+  "supersample": 2,
+  "samples": 128,
+  "subjects": [
+    {
+      "kind": "prop",
+      "id": "kit",
+      "prop": "medkit",
+      "yaw": 0
+    }
+  ],
+  "camera": {
+    "mode": "orbit",
+    "frame": "kit",
+    "azimuth": -28,
+    "elevation": 19,
+    "lens": 62,
+    "fill": 0.78,
+    "fill_w": 0.52,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "dof": {
+      "focus": "kit",
+      "fstop": 3.5
+    }
+  },
+  "set": {
+    "kind": "stage",
+    "strip": "#4fe3c4",
+    "accent": "#f2a52a",
+    "wall": 2.6,
+    "strip_height": 0.34,
+    "tray": {
+      "size": [
+        3.4,
+        2.0
+      ],
+      "height": 0.1
+    },
+    "items": [
+      {
+        "prop": "injector",
+        "at": [
+          1.15,
+          0.55
+        ],
+        "lying": true,
+        "yaw": 70
+      },
+      {
+        "prop": "injector",
+        "at": [
+          1.35,
+          0.2
+        ],
+        "lying": false
+      },
+      {
+        "prop": "injector",
+        "at": [
+          -1.25,
+          0.6
+        ],
+        "lying": true,
+        "yaw": -55
+      }
+    ],
+    "wall_glow": 28
+  },
+  "lights": {
+    "rig": "product",
+    "accent": "#4fe3c4",
+    "rim": "#bff7ff",
+    "key": "#fff1e0",
+    "scale": [
+      0.3,
+      1.3,
+      1.4,
+      1.6,
+      1,
+      0.6,
+      0.35
+    ]
+  },
+  "world": [
+    "#06121a",
+    0.5
+  ],
+  "post": {
+    "preset": "product",
+    "exposure": 0.2,
+    "haze": 0.03,
+    "dof_ink": true
+  }
+}

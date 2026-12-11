@@ -1,5 +1,5 @@
 import { COMBAT_SFX_CLIPS, ELEMENTAL_SFX_MAP, IMPACT_SFX_MAP } from './catalogs/combatSfx';
-import { ABILITY_SFX_CLIPS, resolveAbilityLoopSfx, resolveAbilitySfx, rigClipIds } from './catalogs/abilitySfx';
+import { ABILITY_SFX_CLIPS, resolveAbilityLoopSfx, resolveAbilitySfx, rigAbilityIds, rigClipIds } from './catalogs/abilitySfx';
 import { ALERT_SFX_MAP, CREATURE_ALERT_SFX_CLIPS, resolveEnemySfx } from './catalogs/creatureAndAlertSfx';
 import { ENVIRONMENT_SFX_MAP, ENVIRONMENT_UI_SFX_CLIPS, UI_SFX_MAP } from './catalogs/environmentAndUiSfx';
 import type { SfxClipSpec } from './sfxCatalogTypes';
@@ -10,7 +10,7 @@ export {
   ELEMENTAL_SFX_MAP,
   resolveAbilitySfx,
   resolveAbilityLoopSfx,
-  rigClipIds,
+  rigAbilityIds, rigClipIds,
   resolveEnemySfx,
   ALERT_SFX_MAP,
   UI_SFX_MAP,

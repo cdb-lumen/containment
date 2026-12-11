@@ -156,7 +156,7 @@ export function positionHudPanels(player: ScreenBox, width: number, height: numb
         if (clear)
             return true;
     }
-    const selectors = ['#status-hud', '#action-bar', '.vitals', '#boss-hud', '#radar-hud', '#hud-toasts'];
+    const selectors = ['#status-hud', '#action-bar', '.vitals', '#boss-hud', '#radar-hud', '#capstone-callout', '#hud-toasts'];
     const groups: Group[] = [];
     for (const selector of selectors) {
         const element = document.querySelector<HTMLElement>(selector);

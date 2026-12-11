@@ -201,10 +201,12 @@ export class BreacherPresentation implements AbilityPresentation {
     }
   }
 
+  hasLiveEffects(): boolean { return this.ramStartValid || (this.pressure?.seed === this.pressureSeed && this.pressure.live) || this.casts.some(p => p.live) || this.impacts.some(p => p.live) || this.barriers.some(p => p.id >= 0); }
+
   update(frame: AbilityFrame): void {
     if (this.disposed) return;
     const dt = Number.isFinite(frame.dt) ? Math.max(0, frame.dt) : 0;
-    if (this.ramStartValid) this.ramStartAge += dt;
+    if (this.ramStartValid && (this.ramStartAge += dt) > .5) this.ramStartValid = false;
     for (const enemy of frame.game?.enemies.snapshot.enemies ?? NO_ENEMIES) {
       let contact: (typeof this.contacts)[number] | undefined;
       for (const candidate of this.contacts) if (candidate.id === enemy.id) { contact = candidate; break; }
@@ -293,9 +295,8 @@ export class BreacherPresentation implements AbilityPresentation {
       this.pressure.x = x + nx * .25; this.pressure.z = z + nz * .25;
       this.pressure.mx = this.pressure.x; this.pressure.mz = this.pressure.z;
     }
-    // One pressure prow carried by the marine, with an asymmetric hot leading keel.
-    this.kit.draw('solid', x + nx * .65, .83, z + nz * .65,
-      1.6, 1.36, .12, STEEL, fade * .18, Math.PI / 2 - p.angle, .06);
+    // Forward kinetic shock arc and hot leading keel without an opaque block.
+    this.kit.sprite('impact', x + nx * .78, .85, z + nz * .78, 1.15, .95, CORE, fade * (this.kit.low ? .28 : .42), 0, 'light');
     for (let side = -1; side <= 1; side += 2) {
       this.kit.ribbon(x + sx * side * .75 + nx * .05, .38, z + sz * side * .75 + nz * .05,
         x + nx * 1.05, 1.05, z + nz * 1.05, side < 0 ? CORE : AMBER, .045, fade * .85, false);
@@ -313,10 +314,12 @@ export class BreacherPresentation implements AbilityPresentation {
   private drawRamArrival(p: Impact): void {
     const t = p.age / p.life, fade = 1 - t, nx = Math.cos(p.angle), nz = Math.sin(p.angle);
     const lead = .3 + t * .6, x = p.x + nx * lead, z = p.z + nz * lead;
-    // An upright forward cap and two dust shoulders retain a directional shove, never a new ground disc.
-    this.kit.draw('solid', x, .82, z, p.size * 2, 1.4 * (1 - t * .25), .52, STEEL, fade * .14, Math.PI / 2 - p.angle);
-    this.kit.sprite('impact', x + nx * .04, .82, z + nz * .04, p.size * .9, p.size * .72, AMBER, fade * (this.kit.low ? .36 : .55), 0, 'light');
+    // Twin shock-arc ribbons and impact flare retain a directional shove without an opaque block.
+    this.kit.sprite('impact', x + nx * .04, .82, z + nz * .04, p.size * 1.1, p.size * .88, AMBER, fade * (this.kit.low ? .38 : .58), 0, 'light');
     for (let side = -1; side <= 1; side += 2) {
+      const spread = p.size * .55;
+      this.kit.ribbon(x - nx * .12 - nz * side * spread, .56, z - nz * .12 + nx * side * spread,
+        x + nx * .24, 1.06, z + nz * .24, side < 0 ? CORE : AMBER, .048, fade * .78, false);
       const offset = side * p.size * .8;
       this.kit.draw('smoke', x - nz * offset, .4 + t * .25, z + nx * offset,
         .62 + t * .25, .48, .3, DUST, fade * .52);

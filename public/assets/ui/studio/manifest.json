@@ -1,7 +1,7 @@
 {
   "portrait-breacher": {
     "file": "portrait-breacher.png",
-    "bytes": 205232,
+    "bytes": 163091,
     "shot": {
       "source": "selection24",
       "rig": "breacher",
@@ -11,7 +11,7 @@
   },
   "portrait-cryo": {
     "file": "portrait-cryo.png",
-    "bytes": 140114,
+    "bytes": 160213,
     "shot": {
       "source": "selection24",
       "rig": "cryo",
@@ -21,7 +21,7 @@
   },
   "portrait-pyro": {
     "file": "portrait-pyro.png",
-    "bytes": 178276,
+    "bytes": 171672,
     "shot": {
       "source": "selection24",
       "rig": "pyro",
@@ -31,7 +31,7 @@
   },
   "portrait-arc": {
     "file": "portrait-arc.png",
-    "bytes": 144343,
+    "bytes": 166253,
     "shot": {
       "source": "selection24",
       "rig": "arc",
@@ -41,11 +41,11 @@
   },
   "reward-reserve-thruster": {
     "file": "reward-reserve-thruster.webp",
-    "bytes": 10786,
+    "bytes": 10588,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -59,20 +59,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -85,9 +87,9 @@
         "slot": "dash",
         "phase": "dash-end",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -97,123 +99,150 @@
   },
   "reward-slide-loader": {
     "file": "reward-slide-loader.webp",
-    "bytes": 10786,
+    "bytes": 9798,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.1,
       "subjects": [
         {
           "kind": "marine",
           "rig": "breacher",
           "weapon": "shotgun",
-          "pose": "ram",
-          "x": -1.25,
+          "pose": "fire",
+          "reload": 0.28,
+          "x": -1.15,
           "aim": 0.12
         },
         {
+          "kind": "pickup",
+          "id": "ammo",
+          "x": -0.15,
+          "z": 0.45,
+          "scale": 0.95
+        },
+        {
           "kind": "enemy",
-          "family": "crawler",
+          "family": "stalker",
           "pose": "hit",
           "x": 1.15,
-          "z": -0.6
+          "z": -0.2
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "x": 1.62,
+          "z": 0.48
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        -0.12,
+        0.72,
         0
       ],
       "deployables": [],
       "zones": [],
       "links": [],
-      "effect": {
-        "ability": "ram",
-        "rig": "breacher",
-        "element": "kinetic",
-        "slot": "dash",
-        "phase": "dash-end",
-        "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
-        "width": 52,
-        "radius": 70,
-        "durationMs": 700,
-        "maxTargets": 3
-      }
+      "effectFrames": 5,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "overload",
+          "x": -36,
+          "y": 0
+        },
+        {
+          "type": "boon",
+          "boon": "impact",
+          "x": 36,
+          "y": -4,
+          "targetX": 52,
+          "targetY": 14
+        }
+      ]
     }
   },
   "reward-tactical-salvage": {
     "file": "reward-tactical-salvage.webp",
-    "bytes": 20390,
+    "bytes": 9992,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.75,
       "subjects": [
         {
           "kind": "marine",
           "rig": "cryo",
           "weapon": "rifle",
-          "pose": "cryo-nova",
-          "x": -1.25,
-          "aim": 0.12
+          "pose": "fire",
+          "x": -1.38,
+          "aim": 0.14
+        },
+        {
+          "kind": "pickup",
+          "id": "ammo",
+          "x": 0.25,
+          "z": 0.55,
+          "scale": 1.15
+        },
+        {
+          "kind": "pickup",
+          "id": "credits",
+          "x": 0.75,
+          "z": 0.62,
+          "scale": 1.05
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "frozen",
-          "x": 1.15,
-          "z": -0.6
+          "x": 1.05,
+          "z": -0.42
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
           "x": 1.65,
-          "z": 0.45
+          "z": 0.15
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        0.05,
+        0.76,
         0
       ],
       "deployables": [],
       "zones": [],
       "links": [],
-      "effect": {
-        "ability": "cryo-nova",
-        "rig": "cryo",
-        "element": "cryo",
-        "slot": "tactical",
-        "phase": "impact",
-        "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
-        "width": 52,
-        "radius": 70,
-        "durationMs": 700,
-        "maxTargets": 3
-      }
+      "effectFrames": 5,
+      "rimColor": 9823231,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "shatter",
+          "x": 34,
+          "y": -12,
+          "radius": 48
+        },
+        {
+          "type": "boon",
+          "boon": "charge",
+          "x": -44,
+          "y": 0,
+          "durationMs": 600
+        }
+      ]
     }
   },
   "reward-drive-dynamo": {
     "file": "reward-drive-dynamo.webp",
-    "bytes": 25762,
+    "bytes": 25670,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -227,20 +256,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -253,9 +284,9 @@
         "slot": "overdrive",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -265,17 +296,18 @@
   },
   "reward-afterquake": {
     "file": "reward-afterquake.webp",
-    "bytes": 11686,
+    "bytes": 12200,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
           "rig": "breacher",
           "weapon": "shotgun",
           "pose": "seismic-slam",
+          "frame": 0.8,
           "x": -1.25,
           "aim": 0.12
         },
@@ -283,22 +315,34 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
+        },
+        {
+          "kind": "light",
+          "color": 16755282,
+          "intensity": 7,
+          "distance": 2.8,
+          "x": 1.1,
+          "y": 0.45,
+          "z": 0.1
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
+      "effectFrames": 16,
       "deployables": [],
       "zones": [],
       "links": [],
@@ -309,19 +353,28 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "impact",
+          "x": 38,
+          "y": 4,
+          "radius": 72
+        }
+      ]
     }
   },
   "reward-reinforced-bulwark": {
     "file": "reward-reinforced-bulwark.webp",
-    "bytes": 12220,
+    "bytes": 12242,
     "shot": {
       "width": 640,
       "height": 360,
@@ -339,20 +392,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [
@@ -382,9 +437,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -394,38 +449,40 @@
   },
   "reward-spreading-nova": {
     "file": "reward-spreading-nova.webp",
-    "bytes": 20404,
+    "bytes": 16416,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 5.05,
       "subjects": [
         {
           "kind": "marine",
           "rig": "cryo",
           "weapon": "rifle",
           "pose": "cryo-nova",
-          "x": -1.25,
+          "x": -1.55,
           "aim": 0.12
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "frozen",
-          "x": 1.15,
-          "z": -0.6
+          "burning": false,
+          "x": 1.45,
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
-          "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "pose": "frozen",
+          "burning": false,
+          "x": 1.95,
+          "z": 0.5
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        0.05,
+        0.82,
         0
       ],
       "deployables": [],
@@ -438,11 +495,11 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
-        "radius": 70,
+        "radius": 74,
         "durationMs": 700,
         "maxTargets": 3
       }
@@ -450,7 +507,7 @@
   },
   "reward-twin-glacier": {
     "file": "reward-twin-glacier.webp",
-    "bytes": 13282,
+    "bytes": 13546,
     "shot": {
       "width": 640,
       "height": 360,
@@ -468,20 +525,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "frozen",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [
@@ -527,9 +586,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -539,17 +598,18 @@
   },
   "reward-scorched-fan": {
     "file": "reward-scorched-fan.webp",
-    "bytes": 11722,
+    "bytes": 18382,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
           "rig": "pyro",
           "weapon": "rocket",
           "pose": "flashfire",
+          "frame": 0.45,
           "x": -1.25,
           "aim": 0.12
         },
@@ -557,24 +617,52 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
+        },
+        {
+          "kind": "light",
+          "color": 16745512,
+          "intensity": 9,
+          "distance": 2.6,
+          "x": 1.05,
+          "y": 0.55,
+          "z": 0.18
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
+      "effectFrames": 4,
       "deployables": [],
-      "zones": [],
+      "zones": [
+        {
+          "id": 1,
+          "ability": "flashfire",
+          "element": "pyro",
+          "shape": "circle",
+          "x": 34,
+          "y": 6,
+          "radius": 34,
+          "x2": 34,
+          "y2": 6,
+          "width": 0,
+          "remainingMs": 3800,
+          "durationMs": 5000,
+          "attached": false
+        }
+      ],
       "links": [],
       "effect": {
         "ability": "flashfire",
@@ -583,24 +671,33 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "arcRadians": 1.25,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "combustion",
+          "x": 36,
+          "y": 6,
+          "radius": 38
+        }
+      ]
     }
   },
   "reward-napalm-triplet": {
     "file": "reward-napalm-triplet.webp",
-    "bytes": 13060,
+    "bytes": 12098,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -614,20 +711,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -686,9 +785,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -698,43 +797,84 @@
   },
   "reward-forked-overload": {
     "file": "reward-forked-overload.webp",
-    "bytes": 11942,
+    "bytes": 12934,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.45,
       "subjects": [
         {
           "kind": "marine",
           "rig": "arc",
           "weapon": "plasma",
           "pose": "overload",
-          "x": -1.25,
-          "aim": 0.12
+          "x": -1.45,
+          "aim": 0.1
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.15,
-          "z": -0.6
+          "shocked": true,
+          "x": 0.72,
+          "z": -0.55
+        },
+        {
+          "kind": "enemy",
+          "family": "stalker",
+          "pose": "hit",
+          "shocked": true,
+          "x": 1.55,
+          "z": 0.05
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "shocked": true,
+          "x": 0.88,
+          "z": 0.68
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
       "zones": [],
-      "links": [],
+      "links": [
+        {
+          "id": 1,
+          "ability": "overload",
+          "element": "arc",
+          "x": -36,
+          "y": 0,
+          "targetX": 24,
+          "targetY": -18,
+          "width": 24
+        },
+        {
+          "id": 2,
+          "ability": "overload",
+          "element": "arc",
+          "x": 24,
+          "y": -18,
+          "targetX": 50,
+          "targetY": 2,
+          "width": 20
+        },
+        {
+          "id": 3,
+          "ability": "overload",
+          "element": "arc",
+          "x": 24,
+          "y": -18,
+          "targetX": 28,
+          "targetY": 22,
+          "width": 20
+        }
+      ],
       "effect": {
         "ability": "overload",
         "rig": "arc",
@@ -742,23 +882,23 @@
         "slot": "tactical",
         "phase": "link",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
-        "maxTargets": 3
+        "maxTargets": 5
       }
     }
   },
   "reward-twin-pylon": {
     "file": "reward-twin-pylon.webp",
-    "bytes": 15758,
+    "bytes": 15592,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -772,20 +912,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [
@@ -831,9 +973,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -843,7 +985,7 @@
   },
   "reward-siege-plow": {
     "file": "reward-siege-plow.webp",
-    "bytes": 12156,
+    "bytes": 12234,
     "shot": {
       "width": 640,
       "height": 360,
@@ -861,20 +1003,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [
@@ -904,9 +1048,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -916,17 +1060,18 @@
   },
   "reward-fault-line": {
     "file": "reward-fault-line.webp",
-    "bytes": 12366,
+    "bytes": 12418,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
           "rig": "breacher",
           "weapon": "shotgun",
           "pose": "seismic-slam",
+          "frame": 0.22,
           "x": -1.25,
           "aim": 0.12
         },
@@ -934,22 +1079,25 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
+      "effectFrames": 6,
       "deployables": [],
       "zones": [
         {
@@ -976,9 +1124,9 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -988,11 +1136,11 @@
   },
   "reward-shard-harvest": {
     "file": "reward-shard-harvest.webp",
-    "bytes": 11716,
+    "bytes": 10008,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 5.05,
       "subjects": [
         {
           "kind": "marine",
@@ -1032,8 +1180,8 @@
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        0.05,
+        0.82,
         0
       ],
       "deployables": [],
@@ -1077,7 +1225,7 @@
   },
   "reward-ice-road": {
     "file": "reward-ice-road.webp",
-    "bytes": 14394,
+    "bytes": 14518,
     "shot": {
       "width": 640,
       "height": 360,
@@ -1095,20 +1243,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "frozen",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -1137,9 +1287,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -1149,17 +1299,18 @@
   },
   "reward-ember-relay": {
     "file": "reward-ember-relay.webp",
-    "bytes": 11616,
+    "bytes": 17246,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.45,
       "subjects": [
         {
           "kind": "marine",
           "rig": "pyro",
           "weapon": "rocket",
           "pose": "flashfire",
+          "frame": 0.45,
           "x": -1.25,
           "aim": 0.12
         },
@@ -1167,24 +1318,43 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        -0.05,
+        0.72,
         0
       ],
+      "effectFrames": 5,
       "deployables": [],
-      "zones": [],
+      "zones": [
+        {
+          "id": 1,
+          "ability": "flashfire",
+          "element": "pyro",
+          "shape": "circle",
+          "x": 16,
+          "y": 0,
+          "radius": 34,
+          "x2": 16,
+          "y2": 0,
+          "width": 0,
+          "remainingMs": 3800,
+          "durationMs": 5000,
+          "attached": false
+        }
+      ],
       "links": [],
       "effect": {
         "ability": "flashfire",
@@ -1193,24 +1363,34 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "arcRadians": 1.25,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "rimColor": 16751424,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "burn",
+          "x": 16,
+          "y": 0,
+          "radius": 48
+        }
+      ]
     }
   },
   "reward-meltdown-core": {
     "file": "reward-meltdown-core.webp",
-    "bytes": 14282,
+    "bytes": 14158,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -1224,20 +1404,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -1266,9 +1448,9 @@
         "slot": "overdrive",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -1278,11 +1460,11 @@
   },
   "reward-pilgrim-pylon": {
     "file": "reward-pilgrim-pylon.webp",
-    "bytes": 13558,
+    "bytes": 13600,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -1296,20 +1478,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [
@@ -1339,9 +1523,9 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -1351,11 +1535,11 @@
   },
   "reward-live-wire": {
     "file": "reward-live-wire.webp",
-    "bytes": 12752,
+    "bytes": 13004,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -1369,20 +1553,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -1406,9 +1592,9 @@
         "slot": "tactical",
         "phase": "link",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -1418,17 +1604,18 @@
   },
   "reward-kinetic": {
     "file": "reward-kinetic.webp",
-    "bytes": 11648,
+    "bytes": 11676,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
           "rig": "breacher",
           "weapon": "shotgun",
           "pose": "seismic-slam",
+          "frame": 0.22,
           "x": -1.25,
           "aim": 0.12
         },
@@ -1436,22 +1623,25 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
+      "effectFrames": 6,
       "deployables": [],
       "zones": [],
       "links": [],
@@ -1462,9 +1652,9 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -1474,38 +1664,40 @@
   },
   "reward-cryo": {
     "file": "reward-cryo.webp",
-    "bytes": 20272,
+    "bytes": 16400,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 5.05,
       "subjects": [
         {
           "kind": "marine",
           "rig": "cryo",
           "weapon": "rifle",
           "pose": "cryo-nova",
-          "x": -1.25,
+          "x": -1.55,
           "aim": 0.12
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "frozen",
-          "x": 1.15,
-          "z": -0.6
+          "burning": false,
+          "x": 1.45,
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
-          "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "pose": "frozen",
+          "burning": false,
+          "x": 1.95,
+          "z": 0.5
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        0.05,
+        0.82,
         0
       ],
       "deployables": [],
@@ -1518,11 +1710,11 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
-        "radius": 70,
+        "radius": 74,
         "durationMs": 700,
         "maxTargets": 3
       }
@@ -1530,17 +1722,18 @@
   },
   "reward-pyro": {
     "file": "reward-pyro.webp",
-    "bytes": 11362,
+    "bytes": 17438,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
           "rig": "pyro",
           "weapon": "rocket",
           "pose": "flashfire",
+          "frame": 0.45,
           "x": -1.25,
           "aim": 0.12
         },
@@ -1548,22 +1741,25 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
+      "effectFrames": 4,
       "deployables": [],
       "zones": [],
       "links": [],
@@ -1574,9 +1770,9 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "arcRadians": 1.25,
         "radius": 70,
@@ -1587,11 +1783,11 @@
   },
   "reward-arc": {
     "file": "reward-arc.webp",
-    "bytes": 11966,
+    "bytes": 12046,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.2,
       "subjects": [
         {
           "kind": "marine",
@@ -1605,20 +1801,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
         -0.18,
-        0.68,
+        0.72,
         0
       ],
       "deployables": [],
@@ -1631,9 +1829,9 @@
         "slot": "tactical",
         "phase": "link",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
@@ -1643,208 +1841,292 @@
   },
   "reward-acid": {
     "file": "reward-acid.webp",
-    "bytes": 11916,
+    "bytes": 10388,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
-      "subjects": [
-        {
-          "kind": "marine",
-          "rig": "arc",
-          "weapon": "plasma",
-          "pose": "overload",
-          "x": -1.25,
-          "aim": 0.12
-        },
-        {
-          "kind": "enemy",
-          "family": "crawler",
-          "pose": "hit",
-          "x": 1.15,
-          "z": -0.6
-        },
-        {
-          "kind": "enemy",
-          "family": "crawler",
-          "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
-        }
-      ],
-      "focus": [
-        -0.18,
-        0.68,
-        0
-      ],
-      "deployables": [],
-      "zones": [],
-      "links": [],
-      "effect": {
-        "ability": "overload",
-        "rig": "arc",
-        "element": "arc",
-        "slot": "tactical",
-        "phase": "link",
-        "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
-        "width": 52,
-        "radius": 70,
-        "durationMs": 700,
-        "maxTargets": 3
-      }
-    }
-  },
-  "reward-universal": {
-    "file": "reward-universal.webp",
-    "bytes": 10786,
-    "shot": {
-      "width": 640,
-      "height": 360,
-      "span": 4.12,
-      "subjects": [
-        {
-          "kind": "marine",
-          "rig": "breacher",
-          "weapon": "shotgun",
-          "pose": "ram",
-          "x": -1.25,
-          "aim": 0.12
-        },
-        {
-          "kind": "enemy",
-          "family": "crawler",
-          "pose": "hit",
-          "x": 1.15,
-          "z": -0.6
-        },
-        {
-          "kind": "enemy",
-          "family": "crawler",
-          "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
-        }
-      ],
-      "focus": [
-        -0.18,
-        0.68,
-        0
-      ],
-      "deployables": [],
-      "zones": [],
-      "links": [],
-      "effect": {
-        "ability": "ram",
-        "rig": "breacher",
-        "element": "kinetic",
-        "slot": "dash",
-        "phase": "dash-end",
-        "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
-        "width": 52,
-        "radius": 70,
-        "durationMs": 700,
-        "maxTargets": 3
-      }
-    }
-  },
-  "reward-recovery": {
-    "file": "reward-recovery.webp",
-    "bytes": 20316,
-    "shot": {
-      "width": 640,
-      "height": 360,
-      "span": 4.12,
+      "span": 4.3,
       "subjects": [
         {
           "kind": "marine",
           "rig": "cryo",
           "weapon": "rifle",
-          "pose": "cryo-nova",
-          "x": -1.25,
-          "aim": 0.12
+          "pose": "fire",
+          "x": -1.35,
+          "aim": 0.06
         },
         {
-          "kind": "enemy",
-          "family": "crawler",
-          "pose": "frozen",
-          "x": 1.15,
-          "z": -0.6
+          "kind": "acid-pool",
+          "radius": 0.95,
+          "x": 1.05,
+          "z": 0.05
+        },
+        {
+          "kind": "ordnance",
+          "weapon": "acid",
+          "from": [
+            -0.45,
+            1.02,
+            -0.06
+          ],
+          "x": 0.98,
+          "y": 0.38,
+          "z": 0.04,
+          "shadow": 0
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "poisoned": true,
+          "x": 0.95,
+          "z": -0.42
+        },
+        {
+          "kind": "enemy",
+          "family": "spitter",
+          "pose": "hit",
+          "poisoned": true,
+          "x": 1.58,
+          "z": 0.46
+        },
+        {
+          "kind": "light",
+          "color": 9365560,
+          "intensity": 7,
+          "distance": 3.2,
+          "x": 1,
+          "y": 1.05,
+          "z": 0.15
         }
       ],
       "focus": [
-        -0.18,
+        0.05,
+        0.65,
+        0
+      ],
+      "deployables": [],
+      "zones": [],
+      "links": [],
+      "effectFrames": 4,
+      "rimColor": 9889845,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "poison",
+          "x": 34,
+          "y": 2,
+          "radius": 68
+        }
+      ]
+    }
+  },
+  "reward-universal": {
+    "file": "reward-universal.webp",
+    "bytes": 10082,
+    "shot": {
+      "width": 640,
+      "height": 360,
+      "span": 4.35,
+      "subjects": [
+        {
+          "kind": "marine",
+          "rig": "breacher",
+          "weapon": "shotgun",
+          "pose": "idle",
+          "x": -1.2,
+          "aim": 0.18
+        },
+        {
+          "kind": "ring",
+          "color": 10479871,
+          "radius": 0.82,
+          "x": -1.2,
+          "z": 0
+        },
+        {
+          "kind": "enemy",
+          "family": "crawler",
+          "pose": "hit",
+          "x": 1.05,
+          "z": -0.46
+        },
+        {
+          "kind": "enemy",
+          "family": "stalker",
+          "pose": "hit",
+          "x": 1.55,
+          "z": 0.42
+        },
+        {
+          "kind": "light",
+          "color": 10479871,
+          "intensity": 5.5,
+          "distance": 3.2,
+          "x": 0.1,
+          "y": 1.2,
+          "z": 0.2
+        }
+      ],
+      "focus": [
+        -0.1,
+        0.74,
+        0
+      ],
+      "deployables": [],
+      "zones": [],
+      "links": [],
+      "effectFrames": 5,
+      "rimColor": 11983336,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "field",
+          "x": -38,
+          "y": 0,
+          "radius": 58,
+          "durationMs": 2000
+        },
+        {
+          "type": "boon",
+          "boon": "blast",
+          "x": 36,
+          "y": -8,
+          "radius": 54
+        }
+      ]
+    }
+  },
+  "reward-recovery": {
+    "file": "reward-recovery.webp",
+    "bytes": 9562,
+    "shot": {
+      "width": 640,
+      "height": 360,
+      "span": 4.1,
+      "subjects": [
+        {
+          "kind": "marine",
+          "rig": "cryo",
+          "weapon": "rifle",
+          "pose": "idle",
+          "x": -1.18,
+          "aim": 0.18
+        },
+        {
+          "kind": "supply",
+          "id": "medkit",
+          "x": 0.58,
+          "z": -0.22,
+          "scale": 0.88,
+          "aim": 0.42
+        },
+        {
+          "kind": "pickup",
+          "id": "health",
+          "x": 1.35,
+          "z": 0.34,
+          "scale": 1.15
+        },
+        {
+          "kind": "ring",
+          "color": 6088872,
+          "radius": 0.88,
+          "x": -1.18,
+          "z": 0
+        },
+        {
+          "kind": "ring",
+          "color": 9106632,
+          "radius": 0.56,
+          "x": 0.92,
+          "z": 0.06
+        },
+        {
+          "kind": "light",
+          "color": 6746292,
+          "intensity": 6.5,
+          "distance": 3.4,
+          "x": 0.4,
+          "y": 1.1,
+          "z": 0.2
+        }
+      ],
+      "focus": [
+        -0.05,
         0.68,
         0
       ],
       "deployables": [],
       "zones": [],
       "links": [],
-      "effect": {
-        "ability": "cryo-nova",
-        "rig": "cryo",
-        "element": "cryo",
-        "slot": "tactical",
-        "phase": "impact",
-        "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
-        "width": 52,
-        "radius": 70,
-        "durationMs": 700,
-        "maxTargets": 3
-      }
+      "effectFrames": 4,
+      "rimColor": 7925948,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "leech",
+          "x": -38,
+          "y": 0,
+          "radius": 46
+        },
+        {
+          "type": "boon",
+          "boon": "shield",
+          "x": 28,
+          "y": 4,
+          "radius": 42
+        }
+      ]
     }
   },
   "reward-demolition": {
     "file": "reward-demolition.webp",
-    "bytes": 11628,
+    "bytes": 13640,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.45,
       "subjects": [
         {
           "kind": "marine",
           "rig": "breacher",
           "weapon": "shotgun",
           "pose": "seismic-slam",
-          "x": -1.25,
-          "aim": 0.12
+          "frame": 0.24,
+          "x": -1.35,
+          "aim": 0.1
+        },
+        {
+          "kind": "prop",
+          "kit": "industrial",
+          "name": "Prop_Crate_Large",
+          "x": 0.45,
+          "z": -0.55,
+          "scale": 0.42,
+          "aim": 0.35
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.15,
-          "z": -0.6
+          "x": 1.25,
+          "z": -0.4
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "x": 1.68,
+          "z": 0.48
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        -0.08,
+        0.75,
         0
       ],
+      "effectFrames": 7,
       "deployables": [],
       "zones": [],
       "links": [],
@@ -1855,50 +2137,59 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "impact",
+          "x": 32,
+          "y": 2,
+          "radius": 72
+        }
+      ]
     }
   },
   "reward-executioner": {
     "file": "reward-executioner.webp",
-    "bytes": 20312,
+    "bytes": 17494,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.85,
       "subjects": [
         {
           "kind": "marine",
           "rig": "cryo",
           "weapon": "rifle",
-          "pose": "cryo-nova",
-          "x": -1.25,
-          "aim": 0.12
+          "pose": "fire",
+          "x": -1.45,
+          "aim": 0.08
         },
         {
           "kind": "enemy",
-          "family": "crawler",
+          "family": "brute",
           "pose": "frozen",
-          "x": 1.15,
-          "z": -0.6
+          "x": 0.95,
+          "z": 0.04
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "x": 1.75,
+          "z": -0.55
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        0.05,
+        0.82,
         0
       ],
       "deployables": [],
@@ -1911,52 +2202,74 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
-        "radius": 70,
+        "radius": 74,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "effectFrames": 8,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "shatter",
+          "x": 30,
+          "y": 2,
+          "radius": 62
+        }
+      ]
     }
   },
   "reward-wildfire": {
     "file": "reward-wildfire.webp",
-    "bytes": 11748,
+    "bytes": 18792,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.35,
       "subjects": [
         {
           "kind": "marine",
           "rig": "pyro",
           "weapon": "rocket",
-          "pose": "flashfire",
-          "x": -1.25,
+          "pose": "afterburn",
+          "x": -1.32,
           "aim": 0.12
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.15,
-          "z": -0.6
+          "burning": true,
+          "x": 0.95,
+          "z": -0.42
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
-          "x": 1.65,
-          "z": 0.45
+          "burning": true,
+          "x": 1.48,
+          "z": 0.36
+        },
+        {
+          "kind": "light",
+          "color": 16743974,
+          "intensity": 7,
+          "distance": 3.2,
+          "x": 0.9,
+          "y": 1.1,
+          "z": 0.2
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        0,
+        0.72,
         0
       ],
+      "effectFrames": 4,
       "deployables": [],
       "zones": [],
       "links": [],
@@ -1967,24 +2280,34 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "arcRadians": 1.25,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "rimColor": 16751172,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "combustion",
+          "x": 32,
+          "y": -6,
+          "radius": 58
+        }
+      ]
     }
   },
   "reward-cycling": {
     "file": "reward-cycling.webp",
-    "bytes": 11880,
+    "bytes": 12440,
     "shot": {
       "width": 640,
       "height": 360,
-      "span": 4.12,
+      "span": 4.25,
       "subjects": [
         {
           "kind": "marine",
@@ -1998,20 +2321,22 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
-        -0.18,
-        0.68,
+        -0.12,
+        0.72,
         0
       ],
       "deployables": [],
@@ -2024,14 +2349,36 @@
         "slot": "tactical",
         "phase": "link",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
-      }
+      },
+      "cameraDirection": [
+        3.2,
+        2.5,
+        6.2
+      ],
+      "effectFrames": 6,
+      "extraEffects": [
+        {
+          "x": 1.15,
+          "z": -0.55,
+          "event": {
+            "ability": "static-step",
+            "rig": "arc",
+            "element": "arc",
+            "slot": "dash",
+            "phase": "dash-end",
+            "angle": 0.18,
+            "targetX": 22,
+            "targetY": -12
+          }
+        }
+      ]
     }
   },
   "service-heal": {
@@ -2131,7 +2478,7 @@
   },
   "service-reroll": {
     "file": "service-reroll.webp",
-    "bytes": 4702,
+    "bytes": 4710,
     "shot": {
       "width": 560,
       "height": 224,
@@ -2188,7 +2535,7 @@
   },
   "weapon-pistol": {
     "file": "weapon-pistol.webp",
-    "bytes": 9490,
+    "bytes": 9462,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2206,7 +2553,7 @@
   },
   "weapon-rifle": {
     "file": "weapon-rifle.webp",
-    "bytes": 12314,
+    "bytes": 12336,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2224,7 +2571,7 @@
   },
   "weapon-shotgun": {
     "file": "weapon-shotgun.webp",
-    "bytes": 12488,
+    "bytes": 12492,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2242,7 +2589,7 @@
   },
   "weapon-plasma": {
     "file": "weapon-plasma.webp",
-    "bytes": 13394,
+    "bytes": 13402,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2260,7 +2607,7 @@
   },
   "weapon-rocket": {
     "file": "weapon-rocket.webp",
-    "bytes": 13020,
+    "bytes": 13022,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2278,7 +2625,7 @@
   },
   "lesson-crawler": {
     "file": "lesson-crawler.webp",
-    "bytes": 8160,
+    "bytes": 7760,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2310,7 +2657,7 @@
   },
   "lesson-stalker": {
     "file": "lesson-stalker.webp",
-    "bytes": 6608,
+    "bytes": 5942,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2347,7 +2694,7 @@
   },
   "lesson-spitter": {
     "file": "lesson-spitter.webp",
-    "bytes": 9282,
+    "bytes": 8908,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2385,7 +2732,7 @@
   },
   "lesson-brute": {
     "file": "lesson-brute.webp",
-    "bytes": 11280,
+    "bytes": 10118,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2417,7 +2764,7 @@
   },
   "lesson-carrier": {
     "file": "lesson-carrier.webp",
-    "bytes": 10490,
+    "bytes": 9660,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2449,7 +2796,7 @@
   },
   "lesson-warden": {
     "file": "lesson-warden.webp",
-    "bytes": 10828,
+    "bytes": 9186,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2482,7 +2829,7 @@
   },
   "lesson-matron": {
     "file": "lesson-matron.webp",
-    "bytes": 9400,
+    "bytes": 9328,
     "shot": {
       "width": 640,
       "height": 360,
@@ -2515,7 +2862,7 @@
   },
   "route-legacy-queen": {
     "file": "route-legacy-queen.webp",
-    "bytes": 10290,
+    "bytes": 14672,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2528,6 +2875,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2535,7 +2884,7 @@
   },
   "route-threat-crawler": {
     "file": "route-threat-crawler.webp",
-    "bytes": 12556,
+    "bytes": 17098,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2548,6 +2897,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2555,7 +2906,7 @@
   },
   "route-threat-stalker": {
     "file": "route-threat-stalker.webp",
-    "bytes": 10344,
+    "bytes": 15956,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2568,6 +2919,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2575,7 +2928,7 @@
   },
   "route-threat-spitter": {
     "file": "route-threat-spitter.webp",
-    "bytes": 10884,
+    "bytes": 16808,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2588,6 +2941,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2595,7 +2950,7 @@
   },
   "route-threat-brute": {
     "file": "route-threat-brute.webp",
-    "bytes": 11938,
+    "bytes": 16714,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2608,6 +2963,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2615,7 +2972,7 @@
   },
   "route-threat-carrier": {
     "file": "route-threat-carrier.webp",
-    "bytes": 14868,
+    "bytes": 21888,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2628,6 +2985,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2635,7 +2994,7 @@
   },
   "route-threat-warden": {
     "file": "route-threat-warden.webp",
-    "bytes": 12328,
+    "bytes": 16710,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2649,6 +3008,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2656,7 +3017,7 @@
   },
   "route-threat-matron": {
     "file": "route-threat-matron.webp",
-    "bytes": 16722,
+    "bytes": 21498,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -2670,6 +3031,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2677,17 +3040,17 @@
   },
   "route-awakening-bay": {
     "file": "route-awakening-bay.webp",
-    "bytes": 15742,
+    "bytes": 15302,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 4.8,
+      "span": 4.5,
       "subjects": [
         {
           "kind": "enemy",
           "family": "crawler",
           "aim": 2.3,
-          "z": 0.6
+          "z": 0.45
         }
       ],
       "room": "awakening-bay",
@@ -2698,7 +3061,7 @@
       "focus": [
         0,
         0.55,
-        -0.35
+        -0.25
       ],
       "roomLighting": true,
       "card": true,
@@ -2708,11 +3071,11 @@
   },
   "route-passenger-vault": {
     "file": "route-passenger-vault.webp",
-    "bytes": 13074,
+    "bytes": 12656,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 4.8,
+      "span": 4.5,
       "subjects": [
         {
           "kind": "enemy",
@@ -2728,7 +3091,7 @@
       "focus": [
         0,
         0.6,
-        -0.2
+        -0.15
       ],
       "roomLighting": true,
       "card": true,
@@ -2738,17 +3101,17 @@
   },
   "route-residential-gallery": {
     "file": "route-residential-gallery.webp",
-    "bytes": 13316,
+    "bytes": 13104,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 4.8,
+      "span": 4.6,
       "subjects": [
         {
           "kind": "enemy",
           "family": "stalker",
           "aim": 2.3,
-          "z": 0.55
+          "z": 0.45
         }
       ],
       "room": "residential-gallery",
@@ -2759,7 +3122,7 @@
       "focus": [
         0,
         0.55,
-        -0.25
+        -0.2
       ],
       "roomLighting": true,
       "card": true,
@@ -2769,18 +3132,18 @@
   },
   "route-communal-atrium": {
     "file": "route-communal-atrium.webp",
-    "bytes": 21456,
+    "bytes": 22248,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.75,
+      "span": 5.3,
       "subjects": [
         {
           "kind": "enemy",
           "family": "crawler",
           "aim": 2.3,
-          "x": 1.35,
-          "z": 1.05
+          "x": 1.15,
+          "z": 0.95
         }
       ],
       "room": "communal-atrium",
@@ -2790,8 +3153,8 @@
       ],
       "focus": [
         0,
-        0.95,
-        -0.68
+        0.85,
+        -0.55
       ],
       "roomLighting": true,
       "card": true,
@@ -2801,17 +3164,17 @@
   },
   "route-crew-checkpoint": {
     "file": "route-crew-checkpoint.webp",
-    "bytes": 9912,
+    "bytes": 17534,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5,
+      "span": 4.3,
       "subjects": [
         {
           "kind": "enemy",
           "family": "spitter",
           "aim": 2.3,
-          "x": -0.75,
+          "x": -0.6,
           "z": 0.15
         }
       ],
@@ -2822,10 +3185,15 @@
       ],
       "focus": [
         0,
-        0.65,
-        -0.15
+        0.62,
+        -0.1
       ],
       "roomLighting": true,
+      "cameraDirection": [
+        0.18,
+        0.78,
+        0.86
+      ],
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2833,19 +3201,19 @@
   },
   "route-armory": {
     "file": "route-armory.webp",
-    "bytes": 31388,
+    "bytes": 37438,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 9.1,
+      "span": 5.6,
       "subjects": [
         {
           "kind": "enemy",
           "family": "carrier",
           "champion": "matron",
           "aim": 2.3,
-          "x": 2.25,
-          "z": 2.75
+          "x": 1.35,
+          "z": 1.65
         }
       ],
       "room": "armory",
@@ -2854,11 +3222,16 @@
         14.21875
       ],
       "focus": [
-        0,
-        1,
-        -0.45
+        0.25,
+        0.85,
+        -0.2
       ],
       "roomLighting": true,
+      "cameraDirection": [
+        0.2,
+        0.78,
+        0.88
+      ],
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -2866,11 +3239,11 @@
   },
   "route-freight-hold": {
     "file": "route-freight-hold.webp",
-    "bytes": 18270,
+    "bytes": 18416,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 4.6,
+      "span": 4.5,
       "subjects": [
         {
           "kind": "enemy",
@@ -2908,7 +3281,7 @@
       "focus": [
         0,
         0.55,
-        -0.35
+        -0.3
       ],
       "roomLighting": true,
       "card": true,
@@ -2918,11 +3291,11 @@
   },
   "route-breached-loading-bay": {
     "file": "route-breached-loading-bay.webp",
-    "bytes": 18156,
+    "bytes": 17728,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.5,
+      "span": 5.2,
       "subjects": [
         {
           "kind": "enemy",
@@ -2976,8 +3349,8 @@
       ],
       "focus": [
         0,
-        0.8,
-        -0.65
+        0.78,
+        -0.55
       ],
       "roomLighting": true,
       "card": true,
@@ -2987,18 +3360,18 @@
   },
   "route-relay-racks": {
     "file": "route-relay-racks.webp",
-    "bytes": 21664,
+    "bytes": 22208,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5,
+      "span": 4.6,
       "subjects": [
         {
           "kind": "enemy",
           "family": "brute",
           "champion": "warden",
           "aim": 2.3,
-          "x": 1.95,
+          "x": 1.65,
           "z": 0.15
         }
       ],
@@ -3010,7 +3383,7 @@
       "focus": [
         0,
         0.65,
-        -0.2
+        -0.15
       ],
       "roomLighting": true,
       "card": true,
@@ -3020,18 +3393,18 @@
   },
   "route-transmission-chamber": {
     "file": "route-transmission-chamber.webp",
-    "bytes": 14910,
+    "bytes": 15466,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.6,
+      "span": 5.2,
       "subjects": [
         {
           "kind": "enemy",
           "family": "spitter",
           "aim": 2.3,
-          "x": -1.15,
-          "z": 0.55
+          "x": -1.05,
+          "z": 0.45
         }
       ],
       "room": "transmission-chamber",
@@ -3041,8 +3414,8 @@
       ],
       "focus": [
         0,
-        0.95,
-        -0.55
+        0.9,
+        -0.45
       ],
       "roomLighting": true,
       "card": true,
@@ -3052,18 +3425,18 @@
   },
   "route-diagnostic-gallery": {
     "file": "route-diagnostic-gallery.webp",
-    "bytes": 12228,
+    "bytes": 25322,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.2,
+      "span": 4.8,
       "subjects": [
         {
           "kind": "enemy",
           "family": "brute",
           "aim": 2.3,
-          "x": 0.85,
-          "z": 0.65
+          "x": 0.75,
+          "z": 0.55
         }
       ],
       "room": "diagnostic-gallery",
@@ -3073,10 +3446,15 @@
       ],
       "focus": [
         0,
-        0.75,
-        -0.55
+        0.68,
+        -0.3
       ],
       "roomLighting": true,
+      "cameraDirection": [
+        0.24,
+        0.62,
+        0.95
+      ],
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3084,17 +3462,17 @@
   },
   "route-safety-interlock-station": {
     "file": "route-safety-interlock-station.webp",
-    "bytes": 10406,
+    "bytes": 10488,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5,
+      "span": 4.7,
       "subjects": [
         {
           "kind": "enemy",
           "family": "crawler",
           "aim": 2.3,
-          "z": 0.3
+          "z": 0.25
         }
       ],
       "room": "safety-interlock-station",
@@ -3105,7 +3483,7 @@
       "focus": [
         0,
         0.6,
-        -0.25
+        -0.2
       ],
       "roomLighting": true,
       "card": true,
@@ -3115,18 +3493,18 @@
   },
   "route-coolant-plant": {
     "file": "route-coolant-plant.webp",
-    "bytes": 14694,
+    "bytes": 13936,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.2,
+      "span": 4.9,
       "subjects": [
         {
           "kind": "enemy",
           "family": "spitter",
           "aim": 2.3,
           "x": 0.15,
-          "z": 0.35
+          "z": 0.3
         }
       ],
       "room": "coolant-plant",
@@ -3137,7 +3515,7 @@
       "focus": [
         0,
         0.65,
-        -0.35
+        -0.3
       ],
       "roomLighting": true,
       "card": true,
@@ -3147,11 +3525,11 @@
   },
   "route-service-shaft-landing": {
     "file": "route-service-shaft-landing.webp",
-    "bytes": 16720,
+    "bytes": 29514,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5,
+      "span": 4.4,
       "subjects": [
         {
           "kind": "enemy",
@@ -3165,11 +3543,16 @@
         13.75
       ],
       "focus": [
-        2.2,
+        1.85,
         0.5,
         0
       ],
       "roomLighting": true,
+      "cameraDirection": [
+        0.15,
+        0.76,
+        0.88
+      ],
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3177,11 +3560,11 @@
   },
   "route-infested-workshop": {
     "file": "route-infested-workshop.webp",
-    "bytes": 15512,
+    "bytes": 15804,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.1,
+      "span": 4.8,
       "subjects": [
         {
           "kind": "enemy",
@@ -3218,8 +3601,8 @@
       ],
       "focus": [
         0,
-        0.7,
-        -0.75
+        0.68,
+        -0.6
       ],
       "roomLighting": true,
       "card": true,
@@ -3229,11 +3612,11 @@
   },
   "route-swarm-junction": {
     "file": "route-swarm-junction.webp",
-    "bytes": 15884,
+    "bytes": 15280,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.3,
+      "span": 5,
       "subjects": [
         {
           "kind": "enemy",
@@ -3261,8 +3644,8 @@
       ],
       "focus": [
         -0.35,
-        0.7,
-        -0.55
+        0.68,
+        -0.45
       ],
       "roomLighting": true,
       "card": true,
@@ -3272,18 +3655,18 @@
   },
   "route-shielding-gate": {
     "file": "route-shielding-gate.webp",
-    "bytes": 11314,
+    "bytes": 11048,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.2,
+      "span": 4.9,
       "subjects": [
         {
           "kind": "enemy",
           "family": "spitter",
           "aim": 2.3,
-          "x": 0.85,
-          "z": 0.35
+          "x": 0.75,
+          "z": 0.3
         }
       ],
       "room": "shielding-gate",
@@ -3293,8 +3676,8 @@
       ],
       "focus": [
         0,
-        0.75,
-        -0.35
+        0.72,
+        -0.3
       ],
       "roomLighting": true,
       "card": true,
@@ -3304,17 +3687,17 @@
   },
   "route-containment-annulus": {
     "file": "route-containment-annulus.webp",
-    "bytes": 10074,
+    "bytes": 10066,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.4,
+      "span": 5.1,
       "subjects": [
         {
           "kind": "enemy",
           "family": "crawler",
           "aim": 2.3,
-          "z": 0.3
+          "z": 0.25
         }
       ],
       "room": "containment-annulus",
@@ -3324,8 +3707,8 @@
       ],
       "focus": [
         0,
-        0.75,
-        -0.55
+        0.72,
+        -0.45
       ],
       "roomLighting": true,
       "card": true,
@@ -3335,18 +3718,18 @@
   },
   "route-manual-control-chamber": {
     "file": "route-manual-control-chamber.webp",
-    "bytes": 18174,
+    "bytes": 28484,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.3,
+      "span": 4.8,
       "subjects": [
         {
           "kind": "enemy",
           "family": "brute",
           "aim": 2.3,
           "x": 1.05,
-          "z": 0.55
+          "z": 0.9
         }
       ],
       "room": "manual-control-chamber",
@@ -3356,10 +3739,15 @@
       ],
       "focus": [
         0,
-        0.7,
-        -0.5
+        0.68,
+        -0.3
       ],
       "roomLighting": true,
+      "cameraDirection": [
+        0.22,
+        0.62,
+        0.95
+      ],
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3367,18 +3755,18 @@
   },
   "route-overload-floor": {
     "file": "route-overload-floor.webp",
-    "bytes": 13584,
+    "bytes": 18836,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 5.6,
+      "span": 4.7,
       "subjects": [
         {
           "kind": "enemy",
           "family": "crawler",
           "aim": 2.3,
-          "x": -0.4,
-          "z": 0.2
+          "x": -0.3,
+          "z": 0.18
         }
       ],
       "room": "overload-floor",
@@ -3388,10 +3776,15 @@
       ],
       "focus": [
         0,
-        0.85,
-        -0.65
+        0.75,
+        -0.45
       ],
       "roomLighting": true,
+      "cameraDirection": [
+        0.16,
+        0.76,
+        0.88
+      ],
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3399,11 +3792,11 @@
   },
   "route-plate-breaker": {
     "file": "route-plate-breaker.webp",
-    "bytes": 26030,
+    "bytes": 22032,
     "shot": {
       "width": 1120,
       "height": 476,
-      "span": 4,
+      "span": 4.1,
       "subjects": [
         {
           "kind": "enemy",
@@ -3412,30 +3805,30 @@
           "pose": "attack",
           "frame": 0.4,
           "shadow": 1.85,
-          "aim": 5.68,
+          "aim": 2.25,
           "x": 0.35,
-          "z": -0.12
+          "z": -0.08
         },
         {
           "kind": "ordnance",
           "weapon": "plasma",
           "from": [
-            -4.5,
-            0.62,
-            1.75
+            -4.2,
+            1.55,
+            1.85
           ],
-          "x": 0.42,
-          "y": 2.1,
-          "z": 0.92
+          "x": -0.22,
+          "y": 1.5,
+          "z": 0.58
         },
         {
           "kind": "light",
           "color": 7650047,
-          "intensity": 7,
-          "distance": 2.45,
-          "x": 0.24,
-          "y": 2.38,
-          "z": 1.08
+          "intensity": 8,
+          "distance": 2.8,
+          "x": -0.28,
+          "y": 1.72,
+          "z": 0.78
         }
       ],
       "room": "coolant-plant",
@@ -3444,10 +3837,10 @@
         15
       ],
       "frameSubject": true,
-      "subjectHeight": 0.9,
+      "subjectHeight": 0.86,
       "focus": [
         0,
-        1.24,
+        1.2,
         0
       ],
       "cameraDirection": [
@@ -3462,7 +3855,7 @@
   },
   "route-brood": {
     "file": "route-brood.webp",
-    "bytes": 22958,
+    "bytes": 22570,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3497,22 +3890,22 @@
           "kind": "ordnance",
           "weapon": "rocket",
           "from": [
-            4.45,
-            1.92,
-            0.75
+            4.25,
+            1.85,
+            1.15
           ],
-          "x": 2.45,
-          "y": 0.94,
-          "z": 0.53
+          "x": 1.45,
+          "y": 1.05,
+          "z": 0.55
         },
         {
           "kind": "light",
           "color": 16751197,
-          "intensity": 2,
-          "distance": 1.8,
-          "x": 1.55,
-          "y": 0.89,
-          "z": 0.56
+          "intensity": 3.5,
+          "distance": 2.2,
+          "x": 1.45,
+          "y": 1.02,
+          "z": 0.58
         }
       ],
       "room": "coolant-plant",
@@ -3643,7 +4036,7 @@
   },
   "route-warden-cache": {
     "file": "route-warden-cache.webp",
-    "bytes": 18286,
+    "bytes": 18418,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3684,7 +4077,7 @@
   },
   "route-protected-passage": {
     "file": "route-protected-passage.webp",
-    "bytes": 11956,
+    "bytes": 16730,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3697,6 +4090,8 @@
         }
       ],
       "frameSubject": true,
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3752,7 +4147,7 @@
   },
   "route-workshop-siege-plow": {
     "file": "route-workshop-siege-plow.webp",
-    "bytes": 14450,
+    "bytes": 32260,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3771,15 +4166,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -3814,14 +4211,16 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3829,7 +4228,7 @@
   },
   "route-workshop-fault-line": {
     "file": "route-workshop-fault-line.webp",
-    "bytes": 17528,
+    "bytes": 43938,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3840,6 +4239,7 @@
           "rig": "breacher",
           "weapon": "shotgun",
           "pose": "seismic-slam",
+          "frame": 0.22,
           "x": -1.25,
           "aim": 0.12,
           "scale": 1.6
@@ -3848,15 +4248,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -3864,6 +4266,7 @@
         0.94,
         -0.06
       ],
+      "effectFrames": 6,
       "deployables": [],
       "zones": [
         {
@@ -3890,14 +4293,16 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3905,7 +4310,7 @@
   },
   "route-workshop-shard-harvest": {
     "file": "route-workshop-shard-harvest.webp",
-    "bytes": 17508,
+    "bytes": 28254,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -3991,6 +4396,8 @@
           "targetY": 41.6
         }
       ],
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -3998,7 +4405,7 @@
   },
   "route-workshop-ice-road": {
     "file": "route-workshop-ice-road.webp",
-    "bytes": 25630,
+    "bytes": 97482,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4017,15 +4424,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "frozen",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -4059,14 +4468,16 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -4074,7 +4485,7 @@
   },
   "route-workshop-ember-relay": {
     "file": "route-workshop-ember-relay.webp",
-    "bytes": 17898,
+    "bytes": 74574,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4085,6 +4496,7 @@
           "rig": "pyro",
           "weapon": "rocket",
           "pose": "flashfire",
+          "frame": 0.45,
           "x": -1.25,
           "aim": 0.12,
           "scale": 1.6
@@ -4093,15 +4505,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -4109,8 +4523,25 @@
         0.94,
         -0.06
       ],
+      "effectFrames": 5,
       "deployables": [],
-      "zones": [],
+      "zones": [
+        {
+          "id": 1,
+          "ability": "flashfire",
+          "element": "pyro",
+          "shape": "circle",
+          "x": 16,
+          "y": 0,
+          "radius": 34,
+          "x2": 16,
+          "y2": 0,
+          "width": 0,
+          "remainingMs": 3800,
+          "durationMs": 5000,
+          "attached": false
+        }
+      ],
       "links": [],
       "effect": {
         "ability": "flashfire",
@@ -4119,15 +4550,27 @@
         "slot": "tactical",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "arcRadians": 1.25,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "rimColor": 16751424,
+      "boonEffects": [
+        {
+          "type": "boon",
+          "boon": "burn",
+          "x": 16,
+          "y": 0,
+          "radius": 48
+        }
+      ],
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -4135,7 +4578,7 @@
   },
   "route-workshop-meltdown-core": {
     "file": "route-workshop-meltdown-core.webp",
-    "bytes": 16308,
+    "bytes": 50286,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4154,15 +4597,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": true,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -4196,14 +4641,16 @@
         "slot": "overdrive",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -4211,7 +4658,7 @@
   },
   "route-workshop-pilgrim-pylon": {
     "file": "route-workshop-pilgrim-pylon.webp",
-    "bytes": 19716,
+    "bytes": 50058,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4230,15 +4677,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -4273,14 +4722,16 @@
         "slot": "power",
         "phase": "impact",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79
@@ -4288,7 +4739,7 @@
   },
   "route-workshop-live-wire": {
     "file": "route-workshop-live-wire.webp",
-    "bytes": 17490,
+    "bytes": 44420,
     "shot": {
       "width": 1120,
       "height": 476,
@@ -4307,15 +4758,17 @@
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.15,
-          "z": -0.6
+          "z": -0.55
         },
         {
           "kind": "enemy",
           "family": "crawler",
           "pose": "hit",
+          "burning": false,
           "x": 1.65,
-          "z": 0.45
+          "z": 0.5
         }
       ],
       "focus": [
@@ -4344,14 +4797,16 @@
         "slot": "tactical",
         "phase": "link",
         "angle": 0.12,
-        "targetX": 48,
-        "targetY": 4,
-        "length": 110,
+        "targetX": 52,
+        "targetY": 6,
+        "length": 115,
         "width": 52,
         "radius": 70,
         "durationMs": 700,
         "maxTargets": 3
       },
+      "transparent": true,
+      "format": "webp",
       "card": true,
       "view": "gameplay",
       "webpQuality": 0.79

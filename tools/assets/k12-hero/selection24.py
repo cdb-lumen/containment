@@ -2,6 +2,8 @@
 import argparse
 import json
 import sys
+import subprocess
+import tempfile
 from pathlib import Path
 import bpy
 from mathutils import Vector
@@ -12,20 +14,16 @@ import hero
 import ink
 from render_device import choose_render_device
 
-SHOTS = {
-    'breacher': ('shotgun', (.75, -.72, 1.05)),
-    'cryo': ('rifle', (.64, .98, .92)),
-    'pyro': ('rocket', (.70, -1.1, .82)),
-    'arc': ('plasma', (.88, .66, .74)),
-}
+SHOTS = hero.SELECTION_SHOTS
 parser = argparse.ArgumentParser()
 parser.add_argument('--rig', nargs='+', choices=SHOTS, default=list(SHOTS))
 parser.add_argument('--out', type=Path, default=hero.ROOT / 'public/assets/ui/studio')
 parser.add_argument('--preview', action='store_true')
+parser.add_argument('--model', type=Path, default=hero.HERO_GLB.with_name('marine-selection.glb'))
 parser.add_argument('--title', action='store_true', help='Light and frame the close-up Breacher for the breached hatch')
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 args.out.mkdir(parents=True, exist_ok=True)
-hero.HERO_GLB = hero.HERO_GLB.with_name('marine-selection.glb')
+hero.HERO_GLB = args.model.resolve()
 
 
 for rig in (['breacher'] if args.title else args.rig):
@@ -33,8 +31,8 @@ for rig in (['breacher'] if args.title else args.rig):
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     choose_render_device(scene)
-    scene.cycles.samples = 4 if args.preview else 12
-    scene.cycles.use_denoising = False
+    scene.cycles.samples = 8 if args.preview else 48
+    scene.cycles.use_denoising = True
     scene.world = bpy.data.worlds.new('Low cool studio ambient')
     scene.world.color = (.09,.105,.13)
     resolution = 3584 if args.title else 1280
@@ -64,8 +62,25 @@ for rig in (['breacher'] if args.title else args.rig):
     cam.data.type = 'ORTHO'
     cam.data.ortho_scale = max(hi-lo for lo,hi in bounds)/.90
 
-    ink.draw(scene, objects, forward*.52 - right*.58 + up*.76, resolution, breach=[
+    # At panel size an entire fingertip can be two pixels wide. Sample the
+    # ink above display resolution so the dark crease and the light guard
+    # resolve together through the final alpha edge.
+    supersample = args.preview and not args.title and any(o.name.startswith('k10-body-high-v2') for o in meshes)
+    render_size = resolution * (2 if supersample else 1)
+    scene.render.resolution_x = scene.render.resolution_y = render_size
+    ink.draw(scene, objects, forward*.52 - right*.58 + up*.76, render_size, breach=[
         (-right-up*.52+forward*.15,.87,"d78a63",.44),
         (-right+up*.6-forward*.42,.69,"a5c7e3",.78)])
-    scene.render.filepath = str(args.out / ('breacher.png' if args.title else f'portrait-{rig}.png'))
-    bpy.ops.render.render(write_still=True)
+    output = (args.out / ('breacher.png' if args.title else f'portrait-{rig}.png')).resolve()
+    if supersample:
+        with tempfile.TemporaryDirectory(dir=args.out) as temp:
+            source = (Path(temp) / 'portrait.png').resolve()
+            scene.render.filepath = str(source)
+            bpy.ops.render.render(write_still=True)
+            subprocess.run(['node','-e',
+                            "require('sharp')(process.argv[1]).resize(+process.argv[3]).png().toFile(process.argv[2])"
+                            ".catch(e => { console.error(e); process.exitCode = 1 })",
+                            str(source),str(output),str(resolution)],cwd=hero.ROOT,check=True)
+    else:
+        scene.render.filepath = str(output)
+        bpy.ops.render.render(write_still=True)

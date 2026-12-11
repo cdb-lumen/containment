@@ -1,3 +1,6 @@
+import {RECIPE_PREFERENCE_KEY} from './fieldRecord';
+import {parseNextGoal} from './repeatCore';
+import {kitOf} from '../game/roguelike/divisions';
 import type {PerformanceSample} from '../../scripts/nextgen/debug';
 import { app, el, mountShell } from './shell';
 import { createHud } from './hud/Hud';
@@ -166,24 +169,39 @@ export async function bootstrap() {
     let roomRecovering = true;
     let graphicsLost = false;
     let audioPreparation:Promise<void>|undefined;
-    let audioRoom=-1;
+    let audioRoom=-1, audioKit='';
     function prepareRoomAudio(){
-        const rig=game.expedition.build.rig;
-        if(!rig||game.status!=='playing')return;
+        if(game.status!=='playing')return;
+        const ids=Object.values(kitOf(game.expedition.build));
+        audioKit=ids.join('|');
         audioRoom=game.roomRevision;
-        const work=audio.prepareCombat(rig);
+        const work=audio.prepareCombat(ids);
         audioPreparation=work;
         void work.finally(()=>{if(audioPreparation===work)audioPreparation=undefined;});
         return work;
     }
     let lastStatus = '', lastRoom = -1;
-    const start = (resume = false, retry = false) => {
+    const start = (resume = false, retry = false, liaison?:import('../game/roguelike/divisions').CoreDivisionId) => {
         if(graphicsLost||screens.graphicsBlocked)return;
         void audio.unlock(); audio.resumeAll(); input.reset(); screens.resetSettings();
+        let goal: ReturnType<typeof parseNextGoal>;
+        // A preset retry starts without the kit station signals need, so a queued goal waits for a new expedition.
+        if (!resume && !(retry && game.expedition.build.rig)) try {
+            goal=parseNextGoal(storage?.getItem(RECIPE_PREFERENCE_KEY));
+        }catch{}
+        const recipePin=goal?.recipe;
         if (resume) {
             if (!game.continueRun()) {screens.continueFailed();syncHud();return;}
-        } else if (retry) {if(!game.retryLoadout())return;}
-        else game.newRun(debugRunSeed(location.search), {rigSelect: true});
+        } else if (retry) {if(!game.retryLoadout(liaison,recipePin,goal?.core))return;}
+        else game.newRun(debugRunSeed(location.search),{liaison,recipePin,openingCore:goal?.core});
+        if(!resume){
+            const pinned=!!recipePin&&game.expedition.run.recipePin===recipePin;
+            game.setRepeatReturnFit(pinned?goal?.fit:undefined);
+            game.setRepeatCore(goal?.core);
+            game.setRepeatRecipe(pinned&&goal?.repeat?recipePin:undefined);
+            if(goal?.core||pinned)try{storage?.removeItem(RECIPE_PREFERENCE_KEY);}catch{}
+            screens.beginFieldRun();
+        }
         feel.reset(); beats?.reset();
         syncScreen(true);
         syncHud();
@@ -265,11 +283,11 @@ export async function bootstrap() {
         if(lastStatus!==game.status&&(game.status==='menu'||game.status==='dead'||game.status==='complete')){
             audio.endCombatPreparation();audioPreparation=undefined;audioRoom=-1;
         }
-        if(game.status==='playing'&&audioRoom!==game.roomRevision)void prepareRoomAudio();
+        if(game.status==='playing'&&(audioRoom!==game.roomRevision||audioKit!==Object.values(kitOf(game.expedition.build)).join('|')))void prepareRoomAudio();
         // Synchronize before input/update: a boon, restart or route can change rooms between RAFs.
         if (lastRoom !== game.roomRevision) {
             feel.reset();
-            // Rig selection is still a menu. Acquire lazy room/ability owners
+            // The Starting Cache is outside combat. Acquire lazy room/ability owners
             // only at the first combat room, before its readiness hold.
             if (game.status === 'playing') renderer.beginGameplayPresentation();
             renderer.loadRoom(game.node);
@@ -352,6 +370,6 @@ export async function bootstrap() {
             reset() {feel.reset(); beats?.reset();},
             effect(event) {if (event.type === 'beat') beats?.show(event.kind as import('./hud/beats/PresentationBeats').BeatKind); else {feel.effect(event as GameEffect, feelContext()); beats?.effect(event as GameEffect); uiEffect(event as GameEffect);}},
             step(ms, controls, update) {feel.advance(ms, feelContext(), dt => update(dt, controls)); beats?.sync();},
-        }, () => input.read(), () => !graphicsLost && !screens.graphicsBlocked && !audioPreparation && !roomRecovering && lastRoom === game.roomRevision && !renderer.roomLoading, liveObservation, listener=>{benchmarkListener=listener;}, prepareRoomAudio);
+        }, () => input.read(), () => !graphicsLost && !screens.graphicsBlocked && !audioPreparation && !roomRecovering && lastRoom === game.roomRevision && !renderer.roomLoading, liveObservation, listener=>{benchmarkListener=listener;}, prepareRoomAudio, screens.seedFieldRecord);
     }
 }

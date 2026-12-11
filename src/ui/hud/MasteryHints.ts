@@ -4,12 +4,12 @@ import {projectWorld, type getMasteryPreview} from '../gameAdapter';
 import '../styles/mastery.css';
 
 const prompt = {
-    cryo: 'F — shatter for 100',
-    pyro: 'Detonate',
-    kinetic: 'Shift — Ram into Bulwark',
-};
-type RigColor = keyof typeof prompt;
-type MarkColor = RigColor | 'arc' | 'bonus';
+    glacier: {color:'cryo', text:'F — Shatter Glacier'},
+    flashfire: {color:'pyro', text:'Detonate'},
+    ram: {color:'kinetic', text:'Shift — Ram into Bulwark'},
+} as const;
+type MasteryAbility = keyof typeof prompt;
+type MarkColor = typeof prompt[MasteryAbility]['color'] | 'arc' | 'bonus';
 type Point = {x: number; y: number};
 
 export class MasteryHints {
@@ -18,10 +18,10 @@ export class MasteryHints {
     private readonly marks: HTMLElement[] = [];
     private readonly seen = new Set<string>();
     private readonly point = {x: 0, y: 0, visible: false};
-    private shown: RigColor | null = null;
+    private shown: MasteryAbility | null = null;
     private remaining = 0;
     private room = -1;
-    private shownInRoom = new Set<RigColor>();
+    private shownInRoom = new Set<MasteryAbility>();
     private enabled = true;
 
     constructor(host: HTMLElement, private readonly storage: Pick<Storage, 'getItem' | 'setItem'> | null) {
@@ -31,7 +31,7 @@ export class MasteryHints {
         this.layer.append(this.callout);
         host.append(this.layer);
         try {
-            for (const rig of Object.keys(prompt)) if (storage?.getItem(`containment.mastery.${rig}`)==='learned') this.seen.add(rig);
+            for (const ability of Object.keys(prompt)) if (storage?.getItem(`containment.mastery.${ability}`)==='learned') this.seen.add(ability);
         } catch {}
     }
 
@@ -83,21 +83,21 @@ export class MasteryHints {
             showMark('arc',preview.link,'',.45,preview.linkFrom);
             showMark('arc',preview.link,'◆',.45);
         }
-        const opportunities: [RigColor, Point | undefined][] = [
-            ['cryo',preview.shatter], ['pyro',preview.ignite[0]], ['kinetic',preview.crush],
+        const opportunities: [MasteryAbility, Point | undefined][] = [
+            ['glacier',preview.shatter], ['flashfire',preview.ignite[0]], ['ram',preview.crush],
         ];
         if (!enabled) {this.remaining=0; return;}
-        for (const [rig, point] of opportunities) {
+        for (const [ability, point] of opportunities) {
             if (!point || !anchor(point,1.3).visible) continue;
-            if (this.seen.has(rig)) continue;
-            if (!this.shownInRoom.has(rig)) {
-                this.shownInRoom.add(rig);
-                this.shown=rig;
+            if (this.seen.has(ability)) continue;
+            if (!this.shownInRoom.has(ability)) {
+                this.shownInRoom.add(ability);
+                this.shown=ability;
                 this.remaining=2.5;
             }
-            if (this.shown!==rig || this.remaining<=0) continue;
-            this.callout.dataset.rig=rig;
-            this.callout.textContent=rig==='pyro' ? `Q · Detonate ${preview.ignite.length}` : prompt[rig];
+            if (this.shown!==ability || this.remaining<=0) continue;
+            this.callout.dataset.rig=prompt[ability].color;
+            this.callout.textContent=ability==='flashfire' ? `Q · Detonate ${preview.ignite.length}` : prompt[ability].text;
             this.callout.style.left=`${this.point.x+16}px`;
             this.callout.style.top=`${this.point.y}px`;
             this.callout.hidden=false;
@@ -107,13 +107,13 @@ export class MasteryHints {
 
     effect(event: AbilityEvent) {
         if (!this.enabled || !event.targetIds?.length) return;
-        const rig: RigColor | undefined =
-            event.phase === 'burst' && event.ability === 'glacier' && event.deliberate ? 'cryo' :
-            event.phase === 'burst' && event.ability === 'flashfire' ? 'pyro' :
-            event.phase === 'burst' && event.ability === 'ram' ? 'kinetic' : undefined;
-        if (!rig) return;
-        this.seen.add(rig);
-        try {this.storage?.setItem(`containment.mastery.${rig}`, 'learned');} catch {}
+        const ability: MasteryAbility | undefined =
+            event.phase === 'burst' && event.ability === 'glacier' && event.deliberate ? 'glacier' :
+            event.phase === 'burst' && event.ability === 'flashfire' ? 'flashfire' :
+            event.phase === 'burst' && event.ability === 'ram' ? 'ram' : undefined;
+        if (!ability) return;
+        this.seen.add(ability);
+        try {this.storage?.setItem(`containment.mastery.${ability}`, 'learned');} catch {}
     }
 
     dispose() {this.layer.remove();}

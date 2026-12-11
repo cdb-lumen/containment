@@ -1,3 +1,4 @@
+import {formatDamage} from '../../game/formatDamage';
 import type { DepthRenderer } from '../../render/DepthRenderer';
 import { projectWorld, getViewportWidth, getViewportHeight, type ScreenPoint } from '../gameAdapter';
 import type { HudEffect } from './effects';
@@ -233,7 +234,7 @@ export class CombatText {
         entry.source = source;
         entry.node.dataset.source = source;
         entry.node.dataset.target = target === undefined ? '' : String(target);
-        entry.node.dataset.total = String(Math.round(entry.amount));
+        entry.node.dataset.total = String(entry.amount);
         entry.node.dataset.settled = String(entry.lethal);
         entry.node.dataset.priority = String(priority);
         entry.node.hidden = false;
@@ -256,7 +257,7 @@ export class CombatText {
     }
     private damageLabel(entry: Float, amount: number): string {
         const hits = entry.clusterSize;
-        const value = hits > 1 ? `${Math.round(amount)} (${hits} hits)` : String(Math.round(amount));
+        const value = hits > 1 ? `${formatDamage(amount)} (${hits} hits)` : formatDamage(amount);
         return entry.lethal ? `${value} ×` : value;
     }
     tick(dt: number, player: BodyBounds, threats: readonly ActorBounds[], bodies: readonly ActorBounds[]): void {

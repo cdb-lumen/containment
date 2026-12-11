@@ -1,0 +1,498 @@
+/* Division Protocol reward console */
+#overlay .draft-panel[data-reward-source] { width: min(1360px, 100%); }
+#overlay .division-comms { margin: 0 0 12px; border-left: 3px solid var(--division); padding: 5px 12px; color: #e4edf5; }
+#overlay .division-comms b { color: var(--division); }
+#overlay .division-comms small { color: #bcc9d6; }
+#overlay .division-comms.install-bonus { display: flex; align-items: center; gap: 14px; border: 1px solid color-mix(in srgb, var(--division) 55%, transparent); border-left-width: 4px; padding: 10px 14px; background: linear-gradient(90deg, color-mix(in srgb, var(--division) 22%, transparent), transparent 70%); font-size: 1.05rem; }
+#overlay .division-comms.install-bonus b { padding: 3px 10px; background: var(--division); color: #07121c; font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+#overlay .draft-panel[data-reward-source] .choice-card {
+  --boon-color: var(--division);
+  --frame: color-mix(in srgb,var(--rarity) 36%,#233341);
+  --halo: transparent;
+  --gutter: 16px;
+  padding: 0 var(--gutter) 14px;
+  border: 1px solid var(--frame);
+  background: linear-gradient(160deg,#192732,#0b141e 65%);
+  box-shadow: 0 0 20px var(--halo),inset 0 0 18px var(--halo);
+  animation: division-deal 250ms var(--deal) cubic-bezier(.16,1,.3,1) backwards;
+  transition: transform 160ms ease-out,opacity 180ms ease-out,box-shadow 180ms ease-out;
+}
+#overlay .draft-panel[data-reward-source] .choice-card[data-tier="1"] { --frame: #bacfdc; }
+#overlay .draft-panel[data-reward-source] .choice-card:is([data-tier="2"],[data-tier="3"]) { --frame: var(--rarity); --halo: color-mix(in srgb,var(--rarity) 25%,transparent); }
+#overlay .draft-panel[data-reward-source] .choice-card[data-class="singular"] { border: 3px double var(--division); background: linear-gradient(155deg,color-mix(in srgb,var(--division) 19%,#111d25),#0b141e 62%); }
+#overlay .draft-panel[data-reward-source] .choice-card:is(:hover,:focus-visible):not([inert]) { transform: translateY(-5px); box-shadow: 0 0 28px var(--halo),0 13px 22px #0009; }
+#overlay :is(.draft-panel[data-reward-source] .choice-card,.division-signals button):focus-visible { outline: 3px solid #ecf8ff; outline-offset: 3px; }
+#overlay .division-band {
+  display:block; margin:0 calc(-1 * var(--gutter)); padding:5px 10px; text-align:center;
+  border-radius: 4px 4px 0 0; background:linear-gradient(90deg,var(--division) 50%,var(--partner) 50%);
+  color:#071119; font-size:clamp(12px,1vw,17px); font-weight:800; letter-spacing:.09em; text-transform:uppercase;
+}
+#overlay .draft-panel[data-reward-source] .reward-art { height:clamp(76px,15vh,168px); margin:0 calc(-1 * var(--gutter)) 8px; border-radius:0; }
+#overlay .draft-panel .division-art {
+  display:grid; place-items:center; color:var(--division);
+  background:repeating-linear-gradient(135deg,#d9eff80a 0 1px,transparent 1px 14px),radial-gradient(ellipse at center,color-mix(in srgb,var(--division) 24%,#112029),#09121b 70%);
+}
+#overlay .division-art > svg { width:auto; max-width:90%; height:86%; max-height:136px; filter:drop-shadow(0 0 12px color-mix(in srgb,var(--division) 55%,transparent)); }
+#overlay .division-card-meta { display:flex; align-items:center; gap:7px; color:var(--rarity); font-size:clamp(12px,1vw,18px); font-weight:700; }
+#overlay .division-card-meta > kbd:last-child { margin-left:auto; }
+#overlay .draft-panel[data-reward-source] .choice-card h3 { margin:7px 0 3px; color:#f6fbff; font-size:clamp(23px,2.1vw,38px); line-height:1; }
+#overlay .division-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 8px; margin:8px 0; }
+#overlay .division-stat { display:flex; flex-direction:column; padding:3px 6px; min-width:0; background:#070e15; border-left:2px solid color-mix(in srgb,var(--division) 55%,#283742); color:#d5e0ea; font-size:clamp(12px,1vw,18px); line-height:1.04; }
+#overlay .division-stat strong { color:#f6fbff; font-size:clamp(18px,1.53vw,30px); line-height:1.15; font-variant-numeric:tabular-nums; }
+#overlay .division-stat small { color:var(--rarity); }
+#overlay .division-hints { display:flex; flex-wrap:wrap; gap:5px; margin-top:auto; }
+#overlay .division-hints > span { padding:3px 6px; border:1px solid color-mix(in srgb,var(--division) 36%,transparent); color:var(--division); font-size:clamp(12px,.9vw,16px); }
+#overlay [data-reward-step="signal"] .choice-grid { display:flex; justify-content:center; }
+#overlay .draft-panel[data-reward-step="signal"] .choice-card[data-chosen] { width:min(440px,100%); animation:division-chosen 250ms ease-out both; }
+#overlay [data-reward-step="signal"] :is(.reward-footer,.requisition-groups,.supply-doctrine,.requisition-footer) { display:none; }
+#overlay .draft-panel[data-reward-step="signal"] .choice-card[data-chosen] :is(.division-stats,.reward-art,.boon-inspect-detail) { display:none; }
+#overlay .division-signals { margin:14px auto 0; width:min(920px,100%); }
+#overlay .division-signals h3 { margin:0 0 8px; font-size:clamp(20px,2vw,32px); }
+#overlay .division-signals > div { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+#overlay .division-signals [data-signal] { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; text-align:left; padding:12px; color:#f2f8ff; background:#101e29; border:1px solid var(--division); animation:division-signal 220ms ease-out backwards; }
+#overlay .division-signals [data-signal]:nth-child(2) { animation-delay:50ms; }
+#overlay .division-signals [data-signal]:hover { background:#203343; }
+#overlay .division-signals [data-signal] strong { color:var(--division); font-size:clamp(17px,1.45vw,26px); }
+#overlay .division-signals [data-signal] :is(span,small) { grid-column:2; }
+#overlay .division-signals [data-signal-back] { margin-top:8px; }
+#overlay .division-loadout { display:grid; gap:7px; width:100%; }
+#overlay .division-loadout h3 { color:var(--division); margin:0 0 3px; }
+#overlay .division-loadout ul { margin:0; padding:0; list-style:none; }
+#overlay .division-loadout li { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; color:var(--division,#e5f1fc); }
+#overlay .division-loadout li svg { width:16px; height:16px; }
+#overlay .division-loadout li small { margin-left:auto; }
+@keyframes division-deal { from { opacity:0; transform:translateY(12px) scale(.98); box-shadow:0 0 0 transparent; } 75% { box-shadow:0 0 34px var(--halo); } }
+@keyframes division-chosen { 45% { transform:scale(1.025); box-shadow:0 0 24px color-mix(in srgb,var(--division) 32%,transparent); } }
+@keyframes division-signal { from { opacity:0; transform:translateY(10px); } }
+@media (max-height:780px) {
+  #overlay .draft-panel[data-reward-source] .reward-art { height:76px; }
+  #overlay .draft-panel[data-reward-source] .choice-card { padding-bottom:9px; }
+  #overlay .division-stat { padding-block:2px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #overlay .draft-panel[data-reward-source] .choice-card,
+  #overlay .draft-panel[data-reward-step="signal"] .choice-card[data-chosen],
+  #overlay .division-signals [data-signal] { animation:none; transition:none; }
+  #overlay .draft-panel[data-reward-source] .choice-card:is(:hover,:focus-visible) { transform:none; }
+}
+#overlay .division-offer-label { display:block; min-height:1lh; color:#d5e0ea; font-size:var(--text-xs); }
+/* The label row is reserved only in a spread that has an off-source card, so every other Cache keeps its height. */
+#overlay .choice-grid:not(:has(.division-offer-label:not([aria-hidden]))) .division-offer-label { display:none; }
+#overlay .division-cost { display:block; margin-top:5px; padding-left:6px; border-left:2px solid #dcb987; color:#f1d5af; font-size:var(--text-sm); }
+#overlay .capstone-requirements { display:grid; gap:4px; margin:10px 0; }
+#overlay .capstone-checklist { display:grid; gap:2px; color:#ced9e3; line-height:1.2; }
+#overlay .capstone-checklist > span > span[aria-hidden] { margin-right:.35em; }
+#overlay .capstone-checklist [data-met="true"] { color:#b6deff; }
+#overlay .build-node .capstone-effect { color:#eef5fb; }
+/* The pair's second recipe: a native disclosure, so the keyboard opens it. */
+#overlay .capstone-also { position:relative; color:#ced9e3; font-size:var(--text-sm); line-height:1.2; }
+#overlay .capstone-also > summary { cursor:pointer; list-style:none; }
+#overlay .capstone-also > summary::-webkit-details-marker { display:none; }
+#overlay .capstone-also > summary::after { content:"\00a0▸"; color:#9fb3c6; }
+#overlay .capstone-also[open] > summary::after { content:"\00a0▾"; }
+#overlay .capstone-also > summary > span[aria-hidden] { margin-right:.35em; }
+#overlay .capstone-also[data-met="true"] > summary { color:#b6deff; }
+#overlay .capstone-also > summary:focus-visible { outline:2px solid #ecf8ff; outline-offset:2px; }
+/* Its detail floats over the cards below, so opening it never makes the pause panel scroll. */
+#overlay .capstone-also > div {
+  position:absolute; left:-9px; right:-9px; top:calc(100% + 6px); z-index:2; display:grid; gap:4px; padding:8px;
+  border:1px solid var(--division); border-radius:4px; background:#0c1620; box-shadow:0 8px 18px #000a;
+}
+#overlay .capstone-also[data-open="up"] > div { top:auto; bottom:calc(100% + 6px); }
+#overlay .build-node:has(.capstone-also[open]) { position:relative; z-index:2; opacity:1; }
+/* Keep the featured disclosure on the third row, with its requirements above it. */
+#overlay .capstone-more-row { display:flex; align-items:baseline; gap:.3em; position:relative; margin-top:-1px; }
+#overlay .capstone-third { min-width:0; }
+#overlay .capstone-third .capstone-checklist > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#overlay .capstone-more { position:static; flex:none; }
+#overlay .capstone-more > div { left:0; right:0; }
+/* Recipes further off: one line each, three to a row, opening to the same detail a card shows. */
+#overlay .recipe-catalog > .build-recipes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px 18px; margin-top:8px; }
+/* In a narrow column the name gives way first: the distance or "blocked" is the part the row exists to show. */
+#overlay .build-recipes > .capstone-also > summary { display:flex; align-items:baseline; min-width:0; white-space:nowrap; padding-left:7px; border-left:2px solid var(--division); }
+#overlay .build-recipes > .capstone-also > summary > * , #overlay .build-recipes > .capstone-also > summary::after { flex:none; }
+#overlay .build-recipes > .capstone-also > summary > b { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#overlay .build-recipes > .capstone-also > summary > .recipe-away { white-space:pre; }
+#overlay .build-recipes > .capstone-also b { color:#e7f2fc; font-weight:600; }
+#overlay .build-recipes > .capstone-also > div { left:0; right:0; }
+#overlay .build-capstones h3 small { margin-left:.6em; color:#9fb3c6; font-size:var(--text-sm); font-weight:400; }
+#overlay .division-description {
+  display:block;
+  line-height:1.28;
+  min-height:3lh;
+  width:100%;
+  color:#d5e0ea;
+  font-size:clamp(14px,1.15vw,20px);
+  overflow-wrap:anywhere;
+}
+#overlay .division-card-meta { color:#dde9f1; }
+#overlay .division-rarity, #overlay .division-capstone-pill, #overlay .division-taken {
+  display:inline-block;
+  padding:2px 6px;
+  border-radius:4px;
+  background:var(--rarity);
+  color:#0a131c;
+  font-weight:800;
+  line-height:1.15;
+  text-transform:uppercase;
+}
+#overlay .division-rarity[data-tier="0"] { padding-inline:0; color:var(--rarity); background:none; }
+#overlay :is(.division-capstone-pill,.division-taken) { background:var(--division); }
+#overlay .division-tier-pips { display:flex; gap:8px; padding:2px 0 9px 3px; color:var(--rarity); }
+#overlay .division-tier-pips i { width:8px; height:8px; border:1px solid currentColor; transform:rotate(45deg); }
+#overlay .division-tier-pips i[data-filled="true"] { background:currentColor; }
+#overlay .division-stat[data-scaled="true"] strong { color:var(--rarity); }
+#overlay .draft-panel[data-reward-source] .choice-card[data-tier="1"] {
+  --frame:var(--rarity);
+  --halo:color-mix(in srgb,var(--rarity) 13%,transparent);
+  border-width:2px;
+  box-shadow:inset 0 0 24px var(--halo);
+}
+#overlay .draft-panel[data-reward-source] .choice-card:is([data-tier="2"],[data-tier="3"]) { border-width:2px; }
+#overlay .draft-panel[data-reward-source] .choice-card[data-tier="3"] { --halo:color-mix(in srgb,var(--rarity) 43%,transparent); }
+#overlay .choice-card[data-tier="3"]::after {
+  content:"";
+  position:absolute;
+  inset:4px;
+  z-index:2;
+  pointer-events:none;
+  background:
+    linear-gradient(var(--rarity),var(--rarity)) top left / 22px 4px,
+    linear-gradient(var(--rarity),var(--rarity)) top left / 4px 22px,
+    linear-gradient(var(--rarity),var(--rarity)) top right / 22px 4px,
+    linear-gradient(var(--rarity),var(--rarity)) top right / 4px 22px,
+    linear-gradient(var(--rarity),var(--rarity)) bottom left / 22px 4px,
+    linear-gradient(var(--rarity),var(--rarity)) bottom left / 4px 22px,
+    linear-gradient(var(--rarity),var(--rarity)) bottom right / 22px 4px,
+    linear-gradient(var(--rarity),var(--rarity)) bottom right / 4px 22px;
+  background-repeat:no-repeat;
+}
+#overlay .choice-card:is([data-tier="2"],[data-tier="3"]) .reward-art::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(110deg,transparent 36%,color-mix(in srgb,var(--rarity) 24%,transparent) 50%,transparent 64%);
+  animation:division-shimmer 3.8s ease-in-out infinite;
+}
+#overlay .draft-panel[data-reward-source] .choice-card[data-class="singular"] { --halo:color-mix(in srgb,var(--division) 30%,transparent); }
+#overlay .choice-card[data-class="singular"]::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  box-shadow:inset 0 0 35px var(--halo),0 0 26px var(--halo);
+  animation:division-breathe 4s ease-in-out infinite;
+}
+@keyframes division-shimmer { 0% { transform:translateX(-100%); } 75%,100% { transform:translateX(100%); } }
+@keyframes division-breathe { 0%,100% { opacity:.28; } 50% { opacity:1; } }
+#overlay .draft-panel[data-reward-source] .division-art { display:grid; }
+#overlay .division-art > svg { height:92%; max-height:none; }
+#overlay .division-art > .ability-vignette { color:var(--division); width:94%; max-width:none; }
+#overlay .division-taken { display:none; }
+#overlay .draft-panel[data-reward-step="signal"] .choice-grid { display:flex; }
+#overlay .draft-panel[data-reward-step="signal"] .choice-card:not([data-chosen]) { display:none; }
+#overlay .draft-panel[data-reward-step="signal"] .choice-card[data-chosen] { width:min(580px,100%); }
+#overlay .choice-card[data-chosen] .division-taken { display:inline-block; }
+#overlay .choice-card[data-chosen] :is(.division-tier-pips,.division-description) { display:none; }
+#overlay .division-signals [data-signal] {
+  align-content:start;
+  min-height:156px;
+  border:2px solid color-mix(in srgb,var(--division) 65%,#14232d);
+  border-top:5px solid var(--division);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--division) 16%,#10202b),#0b151d 75%);
+}
+#overlay .division-signals [data-signal] small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; color:#e0eaf2; font-size:clamp(15px,1vw,18px); font-weight:400; text-align:left; justify-self:stretch; }
+#overlay .division-signals [data-signal] small span { display:block; }
+#overlay .division-signals [data-signal] small span::before { content:"＋ "; }
+#overlay .division-loadout { gap:14px; }
+#overlay .division-loadout p { margin:3px 0; }
+#overlay :is(.build-sockets,.build-divisions,.build-capstones > div) { display:grid; gap:8px; }
+#overlay .build-sockets, #overlay .build-capstones > div { grid-template-columns:repeat(5,minmax(0,1fr)); }
+#overlay .build-divisions { grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr)); }
+#overlay :is(.build-socket,.build-divisions > section,.build-node) {
+  min-width:0;
+  padding:8px;
+  border:1px solid color-mix(in srgb,var(--division) 40%,#13222d);
+  border-radius:4px;
+  background:#101d28;
+}
+#overlay .build-socket { display:grid; align-content:start; gap:3px; color:var(--division); background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--division) 14%,#14212c),#101d28 75%); }
+#overlay .build-socket[data-empty="true"] { border-style:dashed; background:#0b141c; }
+#overlay .build-socket-art { display:grid; place-items:center; height:clamp(34px,6vh,68px); }
+#overlay .build-socket-art svg { width:100%; height:100%; color:var(--division); }
+#overlay .build-socket-art > .icon { width:auto; }
+#overlay .build-socket strong { color:#ecf5ff; }
+#overlay .build-level { color:var(--division); white-space:nowrap; }
+#overlay .build-divisions > section { border-left:3px solid var(--division); }
+#overlay .build-divisions li { margin-top:5px; }
+#overlay .build-node {
+  display:grid;
+  gap:3px;
+  background:linear-gradient(90deg,var(--division),var(--partner)) top / 100% 3px no-repeat,#101d28;
+}
+#overlay .build-node[data-state="locked"] { opacity:.74; }
+#overlay .build-node[data-state="available"] { border-color:var(--division); }
+#overlay .build-node[data-state="owned"] { background-color:color-mix(in srgb,var(--division) 25%,#101d28); }
+#overlay .build-node b { color:#e7f2fc; }
+#overlay .build-node span { font-size:var(--text-sm); }
+@media (prefers-reduced-motion:reduce) {
+  #overlay .choice-card .reward-art::after, #overlay .choice-card[data-class="singular"]::before { animation:none; }
+  #overlay .choice-card .reward-art::after { display:none; }
+}
+
+#overlay .division-hints [data-hint="bonus"] { color:var(--division); border-color:currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  #overlay .draft-panel[data-reward-step="install"] .choice-card[data-chosen] { animation:division-chosen 250ms ease-out both; }
+}
+
+/* Passing on a Cache: a quiet footer action, and a receipt where the taken card would sit. */
+#overlay .reward-footer #salvage { margin-left:auto; color:#c9d6e0; border-color:var(--hairline); }
+#overlay .reward-footer #salvage:hover:not(:disabled) { color:#f2f8ff; }
+#overlay .division-salvaged { margin:0 0 12px; padding:10px 14px; border:1px dashed #7e93a4; color:#e0eaf2; background:#101e29; font-size:clamp(16px,1.2vw,22px); text-align:center; }
+#overlay .draft-panel[data-reward-step="signal"]:has(.division-salvaged) .choice-grid { display:none; }
+
+/* Signals name the capstone they can pay, so the detail lines need room; owned capstones show what they did this run. */
+#overlay .division-signals [data-signal] small { -webkit-line-clamp:6; }
+#overlay .build-node .capstone-fact { color:var(--division); font-weight:600; }
+
+#overlay .division-signals .hazard-signals { display:block; margin-top:10px; padding:8px 10px; border:1px solid #8799a6; background:#18232c; }
+#overlay .hazard-signals :is(h4,p) { margin:0 0 5px; color:#e7eef4; }
+#overlay .hazard-signals > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+#overlay .division-signals [data-hazard] { --division:#dce7ef; min-height:0; padding:6px 9px; }
+#overlay .division-signals [data-hazard] strong { font-size:clamp(15px,1.1vw,20px); }
+/* The rarity note under a tier-up reward is a footnote to its two lines, not a third, larger line. */
+#overlay .division-signals [data-hazard] small { font-size:.85em; color:#c9d6df; }
+#overlay .hazard-cache { --division:#dce7ef; }
+@media (max-height:780px) {
+  #overlay [data-reward-step="signal"]:has(.hazard-signals) .division-signals { margin-top:6px; }
+  #overlay [data-reward-step="signal"]:has(.hazard-signals) .division-signals [data-signal]:not([data-hazard]) { min-height:0; gap:4px 8px; padding:7px 9px; }
+  #overlay [data-reward-step="signal"]:has(.hazard-signals) .choice-card[data-chosen] { padding-block:6px; }
+  #overlay .division-signals .hazard-signals { margin-top:6px; padding-block:5px; }
+}
+
+/* The receipt above the signal step is a record, not a choice: no pick number. */
+#overlay .draft-panel[data-reward-step="signal"] .choice-card[data-chosen] .division-card-meta > kbd:first-child { display:none; }
+#overlay .hazard-signals h4 { display:flex; justify-content:space-between; gap:12px; }
+#overlay .hazard-signals h4 small { color:#c9d6df; font-weight:600; }
+/* A Cross-link shows both of its Divisions. */
+#overlay .division-art > .crosslink-art { display:flex; align-items:center; justify-content:center; gap:clamp(8px,1.2vw,20px); width:100%; height:100%; }
+#overlay .crosslink-art > span { display:grid; place-items:center; height:100%; color:var(--division); }
+#overlay .crosslink-art svg { width:auto; height:78%; max-height:124px; filter:drop-shadow(0 0 12px color-mix(in srgb,var(--division) 55%,transparent)); }
+#overlay .crosslink-art b { color:#e7eef4; font-size:clamp(18px,1.6vw,28px); }
+#overlay .division-hints [data-hint="note"] { color:#c9d6df; border-style:dashed; }
+
+#overlay .mission-liaisons { margin: 20px 0; }
+#overlay .mission-liaisons h3 { margin: 0 0 4px; }
+#overlay .mission-liaisons p { margin: 0 0 10px; }
+#overlay .liaison-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+#overlay .liaison-cards button { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; text-align: left; background: var(--surface-raised); border: 1px solid var(--hairline-strong); }
+#overlay .liaison-cards b { color: var(--division, inherit); }
+#overlay .liaison-cards span { font-size: .875rem; line-height: 1.25; }
+#overlay .liaison-cards [aria-pressed="true"] { border-color: var(--division, currentColor); box-shadow: inset 0 0 0 1px var(--division, currentColor); }
+#overlay .liaison-cards [aria-disabled="true"] { background: transparent; cursor: default; opacity: 1; filter: none; }
+#overlay .liaison-cards progress { margin-top: auto; width: 100%; height: 4px; appearance: none; border: 0; background: var(--hairline); }
+#overlay .liaison-cards progress::-webkit-progress-bar { background: var(--hairline); }
+#overlay .liaison-cards progress::-webkit-progress-value { background: var(--division); }
+#overlay .liaison-cards progress::-moz-progress-bar { background: var(--division); }
+#overlay .liaison-cards [aria-disabled="true"] span { color: #a4b7c4; }
+#overlay .division-signals [data-signal] small [data-hint="liaison"] { display: table; font-size: .85em; }
+#overlay .division-signals [data-signal] small [data-hint="liaison"]::before { content: none; }
+#overlay [data-hint="liaison"] { color: var(--division); border: 1px solid currentColor; padding: 1px 5px; border-radius: 3px; }
+
+#overlay .division-swap {
+  display:grid;
+  gap:2px;
+  padding:4px 7px;
+  border-left:2px solid #7895a9;
+  background:#0b141e;
+  color:#d5e0ea;
+  font-size:clamp(12px,.85vw,16px);
+  line-height:1.2;
+}
+#overlay .division-swap b { color:#f6fbff; }
+#overlay .choice-card:has(> .division-swap) .division-description { min-height:0; margin-bottom:5px; }
+#overlay .draft-panel[data-reward-source] .choice-grid:has(.division-swap) .reward-art { height:clamp(58px,7vh,76px); }
+#overlay .draft-panel[data-reward-source]:has(.division-swap) { padding-block:19px; }
+#overlay .draft-panel:has(.division-swap) .reward-footer { margin-top:10px; padding-top:10px; }
+@media (max-height:780px) {
+  #overlay .draft-panel[data-reward-source]:has(.division-swap) { padding-block:14px; }
+  #overlay .draft-panel:has(.division-swap) > .screen-heading { margin-bottom:8px; padding-bottom:6px; }
+  #overlay .draft-panel:has(.division-swap) > .division-comms { margin-bottom:8px; padding-block:3px; }
+  #overlay .draft-panel[data-reward-source] .choice-grid:has(.division-swap) .reward-art { height:44px; margin-bottom:4px; }
+  #overlay .choice-grid:has(.division-swap) .division-tier-pips { padding-bottom:5px; }
+  #overlay .choice-grid:has(.division-swap) .choice-card > .division-stats { margin-block:4px; }
+  #overlay .choice-grid:has(.division-swap) .choice-card > .division-stats small,
+  #overlay .choice-grid:has(.division-swap) .choice-card > .division-hints [data-hint="opens"] { display:none; }
+  #overlay .draft-panel:has(.division-swap) .reward-footer { margin-top:8px; padding-top:8px; }
+}
+
+#overlay .draft-panel[data-reward-step="handling"] {
+  width: min(720px, 100%);
+}
+#overlay .draft-panel[data-reward-step="handling"] > :not(.handling-fit):not(.save-note) {
+  display: none;
+}
+.handling-fit { display: grid; gap: 12px; }
+.handling-fit header > span { color: var(--division); }
+.handling-fit h2 { margin: 0; }
+.handling-fit .handling-option {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  min-height: 84px; padding: 12px 16px; text-align: left;
+  border: 1px solid #536474; border-inline-start: 3px solid var(--division);
+  background: #101a24; color: #e6edf3;
+}
+.handling-option strong, .handling-option span span { display: block; }
+.handling-option strong { color: var(--division); font-size: 1.25rem; }
+.handling-option[aria-pressed="true"], .handling-option:hover { background: #253340; }
+.handling-fit button:focus-visible { outline: 2px solid #e6edf3; outline-offset: 3px; }
+.handling-controls { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.handling-inspect { padding: 12px 16px; background: #101a24; border: 1px solid #536474; }
+.handling-line { display: block; margin: 4px 0; }
+.handling-numbers { display: grid; margin: 8px 0; }
+.handling-inspect .handling-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }
+.handling-numbers > span { display: flex; justify-content: space-between; gap: 12px; }
+
+.division-module-choice {
+  display: block;
+  color: var(--division);
+  font-size: .83em;
+  line-height: 1.15;
+}
+.division-module-summary {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.handling-inspect { max-height: min(230px, 24vh); overflow-y: auto; }
+.handling-inspect:focus-visible { outline: 2px solid #e6edf3; outline-offset: 3px; }
+
+/* Keep the recipe map and pause actions in sight together on shorter desktop windows. */
+@media (max-height: 760px) {
+  #overlay .pause-panel .division-loadout { gap:8px; }
+  #overlay .pause-panel .build-socket-art { height:26px; }
+  #overlay .pause-panel :is(.build-socket,.build-divisions > section,.build-node) { padding-block:6px; }
+  #overlay .pause-panel .recipe-catalog > .build-recipes { row-gap:1px; margin-top:4px; }
+  #overlay .pause-panel:has(.division-loadout) .pause-footer { margin-top:6px; padding-top:6px; }
+}
+
+/* Keep both station routes and the optional wager above the Back control on short desktops. */
+@media (max-height:780px) {
+  #overlay .draft-panel[data-reward-step="signal"]:has([data-signal="gunnery"]) {
+    padding-block: 12px;
+  }
+  #overlay .draft-panel[data-reward-step="signal"]:has([data-signal="gunnery"]) .division-comms {
+    margin-block: 4px;
+    padding-block: 4px;
+  }
+  #overlay .draft-panel[data-reward-step="signal"]:has([data-signal="gunnery"]) .division-signals [data-signal] {
+    min-height: 0;
+    line-height: 1.28;
+  }
+}
+
+#overlay .recipe-pursuit {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--hairline);
+  border-left: 3px solid #b8c5cc;
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+#overlay .recipe-pursuit p { margin: 0; }
+#overlay .recipe-pursuit summary { cursor: pointer; }
+#overlay [data-recipe-pin][aria-pressed='true'] { border-color: #b8c5cc; }
+#overlay .draft-panel[data-reward-step='signal'] > .recipe-pursuit { display: none; }
+/* A follow-up Cache keeps its next step to one line, in place of the speaker's greeting, so the cards still fit. */
+#overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit[data-next-step],
+#overlay .division-signals .recipe-pursuit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+#overlay .draft-panel[data-reward-step='signal'] .choice-card[data-chosen] .division-art {
+  display: none;
+}
+#overlay .draft-panel[data-reward-step='signal'] .choice-card[data-chosen] :is(.division-hints,.division-swap) {
+  display: none;
+}
+#overlay .draft-panel[data-reward-step='signal'] .division-signals {
+  width: min(1120px, 100%);
+}
+#overlay .draft-panel[data-reward-step='signal'] .division-signals [data-signal] {
+  min-height: 0;
+  gap: 4px 10px;
+}
+
+#overlay .debrief-panel [data-recipe-next] {
+  justify-self: start;
+  border: 1px solid var(--hairline-strong);
+}
+#overlay .debrief-panel [data-recipe-next][aria-pressed='true'] {
+  border-color: #b8c5cc;
+}
+
+/* The follow-up signal: one named next step for a recipe the player has started, beside an ordinary alternative. */
+#overlay .division-signals [data-signal] .follow-up {
+  display: block;
+  padding: 6px 10px;
+  border-left: 4px solid #ecf8ff;
+  background: color-mix(in srgb, var(--division) 22%, #0b151d);
+  font-size: clamp(15px, 1vw, 18px);
+  line-height: 1.3;
+}
+#overlay .division-signals [data-signal] .follow-up b { display: block; color: #ffffff; font-size: clamp(18px, 1.25vw, 24px); }
+#overlay .division-signals [data-signal] .follow-up > span { display: block; color: #e0eaf2; }
+
+/* A named part that costs a slot says so on the signal, on the banner and on the card. */
+#overlay .division-signals [data-signal] .follow-up .follow-up-trade { margin-top: 3px; color: #ffffff; font-weight: 600; }
+#overlay .trade-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: left; }
+#overlay .trade-sides > span { display: block; padding: 4px 7px; border-left: 2px solid #7895a9; background: #0b141e; color: #d5e0ea; font-size: clamp(12px, .85vw, 16px); line-height: 1.2; }
+#overlay .trade-sides > [data-trade='in'] { border-left-color: var(--division, #ecf8ff); }
+#overlay .trade-sides b { display: block; color: #f6fbff; }
+#overlay .recipe-pursuit .trade-sides { margin-top: 4px; }
+/* In the one-line next step the two halves take their own row, under the sentence and the recipe chooser. */
+#overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit[data-next-step] > .trade-sides { order: 1; flex: 1 1 100%; margin-top: 0; }
+#overlay .choice-card .trade-sides { margin-block: 4px; }
+#overlay .recipe-pursuit .pin-note { color: #c4d2de; font-size: var(--text-sm); }
+@media (max-height: 800px) {
+  #overlay .draft-panel:has(.trade-sides) > .recipe-pursuit { margin-block: 4px; padding-block: 4px; }
+  #overlay .draft-panel:has(.trade-sides) .trade-sides > span { padding-block: 2px; font-size: 12px; }
+  #overlay .draft-panel:has(.trade-sides) > .recipe-pursuit .trade-sides b { display: inline; margin-right: .4em; }
+  #overlay .draft-panel[data-reward-source]:has(.trade-sides) { padding-block: 14px; }
+  #overlay .draft-panel[data-reward-source] .choice-grid:has(.trade-sides) .reward-art { height: 44px; margin-bottom: 4px; }
+}
+/* A short screen with a follow-up keeps both signals, the hazard and the pursuit in view. */
+@media (max-height: 800px) {
+  #overlay .draft-panel[data-reward-step='signal']:has(.follow-up) { padding-block: 12px; }
+  #overlay .draft-panel[data-reward-step='signal']:has(.follow-up) > .screen-heading { margin-bottom: 4px; padding-bottom: 4px; }
+  #overlay .draft-panel[data-reward-step='signal']:has(.follow-up) .choice-card[data-chosen] { padding-block: 3px; }
+  #overlay .draft-panel[data-reward-step='signal']:has(.follow-up) .choice-card[data-chosen] :is(.division-offer-label, .division-band, .division-tier-pips) { display: none; }
+  #overlay .draft-panel[data-reward-step='signal']:has(.follow-up) .choice-card[data-chosen] h3 { margin: 0; font-size: 19px; }
+  #overlay .draft-panel[data-reward-step='signal'] .division-signals:has(.follow-up) { margin-top: 4px; }
+  #overlay .division-signals:has(.follow-up) h3 { margin-bottom: 4px; font-size: 19px; }
+  #overlay .draft-panel[data-reward-step='signal'] .division-signals:has(.follow-up) [data-signal]:not([data-hazard]) { padding-block: 5px; gap: 2px 8px; }
+  #overlay .division-signals [data-signal]:has(.follow-up) > span:not([class]) { display: none; }
+  #overlay .division-signals [data-signal] .follow-up { padding-block: 3px; font-size: 13.5px; line-height: 1.2; }
+  #overlay .division-signals [data-signal] .follow-up b { font-size: 16px; }
+  #overlay .division-signals:has(.follow-up) [data-signal] small { font-size: 13.5px; line-height: 1.2; }
+  #overlay .division-signals:has(.follow-up) .hazard-signals { margin-top: 4px; padding-block: 3px; }
+  #overlay .division-signals:has(.follow-up) .hazard-signals h4 { margin-bottom: 2px; }
+  #overlay .division-signals:has(.follow-up) [data-hazard] { padding-block: 3px; gap: 1px 8px; line-height: 1.2; }
+  #overlay .division-signals:has(.follow-up) .recipe-pursuit { margin-block: 4px; padding-block: 4px; }
+  #overlay .division-signals:has(.follow-up) [data-signal-back] { margin-top: 0; min-height: 30px; padding-block: 2px; }
+}
+@media (max-height: 800px) {
+  #overlay .draft-panel[data-reward-source]:has(> .recipe-pursuit[data-next-step]) { padding-block: 14px; }
+  #overlay .draft-panel[data-reward-source]:has(> .recipe-pursuit[data-next-step]) .choice-grid .reward-art { height: 44px; margin-bottom: 4px; }
+}
+/* The pin explanation does not make a short screen's banner taller than it was without it. */
+@media (max-height: 800px) {
+  #overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit:has(.pin-note) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-block: 4px; padding-block: 4px; }
+  #overlay .draft-panel[data-reward-step='cards'] > .recipe-pursuit > .pin-note { order: 1; flex: 1 1 100%; font-size: 12.5px; }
+}

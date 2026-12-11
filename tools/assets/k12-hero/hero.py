@@ -6,7 +6,9 @@ artifacts/nextgen/k12-work/hero/marine-hero.blend. ``stage_hero`` appends it
 into any scene, applies the retained rifle hold (``rifle_delta`` over ``stand``),
 closes the gloves around the K10 grip, attaches the shipping K10 weapon and
 normalizes the figure (feet on z=0, ~2.1 m, centred at the origin) — the same
-frame U10's key art uses, so a set can be built around it.
+frame U10's key art uses, so a set can be built around it. With ``carry`` (the
+in-game pose JSON) only legs, hips and stance are kept: ``hold.solve`` re-solves
+the close-up hold (shouldered weapon, IK arms, contact-closed gloves).
 """
 import ast
 import math
@@ -35,6 +37,14 @@ LEFT_GAIN = -1.4
 FIT = {'pistol': .65146, 'rifle': .60640, 'shotgun': .65039, 'plasma': .84341, 'rocket': .84286}
 CLIP = {'pistol': 'blaster_delta', 'rifle': 'rifle_delta', 'shotgun': 'shotgun_delta', 'plasma': 'prifle_delta', 'rocket': 'lcannon_delta'}
 
+
+SELECTION_SHOTS = {
+    'breacher': ('shotgun', (.68, -.82, .52)),
+    'cryo': ('rifle', (.64, -.84, .54)),
+    # Front-left: the launcher rests on the right shoulder, so a right-side camera hides the helmet.
+    'pyro': ('rocket', (.80, .55, .42)),
+    'arc': ('plasma', (.62, -.86, .52)),
+}
 
 HERO_GLB = ROOT / 'artifacts/nextgen/k12-work/hero/marine-hero.glb'
 
@@ -132,6 +142,11 @@ def stage_hero(rig='breacher', weapon='rifle', brace=True, curl=40.0, axis='X', 
     _ns['WEAPONS'][rig] = (weapon, CLIP[weapon], FIT[weapon])
     gun = attach_weapon(rig, posed['tag_weapon'], norm)
     carrier = next(o for o in gun if o.type == 'EMPTY' and o.name.startswith('portrait held'))
+    if carry is not None:
+        # The carry arms/hands are tuned for the top-down game camera; re-solve the
+        # close-up hold (shouldered weapon, IK arms, contact-closed gloves).
+        import hold
+        hold.solve(arm, meshes, carrier, weapon, rig)
     if brace:
         # Forward brace: lean the ribs into the shot and drop the head to the sight,
         # carrying the weapon with the hand so the grip never slips.

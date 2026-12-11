@@ -16,6 +16,7 @@ export type PlacementPreviewState = {
   reason?: string;
   points?: readonly PlacementPreviewPoint[];
   pointCount?: number;
+  viseAngle?: number;
 };
 
 const vertex = `attribute vec4 preview;attribute vec3 tint;
@@ -28,7 +29,17 @@ gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`
 const fragment = `varying vec2 local;varying vec2 symbol;varying vec4 data;varying vec3 color;
 float stroke(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return 1.-smoothstep(.035,.060,length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.)));}
 void main(){
- vec2 p=local;float edge;float along;
+ vec2 p=local;
+ if(data.x>1.5){
+   vec2 q=vec2(abs(p.x),p.y);
+   float jaw=max(stroke(q,vec2(.70,-.65),vec2(.70,.65)),max(stroke(q,vec2(.47,.65),vec2(.70,.65)),stroke(q,vec2(.47,-.65),vec2(.70,-.65))));
+   float pin=1.-smoothstep(.07,.12,length(p));
+   gl_FragColor=vec4(mix(color,vec3(.8,.96,1.),pin),max(jaw,pin)*.72);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+   return;
+ }
+ float edge;float along;
  if(data.x<.5){float r=length(p);if(r>1.)discard;edge=smoothstep(.985,.997,r);along=atan(p.y,p.x)/6.283185;}
  else{float r=max(abs(p.x),abs(p.y));edge=smoothstep(.95,.985,r);along=p.x*.5;}
  float dash=step(.32,fract(along*data.z));
@@ -49,8 +60,8 @@ void main(){
 /** One pooled draw, prepared with the other ability materials; no textures or per-press GPU work. */
 export class PlacementPreview {
   readonly mesh: T.InstancedMesh;
-  private readonly data = new T.InstancedBufferAttribute(new Float32Array(12), 4).setUsage(T.DynamicDrawUsage);
-  private readonly tint = new T.InstancedBufferAttribute(new Float32Array(9), 3).setUsage(T.DynamicDrawUsage);
+  private readonly data = new T.InstancedBufferAttribute(new Float32Array(16), 4).setUsage(T.DynamicDrawUsage);
+  private readonly tint = new T.InstancedBufferAttribute(new Float32Array(12), 3).setUsage(T.DynamicDrawUsage);
   private readonly dummy = new T.Object3D();
   private readonly color = new T.Color();
   private state: PlacementPreviewState | null = null;
@@ -65,7 +76,7 @@ export class PlacementPreview {
       transparent: true, depthTest: true, depthWrite: false, side: T.DoubleSide,
     });
     material.forceSinglePass = true;
-    this.mesh = new T.InstancedMesh(geometry, material, 3);
+    this.mesh = new T.InstancedMesh(geometry, material, 4);
     this.mesh.name = 'ability-placement-preview';
     this.mesh.renderOrder = -2;
     this.mesh.frustumCulled = false;
@@ -88,7 +99,7 @@ export class PlacementPreview {
     if (this.disposed || !state || !visible) return;
     const definition = ABILITY_CATALOG[state.ability], shape = definition?.shape;
     if (!shape || shape.kind !== 'circle' && shape.kind !== 'wall') return;
-    const count = Math.min(3, Math.max(1, state.pointCount ?? state.points?.length ?? 1));
+    const count = Math.min(3, Math.max(0, state.pointCount ?? state.points?.length ?? 1));
     for (let i = 0; i < count; i++) {
       const point = state.points?.[i] ?? state;
       if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
@@ -107,6 +118,17 @@ export class PlacementPreview {
         state.intent === 'denied' ? .72 : state.intent === 'aiming' ? .5 : .12);
       this.color.set(ELEMENT_COLORS[definition.element]);
       this.tint.setXYZ(slot, this.color.r, this.color.g, this.color.b);
+    }
+    if(state.valid&&Number.isFinite(state.viseAngle)){
+      const slot=this.mesh.count++;
+      this.dummy.position.set(state.x/UNIT,.048,state.y/UNIT);
+      this.dummy.rotation.set(-Math.PI/2,0,-state.viseAngle!);
+      this.dummy.scale.set(135/UNIT,45/UNIT,1);
+      this.dummy.updateMatrix();
+      this.mesh.setMatrixAt(slot,this.dummy.matrix);
+      this.data.setXYZW(slot,2,1,0,0);
+      this.color.set('#ffb454');
+      this.tint.setXYZ(slot,this.color.r,this.color.g,this.color.b);
     }
     this.mesh.instanceMatrix.needsUpdate = true;
     this.data.needsUpdate = this.tint.needsUpdate = true;

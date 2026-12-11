@@ -10,22 +10,14 @@ const slots = ['dash', 'tactical', 'power', 'overdrive'];
 /** Exercise real opt-in rig selection and a single native ability in legal authored space. */
 async function stageAbility({ rig, slot, id, nativeInput = false, kit13 = false, phase = 'effect' }) {
   const d = window.__containmentDebug, g = d.game;
-  await d.startRun(1729, { rigSelect: true });
-  if (g.expedition.run.phase !== 'rig-select' || !g.chooseRig(rig)) throw Error('Rig selection failed');
-  d.refresh();
-  const boon = document.querySelector('[data-mutation]');
-  if (!boon) throw Error('Starting boon missing after rig selection');
-  boon.click();
-  await d.prepare();
-  const build = Object.freeze({ mutations: Object.freeze([]), rig });
-  g.expedition = Object.freeze({ ...g.expedition, build });
-  g.combat.setBuild(build);
+  await d.gotoRoom('awakening-bay',{rig,seed:1729});
   g.skipStory(); d.invulnerable(true); g.enemies.reset();
   Object.assign(g.player, { x: 320, y: 440, angle: -Math.PI / 2, vx: 0, vy: 0 });
   d.setInput({ x: 0, y: 0, fire: false, angle: -Math.PI / 2, autoAim: false });
   d.step(3800); // Settle the native camera and expire draft/checkpoint toasts before staging targets.
   g.enemies.reset(); d.refresh(); // Retire rendered actors before reset IDs are reused.
-  const positions = kit13 && id === 'ram' ? [[374, 424]] : [[320, 280], [350, 260], [290, 230]];
+  // Bulwark erupts under enemies in its path, so its pack stands on the barricade line (70 ahead of the marine).
+  const positions = kit13 && id === 'ram' ? [[374, 424]] : id === 'bulwark' ? [[320, 364], [384, 368], [256, 368]] : [[320, 280], [350, 260], [290, 230]];
   for (const [x, y] of positions) {
     if (!d.canStand(x, y, 28) || !d.clearShot(x, y) || !d.spawn('brute', x, y)) throw Error(`Illegal ability target ${x},${y}`);
   }
@@ -43,7 +35,7 @@ async function stageAbility({ rig, slot, id, nativeInput = false, kit13 = false,
   if (slot === 'overdrive') d.fillOverdrive();
   if (!g.useAbility(slot)) throw Error(`Ability denied: ${id}`);
   const windup = g.abilities.snapshot.slots[slot].castRemainingMs;
-  const aftermath = kit13 && ['static-step', 'ram'].includes(id) ? 165 : kit13 && id === 'flashfire' ? 130 : id === 'whiteout' ? 2100 : slot === 'dash' ? 440 : id === 'meltdown' ? 1000 : id === 'tesla-pylon' ? 520 : 30;
+  const aftermath = kit13 && ['static-step', 'ram'].includes(id) ? 165 : kit13 && id === 'flashfire' ? 130 : id === 'whiteout' ? 2100 : slot === 'dash' ? 440 : id === 'meltdown' ? 1000 : id === 'tesla-pylon' ? 520 : id === 'bulwark' ? 150 : 30;
   d.step(kit13 && phase === 'cast' ? 16 : windup + aftermath);
   if (kit13) {
     if (id === 'glacier' && phase === 'effect') {

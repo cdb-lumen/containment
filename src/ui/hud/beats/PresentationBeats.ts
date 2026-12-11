@@ -1,12 +1,15 @@
-import {orderRoom} from '../../../game/roguelike/orderJunctions';
+import {orderRecovery, orderRoom} from '../../../game/roguelike/orderJunctions';
 import type {DepthGame, GameEffect} from '../../../DepthGame';
 import type {UiCue} from '../../../game/audio/contract';
 import {ROOM_TEMPLATES} from '../../../game/roguelike/roomTemplates';
+import {MUTATION_CATALOG} from '../../../game/roguelike/mutationCatalog';
+import {stationCard} from '../../../game/roguelike/stations';
 import {runLength} from '../../../game/roguelike/run';
 import {GUARDIAN_ROUTE_DEPTH} from '../../../game/roguelike/economy';
-import {getAbilities,getRoomOpening} from '../../gameAdapter';
+import {getAbilities,getRoomOpening,clearClosingLessons,queueClosingLesson,settleClosingLessons} from '../../gameAdapter';
 import {icon} from '../../icons';
 import {hudObstructs, presentationObstructs, setPresentationObstacle, getHudInsets} from '../layout';
+import {closingProtocolLesson} from '../CapstoneFeedback';
 import '../../styles/beats.css';
 
 export type BeatKind = 'room-enter' | 'room-clear' | 'boss-intro' | 'boss-defeated' | 'death' | 'victory' | 'overdrive-ready';
@@ -30,6 +33,8 @@ export class PresentationBeats {
   private low = false;
   private enabled = true;
   private roomKills = 0;
+  /** Capstone trigger counters when the room began, so the clear receipt can say what the build did in this room. */
+  private roomTriggers: Record<string, number> = {};
   private layoutDirty = true;
   private viewportWidth = 0;
   private viewportHeight = 0;
@@ -53,7 +58,7 @@ export class PresentationBeats {
   }
   get blocking(): boolean { return this.enabled && this.hold > 0; }
   setEnabled(value: boolean): void { if (this.enabled !== value) {this.dismiss(); this.revision = -1; this.previousStatus = this.game.status;} this.enabled = value; if (!value) this.edge.hidden = true; }
-  reset(): void {this.dismiss(); this.revision = -1; this.bossSeen = this.bossAlive = this.ready = this.low = false; this.previousStatus = this.game.status;}
+  reset(): void {clearClosingLessons(this.game, true); this.dismiss(); this.revision = -1; this.bossSeen = this.bossAlive = this.ready = this.low = false; this.previousStatus = this.game.status;}
   dismiss(): void {this.remaining = this.hold = 0; this.node.hidden = true; this.kind = ''; setPresentationObstacle('beat', null);}
   show(kind: BeatKind): void {
     if (!this.enabled) return;
@@ -63,15 +68,19 @@ export class PresentationBeats {
     this.hold = ['room-clear', 'death', 'victory', 'boss-defeated'].includes(kind) ? this.media.matches ? .15 : .55 : 0;
     const room = ROOM_TEMPLATES[game.node.templateId];
     const ordered=orderRoom(game.expedition.run.roomOrder,game.node.depth);
-    const consequence=ordered.second?'After repair · tougher escorts':ordered.opening!==undefined?getRoomOpening(game):game.node.depth===GUARDIAN_ROUTE_DEPTH&&game.expedition.run.guardianRoute?getRoomOpening(game):undefined;
+    const recovery=orderRecovery(game.difficulty);
+    const consequence=ordered.second?`${recovery.hp?`+${recovery.hp} HP`:`+${recovery.armor} Armor`} · Tougher escorts`:ordered.opening!==undefined?getRoomOpening(game):game.node.depth===GUARDIAN_ROUTE_DEPTH&&game.expedition.run.guardianRoute?getRoomOpening(game):undefined;
+    const fired = Object.entries(game.combat.protocolTriggers).map(([id, count]) => [id, count - (this.roomTriggers[id] ?? 0)] as const).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1])[0];
+    const protocolName = fired && (MUTATION_CATALOG[fired[0] as keyof typeof MUTATION_CATALOG]?.name ?? stationCard(fired[0])?.definition.name);
+    const receipt = fired && protocolName ? ` · ${protocolName} ×${fired[1]}` : '';
     const data: Record<BeatKind, [string, string, string, string]> = {
       'room-enter': [game.node.kind, `SECTOR ${String(game.node.depth + 1).padStart(2, '0')} / ${runLength(game.expedition.run.version)} · ${game.storyRoom?.environment.toUpperCase() ?? 'COLONY VESSEL'}`, room.name, consequence ?? game.storyRoom?.objective ?? 'Clear the sector. Reach the next deck.'],
-      'room-clear': ['check', 'THREAT SIGNAL / ZERO', 'Sector Clear', `${Math.max(0, game.stats.kills.total - this.roomKills)} HOSTILES ELIMINATED · ${((game.stats.roomTimeMs[game.node.id] ?? 0) / 1000).toFixed(1)} s`],
+      'room-clear': ['check', 'THREAT SIGNAL / ZERO', 'Sector Clear', `${Math.max(0, game.stats.kills.total - this.roomKills)} HOSTILES ELIMINATED · ${((game.stats.roomTimeMs[game.node.id] ?? 0) / 1000).toFixed(1)} s${receipt}`],
       'boss-intro': ['boss', 'PRIORITY THREAT', 'The Queen', 'ARMORED → EXPOSED → NESTS · Strike when the core opens.'],
       'boss-defeated': ['boss', 'PRIORITY THREAT / SILENCED', 'Queen Neutralized', 'The deck is yours.'],
       death: ['warning', 'SUIT TELEMETRY / SIGNAL LOST', 'Marine Down', 'Expedition record secured.'],
       victory: ['check', 'EXPEDITION / FINAL TRANSMISSION', 'Protocol Complete', 'Archiving expedition record.'],
-      'overdrive-ready': [getAbilities(game)?.slots?.overdrive.id ?? 'arc', 'COMBAT SYSTEMS / FULL CHARGE', 'Overdrive Ready', 'V · Release the rig.'],
+      'overdrive-ready': [getAbilities(game)?.slots?.overdrive?.id ?? 'loadout', 'COMBAT SYSTEMS / FULL CHARGE', 'Overdrive Ready', 'V · Release Overdrive.'],
     };
     const [glyph, eyebrow, headline, detail] = data[kind];
     this.glyph.innerHTML = icon(glyph); this.eyebrow.textContent = eyebrow; this.headline.textContent = headline; this.detail.textContent = detail;
@@ -82,8 +91,12 @@ export class PresentationBeats {
   }
   effect(event: GameEffect): void {
     if (!this.enabled) return;
+    if (event.type === 'protocol-trigger' && event.firstProtocolTrigger && (this.game.status === 'playing' || this.game.status === 'reward')) {
+      const lesson = closingProtocolLesson(event,this.game.expedition.build);
+      if (lesson) queueClosingLesson(this.game, lesson);
+    }
     if (this.kind === 'room-enter' && (event.type === 'shot' || event.type === 'ability' && event.ability?.phase === 'cast')) this.remaining = Math.min(this.remaining, .22);
-    if (event.type === 'ability' && event.ability?.phase === 'overdrive-ready' && !this.ready) {
+    if (event.type === 'ability' && event.ability?.phase === 'overdrive-ready' && getAbilities(this.game)?.slots?.overdrive?.id === event.ability.ability && !this.ready) {
       this.ready = true;
       // The HUD owns the near-slot ready callout; audio answers the same event.
       this.cue('overdrive-ready');
@@ -94,14 +107,23 @@ export class PresentationBeats {
     const game = this.game;
     if (!this.enabled) {this.previousStatus = game.status; return;}
     if (game.status === 'playing' && this.revision !== game.roomRevision) {
-      this.revision = game.roomRevision; this.roomKills = game.stats.kills.total;
+      this.revision = game.roomRevision; this.roomKills = game.stats.kills.total; this.roomTriggers = {...game.combat.protocolTriggers};
       this.bossSeen = this.bossAlive = false; this.show('room-enter');
     }
     if (game.status !== this.previousStatus) {
-      if (this.previousStatus === 'playing' && game.status === 'reward') this.show(this.bossAlive ? 'boss-defeated' : 'room-clear');
-      else if (this.previousStatus === 'playing' && game.status === 'dead') this.show('death');
-      else if (this.previousStatus === 'playing' && game.status === 'complete') this.show(this.bossAlive ? 'boss-defeated' : 'victory');
-      else if (['menu', 'rig-select', 'paused'].includes(game.status)) this.dismiss();
+      const boundary = ['reward', 'dead', 'complete'].includes(game.status);
+      const handoff = boundary && settleClosingLessons(game);
+      if (boundary && (this.previousStatus === 'playing' || handoff)) {
+        const kind = game.status === 'dead' ? 'death'
+          : this.bossAlive ? 'boss-defeated' : game.status === 'complete' ? 'victory' : 'room-clear';
+        if (handoff) {
+          this.dismiss(); // The inline record takes over without a transition hold.
+          this.cue(kind === 'boss-defeated' ? 'room-clear' : kind);
+        } else this.show(kind);
+      } else {
+        if (game.status === 'route') clearClosingLessons(game);
+        if (['menu', 'rig-select', 'paused'].includes(game.status)) this.dismiss();
+      }
       this.previousStatus = game.status;
     }
     if (game.status === 'playing' && game.boss.snapshot.active && !this.bossSeen) {

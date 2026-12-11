@@ -50,7 +50,11 @@ def load_contract():
 def build(joints, tails, high):
     col = bpy.data.collections.new('k12 ' + ('high' if high else 'low'))
     bpy.context.scene.collection.children.link(col)
-    suit = Salvage(joints, tails, high, col)
+    suit_type = Salvage
+    if high and "--hero-v2" in ARGS:
+        from closeup_suit import CloseupSuit
+        suit_type = CloseupSuit
+    suit = suit_type(joints, tails, high, col)
     suit.build_body()
     helmet = SalvageHelmet(SELECTED, high, col)
     suit.groups['body'].extend(helmet.build())
@@ -191,6 +195,10 @@ def stats(objs):
 
 
 def main():
+    if '--hero-v2' in ARGS:
+        if not {'--hero', '--portrait-kit'}.issubset(ARGS) or any(
+                flag in ARGS for flag in ('--bake', '--export', '--review', '--preview')):
+            raise ValueError('Build the close-up model with --hero --portrait-kit --hero-v2')
     arm, joints, tails = load_contract()
     arm.hide_render = True
     if '--hero' in ARGS and not any(flag in ARGS for flag in ('--bake', '--review', '--preview')):
@@ -212,7 +220,10 @@ def main():
     if '--hero' in ARGS:
         import hero
         if '--portrait-kit' in ARGS:
-            hero.HERO_GLB = hero.HERO_GLB.with_name('marine-selection.glb')
+            model = 'marine-selection-v2.glb' if '--hero-v2' in ARGS else 'marine-selection.glb'
+            hero.HERO_GLB = hero.HERO_GLB.with_name(model)
+        if '--hero-v2' in ARGS:
+            high[0].name = 'k10-body-high-v2'
         hero.save_hero(arm, high, D)
 
 

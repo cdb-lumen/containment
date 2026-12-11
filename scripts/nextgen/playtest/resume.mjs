@@ -12,8 +12,7 @@ export function checkpointFromEarnedBoundary(state, parentReport) {
   assert(record(run) && ['reward', 'route'].includes(run.phase), 'Only earned reward/route boundaries can resume');
   assert(['reward', 'route'].includes(state.status), 'Boundary must be outside combat and alive');
   assert(Number.isInteger(run.seed) && run.seed >= 0 && run.seed <= 0xffffffff && parentReport.seed === run.seed, 'Parent seed must match boundary seed');
-  assert(record(build) && typeof build.rig === 'string' && parentReport.rig === build.rig, 'Parent rig must match boundary rig');
-  assert(state.rig === build.rig && abilities?.rig === build.rig, 'Recorded rig snapshots must agree');
+  assert(record(build), 'Recorded build is required');
   assert(Array.isArray(build.mutations), 'Recorded build mutations are required');
   assert(record(resources) && finite(resources.health) && resources.health > 0, 'Boundary resources must be living');
   assert(record(stats) && record(stats.roomTimeMs), 'Recorded run statistics are required');
@@ -61,5 +60,5 @@ export async function loadEarnedBoundary(path) {
   const stem = basename(source, '.json');
   assert(Array.isArray(parent.screenshots) && ['png', 'webp'].some(ext => parent.screenshots.includes(`${stem}.${ext}`)),
     'Boundary state dump must have a screenshot registered in its parent report');
-  return {checkpoint: checkpointFromEarnedBoundary(state, parent), parent, source};
+  return {checkpoint: checkpointFromEarnedBoundary(state, parent), parent, source, state};
 }

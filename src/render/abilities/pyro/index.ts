@@ -236,6 +236,8 @@ class PyroPresentation implements AbilityPresentation {
     }
   }
 
+  hasLiveEffects(): boolean { return this.effects.some(p => p.live) || this.prints.some(p => p.live) || this.surfaces.some(p => p.id >= 0); }
+
   update(frame: AbilityFrame): void {
     this.kit.impact();
     if (this.disposed || !frame.visible) return;
@@ -260,7 +262,7 @@ class PyroPresentation implements AbilityPresentation {
       else if (p.kind === 'cooling') this.cooling(p);
       else this.ignition(p);
     }
-    if (frame.snapshot?.rig === 'pyro' && frame.snapshot.overdrive.active && frame.game) {
+    if (frame.snapshot?.slots?.overdrive?.id === 'meltdown' && frame.snapshot.overdrive.active && frame.game) {
       const player = frame.game.player;
       this.printClock -= dt;
       if (dt > 0 && Math.hypot(player.vx, player.vy) > 18 && this.printClock <= 0) {
@@ -289,7 +291,7 @@ class PyroPresentation implements AbilityPresentation {
       if (zone.shape === 'strip') this.fireStrip(zone, emit);
       else this.firePool(zone, emit, shimmer, frame);
     }
-    if (frame.snapshot.rig === 'pyro' && frame.snapshot.overdrive.active && frame.game) {
+    if (frame.snapshot.slots?.overdrive?.id === 'meltdown' && frame.snapshot.overdrive.active && frame.game) {
       kit.impact();
       kit.grade(.7);
       let count = 0;
@@ -413,8 +415,8 @@ class PyroPresentation implements AbilityPresentation {
   private exhaust(p: Transient, frame: AbilityFrame, emit: boolean): void {
     const kit = this.kit, fraction = Math.min(1, p.age / .14), fade = 1 - p.age / p.life;
     kit.impact();
-    const x = frame.snapshot?.dashing && frame.game ? frame.game.player.x / UNIT : p.x + (p.tx - p.x) * fraction;
-    const z = frame.snapshot?.dashing && frame.game ? frame.game.player.y / UNIT : p.z + (p.tz - p.z) * fraction;
+    const x = frame.snapshot?.slots?.dash?.id === 'afterburn' && frame.snapshot.dashing && frame.game ? frame.game.player.x / UNIT : p.x + (p.tx - p.x) * fraction;
+    const z = frame.snapshot?.slots?.dash?.id === 'afterburn' && frame.snapshot.dashing && frame.game ? frame.game.player.y / UNIT : p.z + (p.tz - p.z) * fraction;
     const cx = Math.cos(p.angle), sz = Math.sin(p.angle);
     for (let side = -1; side <= 1; side += 2) {
       const bx = x - cx * .35 - sz * side * .22, bz = z - sz * .35 + cx * side * .22;

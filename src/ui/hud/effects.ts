@@ -2,6 +2,9 @@ import type {GameEffect} from '../../DepthGame';
 import type { AbilityEvent } from '../../game/abilities/contract';
 /** Optional presentation metadata is consumed only when the simulation supplies it. */
 export type HudEffect = Readonly<{
+    protocol?: GameEffect['protocol'];
+    firstProtocolTrigger?: true;
+    protocolNote?: GameEffect['protocolNote'];
     reserveCut?: GameEffect['reserveCut'];
     shutterBroken?: true;
     selfBlast?: {distance:number;radius:number};
@@ -20,6 +23,10 @@ export type HudEffect = Readonly<{
     critical?: boolean;
     lethal?: boolean;
     source?: unknown;
+    outcome?: string;
+    stationReceipt?: import('../../game/roguelike/StationRuntime').StationReceipt;
+    /** The card a `card-paid` notice names. */
+    card?: string;
     sourceX?: number;
     sourceY?: number;
     contact?: string;

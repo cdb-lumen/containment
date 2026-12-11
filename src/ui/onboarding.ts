@@ -209,19 +209,19 @@ export class ContextualOnboarding {
       if (this.seen[action]) return false;
       if(action==='evade-punish')return game.node.depth>=2&&enemies.length===1&&this.firstWindup&&(!this.retryShown||this.active===action);
       // Charge readiness is authoritative; the prompt retires only after a cast.
-      if (action === 'overdrive') return !!abilities?.overdrive.ready;
+      if (action === 'overdrive') return !!abilities?.slots?.overdrive && abilities.overdrive.ready;
       if(action==='brute-evade')return this.unambiguousBruteId!==null&&this.warningBruteId===this.unambiguousBruteId;
       if(action==='brute-punish')return this.unambiguousBruteId!==null&&this.recoveringBruteId===this.unambiguousBruteId;
       if (action === 'medkit') return combat.health <= 65 && combat.medkits > 0;
       if (action === 'reload') return combat.magazine < combat.magazineCapacity * .6 && combat.reserve > 0;
       if (action === 'grenade') return combat.grenades > 0 && game.enemies.activeCount >= 3;
-      if (action === 'dash') return this.firstWindup && !!abilities?.slots?.dash.ready;
+      if (action === 'dash') return this.firstWindup && !!abilities?.slots?.dash?.ready;
       if (action === 'switch') return this.seen.fire === true;
       if(action==='priority-focus')return unambiguousPriority;
       if(action==='crossfire-cover')return this.crossfireOpportunity;
-      if (action === 'pack-tactical') return this.packOpportunity&&!!abilities?.slots?.tactical.ready;
-      if (action === 'tactical') return this.packOpportunity&&!!abilities?.slots?.tactical.ready;
-      if(action==='power')return game.enemies.activeCount>=2&&!!abilities?.slots?.power.ready;
+      if (action === 'pack-tactical') return this.packOpportunity&&!!abilities?.slots?.tactical?.ready;
+      if (action === 'tactical') return this.packOpportunity&&!!abilities?.slots?.tactical?.ready;
+      if(action==='power')return game.enemies.activeCount>=2&&!!abilities?.slots?.power?.ready;
       return true;
     };
     if (this.active && eligible(this.active) && this.activeTime < 6 && (this.active === 'dash' || !eligible('dash')) && (this.active === 'medkit' || !eligible('medkit')) && (this.active==='evade-punish'||!eligible('evade-punish')) && (this.active==='brute-evade'||!eligible('brute-evade')) && (this.active==='brute-punish'||!eligible('brute-punish'))) { this.node.hidden = !inspect; return; }
@@ -252,6 +252,8 @@ export class ContextualOnboarding {
       const definition = ability && ABILITY_CATALOG[ability.id];
       if (definition) { this.heading.textContent = this.active!=='power'?`Pack lined up — use ${definition.name}.`:`Use ${definition.name} to control this approach.`; this.copy.textContent = ''; }
     }
+    if (this.active === 'overdrive' && abilities?.slots?.overdrive)
+      this.heading.textContent = `${ABILITY_CATALOG[abilities.slots.overdrive.id].name} is charged.`;
     this.layoutAge = Infinity;
     this.node.dataset.action = this.active;
     this.node.hidden = !inspect;

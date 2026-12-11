@@ -1,13 +1,11 @@
+import { gunneryTactic, wantsGunnery } from './station-gunnery.mjs';
+import { tactic as flightDeckTactic, wantsSignal as wantsFlightDeck } from './station-flight-deck.mjs';
+import { tactic as fieldworksTactic, wantsSignal as wantsFieldworks } from './station-fieldworks.mjs';
 /** Deterministic decision helpers; these never call game actions. */
 export {BOT_POLICY_VERSION} from './bot-navigation-version.mjs';
+import {handlingAim, handlingDash, handlingKeys, handlingMove, handlingWeapon} from './handlingTactics.mjs';
 export const COVERED_RELAY_HEALTH_FRACTION = .74;
 export const RIGS = ['breacher', 'cryo', 'pyro', 'arc'];
-const PATHS = {
-  breacher: ['breacher', 'heavy-pellets', 'chain-reaction', 'seismic-impact', 'afterquake', 'reinforced-bulwark'],
-  cryo: ['cryogenic', 'cold-snap', 'absolute-zero', 'shattershot', 'ice-lance', 'permafrost', 'frostbite', 'frost-armor', 'glacial-wake', 'spreading-nova', 'twin-glacier'],
-  pyro: ['incendiary', 'scavenger', 'combustion', 'thermal-shock', 'scorched-fan', 'napalm-triplet'],
-  arc: ['hot-reload', 'magnetic-feed', 'reactor-cascade', 'last-shell', 'rapid-cycle', 'crossfire', 'forked-overload', 'twin-pylon'],
-};
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const WALK_SPEED = 220;
 const DECISION_MS = 250;
@@ -161,19 +159,67 @@ function meleeEscapePlan(s) {
   const chosen=pool[0];
   return {candidate:chosen.candidate,needsDash:!chosen.walkable};
 }
-/** Prefer own augments, then path enablers, universal cooldown/charge, survival. */
-export function chooseBoon(ids, rig, owned = []) {
-  const score = id => {
-    const path = PATHS[rig] ?? [];
-    if(['siege-plow','fault-line','shard-harvest','ice-road','ember-relay','meltdown-core','pilgrim-pylon','live-wire'].includes(id))return 150;
-    if (path.slice(-2).includes(id)) return 130;
-    if (id === path[0] && !owned.includes(path[0])) return 120;
-    if (path.includes(id)) return 100;
-    if (['reserve-thruster', 'drive-dynamo', 'tactical-salvage', 'slide-loader'].includes(id)) return 90;
-    if (/plating|armor|vital|scavenger|vamp|recovery/.test(id)) return 60;
-    return 10;
+/** The dedicated Flight Deck pursuit ignores follow-ups for other stations. */
+const pursues = (policy, link) => policy !== 'flight-deck' || link === 'cold-crossing';
+
+export function createDraftPolicy(policy, seed, preferredDivision) {
+  let state = (seed ^ 0xa784ef1d) >>> 0;
+  const randomPick = options => {
+    if (!options.length) return undefined;
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return options[Math.floor(state / 0x100000000 * options.length)];
   };
-  return [...ids].sort((a, b) => score(b) - score(a) || (score(a)===150?ids.indexOf(a)-ids.indexOf(b):a.localeCompare(b)))[0];
+  return {
+    recipe(build) {
+      if(policy==='random')return undefined;
+      const goal=policy==='flight-deck'?'cold-crossing':policy==='ice-stitch'||preferredDivision==='cryo'?'ice-stitch':
+        ({breacher:'bank-warrant',pyro:'pilot-light',arc:'switchyard'})[preferredDivision]??'return-round';
+      return build.stationCards?.includes(goal)?undefined:goal;
+    },
+    /** `step` is the follow-up that brought the bot to this Cache; a player who took that signal wants its card. */
+    card(offers, bonusKeys = [], build, step) {
+      if (policy === 'random') return randomPick(offers);
+      // A late refit (a Core swap that pays a second pick) is worth more than an augment only for the preferred Division or a Prototype.
+      // A promised part that swaps an ability out is weighed against a fresh Core, not taken blindly.
+      const followed = offer => step && offer.key === step.card && pursues(policy, step.link);
+      const score = offer => policy==='flight-deck'&&['return-pad','cold-crossing'].includes(offer.key) ? 20 : followed(offer) ? (step.stage === 'part' && offer.replaces ? 7.5 : step.stage === 'link' ? 13 : 11) : (policy==='ice-stitch'||policy==='flight-deck')&&!build?.cryoChill&&
+        (offer.key==='cryogenic'||['cryo-nova','glacier','whiteout','frost-trail'].includes(offer.ability)) ? 11 : offer.station && offer.class==='crosslink' ? 12 : offer.station ? 9.5 : bonusKeys.includes(offer.key) ? (offer.replaces ? (offer.division === preferredDivision || offer.tier >= 2 ? 6.5 : 3) : offer.division === preferredDivision ? 8.8 : 8.5) : offer.class === 'core'
+        ? offer.replaces ? (offer.division === preferredDivision ? 1 : -1) : offer.division === preferredDivision ? 8 : 7
+        : ({singular:10,crosslink:9,augment:6,overclock:5,amplifier:4,support:4}[offer.class] ?? 2);
+      return offers.filter(offer => score(offer) >= 0)
+        .sort((a,b) => score(b)-score(a) || b.tier-a.tier)[0] ?? offers[0];
+    },
+    signal(options, build) {
+      if (options.length < 2) return options[0];
+      if (policy === 'random') return randomPick(options);
+      // A follow-up is the next step for something the bot already took or pinned.
+      const next = build.followUp;
+      if (next && options.includes(next.source) && pursues(policy, next.link)) return next.source;
+      if(policy==='flight-deck'&&!build.stationCards?.includes('cold-crossing')){
+        if(options.includes('flight-deck'))return 'flight-deck';
+        if(options.includes('cryo'))return 'cryo';
+      }
+      for (const [source,wants] of [['gunnery',wantsGunnery],['flight-deck',wantsFlightDeck],['fieldworks',wantsFieldworks]]) {
+        if (options.includes(source) && wants({build,policy,preferredDivision})) return source;
+      }
+      if(policy==='ice-stitch'&&!build.stationCards?.includes('ice-stitch')&&options.includes('cryo'))return 'cryo';
+      return options.find(source => source === preferredDivision)
+        ?? options.find(source => build.coreDivisions.includes(source))
+        ?? (build.full && build.ownedBoons.length >= 3 && options.includes('overclock') ? 'overclock' : options[0]);
+    },
+    get state() { return state; },
+    restore(value) { if (Number.isInteger(value)) state = value >>> 0; },
+  };
+}
+
+/** `healthy` takes the risk at 70% health or better; the facade snapshot carries no maximum, so 100 stands in for it. */
+export function takeHazard(policy, offered, {health,maxHealth=100}) {
+  return offered && (policy==='always'||policy==='healthy'&&health>=maxHealth*.7);
+}
+
+export function draftReceipt(depth, source, offers, chosenKey, signalOptions, chosenSignal, bonus = false) {
+  return {depth, source, ...(bonus?{bonus:true}:{}), offers:offers.map(({key,class:kind,division,tier}) => ({key,class:kind,division,tier})),
+    chosenKey:chosenKey ?? null, signalOptions, chosenSignal:chosenSignal ?? null};
 }
 /** Safe routes before elites; prefer medical over supplies at low health. */
 export function chooseRoute(routes, health = 100) {
@@ -184,7 +230,7 @@ export function chooseRoute(routes, health = 100) {
 }
 /** Shop only from currently offered/affordable buttons; no future-room knowledge. */
 export function chooseServicePurchase(available,combat,build={},run={}) {
-  const priorities=['rig-return','revive'];
+  const priorities=['rig-return','revive','final-fitting'];
   const depth=Math.max(0,(run.completedNodeIds?.length??1)-1);
   const surcharge=Math.floor(depth/4)*10;
   const missingHealth=Math.max(0,100-combat.health);
@@ -246,7 +292,7 @@ function conditionDecision(s,perceived,movement,target,keys){
     movement=legal.toSorted((a,b)=>distance(b,breach)-distance(a,breach))[0]??movement;
     if(s.abilities.slots?.dash?.ready&&!keys.includes('Shift'))keys.unshift('Shift');
   }
-  if(condition.id==='coolant'&&['breacher','cryo'].includes(s.abilities.rig)&&target&&condition.zones.some(z=>onZone(target,z))&&Math.hypot(s.player.x-target.x,s.player.y-target.y)<190&&s.abilities.slots?.tactical?.ready&&!keys.includes('q'))keys.push('q');
+  if(condition.id==='coolant'&&['breacher','cryo'].includes(s.abilities.slots?.tactical?.division)&&target&&condition.zones.some(z=>onZone(target,z))&&Math.hypot(s.player.x-target.x,s.player.y-target.y)<190&&s.abilities.slots?.tactical?.ready&&!keys.includes('q'))keys.push('q');
   return {movement,target};
 }
 // End RUN15 run structure.
@@ -271,8 +317,9 @@ export function chooseMovement(s, previous = {x: 0, y: 0}) {
   for (const c of s.candidates.filter(candidate=>candidate.legal)) {
     const velocity=candidateVelocity(s,c),seconds=Math.min(DECISION_MS/1000,distance(c,s.player)/speed);
     const next={x:s.player.x+velocity.x*seconds,y:s.player.y+velocity.y*seconds,radius};
-    // Blocked contacts behind cover must not override pursuit of a waypoint.
-    const spacingEnemies=target?s.enemies:visible.filter(enemy=>enemy.clear);
+    // Blocked contacts behind cover must not override pursuit of a waypoint. With nothing to shoot, an enemy that cannot be
+    // hurt (an escort held at its hatch, a shutter-protected spitter) must not hold the marine away from the waypoint either.
+    const spacingEnemies=target?s.enemies:visible.filter(enemy=>enemy.clear&&enemy.vulnerable!==false);
     const nearest = Math.min(800, ...spacingEnemies.map(e => distance(c, e)));
     // Swarmer reach is a lower safety bound, not an invitation to rush a firing
     // lane. Keep ordinary weapon stand-off when ranged enemies share the room.
@@ -283,7 +330,7 @@ export function chooseMovement(s, previous = {x: 0, y: 0}) {
     // still. With no firing target, score the next input step toward that waypoint;
     // ordinary target spacing and evasion keep their existing look-ahead.
     const objectiveStep=!target?{x:s.player.x+velocity.x*INPUT_MS/1000,y:s.player.y+velocity.y*INPUT_MS/1000}:c;
-    if ((chase || s.human && !target) && c.waypoint) score -= distance(objectiveStep, c.waypoint) * 1.5;
+    if ((chase || s.human && !target) && c.waypoint) score -= distance(objectiveStep, c.waypoint) * (s.combatRecovery ? 14 : 1.5);
     for (const h of s.hazards) if(h.visible!==false&&h.kind!=='melee-warning')
       score -= Math.max(0, h.radius + 100 - distance(c, h)) * 5;
     for (const e of visible) {
@@ -303,15 +350,68 @@ export function chooseMovement(s, previous = {x: 0, y: 0}) {
     if(s.shutterBait&&c.waypoint)score-=distance(next,c.waypoint)*11;
     if(s.gate&&c.waypoint){score-=distance(next,c.waypoint)*4;score-=Math.max(0,distance(next,s.gate)-8)*4;}
     if(s.siege?.remainingMs>0&&c.waypoint){
-      score-=distance(next,c.waypoint)*1.2;
+      score-=distance(s.pursuitRecovery?objectiveStep:next,c.waypoint)*1.2;
       if(!s.pursuitRecovery)score-=Math.max(0,distance(next,s.siege)-(s.siege.radius-30))*1.5;
     }
-    if(s.pursuitRecovery&&!target&&c.clear)score+=120;
+    if(s.pursuitRecovery&&!s.combatRecovery&&!target&&c.clear)score+=120;
     // Keep firing lanes only while a perceived target can be engaged.
     if (target && c.clear) score += 45;
     if (score > highest) { highest = score; best = c; }
   }
   return best ?? {dx: 0, dy: 0, x: s.player.x, y: s.player.y};
+}
+function logisticsDash(s){
+  const owned=s.build?.mutations, dash=s.abilities.slots?.dash;
+  if(!owned||!dash?.ready||!s.clearDashLanding||!['icebreaker','backdraft','jumper-cable','body-check','frost-pocket','return-stroke'].some(id=>owned.includes(id)))return;
+  if(s.combat.health<=35||meleeEscapePlan(s)||s.hazards.some(h=>distance(s.player,h)<h.radius+50))return;
+  const reach=dash.id==='afterburn'?240:dash.id==='evade'?130:150;
+  // Return Stroke: dash away from a nearby shocked enemy; the bolt runs 460 back through it on landing. Every legal angle is
+  // scored by the enemies the bolt would reach in sight of the landing; with Jumper Cable also owned, withdraw only for two or more.
+  if(owned.includes('return-stroke')){
+    const seed=s.enemies.filter(e=>e.visible&&e.clear&&e.shocked&&!e.arrivalProtected&&distance(e,s.player)<=95)
+      .sort((a,b)=>distance(a,s.player)-distance(b,s.player)||a.id-b.id)[0];
+    if(seed){
+      const base=Math.atan2(s.player.y-seed.y,s.player.x-seed.x);
+      let best;
+      for(const offset of [0,Math.PI/8,-Math.PI/8,Math.PI/4,-Math.PI/4]){
+        const end={x:s.player.x+Math.cos(base+offset)*reach,y:s.player.y+Math.sin(base+offset)*reach};
+        if(!s.clearDashLanding(end)||s.hazards.some(h=>distance(end,h)<h.radius+24)||
+          s.enemies.some(e=>e.meleePhase==='windup'&&distance(end,e)<130))continue;
+        // The bolt runs from the landing back through the seed, 460 long and 64 wide, as in combat.
+        const back=Math.hypot(seed.x-end.x,seed.y-end.y)||1,ux=(seed.x-end.x)/back,uy=(seed.y-end.y)/back;
+        const lane=s.enemies.filter(e=>{
+          if(!e.visible||e.arrivalProtected||s.clearSight&&!s.clearSight(end,e))return false;
+          const along=(e.x-end.x)*ux+(e.y-end.y)*uy;
+          return along>=0&&along<=460&&Math.abs((e.x-end.x)*uy-(e.y-end.y)*ux)<=32;
+        }).length;
+        if(!best||lane>best.lane)best={end,lane};
+      }
+      if(best&&best.lane>=(owned.includes('jumper-cable')?2:1))return best.end;
+    }
+  }
+  if(owned.includes('frost-pocket')){
+    const pack=s.enemies.filter(e=>e.visible&&e.clear&&e.chilled&&!e.frozen&&!e.arrivalProtected&&e.vulnerable!==false);
+    const ends=Array.from({length:16},(_,i)=>{
+      const angle=i*Math.PI/8,x=Math.cos(angle),y=Math.sin(angle);
+      const end={x:s.player.x+x*reach,y:s.player.y+y*reach};
+      const count=pack.filter(e=>{
+        const along=Math.max(0,Math.min(reach,(e.x-s.player.x)*x+(e.y-s.player.y)*y));
+        return distance(e,end)<=105&&Math.hypot(e.x-s.player.x-x*along,e.y-s.player.y-y*along)>22+(e.radius??32);
+      }).length;
+      return {end,count};
+    }).filter(({end,count})=>count&&s.clearDashLanding(end)&&!s.hazards.some(h=>distance(end,h)<h.radius+24)&&
+      !s.enemies.some(e=>e.meleePhase==='windup'&&distance(end,e)<130));
+    if(ends.length)return ends.sort((a,b)=>Math.min(2,b.count)-Math.min(2,a.count))[0].end;
+  }
+  return s.enemies.filter(e=>{
+    const d=distance(e,s.player);
+    if(!e.visible||!e.clear||e.arrivalProtected||e.vulnerable===false||d<20||d>reach-16)return false;
+    if(!(owned.includes('icebreaker')&&(e.frozen||e.chilled)||owned.includes('backdraft')&&e.burning||
+      owned.includes('jumper-cable')&&e.shocked||owned.includes('body-check')&&(e.recovering||e.meleePhase==='recovery'||e.stunRemainingMs>0||e.shocked)))return false;
+    const end={x:s.player.x+(e.x-s.player.x)*reach/d,y:s.player.y+(e.y-s.player.y)*reach/d};
+    return s.clearDashLanding(end)&&!s.hazards.some(h=>distance(end,h)<h.radius+24)&&
+      !s.enemies.some(other=>other.id!==e.id&&other.meleePhase==='windup'&&distance(end,other)<130);
+  }).sort((a,b)=>distance(a,s.player)-distance(b,s.player)||a.id-b.id)[0];
 }
 /** Slots with an actual tactical opportunity; normal input remains authoritative. */
 export function chooseActions(s) {
@@ -331,13 +431,13 @@ export function chooseActions(s) {
   if (s.combat.health <= 55 && s.combat.medkits > 0 && (!imminent||emergency)) keys.push('e');
   if ((escape?.needsDash||hazardDanger) && slots?.dash?.ready) keys.push('Shift');
   const cashOut = s.abilityAims?.tactical?.targets.some(id => s.enemies.some(enemy => enemy.id === id && enemy.burning));
-  const tacticalOpportunity = s.rig === 'pyro' ? cashOut || near < 155 : near < (s.rig === 'arc' ? 500 : 240);
+  const tacticalOpportunity = slots?.tactical?.division === 'pyro' ? cashOut || near < 155 : near < (slots?.tactical?.division === 'arc' ? 500 : 240);
   if (slots?.tactical?.ready && tacticalOpportunity) keys.push('q');
   const walls = s.abilities.deployables.filter(entity => entity.kind === 'ice-wall');
-  const shatter = walls.some(wall => s.enemies.some(enemy => enemy.visible && distance(wall, enemy) <= 110));
-  const usefulBulwark = s.rig === 'breacher' && s.abilityAims?.power?.targets.some(id =>
+  const shatter = !!s.abilityAims?.power;
+  const usefulBulwark = slots?.power?.id === 'bulwark' && s.abilityAims?.power?.targets.some(id =>
     s.enemies.some(enemy => enemy.id === id && (enemy.type === 'spitter' || distance(enemy, s.player) < 245)));
-  if (walls.length ? slots.power.ready && shatter : (slots?.power?.ready || s.abilityAims?.power && slots?.power?.charges > 0 && !s.abilities.dashing && !Object.values(slots).some(slot => slot.castRemainingMs > 0)) && (s.enemies.length >= 2 || usefulBulwark)) keys.push('f');
+  if (walls.length ? slots?.power?.ready && shatter : (slots?.power?.ready || s.abilityAims?.power && slots?.power?.charges > 0 && !s.abilities.dashing && !Object.values(slots).some(slot => slot?.castRemainingMs > 0)) && (s.enemies.length >= 2 || usefulBulwark)) keys.push('f');
   const earlyFight = s.node?.depth < 4 && s.enemies.filter(enemy => enemy.visible && distance(enemy, s.player) < 350).length >= 3;
   if (slots?.overdrive?.ready && (earlyFight || s.enemies.length >= 6 || emergency && s.enemies.length >= 2 || s.enemies.some(e => e.champion || e.id < 0))) keys.push('v');
   if (s.combat.magazine < s.combat.magazineCapacity * .25 && !s.combat.reloading && near > 300) keys.push('r');
@@ -404,6 +504,7 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
   const warnings = new Map(), hazardWarnings = new Map(), history = [];
   const consumableNotices = new Map();
   const plasmaAttempts = new Set();
+  const handlingMemory = new Map();
   let plasmaOpeningUntil = 0;
   let consumableState=(seed^0xba113)>>>0;
   const consumableRandom=()=>{consumableState=(Math.imul(consumableState,1664525)+1013904223)>>>0;return consumableState/0x100000000;};
@@ -416,7 +517,7 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
     decide(s) {
       const now = s.elapsed * 1000, key = s.nodeId ?? s.node?.id;
       if (key !== roomKey) {
-        roomKey = key; warnings.clear(); hazardWarnings.clear(); consumableNotices.clear(); history.length = 0; lastMove = -Infinity;
+        roomKey = key; handlingMemory.clear(); warnings.clear(); hazardWarnings.clear(); consumableNotices.clear(); history.length = 0; lastMove = -Infinity;
         plasmaAttempts.clear(); plasmaOpeningUntil = 0;exclusiveTried=false;exclusivePowerUntil=0;
         nextMove = nextInput = nextHabit = now; movement = {dx:0,dy:0};
       }
@@ -447,10 +548,13 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
       const tracked = history[0].enemies;
       // The radar/navigation waypoint may guide exploration. Only visible, delayed
       // positions enter spacing, aiming and tactical counts; no cooldown is read.
-      const perceived = {...s,enemies:tracked.filter(old=>visible.some(e=>e.id===old.id)).map(old=>{
+      // A policy instance owns one run; neither copied build snapshots nor card levels reset memory.
+      for(const [id,entry] of handlingMemory)if(entry.form!==s.build?.handlingVariants?.[id])handlingMemory.delete(id);
+      const perceived = {...s,handlingMemory,enemies:tracked.filter(old=>visible.some(e=>e.id===old.id)).map(old=>{
         const current = visible.find(e=>e.id===old.id), warning = warnings.get(old.id);
         const noticed = warning && !warning.missed && now >= warning.readyAt;
-        return {...old,clear:current.clear,exposedMs:current.exposedMs,meleePhase:noticed?current.meleePhase:'approach',
+        // A whiffed swing is on screen for its whole recovery: the delayed observation keeps it for the offensive dash.
+        return {...old,clear:current.clear,exposedMs:current.exposedMs,recovering:old.meleePhase==='recovery'&&current.meleePhase==='recovery',meleePhase:noticed?current.meleePhase:'approach',
           meleeShape:noticed?current.meleeShape:undefined,
           meleeAngle:current.meleeAngle,meleeOriginX:current.meleeOriginX,meleeOriginY:current.meleeOriginY,
           meleeRemainingMs:current.meleeRemainingMs,meleeDurationMs:current.meleeDurationMs,meleeProgress:current.meleeProgress};
@@ -497,7 +601,9 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
       // Collision feedback is immediate; a committed direction never walks through
       // a wall. Reconsider at the next movement deadline instead of auto-steering.
       if (!s.candidates.some(c=>c.legal&&c.dx===movement.dx&&c.dy===movement.dy)) movement = {dx:0,dy:0};
+      if (!escape&&!s.combatRecovery) movement = handlingMove(perceived,movement) ?? movement;
       const keys = chooseActions(perceived);
+      if (!escape) handlingKeys(perceived,keys);
       let exclusiveButton, letPowerLand=false;
       if(profile==='competent'&&!exclusiveTried&&s.node?.templateId==='transmission-chamber'&&visible.length){
         const equipped=s.build?.mutations.find(id=>['siege-plow','fault-line','shard-harvest','ice-road','ember-relay','meltdown-core','pilgrim-pylon','live-wire'].includes(id));
@@ -516,6 +622,7 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
       movement=conditionMovement;
       if(s.shutterBait&&target?.id===s.shutterBait.wardenId&&target.health>target.maxHealth*.35&&!escape)target=undefined;
       if(s.gate&&distance(s.player,s.gate)<=s.gate.radius&&!escape)movement={dx:0,dy:0};
+      if(!escape){const handled=handlingAim(perceived,target);if(handled!==undefined)target=handled;}
       if(profile==='novice') {
         const eligible=new Set(keys.filter(key=>['e','g','v'].includes(key)));
         for(const key of consumableNotices.keys())if(!eligible.has(key))consumableNotices.delete(key);
@@ -533,6 +640,8 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
           movement.dx*(s.player.x-nearest.x)+movement.dy*(s.player.y-nearest.y)>0&&!keys.includes('Shift')) {
         keys.splice(keys[0]==='e'?1:0,0,'Shift');
       }
+      const crosslinkTarget = !keys.includes('Shift')&&!s.drill&&now>=nextInput?logisticsDash(perceived)??(escape?undefined:handlingDash(perceived)):undefined;
+      if(crosslinkTarget)keys.splice(keys[0]==='e'?1:0,0,'Shift');
       const timelyKeys = keys.filter(key=>key!=='Shift'||active.every(e=>!insideMeleeWarning(e,s.player)||warningTime(e,s)>=120));
       const ammo = s.resources?.ammo;
       const current = s.combat.weapon;
@@ -540,13 +649,19 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
       const hasAmmo = id => ammo[id].magazine + ammo[id].reserve > 0;
       const lessonTarget = novice&&!['passenger-vault','residential-gallery'].includes(s.node?.templateId) ? undefined : visible.find(e=>e.id===s.plateLessonTarget&&e.armor>0&&(e.plasmaClear??e.clear))
         ??(novice&&s.node?.templateId==='residential-gallery'?visible.find(e=>e.type==='brute'&&e.armor>0&&(e.plasmaClear??e.clear)&&distance(e,s.player)<240):undefined);
-      const platedTarget = ammo&&hasAmmo('plasma')&&(lessonTarget||!novice) ? lessonTarget??visible.filter(e=>(e.plasmaClear??e.clear)&&e.armor>0&&distance(e,s.player)<430)
+      const platedTarget = ammo&&hasAmmo('plasma')&&(lessonTarget||!novice) ? lessonTarget??visible.filter(e=>(e.plasmaClear??e.clear)&&e.armor>0&&e.vulnerable!==false&&distance(e,s.player)<430)
         .sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0] : undefined;
       if(platedTarget&&!plasmaAttempts.has(platedTarget.id)&&ammo.plasma.magazine>0&&!s.reloadingWeapons?.includes('plasma')){
         plasmaAttempts.add(platedTarget.id);
         plasmaOpeningUntil=now+400;
       }
       const plasmaFirst=platedTarget&&(lessonTarget||now<plasmaOpeningUntil);
+      const vent = !escape&&!s.drill&&s.build?.mutations.includes('flash-vent')&&!s.combat.reloading&&
+        s.combat.magazine>0&&s.combat.magazine<=Math.floor(s.combat.magazineCapacity/2)&&
+        !s.hazards.some(h=>distance(s.player,h)<h.radius+50)&&
+        perceived.enemies.filter(e=>e.visible&&e.clear&&e.burning&&!e.arrivalProtected&&e.vulnerable!==false&&distance(e,s.player)<=240)
+          .sort((a,b)=>distance(a,s.player)-distance(b,s.player)||a.id-b.id)[0];
+      if(vent&&!timelyKeys.length)timelyKeys.push('r');
       const actions = now >= nextInput ? timelyKeys.filter(key=>key===exclusiveButton||!plasmaFirst||!['q','f','v','g'].includes(key)).slice(0,1) : [];
       if(exclusiveButton&&actions.includes(exclusiveButton)){
         exclusiveTried=true;
@@ -564,10 +679,10 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
         const range = target?distance(target, s.player):Infinity;
         const ready = id => ammo[id].magazine > 0 && !s.reloadingWeapons?.includes(id);
         if (hasAmmo('rocket')) rocketTarget = contacts.find(enemy => {
-          if (!enemy.clear || distance(enemy,s.player) <= 225) return false;
+          if (!enemy.clear || enemy.vulnerable === false || distance(enemy,s.player) <= 225) return false;
           if (enemy.pod || enemy.broodRemainingMs > 0) return true;
           return contacts.some(other =>
-            other.id !== enemy.id && other.clear && distance(other, enemy) < 110);
+            other.id !== enemy.id && other.clear && other.vulnerable !== false && distance(other, enemy) < 110);
         });
         if (platedTarget) desired = 'plasma';
         else if (rocketTarget) desired = 'rocket';
@@ -577,27 +692,50 @@ export function createHumanPolicy(seed, profile = 'competent', readExchange = fa
         else if (target && range < 125 && tracked.find(enemy => enemy.id === target.id)?.meleePhase === 'recovery' &&
           ready('shotgun')) desired = 'shotgun';
       }
+      if(!lessonTarget&&!escape)desired=handlingWeapon(perceived,desired,target)??desired;
       if(lessonTarget&&platedTarget)desired='plasma';
+      const stationContext = {s, perceived, escape, lessonTarget, actions, now, weaponHold, nextInput, current, ammo, desired, movement};
+      const stations = [
+        ['gunnery','spotter-sight',gunneryTactic],
+        ['flight-deck','return-pad',flightDeckTactic],
+        ['fieldworks','survey-post',fieldworksTactic],
+      ];
+      if(s.flightDeckSite?.cue&&s.build?.stationCards?.includes('cold-crossing'))[stations[0],stations[1]]=[stations[1],stations[0]];
+      let stationTarget, keepMarkedWeapon;
+      for (const [,tool,tactic] of stations) {
+        if (!s.build?.stationCards?.includes(tool)) continue;
+        ({stationTarget,desired,movement,keepMarkedWeapon} = tactic({...stationContext,desired,movement}));
+        if (stationTarget) break;
+      }
+      if(stationTarget){target=stationTarget;if(keepMarkedWeapon!==false&&s.spotterMarkId&&['rifle','pistol','shotgun'].includes(current))desired=current;}
       if (desired !== pendingWeapon) { pendingWeapon = desired; weaponNotice = now; }
       const sidegrade = desired !== 'rifle' && desired !== 'shotgun';
       // Baseline selection already uses delayed positions, so only specialised
       // choices add a dwell before the existing input cadence admits a swap.
-      const switchReady = novice || !sidegrade || (plasmaFirst&&desired==='plasma') || now - weaponNotice >= 250;
+      const switchReady = !!stationTarget || novice || !sidegrade || (plasmaFirst&&desired==='plasma') || now - weaponNotice >= 250;
       const weapon = !actions.length && (novice || !s.abilities.dashing) &&
         now >= nextInput && switchReady && now >= weaponHold ? desired : current;
       if (weapon !== current) {
         nextInput = now + config.inputMs;
         weaponHold = now + (sidegrade && !novice ? 350 : 0);
       }
-      if (weapon === 'rocket') target = rocketTarget ?? null;
-      if (weapon === 'plasma' && platedTarget) target = platedTarget;
-      if (target) {
+      if (weapon === 'rocket' && !target?.gunneryOpening) target = rocketTarget ?? null;
+      const returnPierce = stationTarget && keepMarkedWeapon===false && s.build?.stationCards?.includes('return-round') &&
+        s.build.handlingVariants?.['piercing-rounds']!=='a';
+      if (weapon === 'plasma' && platedTarget && !returnPierce && !target?.gunneryOpening) target = platedTarget;
+      if (target && target!==s.bankAim && !target.gunneryOpening) {
         const dx=target.x-s.player.x,dy=target.y-s.player.y;
         const screen=target.screen&&s.player.screen?{
           x:s.player.screen.x+(target.screen.x-s.player.screen.x)*Math.cos(aimAngle)-(target.screen.y-s.player.screen.y)*Math.sin(aimAngle),
           y:s.player.screen.y+(target.screen.x-s.player.screen.x)*Math.sin(aimAngle)+(target.screen.y-s.player.screen.y)*Math.cos(aimAngle),
         }:target.screen;
         target={...target,x:s.player.x+dx*Math.cos(aimAngle)-dy*Math.sin(aimAngle),y:s.player.y+dx*Math.sin(aimAngle)+dy*Math.cos(aimAngle),screen};
+      }
+      if(vent&&actions.includes('r'))target=vent;
+      if(crosslinkTarget&&actions.includes('Shift')){
+        target=crosslinkTarget;
+        const dx=target.x-s.player.x,dy=target.y-s.player.y,length=Math.hypot(dx,dy);
+        movement={dx:dx/length,dy:dy/length};
       }
       // End WEAPONS15 weapon selection.
       // The optional drill asks for a committed miss before a recovery shot.

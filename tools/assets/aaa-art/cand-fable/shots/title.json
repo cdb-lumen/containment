@@ -1,0 +1,141 @@
+{
+  "name": "title",
+  "size": [
+    1920,
+    1080
+  ],
+  "supersample": 2,
+  "samples": 64,
+  "subjects": [
+    {
+      "kind": "hero",
+      "id": "hero",
+      "rig": "breacher",
+      "weapon": "shotgun",
+      "attitude": [
+        [
+          "ribs",
+          6,
+          "pitch"
+        ]
+      ],
+      "finish": {
+        "glow": 12
+      }
+    }
+  ],
+  "camera": {
+    "mode": "orbit",
+    "frame": "hero",
+    "azimuth": 86,
+    "elevation": -3,
+    "lens": 42,
+    "frame_z": [
+      0.36,
+      1.0
+    ],
+    "fill": 0.8,
+    "fill_w": 0.6,
+    "anchor": [
+      0.77,
+      0.5
+    ],
+    "dof": {
+      "focus": "hero",
+      "fstop": 5.6
+    }
+  },
+  "set": {
+    "kind": "breach",
+    "depth": 5.4,
+    "u": 0.53,
+    "hole": [
+      3.2,
+      3.3
+    ],
+    "actors": [
+      {
+        "creature": "brute",
+        "action": "attack3",
+        "progress": 0.45,
+        "height": 2.7,
+        "at": [
+          -0.4,
+          -0.1
+        ],
+        "yaw": 38,
+        "finish": {
+          "emission": 4.0,
+          "coat": 0.5
+        }
+      },
+      {
+        "creature": "crawler",
+        "action": "attack",
+        "progress": 0.22,
+        "height": 0.66,
+        "at": [
+          0.95,
+          -1.9
+        ],
+        "yaw": 40,
+        "finish": {
+          "emission": 3.0,
+          "coat": 0.5
+        }
+      },
+      {
+        "creature": "crawler",
+        "action": "stand",
+        "progress": 0.1,
+        "height": 0.6,
+        "at": [
+          -0.75,
+          -1.2
+        ],
+        "yaw": 25,
+        "finish": {
+          "emission": 3.0,
+          "coat": 0.5
+        }
+      },
+      {
+        "creature": "stalker",
+        "action": "stand",
+        "progress": 0.15,
+        "height": 1.5,
+        "at": [
+          0.95,
+          1.5
+        ],
+        "yaw": 30,
+        "finish": {
+          "emission": 3.0,
+          "coat": 0.5
+        }
+      }
+    ],
+    "back_power": 3000,
+    "shaft_power": 6500
+  },
+  "lights": {
+    "extra": []
+  },
+  "world": [
+    "#04090d",
+    0.4
+  ],
+  "post": {
+    "preset": "scene",
+    "exposure": 0.0,
+    "dof_ink": true,
+    "dark_left": 0.5,
+    "vignette": 0.4,
+    "vignette_centre": [
+      0.6,
+      0.5
+    ],
+    "bloom": 0.45,
+    "bloom_emit": 0.15
+  }
+}

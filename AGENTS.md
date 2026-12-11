@@ -36,7 +36,7 @@ Keep simulation deterministic and render-free: `src/DepthGame.ts` and gameplay s
 - `DeathRagdolls` snaps sub-deck terminal poses from deck elevation (`rootPosition.y + .35`), never from overhead ceiling height; recovers live/falling bodies that tunnel beneath solid deck without blocking genuine pit falls; and `DepthRenderer` culls settled corpses around `ragdolls.position(corpse.id)` and clamps fallback floor lifts.
 - Inspect read-only with `window.__containmentDebug.inspectActorVisibility()` (`?debug=1`); `npm run playtest` records persistent disappearance defects into `report.json` passively (diagnostics only, not a test suite or gate).
 
-Preserve the DOM hooks the capture, bench and playtest tools drive (`#start`, `#continue`, `#settings`, `#quality`, `#pause`, `#resume`, `#menu`, `#master-volume`, `#sound`, `[data-mutation]`, `[data-route]`, `[data-purchase]`, `[data-weapon]`, `body[data-state]`) and `window.__containmentPerformance`. Update consuming scripts in the same change if a hook must change. Extend the opt-in `?debug=1` / `window.__containmentDebug` fixture API instead of adding globals.
+Preserve the DOM hooks the capture, bench and playtest tools drive (`#start`, `#continue`, `#settings`, `#quality`, `#pause`, `#resume`, `#menu`, `#master-volume`, `#sound`, `[data-mutation]`, `[data-handling]`, `[data-route]`, `[data-purchase]`, `[data-weapon]`, `body[data-state]`) and `window.__containmentPerformance`. Update consuming scripts in the same change if a hook must change. Extend the opt-in `?debug=1` / `window.__containmentDebug` fixture API instead of adding globals.
 
 ## Verification (no test suites)
 

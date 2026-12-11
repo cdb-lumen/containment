@@ -14,6 +14,7 @@ The HUD publishes measured CSS-pixel reservations through `src/ui/gameAdapter.ts
 
 - [00-VISION.md](00-VISION.md) — Creative direction, aesthetic pillars, and Combat Rig design.
 - [01-ENGINEERING.md](01-ENGINEERING.md) — Architecture invariants, performance budgets, verification policy, and licensing rules.
+- [02-DIVISION-PROTOCOL.md](02-DIVISION-PROTOCOL.md) — The boon system: Divisions, slot Cores, rarity, Overclock, Cross-links, signals, and the contracts between modules.
 - [../PERFORMANCE.md](../PERFORMANCE.md) — CPU and GPU optimization architecture notes.
 - [../../CONTRIBUTING.md](../../CONTRIBUTING.md) — Branching, Conventional Commits, hooks, and verification workflow.
 - [../../scripts/nextgen/README.md](../../scripts/nextgen/README.md) — Production capture, playtest bot, benchmark, and studio tooling usage.

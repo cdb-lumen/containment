@@ -31,7 +31,7 @@ const integer=(name,fallback,min,max)=>{const n=Number(option(name,fallback));as
 if(args.includes('--help')){console.log('npm run capture -- --label=baseline --scenarios=all [--rooms=id,id] [--burst=4 --step-ms=150 --sprite-width=960] [--compare=labelA,labelB] [--width=1920 --height=1080 --dpr=1] [--build] [--headed] [--canvas-only] [--keep-going] [--timestamp=ISO] [--seed=1729]\nSee scripts/nextgen/README.md');process.exit(0);}
 const comparison=option('compare','');
 const label=option('label',comparison?'comparison-'+comparison.replaceAll(',','-'):'baseline');assert(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(label),'Unsafe label');
-const viewport={width:integer('width',1920,640,7680),height:integer('height',1080,360,4320)},dpr=Number(option('dpr',1));assert(dpr>=.5&&dpr<=4,'--dpr must be .5..4');
+const defaultViewport={width:integer('width',1920,640,7680),height:integer('height',1080,360,4320)},dpr=Number(option('dpr',1));assert(dpr>=.5&&dpr<=4,'--dpr must be .5..4');
 const burst=integer('burst',4,1,30),seed=integer('seed',1729,0,0xffffffff),keepGoing=args.includes('--keep-going');
 const kitingRetries=integer('kiting-retries',0,0,32);
 const style=option('style','bold');assert(['subtle','medium','bold'].includes(style),'Invalid --style strength');
@@ -46,7 +46,7 @@ const stepMs=integer('step-ms',150,1,1000),spriteWidth=integer('sprite-width',96
 const prefix='/containment/',dist=resolve(option('dist','dist'));
 const timestamp=option('timestamp',new Date().toISOString());assert(Number.isFinite(Date.parse(timestamp)),'Invalid --timestamp');
 const canvasOnly=args.includes('--canvas-only');
-const manifest={canvasOnly,hudInsets,graphicStrength:style,graphicsOverrides:graphics,gitSHA:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),timestamp,label,seed,viewport,deviceScaleFactor:dpr,burstStepMs:stepMs,shots:[],sprites:[],failures:[],errors:[],fontFallbacks:[],gpuAttempts:[],runtimeSeconds:0,note:'Production game, per-shot High/Low tiers. Fixed-step captures include idle RAF/screenshot overhead; i2 kitingProof separately records live normal-loop samples.'};
+const manifest={canvasOnly,hudInsets,graphicStrength:style,graphicsOverrides:graphics,gitSHA:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),timestamp,label,seed,viewport:defaultViewport,deviceScaleFactor:dpr,burstStepMs:stepMs,shots:[],sprites:[],failures:[],errors:[],fontFallbacks:[],gpuAttempts:[],runtimeSeconds:0,note:'Production game, per-shot High/Low tiers. Fixed-step captures include idle RAF/screenshot overhead; i2 kitingProof separately records live normal-loop samples.'};
 let browser,context,server,page;const started=performance.now();
 async function latest(path){let result=0;for(const entry of await readdir(path,{withFileTypes:true})){const p=resolve(path,entry.name);result=Math.max(result,entry.isDirectory()?await latest(p):(await stat(p)).mtimeMs);}return result;}
 async function buildIfNeeded(){if(option('dist','')){await stat(resolve(dist,'index.html'));manifest.distSnapshot={path:dist,sourceSHA:option('dist-source-sha','unrecorded')};return;}let built=0;try{built=(await stat(resolve(dist,'index.html'))).mtimeMs;}catch{}const source=Math.max(...await Promise.all(['src','public','scripts/nextgen'].map(latest)),...await Promise.all(['package.json','package-lock.json','vite.config.ts','tsconfig.json','index.html'].map(async p=>(await stat(p)).mtimeMs)));if(args.includes('--build')||built<source){console.log('Building production dist/…');await new Promise((ok,fail)=>{const p=spawn('npm',['run','build'],{stdio:'inherit'});p.on('error',fail);p.on('exit',code=>code===0?ok():fail(Error(`Production build failed (${code})`)));});}}
@@ -101,7 +101,7 @@ async function save(){
  await writeFile(resolve(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
  const spriteCards=await Promise.all(manifest.sprites.map(async s=>`<figure><img src="${linked?encodeURIComponent(s.file):'data:image/png;base64,'+(await readFile(resolve(out,s.file))).toString('base64')}" alt="${escape(s.file)}" loading="lazy"><figcaption><b>${escape(s.file)}</b><br>${s.frames} fixed-step frames · ${s.stepMs} ms spacing · read left to right, top to bottom</figcaption></figure>`));
  const cards=await Promise.all(manifest.shots.map(async s=>{const data=linked?encodeURIComponent(s.file):'data:image/png;base64,'+(await readFile(resolve(out,s.file))).toString('base64');return `<figure><a href="#${escape(s.file)}" target="_blank"><img src="${data}" alt="${escape(s.file)}" loading="lazy"></a><figcaption><b>${escape(s.file)}</b><br>${s.evidence.visibleEnemies} visible enemies · ${s.evidence.playerBullets} player projectiles · ${s.performance.drawCalls} draws · ${s.performance.triangles.toLocaleString()} triangles</figcaption></figure>`;}));
- await writeFile(resolve(out,'index.html'),`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Containment — ${escape(label)}</title><style>body{margin:0;background:#0c1015;color:#dbe7ee;font:15px system-ui}header{padding:24px 28px}h1{margin:0 0 10px}p{max-width:1100px;line-height:1.5;color:#9eafbd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:18px;padding:0 24px 24px}figure{margin:0;background:#17202a;border:1px solid #34404c;border-radius:6px;overflow:hidden}img{display:block;width:100%;height:auto}figcaption{padding:12px;line-height:1.6}.failure{color:#ffab9b}</style><header><h1>Containment / ${escape(label)}</h1><p>${escape(timestamp)} · ${escape(manifest.gitSHA)}<br>${escape(manifest.renderer??'No renderer')} · ${viewport.width}×${viewport.height} @ ${dpr} · Per-shot graphics tier<br>${escape(manifest.note)}<br>${manifest.shots.length} shots · ${manifest.runtimeSeconds}s</p>${manifest.failures.map(f=>`<p class="failure">${escape(f.scenario)} ${escape(f.room??'')}: ${escape(f.error)}</p>`).join('')}</header><main class="grid">${spriteCards.join('')}${cards.join('')}</main><script>document.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();const w=open('about:blank','_blank');if(w){w.document.title=a.querySelector('img').alt;w.document.body.style='margin:0;background:#080b10';const i=w.document.createElement('img');i.src=a.querySelector('img').src;i.style='max-width:100%;height:auto';w.document.body.append(i);}})</script></html>`);
+ await writeFile(resolve(out,'index.html'),`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Containment — ${escape(label)}</title><style>body{margin:0;background:#0c1015;color:#dbe7ee;font:15px system-ui}header{padding:24px 28px}h1{margin:0 0 10px}p{max-width:1100px;line-height:1.5;color:#9eafbd}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:18px;padding:0 24px 24px}figure{margin:0;background:#17202a;border:1px solid #34404c;border-radius:6px;overflow:hidden}img{display:block;width:100%;height:auto}figcaption{padding:12px;line-height:1.6}.failure{color:#ffab9b}</style><header><h1>Containment / ${escape(label)}</h1><p>${escape(timestamp)} · ${escape(manifest.gitSHA)}<br>${escape(manifest.renderer??'No renderer')} · ${defaultViewport.width}×${defaultViewport.height} default @ ${dpr} · Per-shot graphics tier<br>${escape(manifest.note)}<br>${manifest.shots.length} shots · ${manifest.runtimeSeconds}s</p>${manifest.failures.map(f=>`<p class="failure">${escape(f.scenario)} ${escape(f.room??'')}: ${escape(f.error)}</p>`).join('')}</header><main class="grid">${spriteCards.join('')}${cards.join('')}</main><script>document.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();const w=open('about:blank','_blank');if(w){w.document.title=a.querySelector('img').alt;w.document.body.style='margin:0;background:#080b10';const i=w.document.createElement('img');i.src=a.querySelector('img').src;i.style='max-width:100%;height:auto';w.document.body.append(i);}})</script></html>`);
 }
 /** Measure computed foreground/backing and inherited opacity, never screenshot colors. */
 function criticalContrast() {
@@ -125,10 +125,10 @@ try{
  await mkdir(out,{recursive:true});await buildIfNeeded();
  const assets=(await readdir(resolve(dist,'assets'))).filter(file=>/\.(js|css)$/.test(file));
  manifest.appAssets=Object.fromEntries(await Promise.all(assets.map(async file=>[file,createHash('sha256').update(await readFile(resolve(dist,'assets',file))).digest('hex')])));
- const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.glb':'model/gltf-binary','.ogg':'audio/ogg','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2'};
+ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.glb':'model/gltf-binary','.ogg':'audio/ogg','.mp3':'audio/mpeg','.wav':'audio/wav','.woff2':'font/woff2','.ttf':'font/ttf'};
  server=createServer(async(req,res)=>{const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=resolve(dist,path.slice(prefix.length)||'index.html');if(!path.startsWith(prefix)||!file.startsWith(dist+'/')){res.writeHead(404).end();return;}try{const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]??'application/octet-stream'}).end(bytes);}catch{res.writeHead(404).end();}});
  await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});const origin=`http://127.0.0.1:${server.address().port}`;
- browser=await launch();context=await browser.newContext({viewport,deviceScaleFactor:dpr});
+ browser=await launch();context=await browser.newContext({viewport:defaultViewport,deviceScaleFactor:dpr});
  await context.addInitScript(value=>{let s=value;window.__captureSeed=n=>{s=n>>>0;};Math.random=()=>{s=(s+0x6d2b79f5)>>>0;let t=Math.imul(s^(s>>>15),1|s);t^=t+Math.imul(t^(t>>>7),61|t);return((t^(t>>>14))>>>0)/4294967296;};},seed);
  // Font dependencies must be local; a CDN request is a regression, not a fallback.
  for(const host of ['fonts.googleapis.com','fonts.gstatic.com'])await context.route(`https://${host}/**`,async route=>{
@@ -143,13 +143,16 @@ try{
  await page.goto(origin+prefix+'?debug=1&seed='+seed);await page.waitForFunction(()=>!!window.__containmentDebug);await page.evaluate(()=>document.fonts.ready);manifest.fonts=await page.evaluate(()=>[...document.fonts].map(f=>({family:f.family,status:f.status,weight:f.weight})));
  assert.equal(manifest.errors.length,0,JSON.stringify(manifest.errors));
  let scenarioIndex=0;
- for(const scenario of scenarios){
+ for(const entry of scenarios){
+  const scenario=entry.capstone&&option('burst',null)!==null?{...entry,burst:true}:entry;
+  const viewport=scenario.viewport??defaultViewport;
+  await page.setViewportSize(viewport);
   const name=scenario.id.replaceAll(':','-')+(scenario.room?`-${scenario.room}`:'');console.log(`Capturing ${name}…`);const errorStart=manifest.errors.length;let lastEvidence=null,lastCamera=null;
   try{
    // Leave combat before navigation: blur would otherwise start a lazy pause
    // chunk during unload. Settle pending modules without ignoring failed requests.
    // Reload isolates renderer animation time, effect pools, caches, and random state.
-   if(scenario.resetPreferences)await page.evaluate(keys=>{for(const key of keys)localStorage.removeItem(key);},scenario.resetPreferences);
+   await page.evaluate(keys=>{for(const key of keys)localStorage.removeItem(key);},['containment.fieldRecord.v1',...(scenario.resetPreferences??[])]);
    if(scenarioIndex++||scenario.resetPreferences){await page.evaluate(async()=>{const d=window.__containmentDebug;document.querySelector('#difficulty-back')?.click();await d.renderer.finishRoomPrefetch?.();d.game.menu();d.refresh();});await page.waitForSelector('.title-key-art');await page.evaluate(()=>Promise.all([...document.querySelectorAll('.title-key-art img')].map(image=>image.decode())));await page.waitForLoadState('networkidle');await page.reload();await page.waitForFunction(()=>!!window.__containmentDebug);await page.evaluate(()=>document.fonts.ready);}
    await page.emulateMedia({reducedMotion:scenario.reducedMotion?'reduce':'no-preference'});
    if(scenario.auditGraphics)await page.evaluate(installDrawAudit);
@@ -178,6 +181,11 @@ try{
     await page.waitForFunction(state=>document.body.dataset.state===state&&document.querySelector(`.debrief-panel[data-outcome="${state}"]`),scenario.state);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    }
+   if(scenario.state&&scenario.state!=='playing') {
+    await page.evaluate(async()=>{
+     await Promise.allSettled([...document.querySelectorAll('#overlay img')].filter(img=>img.getClientRects().length).map(img=>{img.loading='eager';return img.decode();}));
+    });
+   }
    if(scenario.i11NativePointer){
     const point=await page.evaluate(()=>window.__containmentDebug.i11NativePointer);
     assert(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)&&point.x>=0&&point.x<viewport.width&&point.y>=0&&point.y<viewport.height,`${name}: native pool cursor is outside the viewport`);
@@ -198,6 +206,7 @@ try{
    if(scenario.nativeFocus)await page.locator(scenario.nativeFocus).first().focus();
    for(const key of scenario.nativeHold??[])await page.keyboard.down(key);
    if(scenario.nativeHold?.length)await page.evaluate(()=>window.__containmentDebug.refresh());
+   if(scenario.capstone)staging=await page.evaluate(()=>window.__containmentDebug.capstoneProof);
    const count=scenario.frameCount??(scenario.burst?burst:1),frameStepMs=scenario.stepMs??stepMs;let projectiles=false,muzzle=false,explosion=false;const observed=new Set(),burstFrames=[];let kitingPrevious=null,feelStart=null;
    for(let frame=0;frame<count;frame++){
     if(scenario.roomTour)await page.evaluate(advanceRoomTour,frame);
@@ -260,7 +269,8 @@ try{
     if(scenario.feelImpact){if(feelStart===null)feelStart=evidence.elapsed*1000;const advanced=evidence.elapsed*1000-feelStart,wall=frame*frameStepMs;if(wall<40)assert(Math.abs(advanced)<.001,`${name}: hit-stop did not hold simulation`);if(wall>=60)assert(advanced>0&&advanced<wall,`${name}: hit-stop did not resume on a delayed fixed step`);}
     for(const selector of scenario.required??[])assert(await page.locator(selector).first().isVisible(),`${name}: missing ${selector}`);
     if(scenario.map){assert.equal(evidence.ui.map.nodes,evidence.ui.map.expectedNodes,`${name}: incomplete actual run map`);assert(evidence.ui.map.edges>0&&evidence.ui.map.current===1&&evidence.ui.map.confirmation,`${name}: map connections/current/confirmation missing`);if(scenario.legacyBranch)assert(evidence.ui.map.choices>1,`${name}: legacy branch choices missing`);}
-    if(scenario.state!=='playing')for(const box of evidence.ui.layout)assert(!box.overflowX&&!box.outsideViewport&&(!box.overflowY||viewport.height<600&&/auto|scroll/.test(box.overflow)),`${name}: primary screen clips/scrolls: ${JSON.stringify(box)}`);
+    // allowPanelScroll: a scene that opens an optional section may scroll inside an on-screen panel (never clip or leave the viewport).
+    if(scenario.state!=='playing')for(const box of evidence.ui.layout)assert(!box.overflowX&&!box.outsideViewport&&(!box.overflowY||(viewport.height<600||scenario.allowPanelScroll)&&/auto|scroll/.test(box.overflow)),`${name}: primary screen clips/scrolls: ${JSON.stringify(box)}`);
     if(scenario.phase)assert.equal(evidence.phase,scenario.phase,`${name}: wrong run phase`);
     if(scenario.nativeInput){assert.equal(evidence.abilities.rig,'breacher');for(const slot of ['dash','tactical','power','overdrive'])assert.equal(evidence.stats.abilityUses[slot],1,`Native ${slot} input failed`);assert.equal(evidence.stats.overdrivesUsed,1);}
     if(scenario.ability){assert.equal(evidence.abilities.rig,scenario.ability.rig);assert.equal(evidence.abilities.slots[scenario.ability.slot].id,scenario.ability.id);assert.equal(evidence.stats.abilityUses[scenario.ability.slot],scenario.ability.uses??1);assert(evidence.abilities.zones.length<=24&&evidence.abilities.deployables.length<=8,'Ability counts unbounded');}
@@ -335,7 +345,7 @@ try{
     }
     if(scenario.burst)burstFrames.push(bytes);
     const errors=manifest.errors.slice(errorStart);assert.equal(errors.length,0,JSON.stringify(errors));
-    manifest.shots.push({scenario:scenario.id,room:scenario.room??null,frame:scenario.burst?frame+1:null,file,presentationMs:scenario.advanceFrame?null:frame*frameStepMs,simulationMs:Math.round(evidence.elapsed*1000),performance:evidence.performance,errors,pixels,staging,evidence});
+    manifest.shots.push({scenario:scenario.id,viewport,room:scenario.room??null,frame:scenario.burst?frame+1:null,file,presentationMs:scenario.advanceFrame?null:frame*frameStepMs,simulationMs:Math.round(evidence.elapsed*1000),performance:evidence.performance,errors,pixels,staging,evidence});
    }
    if(scenario.burst){
     const sprite=stitchPngFrames(burstFrames,spriteWidth),file=name+'-sprite.png';

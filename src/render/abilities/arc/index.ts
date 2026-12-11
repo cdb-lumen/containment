@@ -185,6 +185,8 @@ class ArcPresentation implements AbilityPresentation {
     }
   }
 
+  hasLiveEffects(): boolean { return this.dashLive || this.fronts.some(p => p.live) || this.discharges.some(p => p.live) || this.bolts.some(p => p.live) || this.blinks.some(p => p.live) || this.echoes.some(p => p.live) || this.shotEchoes.some(p => p.live) || !!this.timeField?.live; }
+
   update(frame: AbilityFrame): void {
     this.nativeEchoes.begin();
     if (this.disposed || !frame.visible) return;
@@ -343,7 +345,7 @@ class ArcPresentation implements AbilityPresentation {
         k.mote('spark', x + (tx - x) * t, 1.5 - t * .65, z + (tz - z) * t, 0, .2, 0, .045, .22, VIOLET);
       }
     }
-    if (frame.snapshot?.hostileTimeScale !== undefined && frame.snapshot.hostileTimeScale < 1) this.overclock(frame, emit);
+    if (frame.snapshot?.slots?.overdrive?.id === 'overclock' && frame.snapshot.hostileTimeScale < 1) this.overclock(frame, emit);
     else {
       if (this.timeField && this.timeField.seed === this.timeFieldSeed) this.timeField.live = false;
       this.timeField = undefined;
@@ -481,7 +483,7 @@ class ArcPresentation implements AbilityPresentation {
     const g = frame.game, k = this.kit;
     if (!g) return;
     const x = g.player.x / UNIT, z = g.player.y / UNIT;
-    const remaining = frame.snapshot?.overdrive.activeRemainingMs ?? 0;
+    const remaining = frame.snapshot?.slots?.overdrive?.id === 'overclock' ? frame.snapshot.overdrive.activeRemainingMs : 0;
     const fade = Math.min(1, remaining / 450);
     k.grade(0, fade * .22);
     const starting = this.overclockAge === 0;

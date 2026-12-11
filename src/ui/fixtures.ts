@@ -1,4 +1,5 @@
-import {ABILITY_CATALOG, ABILITY_SLOTS, RIG_CATALOG} from '../game/abilities/catalog';
+import {abilityDivision, kitOf} from '../game/roguelike/divisions';
+import {ABILITY_CATALOG, ABILITY_SLOTS} from '../game/abilities/catalog';
 import type {AbilitiesSnapshot, AbilitySlot, AbilitySlotSnapshot, RigId} from '../game/abilities/contract';
 
 export type AbilityFixtureState = 'ready' | 'cooling' | 'casting' | 'active' | 'denied' | 'overdrive';
@@ -6,9 +7,10 @@ export type AbilityFixtureState = 'ready' | 'cooling' | 'casting' | 'active' | '
 export function abilityFixture(rig: RigId, state: AbilityFixtureState): AbilitiesSnapshot {
   const slots = {} as Record<AbilitySlot, AbilitySlotSnapshot>;
   for (const slot of ABILITY_SLOTS) {
-    const definition = ABILITY_CATALOG[RIG_CATALOG[rig].abilities[slot]];
+    const definition = ABILITY_CATALOG[kitOf({rig, mutations: []})[slot]!];
     const cooling = (state === 'cooling' || state === 'denied') && slot !== 'overdrive';
     slots[slot] = {
+      division: abilityDivision(definition.id) ?? null,
       slot, id: definition.id, ready: !cooling && state !== 'casting',
       charges: cooling ? (slot === 'dash' ? 1 : 0) : definition.charges,
       maxCharges: definition.charges,

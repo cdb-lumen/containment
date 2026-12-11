@@ -1,0 +1,17 @@
+#overlay .field-record { margin: 8px auto; max-width: 760px; padding: 6px 12px; border-block: 1px solid #9ed5e52e; font-size: var(--text-sm); line-height: 1.25; color: var(--muted); }
+#overlay .field-record .field-record-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+/* The plan for the next run leads the block: it is the reason to press Play again. */
+#overlay .field-record .next-goal { display: grid; gap: 2px; margin: 2px 0 8px; padding: 8px 12px; background: #0c1a22; border-left: 3px solid; border-image: linear-gradient(180deg, var(--division-a), var(--division-b)) 1; }
+#overlay .field-record .next-goal small { color: #9ed5e5; font: 700 var(--text-2xs)/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+#overlay .field-record .next-goal b { font: 700 clamp(17px, 1.25vw, 22px)/1.2 var(--font-display, var(--font-body)); color: var(--text-strong); }
+#overlay .field-record .next-goal span { color: var(--muted); }
+#overlay .field-record b { color: var(--text-strong); }
+#overlay .field-record ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; list-style: none; padding: 0; margin: 4px 0 0; }
+#overlay .field-record-more > summary { cursor: pointer; }
+#overlay .title-field-record { margin: 8px 0 0; font-size: var(--text-sm); color: #c4dbe4; }
+#overlay .choice-card .field-record-pip { position: absolute; z-index: 1; inset: 12px 12px auto auto; padding: 2px 7px; border: 1px solid #9ed5e5; border-radius: 4px; background: #0c202a; color: #def7ff; font-size: 12px; font-weight: 700; line-height: 1; }
+#overlay .debrief-panel[data-outcome='complete']:has(.field-record) .completion-ending { min-height: 49vh; }
+
+/* On a loss the plan for the next run sits above the restart buttons, without the record's rules around it. */
+#overlay .field-record.field-record-goal { border: 0; padding-block: 0; margin-block: 4px 8px; }
+#overlay .field-record.field-record-goal .next-goal { margin: 0; }

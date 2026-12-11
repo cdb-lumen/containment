@@ -50,6 +50,7 @@
   box-shadow: var(--highlight-inset), 0 0 0 1px color-mix(in srgb, var(--route-tone) 18%, transparent), 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 #overlay .route-option[data-inspected='true'] { border-color: var(--hairline-strong); }
+#overlay .route-briefing:has(.route-option:is(:hover, :focus-visible)) .route-option[data-inspected='true']:not(:hover):not(:focus-visible) { border-color: var(--hairline); }
 #overlay .route-option[aria-disabled='true'] { cursor: not-allowed; opacity: 1; filter: none; background: var(--surface-base); }
 #overlay .route-option[aria-disabled='true']:is(:hover, :focus-visible) { border-color: var(--hairline-strong); box-shadow: var(--highlight-inset); }
 #overlay .route-option[aria-disabled='true'] .route-option-visual { opacity: 0.45; filter: grayscale(0.6); }
@@ -63,21 +64,27 @@
   border-bottom: 1px solid var(--hairline);
   background: var(--surface-sunken);
 }
-#overlay .route-option-visual kbd { position: absolute; z-index: 1; top: 10px; right: 10px; background: rgba(9, 19, 27, 0.9); }
+#overlay .route-option-visual kbd { position: absolute; z-index: 2; top: 10px; right: 10px; background: rgba(9, 19, 27, 0.9); }
 #overlay .route-illustration { display: block; width: 100%; height: clamp(112px, 20vh, 220px); }
 #overlay img.route-illustration { object-fit: cover; object-position: center 45%; background: transparent; }
 #overlay .route-option-visual svg { display: block; width: 100%; height: clamp(112px, 20vh, 220px) !important; background: var(--surface-sunken) !important; }
 #overlay .route-room-crop {
   position: absolute;
-  inset: 0 auto auto 0;
-  width: 315%;
+  inset: 0;
+  width: 100%;
   max-width: none;
   height: 100%;
   object-fit: cover;
-  object-position: left center;
-  filter: brightness(0.43) saturate(0.75);
+  object-position: center;
+  filter: brightness(0.46) saturate(0.82);
 }
-#overlay .route-room-crop + .route-creature { position: relative; mix-blend-mode: screen; background: transparent; }
+#overlay .route-room-crop + .route-creature {
+  position: relative;
+  z-index: 1;
+  mix-blend-mode: normal;
+  background: transparent;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+}
 
 /* Copy: title + price, outcome telemetry, risk line, condition. */
 #overlay .route-option-copy { display: grid; gap: 6px; padding: 14px 16px 16px; }
@@ -161,17 +168,13 @@
 #overlay .repair-forecast b { color: var(--recovery); font-variant-numeric: tabular-nums; }
 #overlay .repair-forecast svg { width: 100%; max-height: 72px; }
 
-/* Blueprint sketches (sector-order junctions, infirmary forecast). */
+/* Blueprint sketches (infirmary forecast). */
 #overlay .route-sketch { display: block; width: 100%; color: var(--route-tone, var(--accent)); }
 #overlay .route-sketch .sketch-plate { fill: rgba(5, 11, 16, 0.55); stroke: rgba(159, 232, 255, 0.16); stroke-width: 0.75; }
 #overlay .route-sketch .sketch-datum { fill: none; stroke: rgba(159, 232, 255, 0.08); stroke-width: 0.65; }
 #overlay .route-sketch .sketch-corners { fill: none; stroke: rgba(159, 232, 255, 0.42); stroke-width: 1.1; }
 #overlay .route-sketch .sketch-room { fill: rgba(159, 232, 255, 0.05); stroke: rgba(159, 232, 255, 0.4); stroke-width: 1; }
-#overlay .route-sketch .sketch-axis { fill: none; stroke: rgba(159, 232, 255, 0.28); stroke-width: 1; stroke-dasharray: 4 4; }
-#overlay .route-sketch .sketch-pillar { fill: none; stroke: rgba(174, 201, 212, 0.7); stroke-width: 4; stroke-linecap: round; }
 #overlay .route-sketch .sketch-lane { fill: none; stroke: #ffb06f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(255, 176, 111, 0.45)); }
-#overlay .route-sketch .sketch-cargo { fill: rgba(255, 176, 111, 0.22); stroke: #ffb06f; stroke-width: 1.4; }
-#overlay .route-sketch .sketch-actor { fill: #e8fbff; stroke: #0a151a; stroke-width: 1.5; }
 #overlay .route-sketch .sketch-target { fill: rgba(152, 224, 216, 0.12); stroke: #98e0d8; stroke-width: 1.6; }
 #overlay .route-sketch .sketch-target-core { fill: #98e0d8; }
 

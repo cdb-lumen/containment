@@ -204,6 +204,13 @@ class Suit:
                         [(-62, .07), (100, .06), (112, .14), (100, .26), (-40, .27), (-72, .16)], bone=up, radius=.1)   # HERO19: covers the front
         self.limb_plate('rear upper arm plate ' + side, name, a, b, side,
                         [(-150, .08), (-62, .08), (-60, .25), (-150, .25)], bone=up, radius=.1, standoff=.010, crown=.004)
+        self.forearm_armour(side, name, a, b, c)
+        proj, _ = self.limb(a, b, side)
+        for v in (.09, .22):
+            self.cast_bolt(name, proj, 0, v, .022, up)
+
+    def forearm_armour(self, side, name, a, b, c):
+        fo = 'forearm.' + side
         ab = (b - a).length
         self.limb_plate('vambrace ' + side, name, b, c, side,
                         [(-80, .035), (60, .03), (95, .09), (80, .175), (-70, .18), (-100, .1)], bone=fo, radius=.08, crown=.004)
@@ -216,8 +223,6 @@ class Suit:
         p, n = kit.cast(self.bvh[name], proj, 0, ab)
         hinge = kit.lathe('elbow hinge ' + side, [(0, 0), (.026, 0), (.026, .008), (.020, .012), (.010, .012), (.010, .016), (0, .016)], p, n, 24 if self.high else 10, collection=self.col)
         self.add(hinge, 'gunmetal', fo)
-        for v in (.09, .22):
-            self.cast_bolt(name, proj, -sign * 60 * 0 + 0, v, .022, up)
 
     def leg(self, side):
         j, t = self.j, self.t

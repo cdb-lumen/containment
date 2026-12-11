@@ -3,6 +3,7 @@ import type { CombatSnapshot } from '../combat/CombatSystem';
 import type { QueenBossPhase } from '../enemies/QueenBossSystem';
 import type { AbilityEvent, RigId } from '../abilities/contract';
 import { ABILITY_CATALOG } from '../abilities/catalog';
+import type { AbilityId } from '../abilities/contract';
 import { elementalCueSamples, type ElementalCue } from './elementalCues';
 import { DEFAULT_MASTER_VOLUME } from './preferences';
 import type { AudioCombatState, AudioEnvironment, AudioListener, GameAudioDirector, UiCue } from './contract';
@@ -24,7 +25,7 @@ import {
   resolveAbilityLoopSfx,
   resolveAbilitySfx,
   resolveEnemySfx,
-  rigClipIds,
+  rigAbilityIds, rigClipIds,
   SFX_BY_ID,
   STARTUP_UI_CLIP_IDS,
   UI_SFX_MAP,
@@ -108,8 +109,8 @@ export class AudioSystem implements GameAudioDirector {
   private warmTimer: ReturnType<typeof setTimeout> | null = null;
   private warmIndex = 0;
   private warmInFlight = false;
-  private combatRig?: RigId;
-  private combatWarm?: Promise<void>;
+  private combatKit?: readonly AbilityId[];
+  private readonly combatWarm = new Map<string, Promise<void>>();
   private warmGeneration=0;
   private synthWorker: Worker | null = null;
   private workerFailed = false;
@@ -192,7 +193,7 @@ export class AudioSystem implements GameAudioDirector {
     };
     this.mixer?.setVolumes(this.volumes);
     if(this.volumes.master===0||this.volumes.effects===0)this.cancelWarm();
-    else if(this.combatRig)void this.prepareCombat(this.combatRig);
+    else if(this.combatKit)void this.prepareCombat(this.combatKit);
     else if(this.options.loadSamples===false)this.scheduleWarm();
     if (this.volumes.master === 0) { this.stopLoops(); this.stopAmbience(); this.stopHeartbeat(); this.stopStems(); }
     else { this.startMusic(); this.startAmbience(); this.updateHeartbeat(); }
@@ -390,7 +391,7 @@ export class AudioSystem implements GameAudioDirector {
   private readyBuffer(recipe:CueRecipe,variant=0):AudioBuffer|undefined {
     const key=`${recipe.id}:${variant}`,buffer=this.cueBuffers.get(key);
     if(buffer)return buffer;
-    if(!this.combatRig||this.options.prewarm===false)return this.buffer(recipe,variant);
+    if(!this.combatKit||this.options.prewarm===false)return this.buffer(recipe,variant);
     if(!this.pendingBuffers.has(key)){
       const generation=this.warmGeneration;
       const done=()=>{
@@ -551,6 +552,7 @@ export class AudioSystem implements GameAudioDirector {
     if (event.phase === 'denied' || event.phase === 'ready' || event.phase === 'overdrive-ready') {
       this.playUi(event.phase === 'denied' ? 'denied' : event.phase === 'ready' ? 'ability-ready' : 'overdrive-ready'); return;
     }
+    if (event.ability === 'evade' && event.phase !== 'dash-start') return;
     const key = `${event.ability}:${event.entityId ?? 'self'}`;
     if (event.phase === 'end' || event.phase === 'burst') this.stopLoop(key);
     const route = resolveAbilitySfx(event.ability, event.phase);
@@ -702,49 +704,51 @@ export class AudioSystem implements GameAudioDirector {
   }
   /** Prepare before the first playable frame. All authored enemy families are
    * included because conditions, reinforcements and summons can change the mix. */
-  prepareCombat(rig: RigId): Promise<void> {
-    if(this.combatRig===rig&&this.combatWarm)return this.combatWarm;
-    this.combatRig=rig;
+  prepareCombat(kit: RigId | readonly AbilityId[]): Promise<void> {
+    const ids = [...new Set(typeof kit === 'string' ? rigAbilityIds(kit) : kit)].sort();
+    const key = ids.join(',');
+    this.combatKit = ids;
+    const cached = this.combatWarm.get(key);
+    if (cached) return cached;
     if(!this.usable()||!this.volumes.master||!this.volumes.effects||this.options.prewarm===false)return Promise.resolve();
     this.mixer?.setSourceReserve(true);
-    if (this.options.loadSamples !== false) {
-      const ids = [...new Set([
+    const sampled = this.options.loadSamples !== false;
+    const samples = sampled ? [...new Set([
         ...COMBAT_CORE_CLIP_IDS,
         ...STARTUP_UI_CLIP_IDS,
-        ...rigClipIds(rig),
+        ...rigClipIds(ids),
         ...(this.environment ? [ENVIRONMENT_SFX_MAP[this.environment]] : []),
-      ])];
-      this.combatWarm = Promise.all(ids.map(id => this.loadSfxClip(id))).then(() => undefined);
-      for (const id of Object.values(ENVIRONMENT_SFX_MAP)) void this.loadSfxClip(id);
-      return this.combatWarm;
-    }
+      ])].map(id => this.loadSfxClip(id)) : [];
+    if (sampled) for (const id of Object.values(ENVIRONMENT_SFX_MAP)) void this.loadSfxClip(id);
     const generation=this.warmGeneration;
     const abilities=ABILITY_RECIPES.filter(recipe=>{
-      const ability=recipe.id.split(':')[1];
-      return ability==='feedback'||ABILITY_CATALOG[ability as keyof typeof ABILITY_CATALOG]?.rig===rig;
+      const [, ability, phase] = recipe.id.split(':');
+      if (sampled) return ability === 'evade' && phase === 'dash-start' && ids.includes(ability);
+      return ability === 'feedback' || (ids.includes(ability as AbilityId) && (ability !== 'evade' || phase === 'dash-start'));
     });
-    const jobs=[...abilities,...COMBAT_RECIPES,...UI_RECIPES,...Object.values(ALERTS),HEARTBEAT_RECIPE]
+    const jobs=[...abilities,...UI_RECIPES,...(sampled ? [] : [...COMBAT_RECIPES,...Object.values(ALERTS),HEARTBEAT_RECIPE])]
       .map(recipe=>({recipe,variant:0}));
-    for(const weapon of ['pistol','rifle','shotgun','plasma','rocket'] as const)
+    if (!sampled) for(const weapon of ['pistol','rifle','shotgun','plasma','rocket'] as const)
       for(let variant=1;variant<=2;variant++)jobs.push({recipe:weaponRecipe(weapon),variant});
-    this.combatWarm=Promise.all(jobs.map(({recipe,variant})=>new Promise<void>(resolve=>{
+    const warm=Promise.all([...samples,...jobs.map(({recipe,variant})=>new Promise<void>(resolve=>{
       if(this.cueBuffers.has(`${recipe.id}:${variant}`)){resolve();return;}
       const done=()=>{
         if(generation===this.warmGeneration&&!this.cueBuffers.has(`${recipe.id}:${variant}`))this.buffer(recipe,variant);
         resolve();
       };
       if(!this.requestWorkerBuffer(recipe,done,variant))setTimeout(done,0);
-    }))).then(()=>undefined);
-    return this.combatWarm;
+    }))]).then(()=>undefined);
+    this.combatWarm.set(key,warm);
+    return warm;
   }
   endCombatPreparation():void {
-    this.combatRig=undefined;
+    this.combatKit=undefined;
     this.cancelWarm();
     this.cueBuffers.clear();this.elementalBuffers.clear();
     this.variants.clear();this.lastPlayed.clear();this.warmIndex=0;
   }
   private cancelWarm():void {
-    this.warmGeneration++;this.combatWarm=undefined;
+    this.warmGeneration++;this.combatWarm.clear();
     if(this.warmTimer!==null)clearTimeout(this.warmTimer);
     this.warmTimer=null;this.warmInFlight=false;
     this.mixer?.setSourceReserve(false);

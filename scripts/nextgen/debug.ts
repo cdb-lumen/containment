@@ -1,3 +1,17 @@
+import { ABILITY_CATALOG } from '../../src/game/abilities/catalog';
+import {RETURN_PAD} from '../../src/game/roguelike/stations';
+import { observeWallBank } from './playtest/station-aim';
+import { STATION_LINK_TUNING } from '../../src/game/roguelike/stations';
+import { stationStock } from '../../src/game/roguelike/divisions';
+import { ICE_STITCH, STATIONS, stationCard, isStationId, STATION_CATALOG_EDITION, type StationEdition } from '../../src/game/roguelike/stations';
+import { grantStationCards, stageCryoLane, stageGunneryFormation, stageFlightDeckLane } from './station-fixtures';
+import type { StationCardId } from '../../src/game/roguelike/stations';
+import {isHandlingId,isHandlingForm,withHandling,withoutHandling,type HandlingForm,type ModuleDecision} from '../../src/game/roguelike/handlingVariants';
+import {cardSource, type RunStats} from '../../src/game/abilities/RunStats';
+import type {FieldRecord} from '../../src/ui/fieldRecord';
+import {applyOffer, applyOfferDecision, DRAFT_TUNING, grantsInstallBonus, isNewAmplifier, type DraftOffer} from '../../src/game/roguelike/cacheDraft';
+import {abilityOfKey, dominantDivision, kitOf, type RewardSourceId} from '../../src/game/roguelike/divisions';
+import {describeDraftBuild} from './playtest/draft-build';
 import {drawnExchange} from '../../src/ui/gameAdapter';
 import type {StudioShot} from './studioFixture';
 // Imported only by main.ts when ?debug=1. Production gameplay never installs these overrides.
@@ -6,10 +20,10 @@ import {abilityFixture, type AbilityFixtureState} from '../../src/ui/fixtures';
 import type {RigId} from '../../src/game/abilities/contract';
 import type {DepthGame,GameInput,GameEffect} from '../../src/DepthGame';
 import type {DepthRenderer} from '../../src/render/DepthRenderer';
-import {generateRun} from '../../src/game/roguelike/run';
-import {restoreExpedition,completeExpeditionRoom,expeditionRewardOffers} from '../../src/game/roguelike/expedition';
+import {generateRun,isValidRunState} from '../../src/game/roguelike/run';
+import {restoreExpedition,completeExpeditionRoom,expeditionRewardOffers,expeditionRewardSource,expeditionSignalOptions,expeditionHazardOptions,expeditionHazardKind,expeditionHazardWager} from '../../src/game/roguelike/expedition';
 import {serializeCheckpoint,parseCheckpoint} from '../../src/game/roguelike/checkpoints';
-import {addMutation} from '../../src/game/roguelike/builds';
+import {addMutation,isValidBuildState} from '../../src/game/roguelike/builds';
 import {canOccupyExpedition,canTraverseExpedition,hasClearExpeditionShot} from '../../src/game/world/expeditionGeometry';
 import {WEAPONS} from '../../src/game/combat/catalog';
 import {enemyShotRadius} from '../../src/game/combat/enemyContact';
@@ -19,8 +33,8 @@ import {AREA_ATTACK_RADIUS} from '../../src/game/enemies/QueenBossSystem';
 import type {EnemyEvent} from '../../src/game/enemies/EnemySystem';
 import {ENEMIES,enemyBodyRadius} from '../../src/game/enemies/catalog';
 import type {StandardEnemyId} from '../../src/game/enemies/types';
-import type {MutationId} from '../../src/game/roguelike/types';
-import {BOT_NAVIGATION_VERSION,botPursuitLookAhead,botWaypoint as observeBotWaypoint} from './playtest/bot-navigation';
+import type {AbilityKit, BuildState, HazardKind, MutationId, RarityTier, RunState} from '../../src/game/roguelike/types';
+import {BOT_NAVIGATION_VERSION,botFiringWaypoint,botPursuitLookAhead,botWaypoint as observeBotWaypoint} from './playtest/bot-navigation';
 import {observeAbilityAims, type AimEnemy} from './playtest/ability-aim';
 import {BOT_POLICY_VERSION} from './playtest/bot-navigation-version.mjs';
 import {I5_ENCOUNTER_TUNING_ENABLED} from '../../src/game/roguelike/i5Tuning';
@@ -103,7 +117,7 @@ function inspectMapStability(world:T.Object3D|undefined,roomId:string,kitState:s
  return {roomId,kitState,visibleKitFallbacks,unhookedDoubleSidedOpaque,coplanarDifferentMaterialPairs,skippedComplexMeshes:skippedComplex,pairLimitReached:coplanarDifferentMaterialPairs.length>=PAIR_LIMIT};
 }
 export type PerformanceSample = {frame:number;updateStart:number;update:number;render:number;hud:number;audio:number};
-export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void,beforePrepare:()=>void, uiEvent:(event:Record<string,unknown>)=>void=()=>{},advanceUi:(dt:number)=>void=()=>{},presentation?:PresentationDebug,nativeRead?:()=>GameInput,nativeReady?:()=>boolean,liveObservation=false,observePerformance?:(listener:((sample:PerformanceSample)=>void)|undefined)=>void,prepareAudio?:()=>Promise<void>|undefined){
+export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void,beforePrepare:()=>void, uiEvent:(event:Record<string,unknown>)=>void=()=>{},advanceUi:(dt:number)=>void=()=>{},presentation?:PresentationDebug,nativeRead?:()=>GameInput,nativeReady?:()=>boolean,liveObservation=false,observePerformance?:(listener:((sample:PerformanceSample)=>void)|undefined)=>void,prepareAudio?:()=>Promise<void>|undefined,seedFieldRecord?:(record:FieldRecord)=>void){
  let presentationEnabled=false;
  const update=game.update.bind(game),render=renderer.render.bind(renderer),hurt=game.hurt.bind(game),effect=renderer.effect.bind(renderer);
  const events:Array<GameEffect & {at:number}>=[];if(!liveObservation)renderer.effect=e=>{events.push({...e,at:game.elapsed});if(events.length>300)events.shift();effect(e);};
@@ -121,7 +135,10 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
  }
  const refresh=()=>{render(game,0,game.status==='menu');sync();advanceUi(0);};
  const ready=async()=>{if(game.status!=='menu')renderer.beginGameplayPresentation();beforePrepare();await Promise.all([renderer.prepare(game.node),prepareAudio?.()]);refresh();};
- const api={game,renderer,events,prepare:ready,
+ // Scripted route staging makes an explicit choice without changing grantOffer's contract.
+ const claimFixtureOffer=(offer:DraftOffer)=>game.chooseOffer(offer.key,undefined,false,isNewAmplifier(offer,game.expedition.build)||game.moduleHandling(offer.key)?.kind==='refit'?'a':game.moduleHandling(offer.key)?'level':undefined);
+ const api={game,renderer,events,botWallBank:(enemies:Parameters<typeof observeWallBank>[1])=>observeWallBank(game,enemies),returnPadTuning:Object.fromEntries(RETURN_PAD.stats.map(({key,value})=>[key,value])),flightDeckDashDistance:()=>{const id=game.abilities.snapshot.slots?.dash?.id,shape=id&&ABILITY_CATALOG[id].shape;return shape&&shape.kind==='dash'?shape.distance:undefined;},stationLinkTuning:STATION_LINK_TUNING,iceStitchTuning:Object.fromEntries(ICE_STITCH.stats.map(stat=>[stat.key,stat.value])),prepare:ready,
+  seedFieldRecord(record:FieldRecord){if(liveObservation)throw Error('Field record staging requires fixture mode');seedFieldRecord?.(record);},
   async studio(shot:StudioShot){
    if(liveObservation||renderer.roomLoading)throw Error('Studio requires a prepared fixed-step room');
    const {shootStudio}=await import('./studioFixture');
@@ -153,19 +170,27 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
   studyActorLOD(mode:'auto'|'full'|'low'){if(!['auto','full','low'].includes(mode))throw Error('Unknown LOD study mode');renderer.setActorLODStudy(mode);},
   resetStepPerformance(){stepCosts.length=0;stepCount=stepTotal=stepMaximum=0;},
   get stepPerformance(){const sorted=[...stepCosts].sort((a,b)=>a-b),percentile=(fraction:number)=>sorted[Math.max(0,Math.ceil(sorted.length*fraction)-1)]??0;return {samples:stepCount,retained:sorted.length,updateRenderMs:{average:stepCount?stepTotal/stepCount:0,p50:percentile(.5),p95:percentile(.95),max:stepMaximum}};},
-  async startRun(value=seed,options:{rigSelect?:boolean}={}){seed=value;controls={x:0,y:0,fire:false,angle:null,autoAim:true};setUiFixture(game,null);presentationEnabled=false;presentation?.setEnabled(false);presentation?.reset();game.newRun(seed,options);events.length=0;await ready();},
-  /** Bootstrap the first legacy encounter only after native rig selection; no rooms or rewards are skipped. */
+  async startRun(value=seed,options:{rigSelect?:boolean;rig?:RigId;liaison?:RunState['liaison']}={}){seed=value;controls={x:0,y:0,fire:false,angle:null,autoAim:true};setUiFixture(game,null);presentationEnabled=false;presentation?.setEnabled(false);presentation?.reset();game.newRun(seed,options);if(options.rigSelect&&options.rig)game.chooseRig(options.rig);events.length=0;await ready();},
+  /** Bootstrap the first legacy encounter from an untouched native Starting Cache. */
   async startLegacyRun(value:number,rig:RigId){
    const run=game.expedition.run,build=game.expedition.build;
-   if(game.status!=='reward'||run.version!==3||run.phase!=='starting-boon'||run.seed!==value||run.completedNodeIds.length||build.mutations.length||build.rig!==rig||game.abilities.snapshot.rig!==rig)throw Error('Legacy start requires an untouched native rig choice for the same seed');
+   if(game.status!=='reward'||run.version!==3||run.phase!=='starting-boon'||run.seed!==value||run.completedNodeIds.length||build.mutations.length||build.rig!==undefined)throw Error('Legacy start requires an untouched Starting Cache for the same seed');
    seed=value;setUiFixture(game,null);nativeRealtimeUiDt=null;presentation?.reset();game.newRun(seed,{version:2,rig});events.length=0;await ready();
   },
-  async gotoRoom(templateId:string,options:{version?:1|2|3;phase?:'combat'|'reward'|'route';rig?:RigId;seed?:number;runStructure?:true;roomOrder?:import('../../src/game/roguelike/orderJunctions').RoomOrder}={}){
+  async gotoRoom(templateId:string,options:{version?:1|2|3;phase?:'combat'|'reward'|'route';rig?:RigId;seed?:number;runStructure?:true;carryBuild?:true;roomOrder?:import('../../src/game/roguelike/orderJunctions').RoomOrder}={}){
+   const carried=options.carryBuild?game.expedition.build:null;
    if(options.seed!==undefined)seed=options.seed;
    const version=options.version??3,nodes=generateRun(seed,version,options.roomOrder).nodes,index=nodes.findIndex(n=>n.templateId===templateId);
    if(index<0)throw Error(`Room ${templateId} is not in run v${version}`);
    setUiFixture(game,null);presentationEnabled=false;presentation?.setEnabled(false);presentation?.reset();game.newRun(seed,{rigSelect:!!options.rig});if(options.rig&&!game.chooseRig(options.rig))throw Error('Debug rig selection failed');events.length=0;controls={x:0,y:0,fire:false,angle:null,autoAim:true};
-   if(index===0)game.chooseMutation(expeditionRewardOffers(game.expedition)[0].id);
+   if(index===0){
+    const initial=game.expedition.build;
+    claimFixtureOffer(expeditionRewardOffers(game.expedition)[0]);
+    if(options.rig){
+     game.expedition=Object.freeze({...game.expedition,build:initial});
+     game.combat.setBuild(initial);game.abilities.setKit(kitOf(initial),0,options.rig);
+    }
+   }
    else{
     const target=nodes[index],path:typeof nodes[number][]=[];let cursor=target;while(cursor.depth>0){cursor=nodes.find(n=>n.depth===cursor.depth-1&&n.next.includes(cursor.id))!;if(!cursor)throw Error('No route to target');path.unshift(cursor);}
     const previous=path.at(-1)!,serialized=serializeCheckpoint({version:1,savedAt:0,run:{version,seed,...(version===3&&(options.runStructure||options.roomOrder)?{runStructure:1 as const}:{}),...(options.roomOrder?{roomOrder:options.roomOrder}:{}),currentNodeId:previous.id,completedNodeIds:path.map(n=>n.id),phase:'route'},build:{mutations:[],...(options.rig?{rig:options.rig}:{})},resources:game.combat.getRunResources()});
@@ -174,15 +199,163 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
     if(previous.templateId==='manual-control-chamber')game.authorizeDestruction();else game.route(nodes[index].id);
    }
    if(game.node.templateId!==templateId)throw Error(`Route did not reach ${templateId}`);
+   if(carried){game.expedition=Object.freeze({...game.expedition,build:carried});api.setKit(kitOf(carried),carried.ranks);}
    game.skipStory();await ready();
    if(options.phase&&options.phase!=='combat'){
     game.expedition=completeExpeditionRoom(game.expedition,game.combat.getRunResources());
     game.enemies.reset();game.bullets=[];game.pools=[];game.status='reward';
-    if(options.phase==='route'){const offers=expeditionRewardOffers(game.expedition);if(offers.length)game.chooseMutation(offers[0].id);else game.claimResources();}
+    if(options.phase==='route'){const offers=expeditionRewardOffers(game.expedition);if(offers.length){claimFixtureOffer(offers[0]);if(game.expedition.run.bonusDraft)claimFixtureOffer(game.rewardOffers[0]);}else game.claimResources();}
     refresh();
    }
   },
-  grantBoons(ids:MutationId[]){let build=game.expedition.build;for(const id of ids)if(!build.mutations.includes(id))build=addMutation(build,id);game.expedition=Object.freeze({...game.expedition,build});game.combat.setBuild(build);refresh();},
+  describeDraftBuild(key?:string){
+   const offer=game.rewardOffers.find(card=>card.key===key);
+   const {run,build}=game.expedition;
+   const decision=run.pendingChoice===key?run.pendingModuleDecision??run.pendingChoiceForm:undefined;
+   return {...describeDraftBuild(offer?applyOfferDecision(build,offer,game.node.depth,decision):build),followUp:game.followUp(offer?.key)};
+  },
+  grantOffer(key:string,decision?:ModuleDecision){const committed=game.chooseOffer(key,undefined,false,decision);refresh();return committed;},
+  setKit(kit:AbilityKit,ranks?:BuildState['ranks']){
+   const {rig:_rig,ranks:oldRanks,...rest}=game.expedition.build;
+   const retained=Object.fromEntries(Object.entries(oldRanks??{}).filter(([key])=>!abilityOfKey(key)||Object.values(kit).some(id=>id===abilityOfKey(key))));
+   const build:BuildState={...rest,kit:{...kit},ranks:ranks??retained};
+   if(!isValidBuildState(build))throw Error('Invalid fixture kit');
+   game.expedition=Object.freeze({...game.expedition,build});
+   game.combat.setBuild(build);
+   game.abilities.setKit(kitOf(build),game.abilities.snapshot.overdrive.charge,dominantDivision(build)??null);
+   refresh();
+  },
+  /** Credits a held card as the simulation would; its first credit of the room sends the same `card-paid` notice,
+   *  at the marine for a restore and at `at` (where the hit landed) for damage when given. `every` sends it for any credit the card
+   *  takes, as a repeat payment past the game's per-card gap would. */
+  creditRoomCard(id:MutationId,amount:number,kind:'damage'|'restore'='damage',at?:{x:number;y:number},every=false){
+   if(game.status!=='playing'||!game.expedition.build.mutations.includes(id))throw Error('Room credit fixture requires a playing room and an owned card');
+   const {runStats}=game as unknown as {runStats:RunStats};
+   const key=`boon:${id}` as const;
+   const credit=kind==='restore'?runStats.recordRestore(id,amount):runStats.recordDamage(cardSource(key),amount,key);
+   const point=kind==='restore'?game.player:at;
+   if((every?credit:credit==='first')&&point)game.emit({type:'card-paid',x:point.x,y:point.y,card:key});
+  },
+  async stageHazardCombat(hazard:true|HazardKind=true,reward?:HazardKind){
+   await api.gotoRoom('diagnostic-gallery',{rig:'cryo',roomOrder:{5:'direct'}});
+   const {run}=game.expedition;
+   game.expedition=Object.freeze({...game.expedition,run:Object.freeze({...run,signal:Object.freeze({depth:game.node.depth,source:'cryo' as const,hazard:hazard==='hits'?true as const:hazard,...(reward&&reward!==(hazard===true?'hits':hazard)?{reward}:{})})})});
+   game.skipStory();
+   refresh();
+  },
+  async stageDraft({source,depth,kit={dash:'evade'},boons=[],handling,ranks,tier,cardClass,offerKey,requiresSignal=false,requiresBonus=false,requiresHazard=false,hazardKinds,hazard=false,reward,requiresMixedWager=false,signalSource,swapped,liaison,stationCards=[],forceStationLive=false}:{
+   source:RewardSourceId;depth?:number;kit?:AbilityKit;boons?:MutationId[];ranks?:BuildState['ranks'];
+   /** Forms of held Amplifiers in `boons`, staged before the Cache renders; a missing entry is a legacy card (original rule). */
+   handling?:Readonly<Record<string,HandlingForm>>;
+   tier?:RarityTier|RarityTier[];cardClass?:DraftOffer['class'];offerKey?:string;requiresSignal?:boolean;requiresBonus?:boolean;requiresHazard?:boolean|2;hazard?:boolean|HazardKind;hazardKinds?:HazardKind[];reward?:HazardKind;requiresMixedWager?:boolean;signalSource?:RewardSourceId;
+   liaison?:RunState['liaison'];stationCards?:StationCardId[];forceStationLive?:boolean;
+   /** Abilities the staged run has already swapped out; the Cache must then hold a Core that returns to one of them. */
+   swapped?:NonNullable<RunState['swapped']>;
+  }){
+   let build:BuildState={kit,mutations:boons,...(stationCards.length?{stationCards}:{}),...(ranks?{ranks}:{})};
+   for(const [id,form] of Object.entries(handling??{})){
+    if(!isHandlingId(id)||!boons.includes(id)||!isHandlingForm(form))throw Error('Invalid draft fixture handling form');
+    build=withHandling(build,id,form);
+   }
+   if(!isValidBuildState(build))throw Error('Invalid draft fixture build');
+   const tiers=tier===undefined?[]:Array.isArray(tier)?tier:[tier];
+   for(let candidate=1729;candidate<1985;candidate++){
+    const {nodes}=generateRun(candidate,3);
+    for(const node of nodes){
+     if(depth!==undefined&&node.depth!==depth||!['upgrade','rare-upgrade'].includes(node.reward))continue;
+     if(hazard&&(node.reward!=='upgrade'||node.depth<3))continue;
+     if(node.reward==='rare-upgrade'&&(source==='logistics'||source==='overclock'))continue;
+     const path=[node.id];let cursor=node;
+     while(cursor.depth>0){cursor=nodes.find(n=>n.depth===cursor.depth-1&&n.next.includes(cursor.id))!;path.unshift(cursor.id);}
+     const stationClaims: Partial<Record<StationCardId,number>> = {};
+     let lastClaimDepth=-1;
+     for(const id of stationCards){
+      const card=stationCard(id)!;
+      const minimum=card.kind==='station-tool'?STATIONS[card.definition.source].minimumDepth:card.definition.minDepth;
+      const claim=nodes.find(n=>path.includes(n.id)&&n.depth>=minimum&&n.depth>lastClaimDepth&&n.depth<node.depth&&n.reward==='upgrade');
+      if(!claim)break;
+      stationClaims[id]=lastClaimDepth=claim.depth;
+     }
+     if(Object.keys(stationClaims).length!==stationCards.length)continue;
+     const effectiveReward=reward??hazard;
+     const stationEdition:StationEdition=forceStationLive?5:STATION_CATALOG_EDITION;
+     const stationKey=isStationId(source)?stationStock(source,build,node.depth,stationEdition):undefined;
+     if(isStationId(source)&&!stationKey)continue;
+     const run={version:3 as const,seed:candidate,currentNodeId:node.id,completedNodeIds:path,phase:'reward' as const,...(source==='overclock'||isStationId(source)?{handlingDraftFromRoll:0 as const,moduleDraftFromRoll:0 as const,supportDraftFromRoll:0 as const}:{}),...(stationCards.length?{stationClaims}:{}),...(effectiveReward==='swift'?{hazardPayout:DRAFT_TUNING.hazard.swiftHeal}:effectiveReward==='misfire'?{hazardPayout:DRAFT_TUNING.hazard.misfireCredits}:{}),signal:{depth:node.depth,source,...(stationKey?{stationEdition,stationKey}:{}),...(hazard?{hazard:hazard==='hits'?true as const:hazard,...(reward&&reward!==(hazard===true?'hits':hazard)?{reward}:{})}:{})},...(swapped?.length?{swapped}:{}),...(liaison?{liaison}:{})};
+     if(!isValidRunState(run))continue;
+     // A Misfire receipt is only valid with its credits in hand.
+     const held=game.combat.getRunResources();
+     const staged=restoreExpedition({version:1,savedAt:0,run,build,resources:effectiveReward==='misfire'?{...held,credits:held.credits+DRAFT_TUNING.hazard.misfireCredits}:held});
+     // A source that is not legal at this depth resolves to the seeded default: keep searching until the staged source is the one shown.
+     if(expeditionRewardSource(staged)!==source)continue;
+     const offers=expeditionRewardOffers(staged);
+     if(!offers.length||tiers.some(rank=>!offers.some(card=>card.tier===rank))||cardClass&&!offers.some(card=>card.class===cardClass))continue;
+     if(offerKey&&!offers.some(card=>card.key===offerKey))continue;
+     if(requiresBonus&&!offers.some(card=>grantsInstallBonus(build,card)))continue;
+     if(requiresSignal&&!offers.some(card=>expeditionSignalOptions(staged,card.key).length===2))continue;
+     if(requiresHazard&&!offers.some(card=>expeditionHazardOptions(staged,card.key).length>=(requiresHazard===2?2:1)))continue;
+     if(requiresMixedWager&&!offers.some(card=>expeditionHazardOptions(staged,card.key).some(id=>{
+      const wager=expeditionHazardWager(staged,id,card.key);
+      return wager&&wager.cost!==wager.reward;
+     })))continue;
+     if(hazardKinds&&!offers.some(card=>expeditionHazardOptions(staged,card.key).filter(id=>hazardKinds.includes(expeditionHazardKind(staged,id,card.key)!)).length===2))continue;
+     if(signalSource&&!offers.some(card=>expeditionSignalOptions(staged,card.key).includes(signalSource)))continue;
+     if(swapped?.length&&!offers.some(card=>card.replaces&&card.ability&&swapped.includes(card.ability)))continue;
+     await api.gotoRoom(node.templateId,{seed:candidate});
+     if(effectiveReward==='misfire')game.combat.setCredits(game.combat.snapshot.credits+DRAFT_TUNING.hazard.misfireCredits);
+     game.expedition=restoreExpedition({version:1,savedAt:0,run,build,resources:game.combat.getRunResources()});
+     game.enemies.reset();game.bullets=[];game.pools=[];game.status='reward';
+     api.setKit(kit,ranks);
+     return;
+    }
+   }
+   throw Error('No matching seeded draft fixture');
+  },
+  grantStationCards(ids:readonly StationCardId[]){grantStationCards(game,ids);refresh();},
+  async stageFlightDeck(cold:boolean){
+    await api.gotoRoom('awakening-bay');
+    api.setKit({dash:'evade',tactical:'cryo-nova'});
+    grantStationCards(game,cold?['return-pad','cold-crossing']:['return-pad']);
+    const fixture=stageFlightDeckLane(game);
+    refresh();
+    return fixture;
+  },
+  async stageGunneryLink(id: StationCardId){
+    await api.gotoRoom('awakening-bay');
+    api.setKit({dash:'evade',tactical:id==='pilot-light'?'flashfire':id==='switchyard'?'overload':'cryo-nova'});
+    if(id==='bank-warrant')api.grantBoons(['breacher','ricochet-rounds:a']);
+    if(id==='pilot-light')api.grantBoons(['incendiary']);
+    if(id==='switchyard')api.grantBoons(['arc-filament']);
+    if(id==='return-round')api.grantBoons(['piercing-rounds']);
+    grantStationCards(game,['spotter-sight',id]);
+    const fixture=stageGunneryFormation(game,id);
+    refresh();
+    return fixture;
+  },
+  async stageIceStitch(){
+    await api.gotoRoom('awakening-bay');
+    api.setKit({dash:'evade',tactical:'cryo-nova'});
+    grantStationCards(game,['spotter-sight','ice-stitch']);
+    const lane=stageCryoLane(game);
+    refresh();
+    return lane;
+  },
+  grantBoons(ids:readonly (MutationId|`${MutationId}:${HandlingForm}`)[]){
+    let build=game.expedition.build;
+    for(const entry of ids){
+      const [id,form]=entry.split(':') as [MutationId,string|undefined];
+      if(form!==undefined&&(!isHandlingId(id)||!isHandlingForm(form)))throw new Error('Invalid fixture handling form');
+      if(!build.mutations.includes(id))build=addMutation(build,id);
+      if(isHandlingId(id)&&isHandlingForm(form))build=withHandling(build,id,form);
+    }
+    game.expedition=Object.freeze({...game.expedition,build});game.combat.setBuild(build);refresh();
+  },
+  setHandling(id:string,form:HandlingForm|null){
+    const old=game.expedition.build;
+    if(!isHandlingId(id)||!old.mutations.includes(id)||form!==null&&!isHandlingForm(form))return false;
+    const build=form===null?withoutHandling(old,id):withHandling(old,id,form);
+    game.expedition=Object.freeze({...game.expedition,build});game.combat.setBuild(build);refresh();return true;
+  },
   async stageDeathExchange({kind,room='awakening-bay',bruteLoss=false,depleted=false,repair,acidLoss=false}:{
    kind:'crawler'|'stalker'|'spitter'|'charge'|'pool';room?:string;bruteLoss?:boolean;depleted?:boolean;repair?:'direct'|'salvage';acidLoss?:boolean;
   }){
@@ -195,7 +368,8 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
      game.hurt(29,undefined,{source:'enemy-projectile',enemyFamily:'spitter'});
     }
     runtime.clearRoom();
-    game.chooseMutation(expeditionRewardOffers(game.expedition)[0].id);
+    claimFixtureOffer(expeditionRewardOffers(game.expedition)[0]);
+    if(game.expedition.run.bonusDraft)claimFixtureOffer(game.rewardOffers[0]);
     if(repair==='salvage')api.grantBoons(['pilgrim-pylon']);
     if(game.status==='route')game.route(game.node.next[0],repair,repair==='salvage'?'pilgrim-pylon':undefined);
     await ready();
@@ -293,6 +467,11 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
     bait:marks.bait&&{...marks.bait,waypoint:waypoint(marks.bait)},
     landing:marks.landing&&{...marks.landing,waypoint:waypoint(marks.landing)}};
   },
+  botFiringWaypoint(target:{x:number;y:number}){
+   const radius=WEAPONS[game.combat.snapshot.weaponId].projectileRadius;
+   return botFiringWaypoint(game,target,point=>canTraverseExpedition(game.geometry,point,target,radius),
+    point=>!game.abilities.blocksMovement(game.player,point,game.player.radius));
+  },
   botWaypoint(target:{x:number;y:number}){return observeBotWaypoint(game,target);},
   setInput(value:Partial<GameInput>){controls={...controls,...value};},
   step(ms:number){
@@ -347,7 +526,7 @@ export function installDebug(game:DepthGame,renderer:DepthRenderer,sync:()=>void
   cameraZoom(value:number){if(!Number.isFinite(value)||value<1||value>3)throw Error('cameraZoom expects 1..3');renderer.camera.zoom=value;renderer.camera.updateProjectionMatrix();refresh();},
   /** Presentation-only fixtures: never install simulation APIs or alter hit results. */
   uiFixture(value:UiFixture|null){setUiFixture(game,value);refresh();},
-  abilityFixture(rig:RigId,state:AbilityFixtureState,preferences?:UiFixture['preferences']){setUiFixture(game,{abilities:abilityFixture(rig,state),preferences});refresh();if(state==='denied')uiEvent({type:'ability',x:game.player.x,y:game.player.y,ability:{phase:'denied',slot:'tactical',rig,ability:abilityFixture(rig,state).slots!.tactical.id,element:rig==='breacher'?'kinetic':rig,denial:'cooldown'}});},
+  abilityFixture(rig:RigId,state:AbilityFixtureState,preferences?:UiFixture['preferences']){setUiFixture(game,{abilities:abilityFixture(rig,state),preferences});refresh();if(state==='denied')uiEvent({type:'ability',x:game.player.x,y:game.player.y,ability:{phase:'denied',slot:'tactical',rig,ability:abilityFixture(rig,state).slots?.tactical?.id,element:rig==='breacher'?'kinetic':rig,denial:'cooldown'}});},
   uiEvent(event:Record<string,unknown>){uiEvent(event);refresh();},
   presentation(value:boolean){if(liveObservation){if(!value)throw Error('Production presentation stays enabled in live observation mode');return;}presentationEnabled=value;presentation?.setEnabled(value);refresh();},
   presentationEvent(event:Record<string,unknown>){if(!presentationEnabled)throw Error('Enable presentation first');presentation?.effect(event);refresh();},

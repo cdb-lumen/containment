@@ -1,3 +1,4 @@
+import {getClosingLessons, getDamageCredit, getSuitCredit} from './gameAdapter';
 import type {DepthGame} from '../DepthGame';
 import type {StoryRoom} from '../game/roguelike/storyRooms';
 import {generateRun} from '../game/roguelike/run';
@@ -34,8 +35,20 @@ const recordText = (room: StoryRoom) => `<p class="record-objective">${escape(ro
 /** Native clear boundaries show a one-line banner; the full record is one disclosure away. */
 export function clearRoomRecord(game: DepthGame): string {
   const room = game.storyRoom;
-  if (!room || !['reward', 'route'].includes(game.status) || !game.expedition.run.completedNodeIds.includes(game.node.id)) return '';
-  return `<aside class="room-record" aria-label="Room clear record"><span class="record-title"><b>Clear</b> · ${escape(room.name)}</span><details class="record-context"><summary>Log</summary><div class="record-log">${room.story ? `<p class="record-story">${escape(room.story)}</p>` : ''}<p class="record-objective">${escape(room.objective)}</p><p class="record-status">${escape(game.storyStatus)}</p></div></details><button id="skip-clear-record" class="quiet" aria-label="Dismiss room record">Dismiss</button></aside>`;
+  const lessons = getClosingLessons(game);
+  const payment = lessons.length ? `<div class="record-first-payment" role="status">${lessons.map(lesson=>`<span>${escape(lesson.text)}</span>`).join('')}</div>` : '';
+  if (!room) return payment ? `<aside class="room-record"><span class="record-title"><b>Sector Clear</b></span>${payment}</aside>` : '';
+  if (!['reward', 'route'].includes(game.status) || !game.expedition.run.completedNodeIds.includes(game.node.id)) return '';
+  // Weapons are one entry against many cards and would lead most rooms: the third place is kept for a card the player picked,
+  // and a card that paid in armor instead of damage is named after it.
+  const rows = getDamageCredit(game, 'room'), top = rows.filter(row => row.share >= .05).slice(0, 3);
+  const picked = rows.find(row => row.key.startsWith('boon:') && row.share >= .01);
+  const promoted = picked && !rows.slice(0, 3).includes(picked) ? picked : undefined;
+  if (picked && !top.includes(picked)) top.splice(Math.min(2, top.length), 1, picked);
+  const restored = getSuitCredit(game, 'room')[0];
+  const parts = [...top.map(row => `${row === promoted ? 'Your card: ' : ''}${escape(row.name)} ${Math.round(row.share * 100)}%`), ...(restored ? [`${escape(restored.name)} restored ${restored.amount} ${restored.kind}`] : [])];
+  const credit = parts.length ? ` <span class="room-credit">› ${top.length ? 'Top damage: ' : ''}${parts.join(' · ')}</span>` : '';
+  return `<aside class="room-record" aria-label="Room clear record"><span class="record-title"><b>${payment?'Sector Clear':'Clear'}</b> · ${escape(room.name)}${payment?'':credit}</span><details class="record-context"><summary>Log</summary><div class="record-log">${room.story ? `<p class="record-story">${escape(room.story)}</p>` : ''}<p class="record-objective">${escape(room.objective)}</p><p class="record-status">${escape(game.storyStatus)}</p></div></details><button id="skip-clear-record" class="quiet" aria-label="Dismiss room record">Dismiss</button>${payment}</aside>`;
 }
 
 /** Skipping a beat never removes it from the pause archive, including on Continue. */

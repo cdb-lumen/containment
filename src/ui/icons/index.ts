@@ -161,6 +161,15 @@ const glyphs = {
   'slide-loader': F('M19 5h8v22h-8z')
     + S('M19 5h8v22h-8zM3 16h12M11 11l5 5-5 5M3 10h5M3 22h5')
     + A('M21 8h4v2.6h-4zM21 12h4v2.6h-4zM21 16h4v2.6h-4z'),
+  'impact-thruster': F('M4 11l8 5-8 5 2.4-5z') + disc(21, 16, 8)
+    + S('M4 11l8 5-8 5 2.4-5z') + ring(21, 16, 8, '3 2.5') + S('M16 4v4M16 24v4M27 8l-3 3M27 24l-3-3')
+    + dot(21, 16, 2.8),
+  'blitz-reset': F('M4 8l9 8-9 8 2.8-8z')
+    + S('M4 8l9 8-9 8 2.8-8zM15 16h13M23 11l5 5-5 5')
+    + A('M20 5l-4 7h4.5l-2 6 6.5-8.5H21z'),
+  'gravity-anchor': disc(16, 16, 10)
+    + ring(16, 16, 10, '3 2.2') + S('M16 3v5M16 29v-5M3 16h5M29 16h-5M12 7l4 4 4-4M12 25l4-4 4 4M7 12l4 4-4 4M25 12l-4 4 4 4')
+    + dot(16, 16, 3),
 
   // Transformative augments.
   'siege-plow': F('M9 4h5l12 10-12 10H9l6-10z')
@@ -336,6 +345,7 @@ type IconName = keyof typeof glyphs;
 export const ICON_NAMES: readonly IconName[] = Object.freeze(Object.keys(glyphs) as IconName[]);
 
 const aliases: Readonly<Record<string, IconName>> = {
+  evade: 'dash',
   kinetic: 'family-kinetic',
   reactor: 'family-reactor',
   recovery: 'family-recovery',

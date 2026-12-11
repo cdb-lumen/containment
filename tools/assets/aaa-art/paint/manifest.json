@@ -1,0 +1,862 @@
+{
+  "tool": "image_gen.imagegen",
+  "pathsRelativeTo": "repository root unless prefixed with /",
+  "outputDirectory": "artifacts/nextgen/aaa-art/lookdev/paint",
+  "style": "tools/assets/aaa-art/paint/STYLE.md",
+  "probes": {
+    "nativeAlpha": {
+      "p": "Tool probe for a square 1024 x 1024 PNG with genuinely transparent background. Draw just the closed sci-fi helmet in the first reference, enlarged and isolated, centered with generous blank margins. Cream ceramic, fully opaque black visor, a small teal light at the top right of the visor rim, confidently inked and crosshatched like the second image. No text. Reference 3, 4 and 5 provide material context only, do not draw any of those props.",
+      "refs": [
+        "public/assets/ui/studio/portrait-breacher.png",
+        "artifacts/nextgen/aaa-art/probe/portrait-paintover.png",
+        "public/assets/ui/studio/weapon-shotgun.webp",
+        "public/assets/ui/studio/service-medkit.webp",
+        "public/assets/ui/u10/hero-1280.png"
+      ],
+      "raw": "artifacts/nextgen/aaa-art/lookdev/paint/work/probe-alpha.png"
+    },
+    "sixReferences": {
+      "error": "`referenced_image_paths` must contain at most 5 paths"
+    },
+    "regionEdit": {
+      "refs": [
+        "artifacts/nextgen/aaa-art/lookdev/paint/work/probe-alpha.png"
+      ],
+      "prompt": "Precise local edit test. Keep image 1 exactly the same outside of the small cyan visor trim at the upper-right of the visor. Recolor only that thin glowing trim to magenta. Do not shift, redraw, reframe or relight the helmet. Preserve its true transparent background and square dimensions. No text.",
+      "seconds": 31.351,
+      "raw": "/Users/chernodub/.codex/generated_images/01a25733-40fb-7fb1-8dd5-4c1bc1e8eb46/exec-5b955b0b-e658-4d69-a82a-2607583d1252.png"
+    }
+  },
+  "entries": [
+    {
+      "file": "anchor.png",
+      "family": "portrait",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/portrait-breacher.png",
+          "artifacts/nextgen/aaa-art/probe/portrait-paintover.png",
+          "public/assets/ui/studio/weapon-shotgun.webp"
+        ],
+        "prompt": "Square 1:1 transparent game portrait. Reference 1 is the exact armor design, reference 2 is ONLY the linework and lighting, reference 3 is the in-game prop silhouette. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures. Knee-up facing camera three-quarter, angle the tool across the frame toward the right with its near side readable, stock planted against the shoulder. Both gloves have five digits, with plausible curled fingers and thumbs, one hand on the ribbed fore-end and one on the rear grip. Fictional pump shotgun silhouette: one open round muzzle directly above one closed, slightly shorter slim magazine tube. Two vertically stacked cylinders total, no extra opening, no third tube or second trigger. Cream ceramic plates over black undersuit, one amber shoulder shield, other shoulder cream, completely opaque dark visor. Helmet and muzzle inside margins, knees cropped by lower frame. True alpha, no background, floor, outline glow or cast shadow.",
+        "transparentBackground": true,
+        "nativeSeconds": 41.217,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/anchor-a.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/anchor-a.png artifacts/nextgen/aaa-art/lookdev/paint/anchor.png 1024 1024 cover"
+      ]
+    },
+    {
+      "file": "portrait-breacher.png",
+      "family": "portrait",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/portrait-breacher.png",
+          "artifacts/nextgen/aaa-art/probe/portrait-paintover.png",
+          "public/assets/ui/studio/weapon-shotgun.webp"
+        ],
+        "prompt": "Square 1:1 transparent game portrait. Reference 1 is the exact armor design, reference 2 is ONLY the linework and lighting, reference 3 is the in-game prop silhouette. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures. Knee-up facing camera three-quarter, angle the tool across the frame toward the right with its near side readable, stock planted against the shoulder. Both gloves have five digits, with plausible curled fingers and thumbs, one hand on the ribbed fore-end and one on the rear grip. Fictional pump shotgun silhouette: one open round muzzle directly above one closed, slightly shorter slim magazine tube. Two vertically stacked cylinders total, no extra opening, no third tube or second trigger. Cream ceramic plates over black undersuit, one amber shoulder shield, other shoulder cream, completely opaque dark visor. Helmet and muzzle inside margins, knees cropped by lower frame. True alpha, no background, floor, outline glow or cast shadow.",
+        "transparentBackground": true,
+        "nativeSeconds": 41.217,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/anchor-a.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "cp artifacts/nextgen/aaa-art/lookdev/paint/anchor.png artifacts/nextgen/aaa-art/lookdev/paint/portrait-breacher.png"
+      ]
+    },
+    {
+      "file": "title.png",
+      "family": "title",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/u10/title-1280.jpg",
+          "artifacts/nextgen/aaa-art/probe/title-paintover.png",
+          "public/assets/ui/studio/route-threat-brute.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "1920×1080 16:9 desktop title composition. First image is world/game design, second is rough staging only (ignore its weapon), third is the alien design. Lit large marine at far right, body confined to x 56–100%, helmet to thigh at 75% of canvas height. Shouldered weapon matching anchor, one open muzzle over one closed slim tube, each hand convincingly wrapped on its respective grip. Threat squeezing through a cold backlit angular breach at x 47–63%, with floor haze. Left 40% very dark, low contrast and quiet, no threats or practicals there, reserved for overlay. Dark steel ship, high amber right practical, tense held breath. Avoid bright fog over left. No words. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "nativeSeconds": 40.276,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/title.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/title.png artifacts/nextgen/aaa-art/lookdev/paint/title.png 1920 1080 cover"
+      ]
+    },
+    {
+      "file": "threat-brute.png",
+      "family": "threat",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/route-threat-brute.webp",
+          "public/assets/ui/studio/lesson-brute.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Very wide 1120×476 route threat cutout on true alpha. Use the first two images strictly for creature structure: hulking teal armored forearms with pale claw tips, blunt plates on domed head, small dark jaw and teeth, purple tissue at shoulders, squat hind legs, thick segmented carapace with warm seams and short pale dorsal spikes. From down low at three-quarter angle, faces slightly toward us, body coiled with foreclaws securely planted, feet fully present. Threat fills height, centered, give negative space at both sides. Cyan edge, muted warm edge ringing amber seams; no scenery, shadow or floating particles. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 69.544,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/threat-brute.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/threat-brute.png artifacts/nextgen/aaa-art/lookdev/paint/threat-brute.png 1120 476 contain"
+      ]
+    },
+    {
+      "file": "service-medkit.png",
+      "family": "service",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/service-medkit.webp",
+          "public/assets/ui/props14/medkit.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "1120×448 wide product illustration. The two references specify the very same teal rectangular medkit, its two silver latches, blunt chamfered lid, black parting seam, white medical cross badge and small pale status light. The cross badge is the only allowed symbol. Show the complete large case at a low three-quarter angle on a dark steel counter with a tight contact shadow, an out-of-focus sliver of equipment in foreground, cool edge and warm precise overhead key. Refine edge wear and structure, no added latches or controls. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "nativeSeconds": 97.068,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/service-medkit.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/service-medkit.png artifacts/nextgen/aaa-art/lookdev/paint/service-medkit.png 1120 448 cover"
+      ]
+    },
+    {
+      "file": "weapon-shotgun.png",
+      "family": "weapon",
+      "status": "not delivered",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/weapon-shotgun.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "1280×720 16:9 fictional game prop product illustration. Oblique side view on dark steel rack ledge, entire stock and muzzle inside margins, strong silhouette filling width and about 60% of height. Use first image for blocky graphite stock, boxy receiver and top vent strip, ribbed pump, slate and amber accents. Like anchor: one open round muzzle directly above one closed slim tube, one grip and guard, no extra cylinders, no exploded parts, no human hands. Warm overhead spot, narrow teal rim, contact shadow. Decorative game illustration only, no callouts or technical diagrams. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "error": "image generation failed: http 400 Bad Request: Some(\"{\\n  \\\"error\\\": {\\n    \\\"message\\\": \\\"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID 50f2f0f1-4848-494c-9491-8cc2e6878477. safety_violations=[illicit].\\\",\\n    \\\"type\\\": \\\"image_generation_user_error\\\",\\n    \\\"param\\\": null,\\n    \\\"code\\\": \\\"moderation_blocked\\\",\\n    \\\"moderation_details\\\": {\\n      \\\"moderation_stage\\\": \\\"output\\\",\\n      \\\"categories\\\": [\\n        \\\"illicit\\\"\\n      ]\\n    }\\n  }\\n}\")"
+      },
+      "edits": [],
+      "postProcess": []
+    },
+    {
+      "file": "reward-pyro.png",
+      "family": "reward",
+      "status": "accepted pilot",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/reward-pyro.webp",
+          "public/assets/ui/studio/portrait-pyro.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "1280×720 16:9 reward card. Reference 1 specifies sweeping cone of fluid orange flames, reference 2 the Pyro marine with cream armor and orange shoulder. Close low perspective. Pyro holds the game launcher across foreground at left, short triangular push of broad orange streaks traverses middle, one crouched small teal segmented crawler recoils distinctly at right. Effect is the star with crisp fire shapes and a little emissive fringe. Lit floor reflects heat, hazed horizon, cool steel framing. No glyphs or UI. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "nativeSeconds": 27.199,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/reward-pyro.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint/reward-pyro.png",
+            "public/assets/ui/studio/weapon-rocket.webp",
+            "public/assets/ui/studio/reward-pyro.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Edit first image. Remove the entire decorative UI frame or border; take the same scene right to the outermost pixels as full bleed illustration. Replace the short square weapon with the dark long single-tube launcher silhouette from image 2 with large round mouth and flared rear portion. Leave the orange shoulder and back tank, two plausible five-digit grips, crawler position and left-to-right flowing cone of fire. No added mouth, no lettering. Image 3 clarifies effect and image 4 style only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "nativeSeconds": 75.485,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/reward-pyro-edit.png",
+          "preservedEditTarget": "artifacts/nextgen/aaa-art/lookdev/paint/work/reward-pyro-edit-input.png"
+        }
+      ],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/reward-pyro.png artifacts/nextgen/aaa-art/lookdev/paint/work/reward-pyro-edit-input.png 1280 720 cover",
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/reward-pyro-edit.png artifacts/nextgen/aaa-art/lookdev/paint/reward-pyro.png 1280 720 cover"
+      ]
+    },
+    {
+      "file": "route-armory.png",
+      "family": "route",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/route-armory.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "1120×476 wide establishing shot. First reference gives the armory landmark: recessed circular metal carousel with outer row of upright evenly spaced gray weapon mounts, tall central spindle and inset radial floor seams. Dark steel floor in foreground leads toward the raised carousel at mid-depth, view from entrance height, deep perspective toward strip-lit ship wall with very soft haze. Cold teal keys, small amber practical illuminating the carousel. Mechanical parts stay cleanly separated, no creatures, no characters, no printed labels. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "nativeSeconds": 75.596,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/route-armory.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/route-armory.png artifacts/nextgen/aaa-art/lookdev/paint/route-armory.png 1120 476 cover"
+      ]
+    },
+    {
+      "file": "lesson-brute.png",
+      "family": "lesson",
+      "status": "accepted pilot",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/lesson-brute.webp",
+          "public/assets/ui/studio/route-threat-brute.webp",
+          "public/assets/ui/studio/portrait-breacher.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "1280×720 16:9 tactical lesson illustration without text. Match first reference action: at left a teal carapace purple-tissue Brute winds up a swipe, clearly bracing on one heavy claw, second reference defines exact anatomy. At right the cream marine pivots out sideways, beyond the clean edge of a single glowing red-orange fan-shaped telegraph laid as a perspective floor decal between them. No arrows. Both subjects substantial enough to read small. Low three-quarter view elevated just enough to see the wedge. Haze behind, contrast quiet away from action. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "nativeSeconds": 51.955,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/lesson-brute.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint/lesson-brute.png",
+            "public/assets/ui/studio/route-threat-brute.webp",
+            "public/assets/ui/studio/lesson-brute.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Edit first image. Correct only the brute silhouette to match image 2: one huge forearm held back in windup, other huge forearm braced near center, two SHORT thinner bent digitigrade hind limbs below belly and rear carapace. No third giant armored arm. Keep broad teal dome, short pale spikes, purple arms. Preserve instructional shape from image 3: single red wedge projected on floor, marine clearly entirely beyond its near edge, in mid-dodge. Image 4 style only. No UI, border, numerals, lettering. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "nativeSeconds": 33.588,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/lesson-brute-edit.png",
+          "preservedEditTarget": "artifacts/nextgen/aaa-art/lookdev/paint/work/lesson-brute-edit-input.png"
+        }
+      ],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/lesson-brute.png artifacts/nextgen/aaa-art/lookdev/paint/work/lesson-brute-edit-input.png 1280 720 cover",
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/lesson-brute-edit.png artifacts/nextgen/aaa-art/lookdev/paint/lesson-brute.png 1280 720 cover"
+      ]
+    },
+    {
+      "file": "portrait-cryo.png",
+      "family": "portrait",
+      "status": "accepted pilot",
+      "attemptCount": 3,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/portrait-cryo.png",
+          "public/assets/ui/studio/weapon-rifle.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square 1024×1024 true alpha knee-up game portrait. First reference defines this rig's exact armor and shoulder color. Second reference defines the silhouette of its signature rifle. Ice-blue shoulder shield. Controlled marksman posture, nearly upright, hips rotated, compact two-handed patrol rifle at a low-ready diagonal. Same cream ceramic suit proportions, black fabric and opaque face concealing dark visor as anchor. Five digits per glove including thumb, coherent grips, two arms, weapon strictly matches first two refs, not anchor. Full helmet and weapon inside margin, knees flow to bottom crop. No background, floor, shadow, glowing fog or text. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 84.09,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint/portrait-cryo.png",
+            "public/assets/ui/studio/portrait-cryo.png",
+            "public/assets/ui/studio/weapon-rifle.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Square 1024×1024 true alpha game portrait. Redraw first image with same Cryo suit and rifle but a distinct, markedly changed pose. Viewing body from left side as a left-facing 3/4, one knee bent and the other leg upright, rifle on a steep LOW ready diagonal pointing to lower left (not shoulder height), dark visor looks into the left distance. Keep the one ice blue shield visible, opaque dark visor. Cool ice-blue key and teal rim with only a tiny warm highlight. Hands articulate and firmly grip, thighs continue to lower crop. True alpha, no floor, no shadow. Last image only for linework, do not use its pose, weapon or color. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": true,
+          "nativeSeconds": 58.692,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-edit.png",
+          "preservedEditTarget": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-edit-input.png"
+        },
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-candidate.png",
+            "public/assets/ui/studio/weapon-rifle.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Targeted edit of first image. Remove the extra horizontal gray triangular rifle stock that appears at mid-chest directly behind the real diagonal stock. Paint that spot as dark cloth and original cream chest armor, context from last image. Preserve the single diagonal rifle crossing from lower left to upper right, with exactly one stock attached to that rifle, and preserve the pose, both hands, blue shield, and transparent canvas. No other changes. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": true,
+          "nativeSeconds": 39.994,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-edit2.png"
+        }
+      ],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo.png artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-edit-input.png 1024 1024 cover",
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-edit.png artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-candidate.png 1024 1024 cover",
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-cryo-edit2.png artifacts/nextgen/aaa-art/lookdev/paint/portrait-cryo.png 1024 1024 cover"
+      ]
+    },
+    {
+      "file": "portrait-pyro.png",
+      "family": "portrait",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/portrait-pyro.png",
+          "public/assets/ui/studio/weapon-rocket.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square 1024×1024 true alpha knee-up game portrait. First reference defines this rig's exact armor and shoulder color. Second reference defines the silhouette of its signature launcher. Orange shoulder shield and orange back tank. Broad weight-forward stance, heavy single launcher tipped high diagonally, whole launcher inside margins, one hand around rear grip and one cradles its weight. Same cream ceramic suit proportions, black fabric and opaque face concealing dark visor as anchor. Five digits per glove including thumb, coherent grips, two arms, weapon strictly matches first two refs, not anchor. Full helmet and weapon inside margin, knees flow to bottom crop. No background, floor, shadow, glowing fog or text. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 136.247,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-pyro.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-pyro.png artifacts/nextgen/aaa-art/lookdev/paint/portrait-pyro.png 1024 1024 cover"
+      ]
+    },
+    {
+      "file": "portrait-arc.png",
+      "family": "portrait",
+      "status": "accepted pilot",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/portrait-arc.png",
+          "public/assets/ui/studio/weapon-plasma.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square 1024×1024 true alpha knee-up game portrait. First reference defines this rig's exact armor and shoulder color. Second reference defines the silhouette of its signature plasma rifle. Violet shoulder shield. Agile hips angled, turns sharply to glance just past camera, long rail-nose plasma rifle held horizontally at ribs, forward hand supports from underneath, two hands only. Same cream ceramic suit proportions, black fabric and opaque face concealing dark visor as anchor. Five digits per glove including thumb, coherent grips, two arms, weapon strictly matches first two refs, not anchor. Full helmet and weapon inside margin, knees flow to bottom crop. No background, floor, shadow, glowing fog or text. Last image is the approved style anchor only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 43.462,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-arc.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint/portrait-arc.png",
+            "public/assets/ui/studio/portrait-arc.png",
+            "public/assets/ui/studio/weapon-plasma.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Square 1024×1024 true alpha game portrait. Redraw first image with same Arc suit and rail-nose plasma rifle but a distinct silhouette. Lean back on the rear leg, turned 3/4 to the right, with rail-nose angled diagonally UP to the right at 30 degrees. Shoulders slope back, visor twisting to look to left as if sensing a different threat. Let violet motivated key bounce onto white right shoulder/cheek edges, cold teal rim. Gun supported from below, believable gloves, no lettering. Knee-up clean alpha, no shadow. Last image only for linework, do not use its stance, weapon or color. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": true,
+          "nativeSeconds": 114.083,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-arc-edit.png",
+          "preservedEditTarget": "artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-arc-edit-input.png"
+        }
+      ],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-arc.png artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-arc-edit-input.png 1024 1024 cover",
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/portrait-arc-edit.png artifacts/nextgen/aaa-art/lookdev/paint/portrait-arc.png 1024 1024 cover"
+      ]
+    },
+    {
+      "file": "title-plates/background.png",
+      "family": "parallax",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/paint/title.png",
+          "public/assets/ui/u10/background-1280.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Edit the first image as the exact 16:9 canvas and lighting layout. Remove ALL creatures, the marine, all carried equipment, and the diagonal foreground rail. Reconstruct the steel deck and right wall behind them using ref 2 as structural context. Preserve the breach position, the cyan ceiling and amber top-right key, dim teal haze at floor behind breach and dark quiet left 40%. Empty clean ship only. Keep the camera, perspective, and frame positions registered to ref 1. Ref 3 is style only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "nativeSeconds": 57.087,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/plate-background.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/plate-background.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/background.png 1920 1080 cover"
+      ]
+    },
+    {
+      "file": "title-plates/midground.png",
+      "family": "parallax",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/paint/title.png",
+          "public/assets/ui/studio/route-threat-brute.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Isolate JUST the foreground Brute in the center breach of reference 1, position and scale exactly as shown in the full 16:9 canvas. Reference 2 for anatomy. No other creatures, wall, floor, haze, humans or drop shadow. Fill only occluded parts of its silhouette, matching the first image. Target bounding box x 44–69%, y 51–87%, with only empty transparent pixels around it. True alpha, no opaque canvas. Ref 3 is style only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 30.665,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/plate-midground.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs place artifacts/nextgen/aaa-art/lookdev/paint/work/plate-midground.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/midground.png 1920 1080 815,503,550,428,brute-shadow"
+      ]
+    },
+    {
+      "file": "title-plates/hero.png",
+      "family": "parallax",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/paint/title.png",
+          "public/assets/ui/u10/hero-1280.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Isolate JUST the marine and one weapon on the right of reference 1 on true alpha, 16:9, preserve pose and alignment exactly. Reference 2 confirms the game arrangement and left pointing pose, not color grade. Full subject from muzzle at x 51% to cropped thigh at bottom and far right x 100%. Top of helmet y 15%. Reconstruct only tiny parts behind the immediate foreground rail. Keep exact two-handed grip, one muzzle, one capped tube, and the cream and amber suit. Remove all background, atmospheric haze, creatures, foreground rail and any floor. Ref 3 is style only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 132.668,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/plate-hero.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/plate-hero.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/hero.png 1920 1080 cover"
+      ]
+    },
+    {
+      "file": "title-plates/foreground.png",
+      "family": "parallax",
+      "status": "accepted pilot",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/paint/title.png",
+          "public/assets/ui/u10/foreground-1280.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Isolate only the diagonal foreground rail visible across the extreme bottom-right corner in reference 1. Ref 2 gives the game foreground geometry. 16:9 alpha canvas, rail hugs bottom-right corner, starts at x 88% on bottom edge, ends at y 87% on right edge. Dark solid inked bluish-black heavy metal diagonal with thin warm top bevel, no grids, no other parts. All other pixels including all of the upper and left image are truly transparent. No fog or scenery. Ref 3 is style only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "nativeSeconds": 86.634,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint/work/plate-foreground.png"
+      },
+      "edits": [],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint/work/plate-foreground.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/foreground.png 1920 1080 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/portrait-breacher.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/hands/final/breacher-portrait.png",
+          "artifacts/nextgen/aaa-art/hands/final/breacher-three-quarter.png",
+          "artifacts/nextgen/aaa-art/hands/final/breacher-detail.png",
+          "public/assets/ui/studio/weapon-shotgun.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square isolated transparent game rig illustration, knee-up three-quarter crop. Image 1 is the structural authority; 2 confirms silhouette, 3 precise gloves and grip, 4 exact mechanical part shapes, 5 only ink and tone treatment. Repaint the same stocky model, not the slimmer style figure. Big rounded helmet, opaque dark horizontal visor, broad chunky cream ceramic plates on black fabric, short limbs, exact asymmetric shoulder shield and existing seams. Cloth gloves with a broad cream back plate and individual short knuckle and joint pads as in image 3. Crop neither helmet nor equipment. Shoulder dropped into a compact, braced ram stance; amber key and balanced cold teal rim. Keep the referenced single upper muzzle, lower capped tube, short boxy receiver and ribbed pump. Same subdued line and rim intensity as the other rigs. No background, haze or floor, use true transparent alpha. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-breacher-1.png"
+      },
+      "edits": [],
+      "selectedAttempt": 1,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-breacher-1.png artifacts/nextgen/aaa-art/lookdev/paint2/portrait-breacher.png 1024 1024 contain"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/portrait-cryo.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/hands/final/cryo-portrait.png",
+          "artifacts/nextgen/aaa-art/hands/final/cryo-three-quarter.png",
+          "artifacts/nextgen/aaa-art/hands/final/cryo-detail.png",
+          "public/assets/ui/studio/weapon-rifle.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square isolated transparent game rig illustration, knee-up three-quarter crop. Image 1 is the structural authority; 2 confirms silhouette, 3 precise gloves and grip, 4 exact mechanical part shapes, 5 only ink and tone treatment. Repaint the same stocky model, not the slimmer style figure. Big rounded helmet, opaque dark horizontal visor, broad chunky cream ceramic plates on black fabric, short limbs, exact asymmetric shoulder shield and existing seams. Cloth gloves with a broad cream back plate and individual short knuckle and joint pads as in image 3. Crop neither helmet nor equipment. Calm aimed marksman, no dramatic lunge; eye line follows the stock. Ice-blue key and cold blue rim, no amber. Keep the box magazine, compact vented handguard and single squared muzzle. Same subdued line and rim intensity as the other rigs. No background, haze or floor, use true transparent alpha. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-cryo-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-cryo-1.png",
+            "public/assets/ui/studio/portrait-cryo.png",
+            "artifacts/nextgen/aaa-art/hands/final/cryo-detail.png",
+            "public/assets/ui/studio/weapon-rifle.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Revise image 1, same illustration and exact compact hardware, changing pose and light only. Turn the stocky Cryo marksman to face image LEFT, almost side profile, deliberately raise the rifle to eye height to aim horizontally to the left, muzzle with clear margin. Plant the shoulder stock behind the receiver against the body. Arms and hands visibly connected at the wrists. Image 2 locks stocky proportions and ice-blue shoulder, 3 glove pads, 4 single barrel and magazine, 5 style only. Tall steady stance with legs closer together, no crouch. Knee-up crop. Ice blue is the main key on cream surfaces, with a similarly strong cold rim. True transparent square background. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": true,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-cryo-2.png"
+        }
+      ],
+      "selectedAttempt": 2,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-cryo-2.png artifacts/nextgen/aaa-art/lookdev/paint2/portrait-cryo.png 1024 1024 contain"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/portrait-pyro.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/hands/final/pyro-portrait.png",
+          "artifacts/nextgen/aaa-art/hands/final/pyro-three-quarter.png",
+          "artifacts/nextgen/aaa-art/hands/final/pyro-detail.png",
+          "public/assets/ui/studio/weapon-rocket.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square isolated transparent game rig illustration, knee-up three-quarter crop. Image 1 is the structural authority; 2 confirms silhouette, 3 precise gloves and grip, 4 exact mechanical part shapes, 5 only ink and tone treatment. Repaint the same stocky model, not the slimmer style figure. Big rounded helmet, opaque dark horizontal visor, broad chunky cream ceramic plates on black fabric, short limbs, exact asymmetric shoulder shield and existing seams. Cloth gloves with a broad cream back plate and individual short knuckle and joint pads as in image 3. Crop neither helmet nor equipment. Single bulky launcher rides the shoulder, held by both hands around the existing grips; a tiny pilot flame lights the armor orange from below. Keep the exact circular front aperture and housing, no extra tubes. Same subdued line and rim intensity as the other rigs. No background, haze or floor, use true transparent alpha. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-pyro-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-pyro-1.png",
+            "public/assets/ui/studio/portrait-pyro.png",
+            "artifacts/nextgen/aaa-art/hands/final/pyro-three-quarter.png",
+            "public/assets/ui/studio/weapon-rocket.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Use image 1 as a painting to refine. Keep its stocky silhouette and exact launcher from images 2 and 4, sitting high over the shoulder, facing left. Change only the crop, pose visibility and lighting. Rotate toward the reference grip camera so both separate gloves and their wrists are clearly visible, black fabric with white finger and back plates matching image 3. Each glove encloses one of the model's existing spaced grips, never overlapping or fused. A tiny orange pilot flame directly below the front housing gives strong upward orange key on the lower white armor, cold rim unchanged. Preserve opaque visor, no trim symbols. Leave clear space around launcher and helmet and crop at knees. Image 5 is ink style only. Transparent square background, no environment or floor. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": true,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-pyro-2.png"
+        }
+      ],
+      "selectedAttempt": 2,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-pyro-2.png artifacts/nextgen/aaa-art/lookdev/paint2/portrait-pyro.png 1024 1024 contain"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/portrait-arc.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/hands/final/arc-portrait.png",
+          "artifacts/nextgen/aaa-art/hands/final/arc-three-quarter.png",
+          "artifacts/nextgen/aaa-art/hands/final/arc-detail.png",
+          "public/assets/ui/studio/weapon-plasma.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Square isolated transparent game rig illustration, knee-up three-quarter crop. Image 1 is the structural authority; 2 confirms silhouette, 3 precise gloves and grip, 4 exact mechanical part shapes, 5 only ink and tone treatment. Repaint the same stocky model, not the slimmer style figure. Big rounded helmet, opaque dark horizontal visor, broad chunky cream ceramic plates on black fabric, short limbs, exact asymmetric shoulder shield and existing seams. Cloth gloves with a broad cream back plate and individual short knuckle and joint pads as in image 3. Crop neither helmet nor equipment. Mid-step with short bent legs and a clear lean, both grips maintained; violet key with a balanced cold rim. Keep the distinctive cyan inset beam channel, flat squared end and existing vertical support grip. Same subdued line and rim intensity as the other rigs. No background, haze or floor, use true transparent alpha. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-arc-1.png"
+      },
+      "edits": [],
+      "selectedAttempt": 1,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/portrait-arc-1.png artifacts/nextgen/aaa-art/lookdev/paint2/portrait-arc.png 1024 1024 contain"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/title.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 4,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/astra/title.png",
+          "artifacts/nextgen/aaa-art/hands/final/grip-breacher-L-side.png",
+          "artifacts/nextgen/aaa-art/hands/final/breacher-detail.png",
+          "public/assets/ui/studio/weapon-shotgun.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Paint the composition of image 1 as a 16:9 full-bleed title illustration, not a redesign. Reference 1 locks the camera, right-side character, interior and exact creatures in the backlit torn breach. Keep left 40 percent dark, quiet and nearly empty for a menu, especially the middle left; hero takes up right 45 percent and over 60 percent of frame height. Compact heavy marine, oversized helmet and broad faceted white ceramic armor, one amber shield, opaque dark visor. Match the silhouette of the game's blocky prop in image 4, with one open upper muzzle and one capped tube underneath. His visible support glove cups the ribbed pump from UNDERNEATH, near-side thumb over the cheek of the pump as in image 2, four fingers on far side. Firing glove in image 3. Show both attached to correct wrists, no additional digits. Image 5 is ink style only. Preserve the giant pale-faced breach creature and the smaller red insectoid below it; no invented creatures. Cold teal rim and motivated warm overhead practical. Fully inside the ship, ceiling beams and deck, no sky or exterior. No interface. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-1.png",
+            "artifacts/nextgen/aaa-art/hands/final/grip-breacher-L-side.png",
+            "artifacts/nextgen/aaa-art/hands/final/grip-breacher-L-palm.png",
+            "artifacts/nextgen/aaa-art/lookdev/astra/title.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Correct the foreground support glove in full 16:9 image 1. Its palm cups the bottom of the pump and its THUMB is the only digit climbing the viewer-facing side of the pump, tip toward the muzzle. Other four curl onto the far side and are largely hidden by the pump. Image 2 is the structural authority for that visible short near-side plated thumb; 3 is the opposite-side view for confirmation, NOT what the camera sees. Do not retain four fingers curled up on the near side from the current painting. Keep the rear hand and mount, the muzzle, cast, exact composition and negative space, intact. Image 4 is original Blender composition. Image 5 is only the ink style. No lettering. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-2.png"
+        },
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-2.png",
+            "artifacts/nextgen/aaa-art/hands/final/breacher-three-quarter.png",
+            "artifacts/nextgen/aaa-art/hands/final/grip-breacher-L-side.png",
+            "artifacts/nextgen/aaa-art/lookdev/astra/title.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Retouch image 1 in place, full original horizontal framing. Only fix the anatomy and remove marks that read as writing. The front supporting glove in image 1 is distorted and too large: make it a compact cupped palm directly below the ribbed pump, same scale as the rear glove, firmly attached to its own sleeve and wrist as the near-profile photo in image 2 shows. A small SHORT thumb hooks up around the lower near-side edge of the pump, two plate pads exactly as images 2 and 3. Other fingers curl away and behind the pump. Do not draw a giant palm, unattached wrist, horizontal dangling mitten, or extra digits. Remove all stray lines that resemble lettering or codes on plates and receiver. Keep the two creatures, exactly the reference camera and composition, cropped waist-to-thigh marine, left-side dark space, ceiling lights and enclosed deck. Image 4 is composition authority; 5 style only. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-3.png"
+        },
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-3.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Extremely narrow cleanup of the 16:9 image 1, use image 2 only as reference for inks. Keep ALL composition, outlines, weapons, the silhouettes and poses, lighting, and the precise near-side support thumb and hand. Do not redraw fingers, actors or scene. Erase every tiny dark scribble or glyph on the pale ceramic armor, especially the small black mark in the center of the rear trigger-hand's ivory plate. Fill those tiny spots with the surrounding plain material. No numerals, letters, insignia, or stencils anywhere. Preserve full-bleed title framing. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/title-4.png"
+        }
+      ],
+      "selectedAttempt": 4,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/title-4.png artifacts/nextgen/aaa-art/lookdev/paint2/title.png 1920 1080 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/threat-brute.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "public/assets/ui/studio/route-threat-brute.webp",
+          "artifacts/nextgen/aaa-art/lookdev/astra/threat-brute.png",
+          "artifacts/nextgen/aaa-art/lookdev/engine/lesson-brute.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Wide 2.35:1 true-transparent creature overlay, single complete Brute with margin all around. Image 1 is the live game anatomy authority; use image 2 only for lower camera and image 3 for plating profile, not lesson graphics. Image 4 is ink style only. Match all four limbs and relative lengths: tall armored front arms, very short squat back legs, low head in front of heavy arched back, broad overlapping teal shell segments with a row of angular ochre spines on the spine, deep violet underside and joints. Do not invent exposed bodybuilder muscles, excessive spikes or long claws. Family teal key and restrained rim. No floor, smoke, cast shadow, lettering, arrow, icon or framing. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": true,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/threat-brute-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "public/assets/ui/studio/route-threat-brute.webp",
+            "artifacts/nextgen/aaa-art/lookdev/engine/lesson-brute.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/threat-brute-1.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "True transparent 2.35:1 inked creature card. Use image 1 as the literal shape authority and image 2 to read the arched overlapping dorsal shell and asymmetrical natural spikes. Keep the low three-quarter stance and foreshortening from image 3 but repaint its armor as organic chipped chitin, with the growth lines and blocky edges of image 1. Barely visible muted ochre divisions between shell plates, no ornamental gold trim, no round metal cuffs, no bolts. Keep four unbroken limbs with very short hind legs and massive armored front limbs, purple underside, hunched neck and low face. No new horns, claws or accessories. Image 4 for line weight only. Leave clear transparent padding, complete claws and no shadow. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": true,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/threat-brute-2.png"
+        }
+      ],
+      "selectedAttempt": 2,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/threat-brute-2.png artifacts/nextgen/aaa-art/lookdev/paint2/threat-brute.png 1120 476 contain"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/weapon-shotgun.png",
+      "pass": "PAINT-2",
+      "status": "no accepted image",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/astra/weapon-shotgun.png",
+          "public/assets/ui/studio/weapon-shotgun.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Illustrated 16:9 inventory card for a science-fiction game prop displayed in a fitted equipment case. Paint over the exact composition of image 1, use image 2 to preserve the fictional shotgun's angular stock, blocky receiver, ribbed fore-end, single barrel with lower capped tube, and existing silhouettes without adding parts. The equipment is inert and lit by soft teal ship light. Image 3 only provides the ink and matte material treatment. No diagrams, dimensions, labels or markings. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "error": "image generation failed: http 400 Bad Request: Some(\"{\\n  \\\"error\\\": {\\n    \\\"message\\\": \\\"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID 1f1ebf30-ba9b-4460-a150-5e647a25269f. safety_violations=[illicit].\\\",\\n    \\\"type\\\": \\\"image_generation_user_error\\\",\\n    \\\"param\\\": null,\\n    \\\"code\\\": \\\"moderation_blocked\\\",\\n    \\\"moderation_details\\\": {\\n      \\\"moderation_stage\\\": \\\"output\\\",\\n      \\\"categories\\\": [\\n        \\\"illicit\\\"\\n      ]\\n    }\\n  }\\n}\")"
+      },
+      "edits": []
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/reward-pyro.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/engine/reward-pyro.webp",
+          "public/assets/ui/studio/portrait-pyro.png",
+          "artifacts/nextgen/aaa-art/hands/final/pyro-detail.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Full-bleed 16:9 game illustration, precise style-transfer paint-over. Image 1 locks camera, framing, actor placement, cast count, silhouettes, effect footprints and perspective. Treat any intermediate references as model details only; last is style only. Keep the paint-over registered with image 1, redesign nothing. Keep low camera and braced stocky Pyro on the left. One launcher and one wide orange plume shaped as several connected tapered ribbons sweeping upper right. Exactly two small red chitinous insects on the deck below the fire and the curved amber floor trace on the right. Add only enclosing bulkhead structure and honey-orange practicals, never windows onto sky. All enclosed by ship decks, bulkheads, overhead beams and dark doors; no exterior or sky. Matte surfaces, uncluttered silhouette, no UI frame. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-pyro-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-pyro-1.png",
+            "artifacts/nextgen/aaa-art/lookdev/engine/reward-pyro.webp",
+            "artifacts/nextgen/aaa-art/hands/final/pyro-three-quarter.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint2/portrait-pyro.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Retouch image 1 only by repairing the launcher grip. Move the marine's support glove forward so it encloses the existing foregrip under the launcher, and visibly attach that wrist to a separate supporting forearm; rear glove stays at rear grip. Copy the two correctly spaced grips and pads in model view 3 and illustration 4. No duplicate gloves, no extra digits, no unused second foregrip. Keep exact registered camera and cast, enclosed ship and original fire composition of image 2: two insects, sweeping fire ribbons and orange floor arc. Image 5 ink style only. No UI, writing, or new props. Full-bleed 16:9. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-pyro-2.png"
+        }
+      ],
+      "selectedAttempt": 2,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-pyro-2.png artifacts/nextgen/aaa-art/lookdev/paint2/reward-pyro.png 1280 720 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/reward-spreading-nova.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/engine/reward-spreading-nova.webp",
+          "public/assets/ui/studio/portrait-cryo.png",
+          "artifacts/nextgen/aaa-art/hands/final/cryo-detail.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Full-bleed 16:9 game illustration, precise style-transfer paint-over. Image 1 locks camera, framing, actor placement, cast count, silhouettes, effect footprints and perspective. Treat any intermediate references as model details only; last is style only. Keep the paint-over registered with image 1, redesign nothing. Keep slightly raised oblique camera, Cryo centered left within the glowing low circular freeze footprint, broken polygon ice chunks of differing heights following the same ring, and two pale critters bottom right. Ice-blue motivated key and cold rim. No giant icicle pillars, use the reference scales. All enclosed by ship decks, bulkheads, overhead beams and dark doors; no exterior or sky. Matte surfaces, uncluttered silhouette, no UI frame. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-spreading-nova-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-spreading-nova-1.png",
+            "artifacts/nextgen/aaa-art/lookdev/engine/reward-spreading-nova.webp",
+            "public/assets/ui/studio/weapon-rifle.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint2/portrait-cryo.png",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Retouch image 1 only: fix the Cryo rifle's front by deleting the stray glowing tube that extends past the support hand and below the real muzzle. The sole compact square-tipped barrel is part of the receiver and ends only a little past the four vents, exactly like image 3. Image 4 is on-model two-hand silhouette for that same rifle and light, image 5 ink only. The support hand cups the handguard and the other holds rear grip. Light the character with the scene's cold ice-blue key rather than warm helmet highlights. Keep entire existing composition registered to image 2 with exactly two pale insects, the circular freeze footprint and ice ring. No writing or UI, full-bleed 16:9. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-spreading-nova-2.png"
+        }
+      ],
+      "selectedAttempt": 2,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/reward-spreading-nova-2.png artifacts/nextgen/aaa-art/lookdev/paint2/reward-spreading-nova.png 1280 720 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/lesson-brute.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 2,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/engine/lesson-brute.webp",
+          "public/assets/ui/studio/route-threat-brute.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Full-bleed 16:9 game illustration, precise style-transfer paint-over. Image 1 locks camera, framing, actor placement, cast count, silhouettes, effect footprints and perspective. Treat any intermediate references as model details only; last is style only. Keep the paint-over registered with image 1, redesign nothing. Keep the raised perspective, teal plated Brute at upper left winding up, one red fan-shaped sector on the floor, one white dodge arrow from the edge toward the bottom, and stocky Breacher just outside the sector at lower right. Preserve both glyph shapes and placements exactly, they are the sole exceptions to no symbols. Brute has short hind legs and purple underside. The diagram must still teach the dodge. All enclosed by ship decks, bulkheads, overhead beams and dark doors; no exterior or sky. Matte surfaces, uncluttered silhouette, no UI frame. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/lesson-brute-1.png"
+      },
+      "edits": [
+        {
+          "references": [
+            "artifacts/nextgen/aaa-art/lookdev/paint2/work/lesson-brute-1.png",
+            "artifacts/nextgen/aaa-art/lookdev/engine/lesson-brute.webp",
+            "public/assets/ui/studio/weapon-shotgun.webp",
+            "public/assets/ui/studio/route-threat-brute.webp",
+            "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+          ],
+          "prompt": "Correct image 1, keep its entire full-bleed composition and 16:9 camera, positions, red sector, single white dodge arrow, cast and painted ceiling. Change only the weapon and Brute surface. The little object in the marine's hands must match image 3: front end has the circular opening ABOVE a smaller closed end, exact vertically stacked pair, never two side-by-side barrels, retain the two hands. Copy the reference armor and short hind legs from image 4, reduce muscles and remove ornamental brass bands from the front wrist, use segmented teal chitin and purple body instead. Image 2 locks action and floor geometry. Image 5 is style only. No UI, writing, or symbols except the one white dodge arrow. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+          "transparentBackground": false,
+          "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/lesson-brute-2.png"
+        }
+      ],
+      "selectedAttempt": 2,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/lesson-brute-2.png artifacts/nextgen/aaa-art/lookdev/paint2/lesson-brute.png 1280 720 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/route-workshop-ice-road.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/engine/route-workshop-ice-road.webp",
+          "public/assets/ui/studio/portrait-cryo.png",
+          "artifacts/nextgen/aaa-art/hands/final/cryo-detail.png",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Full-bleed 2.35:1 game illustration, precise style-transfer paint-over. Image 1 locks camera, framing, actor placement, cast count, silhouettes, effect footprints and perspective. Treat any intermediate references as model details only; last is style only. Keep the paint-over registered with image 1, redesign nothing. Same side-on establishing camera. Cryo at left aims right. Preserve the long capsule-shaped icy trail delineated by a pale cyan edge and individual small frost spikes, containing two low creatures, visible floor around it. No ring, frozen outdoor setting or raised walls of ice. All enclosed by ship decks, bulkheads, overhead beams and dark doors; no exterior or sky. Matte surfaces, uncluttered silhouette, no UI frame. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/route-workshop-ice-road-1.png"
+      },
+      "edits": [],
+      "selectedAttempt": 1,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/route-workshop-ice-road-1.png artifacts/nextgen/aaa-art/lookdev/paint2/route-workshop-ice-road.png 1120 476 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/route-armory.png",
+      "pass": "PAINT-2",
+      "status": "accepted for fidelity comparison only",
+      "attemptCount": 1,
+      "initial": {
+        "references": [
+          "artifacts/nextgen/aaa-art/lookdev/engine/route-armory.webp",
+          "artifacts/nextgen/aaa-art/lookdev/paint/anchor.png"
+        ],
+        "prompt": "Full-bleed 2.35:1 game illustration, precise style-transfer paint-over. Image 1 locks camera, framing, actor placement, cast count, silhouettes, effect footprints and perspective. Treat any intermediate references as model details only; last is style only. Keep the paint-over registered with image 1, redesign nothing. Low establishing camera, exact circular low pedestal at left with its dense array of uprights and tall central column, cargo hardware at center, exactly one squat glowing purple-domed multilegged creature on the right. Preserve layout, not a new gun carousel. Haze from ceiling practicals. All enclosed by ship decks, bulkheads, overhead beams and dark doors; no exterior or sky. Matte surfaces, uncluttered silhouette, no UI frame. Inked science-fiction graphic novel illustration. Confident tapered black contours, sparse directional hatching in the midtones, two or three flat tone steps, deep blue-black shadows, tactile matte ceramic, woven black fabric and brushed metal. Restrained cold teal edge light against one motivated warm or rig-colored key. Sharp silhouette, sparse glints and deliberate large value groups. No lettering, symbols, stencils, logos, numbers or signatures.",
+        "transparentBackground": false,
+        "retainedRaw": "artifacts/nextgen/aaa-art/lookdev/paint2/work/route-armory-1.png"
+      },
+      "edits": [],
+      "selectedAttempt": 1,
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs resize artifacts/nextgen/aaa-art/lookdev/paint2/work/route-armory-1.png artifacts/nextgen/aaa-art/lookdev/paint2/route-armory.png 1120 476 cover"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/sheet.jpg",
+      "pass": "PAINT-2",
+      "status": "comparison artifact",
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/paint2-sheets.cjs"
+      ]
+    },
+    {
+      "file": "artifacts/nextgen/aaa-art/lookdev/paint2/lineup.jpg",
+      "pass": "PAINT-2",
+      "status": "comparison artifact",
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/paint2-sheets.cjs"
+      ]
+    }
+  ],
+  "composites": [
+    {
+      "file": "title-recomposed.png",
+      "inputs": [
+        "title-plates/background.png",
+        "title-plates/midground.png",
+        "title-plates/hero.png",
+        "title-plates/foreground.png"
+      ],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs composite artifacts/nextgen/aaa-art/lookdev/paint/title-plates/background.png artifacts/nextgen/aaa-art/lookdev/paint/title-recomposed.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/midground.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/hero.png artifacts/nextgen/aaa-art/lookdev/paint/title-plates/foreground.png"
+      ]
+    },
+    {
+      "file": "alpha-proof.png",
+      "inputs": [
+        "anchor.png"
+      ],
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/finish.cjs proof artifacts/nextgen/aaa-art/lookdev/paint/anchor.png artifacts/nextgen/aaa-art/lookdev/paint/alpha-proof.png 0 0 370,4,162,210"
+      ]
+    },
+    {
+      "file": "sheet.jpg",
+      "inputs": "See pairs and lineup in sheets.cjs",
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/sheets.cjs"
+      ]
+    },
+    {
+      "file": "rig-lineup.jpg",
+      "inputs": "See pairs and lineup in sheets.cjs",
+      "postProcess": [
+        "node tools/assets/aaa-art/paint/sheets.cjs"
+      ]
+    }
+  ]
+}

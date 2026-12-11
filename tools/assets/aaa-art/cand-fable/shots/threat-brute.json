@@ -1,0 +1,61 @@
+{
+  "name": "threat-brute",
+  "size": [
+    1120,
+    476
+  ],
+  "transparent": true,
+  "supersample": 2,
+  "samples": 128,
+  "subjects": [
+    {
+      "kind": "creature",
+      "id": "brute",
+      "creature": "brute",
+      "action": "attack3",
+      "progress": 0.45,
+      "finish": {
+        "coat": 0.5,
+        "emission": 6.0,
+        "saturation": 0.92,
+        "value": 0.62,
+        "rough": 0.7
+      }
+    }
+  ],
+  "camera": {
+    "mode": "orbit",
+    "frame": "brute",
+    "azimuth": 38,
+    "elevation": -9,
+    "lens": 35,
+    "fill": 0.95,
+    "fill_w": 0.7,
+    "anchor": [
+      0.5,
+      0.5
+    ]
+  },
+  "lights": {
+    "rig": "threat",
+    "accent": "brute",
+    "rim": "#7fd6ff",
+    "key": "#bfe3ff",
+    "gain": 2.2,
+    "scale": [
+      0.72,
+      1.5,
+      1,
+      1,
+      1
+    ]
+  },
+  "post": {
+    "preset": "threat",
+    "exposure": 0.0
+  },
+  "set": {
+    "kind": "none",
+    "shadow": true
+  }
+}

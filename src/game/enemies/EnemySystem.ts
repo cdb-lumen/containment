@@ -62,6 +62,8 @@ export type EnemySpawnOptions=Readonly<{closeIngress?:boolean;interceptOpening?:
 
 export type EnemySystemOptions = Readonly<{readySeed?:number;spitWindupMs?:number;slick?:(point:{x:number;y:number})=>boolean;openingWindup?:number;lateDifficulty?:boolean;difficulty?:()=>{rest:number;windups:number;lateRest?:number;lateWindups?:number;lateStagger?:number;lateMovement?:number};
   ordinaryIdleScale?:number;
+  roomHealthMultiplier?:number;
+  roomSpeedMultiplier?:number;
   balance?: {health:number;damage:number;speed:number;eliteHealth:number;eliteDamage:number;specials:boolean;chargeWindupMs?:number;chargeCooldownMs?:number;chargeInitialCooldownMs?:number;championHealth?:number;championDamage?:number};
   canSeePlayer?: (from:EnemyPlayerState,to:EnemyPlayerState)=>boolean;
   launched?: (id:number)=>boolean;
@@ -281,6 +283,11 @@ const isStandardEnemyId = (value: unknown): value is StandardEnemyId =>
 
 export class EnemySystem {
   readonly #enemies = new Map<number, EnemyState>();
+  readonly #stalkerCorners = new WeakMap<EnemyState,{
+    player: EnemyPlayerState; origin: EnemyPlayerState; decision: number;
+    returns: number; leg?: EnemyPlayerState; rounding?: true;
+    flank?: {last: EnemyPlayerState; previous: EnemyPlayerState};
+  }>();
   readonly #spatialHash = new SpatialHash<SpatialEnemy>(96);
   readonly #spatialEnemies = new Map<number, SpatialEnemy>();
   readonly #listeners = new Set<(event: EnemyEvent) => void>();
@@ -292,6 +299,8 @@ export class EnemySystem {
   readonly #crawlerWallQueue:boolean;
   readonly #canCommit?: EnemySystemOptions['canCommit'];
   readonly #route?: EnemySystemOptions['route'];
+  readonly #roomHealthMultiplier:number;
+  readonly #roomSpeedMultiplier:number;
   readonly #balance:NonNullable<EnemySystemOptions['balance']>;readonly #canAttack?:EnemySystemOptions['canAttack'];
   readonly #engagement = new Engagement();
   readonly #nearby: SpatialEnemy[] = [];
@@ -340,6 +349,8 @@ export class EnemySystem {
     this.#chargeObstacle=options.chargeObstacle;
     this.#canMove = options.canMove;
     this.#canSeePlayer=options.canSeePlayer;this.#launched=options.launched;this.#immovables=options.immovables;
+    this.#roomHealthMultiplier=options.roomHealthMultiplier??1;
+    this.#roomSpeedMultiplier=options.roomSpeedMultiplier??1;
     this.#route = options.route;this.#canAttack=options.canAttack;this.#balance=options.balance??{health:1,damage:1,speed:1,eliteHealth:2,eliteDamage:2,specials:false};
   }
 
@@ -422,8 +433,8 @@ export class EnemySystem {
     if (fodder) elite = false;
     const multiplier = elite === true ? this.#balance.eliteHealth : 1;
     const maxHealth = fodder
-      ? Math.round(definition.maxHealth * this.#balance.health * FODDER_HEALTH_SCALE * Math.min(options.healthScale ?? 1, FODDER_MAX_HEALTH_SCALE / FODDER_HEALTH_SCALE))
-      : definition.maxHealth * multiplier * this.#balance.health * (options.healthScale??1);
+      ? Math.round(definition.maxHealth * this.#balance.health * this.#roomHealthMultiplier * FODDER_HEALTH_SCALE * Math.min(options.healthScale ?? 1, FODDER_MAX_HEALTH_SCALE / FODDER_HEALTH_SCALE))
+      : definition.maxHealth * multiplier * (this.#balance.health*this.#roomHealthMultiplier) * (options.healthScale??1);
     const maxArmor = type === 'brute' ? maxHealth * BRUTE_ARMOR_RATIO : 0;
     const clampedX = clamp(x, 0, WORLD_WIDTH);
     const clampedY = clamp(y, 0, WORLD_HEIGHT);
@@ -447,7 +458,7 @@ export class EnemySystem {
       armor: maxArmor,
       maxArmor,
       radius: enemyBodyRadius(type, elite),
-      speed: definition.speed*this.#balance.speed,baseSpeed:definition.speed*this.#balance.speed,
+      speed: definition.speed*this.#balance.speed*this.#roomSpeedMultiplier,baseSpeed:definition.speed*this.#balance.speed*this.#roomSpeedMultiplier,
       windupMs:0,pendingAttack:null,lockX:0,lockY:0,specialCooldownMs:type==='brute'&&elite===true?(this.#balance.chargeInitialCooldownMs??1500):1500,chargeMs:0,
       meleePhase:'approach',meleeProgress:0,meleeAngle:0,meleeFacingLocked:false,meleeShape:shape,meleeOriginX:clampedX,meleeOriginY:clampedY,meleeRemainingMs:0,meleeDurationMs:0,
       contactDamage: definition.contactDamage * (elite?this.#balance.eliteDamage:1)*this.#balance.damage*(fodder?FODDER_DAMAGE_SCALE:1),
@@ -466,7 +477,7 @@ export class EnemySystem {
     };
 
     if(options.lesson==='crawler'){state.speed*=.55;state.baseSpeed=state.speed;}
-    if(options.pod){state.health=state.maxHealth=30;state.speed=0;state.alpha=1;}
+    if(options.pod){state.health=state.maxHealth=30*this.#roomHealthMultiplier;state.speed=0;state.alpha=1;}
     this.#enemies.set(state.id, state);
     this.#spawnedIds.add(state.id);
     const spatialEnemy: SpatialEnemy = {
@@ -489,7 +500,7 @@ export class EnemySystem {
    else if(kind==='warden'&&e.type==='brute'&&e.elite&&this.#balance.chargeInitialCooldownMs!==undefined)e.specialCooldownMs=1500;
    if(kind==='matron'){this.#reservedCount-=e.reservedChildren;e.reservedChildren=0;}
    // I13 boss body tier: native contact and ordinary strike geometry match the authored rank.
-   e.radius=guardianRadius(kind,e.radius);e.meleeShape=guardianMeleeShape(kind,MELEE_ATTACKS[e.type].shape);e.controlResistant=true;e.priority=true;e.champion=kind;e.health=e.maxHealth=(kind==='warden'?760:1150)*(this.#balance.championHealth??1);e.armor=e.maxArmor=kind==='warden'?120:0;e.speed=e.baseSpeed=kind==='warden'?88:76;e.contactDamage=(kind==='warden'?28:24)*(this.#balance.championDamage??1);e.creditReward=kind==='warden'?100:150;
+   e.radius=guardianRadius(kind,e.radius);e.meleeShape=guardianMeleeShape(kind,MELEE_ATTACKS[e.type].shape);e.controlResistant=true;e.priority=true;e.champion=kind;e.health=e.maxHealth=(kind==='warden'?760:1150)*(this.#balance.championHealth??1)*this.#roomHealthMultiplier;e.armor=e.maxArmor=kind==='warden'?120:0;e.speed=e.baseSpeed=kind==='warden'?88:76;e.contactDamage=(kind==='warden'?28:24)*(this.#balance.championDamage??1);e.creditReward=kind==='warden'?100:150;
   }
 
   update(deltaMs: number, player: EnemyPlayerState): readonly EnemyEvent[] {
@@ -518,7 +529,7 @@ export class EnemySystem {
       if(enemy.pod){
         if(!enemy.podWarned){enemy.podWarned=true;events.push(freezeEvent({type:'attack-warning',enemyId:enemy.id,enemyType:'crawler',x:enemy.x,y:enemy.y,targetX:enemy.x,targetY:enemy.y,durationMs:enemy.podRemainingMs}));}
         enemy.podRemainingMs=Math.max(0,enemy.podRemainingMs-timerDelta);
-        if(enemy.podRemainingMs===0){enemy.pod=false;enemy.speed=enemy.baseSpeed*enemy.slowMultiplier;enemy.health=enemy.maxHealth=ENEMIES.crawler.maxHealth*this.#balance.health;enemy.contactCooldownRemainingMs=450;}
+        if(enemy.podRemainingMs===0){enemy.pod=false;enemy.speed=enemy.baseSpeed*enemy.slowMultiplier;enemy.health=enemy.maxHealth=ENEMIES.crawler.maxHealth*(this.#balance.health*this.#roomHealthMultiplier);enemy.contactCooldownRemainingMs=450;}
         continue;
       }
       enemy.repositionRemainingMs=Math.max(0,enemy.repositionRemainingMs-timerDelta);
@@ -987,6 +998,7 @@ export class EnemySystem {
     let direction = normalized(player.x - enemy.x, player.y - enemy.y);
 
     if(enemy.rushing){
+      this.#stalkerCorners.delete(enemy);
       const aim=this.#canAttack?.(enemy,player)===false?this.#route?.(enemy,player)??player:player;
       const heading=normalized(aim.x-enemy.x,aim.y-enemy.y);
       enemy.velocityX=heading.x*enemy.speed*1.6;
@@ -1057,7 +1069,36 @@ export class EnemySystem {
     const attackKind=enemy.type==='spitter'?'ranged':'melee';
     const waiting=!enemy.champion&&!this.#permitsAttack(enemy,player,attackKind);
     const sight=(point:EnemyPlayerState)=>this.#canAttack?.({...point,type:enemy.type},player)!==false;
-    if(!enemy.champion&&!sight(enemy)||waiting){
+    const clear = sight(enemy);
+    const cornerEligible = enemy.type==='stalker'&&!waiting&&this.#enemies.size===1;
+    const stationary=(player.vx??0)===0&&(player.vy??0)===0;
+    let corner = this.#stalkerCorners.get(enemy);
+    if(corner&&(!cornerEligible||corner.flank&&!stationary||
+      Math.hypot(player.x-corner.player.x,player.y-corner.player.y)>enemy.radius/2)){
+      this.#stalkerCorners.delete(enemy);
+      corner=undefined;
+    }
+    const followReadyLeg=(leg:EnemyPlayerState,speed:number)=>{
+      enemy.targetX=leg.x;enemy.targetY=leg.y;
+      const heading=normalized(leg.x-enemy.x,leg.y-enemy.y);
+      enemy.velocityX=heading.x*enemy.speed*this.#movement*speed;
+      enemy.velocityY=heading.y*enemy.speed*this.#movement*speed;
+    };
+    if(corner?.rounding){
+      const prior=corner.leg;
+      const destination=corner.flank&&enemy.attackSlot&&engagementGoal?engagementGoal:player;
+      const leg=prior&&Math.hypot(prior.x-enemy.x,prior.y-enemy.y)>4&&this.#movementAllowed(enemy,prior.x,prior.y)
+        ? prior
+        : this.#movementAllowed(enemy,destination.x,destination.y) ? destination : this.#route?.(enemy,destination);
+      if(leg&&Math.hypot(leg.x-enemy.x,leg.y-enemy.y)>1&&this.#movementAllowed(enemy,leg.x,leg.y)){
+        corner.leg={x:leg.x,y:leg.y};
+        followReadyLeg(leg,1);
+        return;
+      }
+      this.#stalkerCorners.delete(enemy);
+      corner=undefined;
+    }
+    if(!enemy.champion&&!clear||waiting){
       const radius=enemy.type==='spitter'?SPITTER_MIN_RANGE+enemy.radius:enemy.champion==='matron'?240:
         MELEE_ATTACKS[enemy.type].engageRange+enemy.radius+(player.radius??DEFAULT_PLAYER_RADIUS);
       const bearing=Math.atan2(enemy.y-player.y,enemy.x-player.x);
@@ -1099,10 +1140,23 @@ export class EnemySystem {
         : {x:player.x+Math.cos(angle)*readyRadius,y:player.y+Math.sin(angle)*readyRadius};
       const route=this.#readyRoute(enemy,player,ring,readyRadius,sight);
       if(route){
-        enemy.targetX=route.x;enemy.targetY=route.y;
-        const heading=normalized(route.x-enemy.x,route.y-enemy.y);
-        enemy.velocityX=heading.x*enemy.speed*this.#movement*speed;
-        enemy.velocityY=heading.y*enemy.speed*this.#movement*speed;
+        if(cornerEligible){
+          // Re-entering the obstructed branch near the same spot means the
+          // ordinary flank is undoing the ready route at a point-sight edge.
+          if(!corner||corner.flank||Math.hypot(enemy.x-corner.origin.x,enemy.y-corner.origin.y)>enemy.radius/2){
+            corner={player:{x:player.x,y:player.y},origin:{x:enemy.x,y:enemy.y},decision:enemy.decisionVersion,returns:0};
+            this.#stalkerCorners.set(enemy,corner);
+          }else{
+            if(enemy.decisionVersion===corner.decision+2)corner.returns++;
+            else corner.returns=0;
+            corner.decision=enemy.decisionVersion;
+            if(corner.returns>=6&&this.#movementAllowed(enemy,route.x,route.y)){
+              corner.leg=route;
+              corner.rounding=true;
+            }
+          }
+        }
+        followReadyLeg(route,speed);
         return;
       }
     }
@@ -1134,6 +1188,34 @@ export class EnemySystem {
       if(route&&Math.hypot(route.x-enemy.x,route.y-enemy.y)<1)route=null;
     }
     if(route){targetX=route.x;targetY=route.y;direction=normalized(targetX-enemy.x,targetY-enemy.y);}
+
+    if(cornerEligible&&clear&&(!corner||corner.flank||enemy.decisionVersion>corner.decision+2)&&
+      stationary){
+      const leg={x:targetX,y:targetY};
+      const near=(a:EnemyPlayerState,b:EnemyPlayerState,distance:number)=>
+        Math.hypot(a.x-b.x,a.y-b.y)<=distance;
+      if(!corner?.flank||corner.decision!==enemy.decisionVersion-1||
+        !near(enemy,corner.origin,enemy.radius/2)){
+        this.#stalkerCorners.set(enemy,{
+          player:{x:player.x,y:player.y},origin:{x:enemy.x,y:enemy.y},
+          decision:enemy.decisionVersion,returns:0,flank:{last:leg,previous:leg},
+        });
+      }else{
+        const {last,previous}=corner.flank;
+        // A visible flank can toggle between two body-clear goals while its
+        // origin barely moves. Commit one leg before asking navigation again.
+        const reverses=(leg.x-enemy.x)*(last.x-enemy.x)+(leg.y-enemy.y)*(last.y-enemy.y)<0;
+        corner.returns=reverses&&near(leg,previous,enemy.radius/4)?corner.returns+1:0;
+        corner.flank={last:leg,previous:last};
+        corner.decision=enemy.decisionVersion;
+        if(corner.returns>=6&&this.#movementAllowed(enemy,leg.x,leg.y)){
+          corner.leg=leg;
+          corner.rounding=true;
+        }
+      }
+    }else if(corner?.flank){
+      this.#stalkerCorners.delete(enemy);
+    }
 
     enemy.targetX = clamp(targetX, 0, WORLD_WIDTH);
     enemy.targetY = clamp(targetY, 0, WORLD_HEIGHT);
@@ -1527,8 +1609,28 @@ export class EnemySystem {
     const pressureAvailable=melee.heavy?this.#heavyMeleeActive<1:this.#smallMeleeActive<this.#windups;
     const crawlerSlots=enemy.type!=='crawler'||this.#smallMeleeActive<this.#crawlerBiteCap||
       this.#crawlerBiters()<this.#crawlerBiteCap;
+    const corner=this.#stalkerCorners.get(enemy);
+    const contact=enemy.radius+playerRadius;
+    if(corner?.rounding&&corner.flank&&!enemy.attackSlot&&this.#enemies.size===1&&
+      (player.vx??0)===0&&(player.vy??0)===0&&
+      Math.hypot(player.x-corner.player.x,player.y-corner.player.y)<=enemy.radius/2&&
+      distance>0&&distance<=contact+2&&this.#canAttack?.(enemy,player)!==false){
+      // A marine-sized recess can leave no legal exit ray at all. In that case
+      // the default exit wedge must not exclude the only body-clear contact.
+      const angle=Math.atan2(enemy.y-player.y,enemy.x-player.x);
+      const radius=contact+.25;
+      const berthX=player.x+Math.cos(angle)*radius,berthY=player.y+Math.sin(angle)*radius;
+      if(this.#movementAllowed(enemy,berthX,berthY)&&!Array.from({length:16},(_,i)=>i).some(i=>{
+        const ray=(player.angle??0)+i*Math.PI/8;
+        return this.#movementAllowed(enemy,player.x+Math.cos(ray)*110,player.y+Math.sin(ray)*110,
+          player.x,player.y,playerRadius);
+      })){
+        enemy.attackSlot=Object.freeze({angle,radius});
+      }
+    }
     if(distance<=melee.engageRange*(enemy.champion?BOSS_BODIES[enemy.champion].rankScale:1)+(enemy.champion?0:enemy.radius-ENEMIES[enemy.type].radius)+playerRadius&&enemy.attackSlot&&enemy.chargeMs===0&&enemy.contactCooldownRemainingMs===0&&this.#meleeStartGapMs===0&&pressureAvailable&&crawlerSlots&&this.#canAttack?.(enemy,player)!==false&&this.#permitsAttack(enemy,player,'melee',true)){
       enemy.commitmentDeniedAt=undefined;
+      this.#stalkerCorners.delete(enemy);
       enemy.meleePhase='windup';enemy.meleeProgress=0;enemy.meleeFacingLocked=false;
       this.#aimMelee(enemy,player,true);
       enemy.meleeDurationMs=enemy.meleeRemainingMs=this.#meleeWindup(enemy);

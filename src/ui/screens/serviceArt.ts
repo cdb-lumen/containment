@@ -2,12 +2,12 @@ import type {ServiceId} from '../../game/roguelike/economy';
 import {studioImage} from '../studioArt';
 import '../styles/requisition.css';
 
-type StudioService = Exclude<ServiceId, 'route-ammo' | 'rig-return'>;
+type StudioService = Exclude<ServiceId, 'route-ammo' | 'rig-return' | 'final-fitting'>;
 
 /** Route ammunition shares the ammo crate render; a rig return reads as an upgrade bench. */
 function studioSubject(service: ServiceId): StudioService {
   if (service === 'route-ammo') return 'ammo';
-  if (service === 'rig-return') return 'upgrade';
+  if (service === 'rig-return' || service === 'final-fitting') return 'upgrade';
   return service;
 }
 

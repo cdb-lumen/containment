@@ -166,7 +166,7 @@
 /* ---------- Free rig-return pair: "Free · choose one" ---------- */
 #overlay .supply-doctrine {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(var(--supply-options, 1), minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 16px;
   padding: 12px;
@@ -177,7 +177,7 @@
 #overlay .supply-doctrine h3 { grid-column: 1 / -1; margin: 0 0 2px; color: var(--recovery); }
 #overlay .supply-doctrine-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(90px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   align-content: center;
   gap: 4px 10px;
@@ -193,19 +193,15 @@
 #overlay .supply-doctrine-option:enabled:hover { background: var(--surface-raised); border-color: color-mix(in srgb, var(--recovery) 55%, transparent); }
 #overlay .supply-doctrine-option strong { color: var(--text-strong); font-size: var(--text-lg); font-weight: 600; line-height: 1.2; }
 #overlay .supply-doctrine-option > span:not(.supply-transformation) { color: var(--muted); font-size: var(--text-sm); line-height: 1.35; }
-#overlay .supply-doctrine-option .supply-transformation { grid-area: 1 / 2 / span 2; }
-#overlay .supply-original {
+#overlay .supply-doctrine-option .supply-comparison {
+  grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
-  gap: 4px 6px;
-  color: var(--muted);
+  gap: 6px;
   text-align: center;
 }
-#overlay .supply-original > small { grid-column: 1 / -1; color: var(--subtle); font-size: var(--text-2xs); font-weight: 600; letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; }
 #overlay .supply-transformation small { display: block; color: var(--muted); font-size: var(--text-xs); }
-#overlay .supply-doctrine-option .supply-transformation small::before { content: '→'; margin-right: 5px; color: var(--recovery); font-weight: 600; }
-#overlay .supply-doctrine-option:nth-child(2) .supply-transformation small::before { content: '←'; }
+#overlay .supply-comparison .supply-transformation:last-child small::before { content: '→'; margin-right: 5px; color: var(--recovery); font-weight: 600; }
 #overlay .supply-transformation .ability-vignette { display: block; width: 100%; height: 43px; margin: 2px 0 0; color: var(--recovery); }
 
 /* While the free pair is pending, paid stock collapses to a one-line summary. */

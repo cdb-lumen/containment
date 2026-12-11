@@ -16,7 +16,9 @@ export type AbilityId =
   | 'ram' | 'seismic-slam' | 'bulwark' | 'railbreaker'
   | 'frost-trail' | 'cryo-nova' | 'glacier' | 'whiteout'
   | 'afterburn' | 'flashfire' | 'napalm-charge' | 'meltdown'
-  | 'static-step' | 'overload' | 'tesla-pylon' | 'overclock';
+  | 'static-step' | 'overload' | 'tesla-pylon' | 'overclock'
+  /** Division Protocol: the marine's built-in, payload-free dash. Not owned by any Division. */
+  | 'evade';
 
 /** Drives color/VFX/SFX language. See the color meaning table in 00-VISION.md §3. */
 export type AbilityElement = 'kinetic' | 'cryo' | 'pyro' | 'arc';
@@ -57,6 +59,8 @@ export type AbilityDefinition = Readonly<{
   range: number;
   /** Headline numbers for UI stat lines; the simulation is the source of truth for actual values. */
   stats: readonly Readonly<{ label: string; value: string }>[];
+  /** Division Protocol: built-in kit piece that belongs to no Division (`rig` is only a presentation fallback). */
+  neutral?: true;
 }>;
 
 export type RigDefinition = Readonly<{
@@ -72,11 +76,14 @@ export type RigDefinition = Readonly<{
 }>;
 
 /** Why a press did nothing. UI/audio use this for "denied" feedback. */
-export type AbilityDenial = 'cooldown' | 'casting' | 'no-charge' | 'blocked' | 'no-rig';
+/** `empty`: the slot holds no ability yet (Division Protocol kits fill slot by slot). */
+export type AbilityDenial = 'cooldown' | 'casting' | 'no-charge' | 'blocked' | 'no-rig' | 'empty';
 
 export type AbilitySlotSnapshot = Readonly<{
   slot: AbilitySlot;
   id: AbilityId;
+  /** Division that owns this ability; null for a neutral built-in (Thruster Evade). Use this for colour, never `AbilitiesSnapshot.rig`. */
+  division: RigId | null;
   /** True when a press right now would start the ability. */
   ready: boolean;
   charges: number;
@@ -152,8 +159,14 @@ export type AbilityLinkSnapshot = Readonly<{
 }>;
 
 export type AbilitiesSnapshot = Readonly<{
+  /**
+   * Dominant Division of the build, as computed by `dominantDivision(build)` in roguelike/divisions.ts.
+   * Null until a Division Core is held. Presentation only (marine accent, backpack, default tint).
+   * Kits are mixed, so never use it to find a slot's ability: read `slots[slot].id`.
+   */
   rig: RigId | null;
-  slots: Readonly<Record<AbilitySlot, AbilitySlotSnapshot>> | null;
+  /** Per-slot state; a slot is null while it holds no ability. The whole record is null only outside a run. */
+  slots: Readonly<Record<AbilitySlot, AbilitySlotSnapshot | null>> | null;
   overdrive: OverdriveSnapshot;
   /** True during dash i-frames or other ability-granted immunity. */
   invulnerable: boolean;

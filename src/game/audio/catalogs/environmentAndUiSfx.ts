@@ -127,6 +127,11 @@ function route(cue: UiCue, level: number, priority = 75, interval = 0.07): UiSfx
   return { clipId: 'ui-' + cue, level, priority, interval };
 }
 
+/** A cue that plays another cue's recorded take at its own level and cadence. */
+function reuse(source: UiCue, level: number, priority = 75, interval = 0.07): UiSfxRoute {
+  return { clipId: 'ui-' + source, level, priority, interval };
+}
+
 export const UI_SFX_MAP: Readonly<Record<UiCue, UiSfxRoute>> = {
   hover: route('hover', 0.40, 75, 0.09),
   select: route('select', 0.65),
@@ -136,6 +141,14 @@ export const UI_SFX_MAP: Readonly<Record<UiCue, UiSfxRoute>> = {
   tab: route('tab', 0.55),
   toggle: route('toggle', 0.62),
   slider: route('slider', 0.38, 75, 0.045),
+  // Division Protocol reward cues share recorded takes until dedicated ones are generated.
+  'rarity-enhanced': reuse('select', 0.6, 90, 0.25),
+  'rarity-prototype': reuse('ability-ready', 0.74, 90, 0.25),
+  'rarity-experimental': reuse('overdrive-ready', 0.88, 95, 0.35),
+  'capstone-reveal': reuse('checkpoint', 0.8, 95, 0.35),
+  'signal-select': reuse('confirm', 0.72, 90, 0.25),
+  'overclock-acquired': reuse('purchase', 0.8, 90, 0.25),
+  'slot-empty': reuse('denied', 0.34, 75, 0.15),
   'draft-reveal': route('draft-reveal', 0.78, 95, 0.45),
   'boon-acquired': route('boon-acquired', 0.82, 95, 0.45),
   'rig-equip': route('rig-equip', 0.86, 95, 0.45),

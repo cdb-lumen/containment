@@ -1,3 +1,4 @@
+import {formatDamage} from '../../game/formatDamage';
 import {exchangeEnemy, exchangeMarine} from './exchangeGlyphs';
 import {ENEMY_ATTACK_SHAPES} from '../../game/enemies/attackShapes';
 import {WEAPONS} from '../../game/combat/catalog';
@@ -46,7 +47,7 @@ export function incomingDamageReport(game: DepthGame, stats: RunStatsSnapshot, a
     : repair?.offer === 'infirmary' ? 'Chose Exposed workshop'
     : repair?.offer === 'locker' ? 'Chose Early salvage' : 'Passed repair';
   const arrival = trace && earlier
-    ? `<p>Entered at ${Math.round(trace.entrySuit)} suit · ${escapeHtml(ROOM_TEMPLATES[earlier.templateId].name)} cost ${Math.round(trace.total)}, mostly ${escapeHtml(incomingDamageLabel(trace.leadingHit))}.</p>` : '';
+    ? `<p>Entered at ${Math.round(trace.entrySuit)} suit · ${escapeHtml(ROOM_TEMPLATES[earlier.templateId].name)} cost ${escapeHtml(formatDamage(trace.total))}, mostly ${escapeHtml(incomingDamageLabel(trace.leadingHit))}.</p>` : '';
   const decision = repair && repairRoom
     ? `<p><strong>${escapeHtml(repairOffer!)}</strong> · ${escapeHtml(ROOM_TEMPLATES[repairRoom.templateId].name)}<br>${repairChoice} (${repair.choice === 'took' ? `+${Math.round(repair.hp)} HP` : `${Math.round(repair.hp)} HP forgone`})</p>` : '';
   const exchange = lastExchangeDiagram(game);
@@ -62,7 +63,7 @@ export function incomingDamageReport(game: DepthGame, stats: RunStatsSnapshot, a
     sources.set(label, (sources.get(label) ?? 0) + receipt.amount);
   }
   const grouped = [...sources].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
-  const format = (amount: number) => Math.round(amount).toLocaleString('en-US');
+  const format = (amount: number) => escapeHtml(formatDamage(amount));
   const fatalLabel = incomingDamageLabel(last);
   const leading = grouped[0];
   const roomDominates = leading && leading[1] > last.amount && leading[1] > total / 2;
@@ -102,7 +103,7 @@ function attackGuide(receipt: RunStatsSnapshot['lastDamage']): LastExchange {
 export function lastExchangeDiagram(game: DepthGame): string {
   const receipt = game.stats.lastDamage;
   if (!receipt || receipt.source === 'scripted' || receipt.source === 'unknown') {
-    return `<div class="exchange-facts"><h3>Recorded damage</h3><p>${receipt ? `${escapeHtml(incomingDamageLabel(receipt))} · ${Math.round(receipt.amount)} dmg` : 'No damage receipt available.'}</p><p>Attack position unavailable.</p></div>`;
+    return `<div class="exchange-facts"><h3>Recorded damage</h3><p>${receipt ? `${escapeHtml(incomingDamageLabel(receipt))} · ${escapeHtml(formatDamage(receipt.amount))} dmg` : 'No damage receipt available.'}</p><p>Attack position unavailable.</p></div>`;
   }
   const recorded = !!game.deathExchange?.fatal;
   const exchange = recorded ? game.deathExchange! : attackGuide(game.stats.lastDamage);

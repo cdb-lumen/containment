@@ -1,4 +1,5 @@
 import {icon} from '../../src/ui/icons';
+import {AcidPoolMaterial} from '../../src/render/acidPool';
 import {groundIndicatorMaterial} from '../../src/render/vfx/GroundIndicatorMaterial';
 import * as T from 'three';
 import type {DepthRenderer} from '../../src/render/DepthRenderer';
@@ -10,21 +11,29 @@ import {MELEE_ATTACKS} from '../../src/game/enemies/meleeAttacks';
 import {marine} from '../../src/render/models';
 import {loadPickupModels,pickupModel} from '../../src/render/PickupModels';
 import {weaponModel} from '../../src/render/weapons';
+import {acquireOriginalShipKit,type OriginalKitPack} from '../../src/render/world/OriginalShipKitAssets';
 import {acquireRoomKit, KIT_URLS} from '../../src/render/world/RoomKitAssets';
 import {registerGeometry, GEOMETRY_CLASSES} from '../../src/render/post/GeometryBuffer';
 import {disposeModel} from '../../src/render/meshParts';
 import {retireRoomModels} from '../../src/render/RoomModelCache';
+import {cineActorEdge,cineSupply,type CineSupply,renderCineRoom,cineReflection,cineRoomFinishes,cineFitSubject,cineCamera,cineLights,cineSet,cineGrade,glowDecal,type Cine} from './studio/cinematic';
 
-type Mark = {x?:number; z?:number; aim?:number; y?:number; scale?:number; shadow?:number};
+type Mark = {x?:number; z?:number; aim?:number; y?:number; scale?:number; shadow?:number;
+  /** Key-art plate this subject belongs to (`cine.plate`); default 'background'. */
+  layer?:string};
 type Subject = Mark & (
-  {kind:'marine'; rig:RigId; weapon:WeaponId; pose?:string; frame?:number; reload?:number; ghost?:boolean}
-  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'idle'|'walk'|'attack'|'melee'|'windup'|'spit'|'ram-load'|'charge'|'stun'|'hit'|'frozen'; frame?:number; settleFrames?:number}
+  {kind:'marine'; rig:RigId; weapon:WeaponId; pose?:string; frame?:number; reload?:number; ghost?:boolean;
+    /** Key-art options: aim pitch in radians, the authored portrait clip, and seconds of idle before the still. */
+    aimPitch?:number; portraitClip?:boolean; settle?:number}
+  | {kind:'enemy'; family:StandardEnemyId|'queen'; elite?:boolean; champion?:'warden'|'matron'; pose?:'idle'|'walk'|'attack'|'melee'|'windup'|'spit'|'ram-load'|'charge'|'stun'|'hit'|'frozen'; frame?:number; settleFrames?:number; burning?:boolean; poisoned?:boolean; shocked?:boolean}
   | {kind:'pod'; swollen?:boolean; hatchRemainingMs?:number}
+  | {kind:'acid-pool'; radius:number}
   | {kind:'ordnance'; weapon:'plasma'|'rocket'|'acid'; from:[number,number,number]}
-  | {kind:'supply'; id:string}
+  | {kind:'supply'; id:string; finish?:CineSupply}
   | {kind:'pickup'; id:'health'|'armor'|'ammo'|'grenade'|'credits'}
   | {kind:'weapon'; id:WeaponId}
   | {kind:'prop'; kit:keyof typeof KIT_URLS; name:string; tint?:number; glow?:number}
+  | {kind:'room-piece'; pack:OriginalKitPack; name:string; emissiveGain?:number}
   | {kind:'glyph'; name:string; color:number}
   | {kind:'ring'; color:number; radius:number}
   | {kind:'light'; color:number; intensity:number; distance:number}
@@ -38,9 +47,16 @@ export type StudioShot = {
   deployables?:AbilitiesSnapshot['deployables']; zones?:AbilitiesSnapshot['zones']; links?:AbilitiesSnapshot['links'];
   extraEffects?:{x:number;z:number;event:AbilityEvent}[];
   boonEffects?:GameEffect[];
+  /** Breach set dressing uses the same upward flame flow as live fuel pools. */
+  flames?:{x:number; y:number; z:number; height:number; width:number; lean:number}[];
+  /** Opt-in cinematic card renderer (scripts/nextgen/studio/cinematic.ts). */
+  cine?:Cine;
 };
 
-export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:StudioShot) {
+export async function shootStudio(owner:DepthRenderer, game:DepthGame, input:StudioShot) {
+  const cine=input.cine, supersample=cine?.ss??1;
+  // Cinematic cards render supersampled; studio.mjs downsizes to the planned size.
+  const shot:StudioShot={...input,width:input.width*supersample,height:input.height*supersample};
   if(shot.exportCarry){
     const subject=shot.subjects[0];
     if(subject.kind!=='marine')throw Error('A carry study needs a marine');
@@ -80,16 +96,18 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
   stage.position.set(originX,0,originZ);
   const center=new T.Vector3(...(shot.focus??[0,.6,0])).add(stage.position);
   const aspect=shot.width/shot.height;
-  const camera=new T.OrthographicCamera(-shot.span*aspect/2,shot.span*aspect/2,shot.span/2,-shot.span/2,.05,150);
+  const ortho=new T.OrthographicCamera(-shot.span*aspect/2,shot.span*aspect/2,shot.span/2,-shot.span/2,.05,150);
+  const camera:T.OrthographicCamera|T.PerspectiveCamera=cine?cineCamera(cine,stage.position,aspect):ortho;
   const direction=shot.cameraDirection?new T.Vector3(...shot.cameraDirection).normalize():shot.view==='gameplay'
     ? new T.Vector3(0,1,.72).normalize()
     : new T.Vector3(4,3.2,6).normalize();
-  camera.position.copy(center).addScaledVector(direction,12);
-  camera.lookAt(center); camera.updateMatrixWorld();
+  ortho.position.copy(center).addScaledVector(direction,12);
+  ortho.lookAt(center); ortho.updateMatrixWorld();
   const key=new T.DirectionalLight(shot.framePortrait?0xffead4:0xd9e8ff,shot.framePortrait?3.0:2.3),rim=new T.DirectionalLight(shot.rimColor??0xa5e6ec,shot.framePortrait?1.4:1.9);
   key.position.set(...(shot.key??[-3,7,4]));
   rim.position.set(...(shot.rim??[4,2,-5]));
-  if(shot.card && !shot.roomLighting){
+  if(cine?.lights)disposable.push(cineLights(cine.lights,stage));
+  else if(shot.card && !shot.roomLighting){
     stage.add(key,key.target,rim,rim.target,new T.HemisphereLight(0x788d9c,0x29303a,1.55));
     key.position.add(stage.position);key.target.position.copy(stage.position);
     rim.position.add(stage.position);rim.target.position.copy(stage.position);
@@ -108,10 +126,12 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
   }
   let firstSubject:T.Object3D|undefined;
   let lessonCover:T.Object3D|undefined;
+  // Key-art plates: which plate each stage object belongs to (only read when cine.plate is set).
+  const plateOf=new Map<T.Object3D,string>();
   try {
-    if(shot.card){
-      post.setOptions({...postOptions,inkOutlines:'full',stylizedShading:true,
-        resolutionScale:1,adaptiveResolution:false,bloom:false,lensEffects:false,distortion:false,atmosphere:false},postTier);
+    if(shot.card||cine){
+      post.setOptions({...postOptions,inkOutlines:cine?.ink??'full',stylizedShading:true,
+        resolutionScale:1,adaptiveResolution:false,bloom:cine?.postBloom??false,lensEffects:false,distortion:false,atmosphere:cine?.atmosphere??false},postTier);
       post.setStyleStrength('bold');
       // The 2× card is already supersampled by the interface's downsampling.
       post.diagnosticFinalAA=false;
@@ -125,14 +145,15 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           const actor=marine();
           actor.setRig?.(subject.rig); actor.equip?.(subject.weapon);
           if(shot.framePortrait)actor.setAimPitch?.(-.30);
+          if(subject.aimPitch!==undefined)actor.setAimPitch?.(subject.aimPitch);
           actor.setMotionSeed?.(1729); actor.setMotionOptions?.(1,true);
           const walking=subject.pose==='walk', firing=subject.pose==='fire';
           const aim=subject.aim??.9;
-          for(let tick=0;tick<30;tick++){
+          for(let tick=0;tick<(subject.settle===undefined?30:Math.round(subject.settle*60));tick++){
             actor.setAction?.(walking||firing?'':subject.pose??'',subject.frame??.55);
             actor.animate(tick/60,walking?1:0,aim,firing&&tick===26?1:0,subject.reload??0);
           }
-          if(shot.framePortrait)actor.posePortrait?.();
+          if(shot.framePortrait||subject.portraitClip)actor.posePortrait?.();
           actor.syncWeaponPose?.();
           root=actor.root;
           if(subject.ghost)root.traverse(object=>{
@@ -177,7 +198,9 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           if(subject.pose==='charge')actor.setBossState?.(0,0,250);
           if(subject.pose==='stun')actor.setBossState?.(650,0,0);
           if(subject.pose==='hit')actor.hit?.(.85,subject.aim??-2,true);
-          if(subject.pose==='frozen')actor.setAffliction?.({chilled:true,frozen:true,burning:false,poisoned:false,shocked:false});
+          if(subject.pose==='frozen'||subject.burning||subject.poisoned||subject.shocked){
+            actor.setAffliction?.({chilled:subject.pose==='frozen',frozen:subject.pose==='frozen',burning:!!subject.burning,poisoned:!!subject.poisoned,shocked:!!subject.shocked});
+          }
           for(let tick=0;tick<18;tick++)actor.animate((lead+tick)/60,subject.pose==='walk'?1:0,subject.aim??-2);
           if(shot.breachLight)actor.setStageLight?.(.58);
           root=actor.root; disposable.push(()=>{actor.root.removeFromParent();pool.release(actor);});
@@ -227,19 +250,29 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
               streak(end.clone().multiplyScalar(.16),end.multiplyScalar(1.2),.03,.007,flash);
             }
           }else{
-            const casing=new T.MeshStandardMaterial({color:0xa8b4bf,metalness:.25,roughness:.45});
-            streak(new T.Vector3(),tail.clone().multiplyScalar(.22),.115,.115,casing);
-            streak(tail.clone().multiplyScalar(-.12),new T.Vector3(),.006,.115,casing);
-            streak(tail.clone().multiplyScalar(.22),tail.clone().multiplyScalar(.51),.088,.018,flash);
-            // Break the smoke silhouette into overlapping puffs that widen away from the nozzle.
-            for(let puff=0;puff<8;puff++){
-              const mesh=new T.Mesh(new T.IcosahedronGeometry(.069+puff*.012,1),wake);
-              mesh.position.copy(tail).multiplyScalar(.49+puff*.068);
-              mesh.position.y+=Math.sin(puff*1.8)*.042;
-              group.add(mesh);
-              disposable.push(()=>mesh.geometry.dispose());
+            const dir=tail.clone().normalize();
+            const len=Math.min(.62,Math.max(.34,tail.length()*.25));
+            const orient=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir);
+            const casing=new T.MeshStandardMaterial({color:0xb8c4ce,metalness:.35,roughness:.38});
+            const bandMat=new T.MeshStandardMaterial({color:0xf28b2a,emissive:0xc95a12,emissiveIntensity:.35,roughness:.42});
+            const finMat=new T.MeshStandardMaterial({color:0x36444e,metalness:.4,roughness:.5});
+            streak(new T.Vector3(),dir.clone().multiplyScalar(len*.26),.046,.004,casing);
+            streak(dir.clone().multiplyScalar(len*.26),dir.clone().multiplyScalar(len*.42),.046,.046,bandMat);
+            streak(dir.clone().multiplyScalar(len*.42),dir.clone().multiplyScalar(len*.92),.044,.044,casing);
+            streak(dir.clone().multiplyScalar(len*.92),dir.clone().multiplyScalar(len*1.04),.034,.044,finMat);
+            // Swept tail stabilizer fins at the nozzle collar.
+            for(let f=0;f<4;f++){
+              const fin=new T.Mesh(new T.BoxGeometry(.008,.11,.095),finMat);
+              const q=orient.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),f*Math.PI/2));
+              fin.quaternion.copy(q);
+              const radial=new T.Vector3(Math.cos(f*Math.PI/2),0,Math.sin(f*Math.PI/2)).applyQuaternion(orient).multiplyScalar(.048);
+              fin.position.copy(dir).multiplyScalar(len*.84).add(radial);
+              group.add(fin);
+              disposable.push(()=>fin.geometry.dispose());
             }
-            disposable.push(()=>casing.dispose());
+            // Inner thruster flare cone without bulky outlined smoke spheres.
+            streak(dir.clone().multiplyScalar(len*1.04),dir.clone().multiplyScalar(len*1.58),.012,.040,flash);
+            disposable.push(()=>{casing.dispose();bandMat.dispose();finMat.dispose();});
           }
           root=group;
           disposable.push(()=>{flash.dispose();wake.dispose();});
@@ -267,6 +300,11 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           const source=supplyModels.getObjectByName(subject.id);
           if(!(source instanceof T.Mesh)||!(source.material instanceof T.MeshStandardMaterial))
             throw Error('Missing studio supply '+subject.id);
+          if(subject.finish){
+            const item=cineSupply(source,subject.finish);
+            root=item.root;root.rotation.y=subject.aim??0;disposable.push(item.dispose);
+            break;
+          }
           const mesh=source.clone();
           mesh.material=source.material.clone();
           root=new T.Group();root.add(mesh);
@@ -309,11 +347,32 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           disposable.push(()=>{map.dispose();geometry.dispose();material.dispose();});
           break;
         }
+        case 'acid-pool': {
+          const mat=new AcidPoolMaterial(1);
+          mat.opacity=.88;
+          const pool=new T.Mesh(new T.CircleGeometry(subject.radius,40),mat);
+          pool.rotation.x=-Math.PI/2;pool.position.y=.028;
+          root=pool;disposable.push(()=>{pool.geometry.dispose();mat.dispose();});
+          break;
+        }
         case 'ring': {
           const ring=new T.Mesh(new T.RingGeometry(subject.radius-.035,subject.radius,72),
             new T.MeshStandardMaterial({color:subject.color,emissive:subject.color,emissiveIntensity:1.1,side:T.DoubleSide}));
           ring.geometry.rotateX(-Math.PI/2);
           root=ring;disposable.push(()=>{ring.material.dispose();ring.geometry.dispose();});
+          break;
+        }
+        case 'room-piece': {
+          const kit=await acquireOriginalShipKit(subject.pack,undefined,renderer);
+          disposable.push(()=>retireRoomModels(kit));
+          const source=kit.getObjectByName(subject.name);
+          if(!source)throw Error('Missing room set piece '+subject.name);
+          root=new T.Group();
+          const part=source.clone(true);
+          part.position.set(0,0,0);root.add(part);
+          const bounds=new T.Box3().setFromObject(root,true),center=bounds.getCenter(new T.Vector3());
+          part.position.set(-center.x,-bounds.min.y,-center.z);root.rotation.y=subject.aim??0;
+          part.traverse(node=>{if(node instanceof T.Mesh){node.castShadow=true;node.receiveShadow=true;}});
           break;
         }
         case 'prop': {
@@ -337,29 +396,38 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
       root.position.set(subject.x??0,subject.y??(subject.kind==='pickup'?.1:0),subject.z??0);
       root.scale.multiplyScalar(subject.scale??1);
       if(subject.kind==='prop')root.rotation.y=subject.aim??0;
-      const radius=subject.shadow??(shot.transparent||subject.kind==='ring'||subject.kind==='glyph'||subject.kind==='light'?0:subject.kind==='marine'?.7:subject.kind==='enemy'?.58:.42);
+      const radius=subject.kind==='ring'||subject.kind==='glyph'||subject.kind==='light'||subject.kind==='acid-pool'||shot.transparent?0:subject.shadow??(subject.kind==='marine'?.7:subject.kind==='enemy'?.58:.42);
       if(radius>0){
         const shadow=new T.Mesh(new T.PlaneGeometry(radius*2,radius*1.55),groundIndicatorMaterial('contact',0x000609));
         shadow.rotation.x=-Math.PI/2;shadow.position.set(root.position.x,.012,root.position.z);
-        stage.add(shadow);registerGeometry(shadow);
+        stage.add(shadow);registerGeometry(shadow);plateOf.set(shadow,'background');
         disposable.push(()=>{shadow.material.dispose();shadow.geometry.dispose();});
       }
-      root.visible=true; stage.add(root);firstSubject??=root;
+      root.visible=true; stage.add(root);firstSubject??=root;plateOf.set(root,subject.layer??'background');
       if(shot.lesson==='blocked-shot'&&subject.kind==='prop')lessonCover=root;
       registerGeometry(root,subject.kind==='marine'?GEOMETRY_CLASSES.marine:subject.kind==='enemy'?(shot.card&&(subject.champion||subject.family==='queen')?GEOMETRY_CLASSES.boss:GEOMETRY_CLASSES.enemy):undefined);
+      if(cine?.roomBeauty && ['room-piece','prop','supply'].includes(subject.kind)){
+        disposable.push(cineRoomFinishes(root,(subject.kind==='room-piece'?subject.emissiveGain:undefined)??cine.roomBeauty.emissiveGain??1));
+      }
     }
+    if(cine?.actorEdge && firstSubject)disposable.push(cineActorEdge(firstSubject,stage.position,cine.actorEdge));
     for(const child of original.keys()){
       if(shot.room){
-        if(shot.card&&!shot.roomLighting&&(child===owner['atmosphere'].root||child instanceof T.Light))child.visible=false;
+        const roomLights=cine?.lights?.room??(shot.card&&!shot.roomLighting?'hide':'keep');
+        if(roomLights==='hide'&&(child===owner['atmosphere'].root||child===owner['lighting'].root||child instanceof T.Light))child.visible=false;
         if(child===owner['player'].root||[...owner['actors'].values()].some(actor=>actor.root===child))child.visible=false;}
       else child.visible=false;
     }
+    if(cine?.roomBeauty && shot.room){
+      disposable.push(cineRoomFinishes(owner['world'],cine.roomBeauty.emissiveGain??1));
+    }
     if(shot.card)scene.fog=null;
-    if(!shot.room){
+    if(!shot.room&&!cine?.set){
       scene.background=new T.Color(shot.transparent?0:0x102a31);
       scene.fog=null;
     }
-    if(!shot.transparent&&!shot.room){
+    if(cine?.set)disposable.push(cineSet(cine.set,stage,scene));
+    if(!shot.transparent&&!shot.room&&!cine?.set){
       const floor=new T.Mesh(new T.PlaneGeometry(80,80),new T.MeshStandardMaterial({color:0x102126,roughness:1}));
       floor.rotation.x=-Math.PI/2;floor.position.y=-.035;
       stage.add(floor);registerGeometry(floor,GEOMETRY_CLASSES.floor);
@@ -401,6 +469,12 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         }
         footprint.closePath();
         const groundMark=(shape:T.Shape,color:number,opacity:number)=>{
+          if(cine){
+            // Cinematic lessons: the telegraph is a glowing perspective floor decal.
+            const decal=glowDecal(shape,color,opacity*.55,.05);stage.add(decal);
+            disposable.push(()=>decal.traverse(object=>{if(object instanceof T.Mesh){object.geometry.dispose();(object.material as T.Material).dispose();}}));
+            return decal;
+          }
           const mark=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial({
             color,emissive:color,emissiveIntensity:.48,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,
           }));
@@ -431,6 +505,13 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
       abilities.clear(); abilities.root.visible=true;
       const kit=abilities.kit;
       if(kit){kit.time=0;kit['serial']=0;}
+      if(kit&&cine){
+        // Gameplay caps each batch's screen coverage; a close card lens would cull the hero effect.
+        for(const batch of Object.values(kit.batches) as {maxCoverage:number}[]){
+          const budget=batch.maxCoverage;batch.maxCoverage=Infinity;
+          disposable.push(()=>{batch.maxCoverage=budget;});
+        }
+      }
       for(const receipt of shot.extraEffects??[])abilities.event(target(receipt.event),receipt.x*32+worldX,receipt.z*32+worldY);
       abilities.event(target(effect),(shot.subjects[0]?.x??0)*32+worldX,(shot.subjects[0]?.z??0)*32+worldY);
       const deployables=shot.deployables?.map(d=>({...d,x:d.x+worldX,y:d.y+worldY}))??[];
@@ -440,9 +521,20 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
       for(let tick=0;tick<(shot.effectFrames??10);tick++){
         abilities.update({...snapshot,rig:effect.rig,deployables,zones,links},1/60,true,undefined,firstSubject,camera);
       }
+      if(kit && shot.flames?.length){
+        shot.flames.forEach((f,i)=>{
+          const x=f.x+originX,z=f.z+originZ;
+          kit.flowFlame(x,f.y,z,x+f.lean,f.y+f.height,z+.12,f.width,7+i*13,1);
+          kit.flowFlame(x,f.y,z+.025,x+f.lean*.42,f.y+f.height*.49,z+.145,f.width*.54,29+i*7,.86,true);
+        });
+        kit.batches.flame.end();
+      }
     }
     renderer.setPixelRatio(1); renderer.setSize(shot.width,shot.height,false);
-    if((shot.framePortrait||shot.frameSubject)&&firstSubject){
+    if(cine?.fitSubject && firstSubject && camera instanceof T.PerspectiveCamera){
+      cineFitSubject(camera,firstSubject,cine.fitSubject,shot.width,shot.height);
+    }
+    if((shot.framePortrait||shot.frameSubject)&&firstSubject&&camera instanceof T.OrthographicCamera){
       stage.updateMatrixWorld(true);
       const bounds=new T.Box2(),point=new T.Vector3(),projected=new T.Vector2();
       firstSubject.traverseVisible(object=>{
@@ -460,7 +552,7 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
       camera.bottom=middle.y-frameHeight/2;camera.top=middle.y+frameHeight/2;
       camera.updateProjectionMatrix();
     }
-    if(shot.card&&!shot.room&&!shot.transparent){
+    if(shot.card&&!shot.room&&!shot.transparent&&!cine){
       // A small recess, rails and panel joints keep isolated subjects on a ship deck.
       const deck=new T.Group();
       const deckPlane=new T.Plane(new T.Vector3(0,1,0),.029);
@@ -490,54 +582,179 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
       scene.add(deck);registerGeometry(deck,GEOMETRY_CLASSES.floor);
       disposable.push(()=>{deck.removeFromParent();joint.dispose();lip.dispose();});
     }
+    const plate=cine?.plate, plateMatte=plate!==undefined&&plate!=='background';
+    const plateUndo:(()=>void)[]=[];
+    const restorePlate=()=>{while(plateUndo.length)plateUndo.pop()!();};
+    const litBackground=scene.background;
+    if(plate!==undefined){
+      // Render one plate of the scene: other plates keep casting shadows and lighting
+      // (their meshes draw with a material that writes neither colour nor depth).
+      const ghost=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+      disposable.push(()=>ghost.dispose(),restorePlate);
+      const conceal=(root:T.Object3D)=>root.traverse(node=>{
+        if((node as T.Sprite).isSprite){if(node.visible){node.visible=false;plateUndo.push(()=>{node.visible=true;});}return;}
+        if(!(node instanceof T.Mesh||node instanceof T.Line||node instanceof T.Points))return;
+        const material=node.material;
+        node.material=Array.isArray(material)?material.map(()=>ghost):ghost;
+        plateUndo.push(()=>{node.material=material;});
+      });
+      for(const child of stage.children){
+        if(child.name==='cine-set'){
+          for(const part of child.children)if((part.userData.cinePlate??'background')!==plate)conceal(part);
+        }else if(plateOf.has(child)&&plateOf.get(child)!==plate)conceal(child);
+      }
+      if(shot.room&&plateMatte){
+        // Authored rooms keep several floor/kit batches beside world in the scene.
+        conceal(owner['world']);
+        for(const child of original.keys()){
+          if(child!==owner['world']&&child.visible)child.traverseVisible(node=>{
+            if(node instanceof T.Mesh||node instanceof T.Sprite||node instanceof T.Line||node instanceof T.Points){
+              const mask=node.layers.mask;node.layers.disableAll();
+              plateUndo.push(()=>{node.layers.mask=mask;});
+            }
+          });
+        }
+      }
+      // The matte passes below assume the first pass is over black.
+      if(plateMatte)scene.background=new T.Color(0);
+    }
     post.setCamera(camera); post.setSize(shot.width,shot.height,1);
     const output=document.createElement('canvas');
     output.width=shot.width; output.height=shot.height;
     const ctx=output.getContext('2d',{willReadFrequently:true})!;
-    post.render(0); ctx.drawImage(renderer.domElement,0,0);
-    if(!shot.transparent&&(!shot.room||shot.card&&shot.subjects.some(subject=>subject.kind==='ordnance'))){
+    if(cine)renderer.shadowMap.needsUpdate=true;
+    if(cine?.hide&&abilities.kit)for(const name of cine.hide){
+      const batch=(abilities.kit.batches as Record<string,{mesh:T.Object3D}>)[name];
+      if(batch){const visible=batch.mesh.visible;batch.mesh.visible=false;disposable.push(()=>{batch.mesh.visible=visible;});}
+    }
+    const environmentIntensity=scene.environmentIntensity;
+    if(cine?.environment!==undefined)scene.environmentIntensity=environmentIntensity*cine.environment;
+    disposable.push(()=>{scene.environmentIntensity=environmentIntensity;});
+    if(cine?.roomBeauty?.studioReflection!==undefined){
+      disposable.push(cineReflection(renderer,scene,cine.roomBeauty.studioReflection));
+    }
+    const mood=post['mood'];
+    if(cine?.exposure||cine?.grading)post.setMood({...mood,grade:{...mood.grade,...(cine.exposure?{exposure:cine.exposure}:{}),...cine.grading}});
+    const gameCamera=owner.camera;
+    if(cine){
+      // Soft particles and affliction cards read the owner's camera; borrow it for the card.
+      owner.camera=camera;
+      const afflictions=owner['afflictions'];
+      afflictions.update(stage.children,camera,1.3);afflictions.root.visible=true;
+    }
+    const renderCard=()=>{
+      if(cine?.roomBeauty && camera instanceof T.PerspectiveCamera){
+        renderCineRoom(renderer,scene,camera,shot.width,shot.height,cine.roomBeauty);
+      }else post.render(0);
+    };
+    // A shot-level engine grade is held for every pass of the shot (matte passes included).
+    if(cine?.grading)disposable.push(()=>post.setMood(mood));
+    try{renderCard();}finally{owner.camera=gameCamera;if(cine?.exposure&&!cine?.grading)post.setMood(mood);}
+    ctx.drawImage(renderer.domElement,0,0);
+    if(cine?.grade)cineGrade(ctx,shot.width,shot.height,cine.grade);
+    if(!cine&&!shot.transparent&&(!shot.room||shot.card&&shot.subjects.some(subject=>subject.kind==='ordnance'))){
       const gradient=ctx.createRadialGradient(shot.width*.5,shot.height*.56,shot.height*.16,shot.width*.5,shot.height*.56,shot.width*.63);
       gradient.addColorStop(0,'transparent');gradient.addColorStop(1,'rgba(1,8,12,.69)');
       ctx.fillStyle=gradient;ctx.fillRect(0,0,shot.width,shot.height);
     }
-    // Plasma lights the plate at contact. Project the hot core from the same
-    // endpoints as the studio mesh so the glow follows changes to the crop.
+    // Ordnance trails get emissive plumes/impacts aligned to exact projected warhead endpoints.
     for(const subject of shot.subjects){
-      if(subject.kind!=='ordnance'||subject.weapon!=='plasma')continue;
+      if(subject.kind!=='ordnance')continue;
       const project=(point:T.Vector3)=>{
         point.add(stage.position).project(camera);
         return [(point.x+1)*shot.width/2,(1-point.y)*shot.height/2] as const;
       };
       const [x,y]=project(new T.Vector3(subject.x,subject.y,subject.z));
       const [tx,ty]=project(new T.Vector3(...subject.from));
-      ctx.save();
-      ctx.globalCompositeOperation='screen';
-      ctx.lineCap='round';
-      const wake=ctx.createLinearGradient(tx,ty,x,y);
-      wake.addColorStop(0,'rgba(67,175,255,0)');
-      wake.addColorStop(.5,'rgba(52,169,255,.40)');
-      wake.addColorStop(1,'#c7f7ff');
-      ctx.strokeStyle=wake;
-      ctx.lineWidth=shot.height*.012;
-      ctx.shadowColor='#2d9dff';
-      ctx.shadowBlur=shot.height*.029;
-      ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
-      const radius=shot.height*.096;
-      const impact=ctx.createRadialGradient(x,y,0,x,y,radius);
-      impact.addColorStop(0,'#f1feff');
-      impact.addColorStop(.07,'#a8eeff');
-      impact.addColorStop(.23,'rgba(53,174,255,.58)');
-      impact.addColorStop(1,'rgba(36,134,255,0)');
-      ctx.shadowBlur=0;ctx.fillStyle=impact;
-      ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
-      ctx.restore();
+      if(subject.weapon==='plasma'){
+        ctx.save();
+        ctx.globalCompositeOperation='screen';
+        ctx.lineCap='round';
+        const wake=ctx.createLinearGradient(tx,ty,x,y);
+        wake.addColorStop(0,'rgba(67,175,255,0)');
+        wake.addColorStop(.5,'rgba(52,169,255,.40)');
+        wake.addColorStop(1,'#c7f7ff');
+        ctx.strokeStyle=wake;
+        ctx.lineWidth=shot.height*.012;
+        ctx.shadowColor='#2d9dff';
+        ctx.shadowBlur=shot.height*.029;
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+        const radius=shot.height*.096;
+        const impact=ctx.createRadialGradient(x,y,0,x,y,radius);
+        impact.addColorStop(0,'#f1feff');
+        impact.addColorStop(.07,'#a8eeff');
+        impact.addColorStop(.23,'rgba(53,174,255,.58)');
+        impact.addColorStop(1,'rgba(36,134,255,0)');
+        ctx.shadowBlur=0;ctx.fillStyle=impact;
+        ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+        ctx.restore();
+      }else if(subject.weapon==='rocket'){
+        ctx.save();
+        const len=Math.hypot(tx-x,ty-y)||1, ux=(tx-x)/len, uy=(ty-y)/len;
+        const nozzleX=x+ux*shot.width*.035, nozzleY=y+uy*shot.width*.035;
+        // Soft smoke plume along the back of the wake.
+        const smoke=ctx.createLinearGradient(tx,ty,nozzleX,nozzleY);
+        smoke.addColorStop(0,'rgba(110,128,140,0)');
+        smoke.addColorStop(.45,'rgba(145,160,170,.24)');
+        smoke.addColorStop(1,'rgba(255,155,70,.52)');
+        ctx.strokeStyle=smoke;
+        ctx.lineCap='round';
+        ctx.lineWidth=shot.height*.028;
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(nozzleX,nozzleY);ctx.stroke();
+        // Fiery screen-blended exhaust core at the tail nozzle.
+        ctx.globalCompositeOperation='screen';
+        const jet=ctx.createLinearGradient(nozzleX+ux*shot.width*.09,nozzleY+uy*shot.width*.09,nozzleX,nozzleY);
+        jet.addColorStop(0,'rgba(255,112,28,0)');
+        jet.addColorStop(.6,'rgba(255,168,58,.75)');
+        jet.addColorStop(1,'#fff6d4');
+        ctx.strokeStyle=jet;
+        ctx.shadowColor='#ff7a22';
+        ctx.shadowBlur=shot.height*.024;
+        ctx.lineWidth=shot.height*.014;
+        ctx.beginPath();ctx.moveTo(nozzleX+ux*shot.width*.09,nozzleY+uy*shot.width*.09);ctx.lineTo(nozzleX,nozzleY);ctx.stroke();
+        const r=shot.height*.055;
+        const flare=ctx.createRadialGradient(nozzleX,nozzleY,0,nozzleX,nozzleY,r);
+        flare.addColorStop(0,'rgba(255,246,205,.92)');
+        flare.addColorStop(.35,'rgba(255,146,44,.45)');
+        flare.addColorStop(1,'rgba(255,96,20,0)');
+        ctx.shadowBlur=0;ctx.fillStyle=flare;
+        ctx.fillRect(nozzleX-r,nozzleY-r,r*2,r*2);
+        ctx.restore();
+      }else if(subject.weapon==='acid'){
+        ctx.save();
+        ctx.globalCompositeOperation='screen';
+        ctx.lineCap='round';
+        const jet=ctx.createLinearGradient(tx,ty,x,y);
+        jet.addColorStop(0,'rgba(116,208,42,.08)');
+        jet.addColorStop(.5,'rgba(155,235,58,.45)');
+        jet.addColorStop(1,'#e2ff8f');
+        ctx.strokeStyle=jet;
+        ctx.lineWidth=shot.height*.011;
+        ctx.shadowColor='#96e835';
+        ctx.shadowBlur=shot.height*.022;
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+        const r=shot.height*.072;
+        const splash=ctx.createRadialGradient(x,y,0,x,y,r);
+        splash.addColorStop(0,'rgba(226,255,145,.88)');
+        splash.addColorStop(.35,'rgba(136,222,44,.42)');
+        splash.addColorStop(1,'rgba(88,168,28,0)');
+        ctx.shadowBlur=0;ctx.fillStyle=splash;
+        ctx.fillRect(x-r,y-r,r*2,r*2);
+        ctx.restore();
+      }
     }
-    if(shot.transparent){
+    if(shot.transparent||plateMatte){
+      // Two-matte extraction against dark sunken & mid-gray backdrops preserves opaque dark ink lines,
+      // dark creature shells, soft frost/smoke transmittance, and additive energy glows cleanly.
+      const e0Render=(color:number)=>{
+        scene.background=new T.Color(color);
+        renderCard();ctx.drawImage(renderer.domElement,0,0);
+        return ctx.getImageData(0,0,shot.width,shot.height).data;
+      };
       const foreground=ctx.getImageData(0,0,shot.width,shot.height);
-      if(shot.breachLight||shot.framePortrait){
-        // Two mattes preserve dark hardware, ink and shell interiors.
+      if(shot.framePortrait){
         scene.background=new T.Color(0xffffff);
-        post.render(0);ctx.drawImage(renderer.domElement,0,0);
+        renderCard();ctx.drawImage(renderer.domElement,0,0);
         const white=ctx.getImageData(0,0,shot.width,shot.height).data;
         const backdrop=Math.max(1,white[0]-foreground.data[0]);
         for(let i=0;i<white.length;i+=4){
@@ -545,12 +762,66 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
           foreground.data[i+3]=Math.round(255*alpha);
         }
       }else{
-        stage.visible=false; abilities.root.visible=false;
-        post.render(0); ctx.drawImage(renderer.domElement,0,0);
-        const empty=ctx.getImageData(0,0,shot.width,shot.height).data;
-        for(let i=0;i<empty.length;i+=4){
-          const difference=Math.max(Math.abs(empty[i]-foreground.data[i]),Math.abs(empty[i+1]-foreground.data[i+1]),Math.abs(empty[i+2]-foreground.data[i+2]));
-          foreground.data[i+3]=Math.min(255,Math.max(0,difference-2)*24);
+        const blackFg=foreground.data;
+        const grayFg=e0Render(0x707880);
+        const fxMeshes=shot.boonEffects?.length?effects['meshes']().filter((m:T.Object3D)=>m.visible):[];
+        stage.visible=false;abilities.root.visible=false;
+        for(const m of fxMeshes)m.visible=false;
+        const grayBg=e0Render(0x707880);
+        const blackBg=e0Render(0x000000);
+        for(const m of fxMeshes)m.visible=true;
+        for(let i=0;i<blackFg.length;i+=4){
+          let transSum=0,transCount=0;
+          for(let c=0;c<3;c++){
+            const db=grayBg[i+c]-blackBg[i+c];
+            if(db>24){
+              transSum+=Math.max(0,Math.min(1,(grayFg[i+c]-blackFg[i+c])/db));
+              transCount++;
+            }
+          }
+          const opAlpha=transCount?1-transSum/transCount:1;
+          const glowAlpha=Math.max(
+            Math.max(0,blackFg[i]-blackBg[i])/255,
+            Math.max(0,blackFg[i+1]-blackBg[i+1])/255,
+            Math.max(0,blackFg[i+2]-blackBg[i+2])/255,
+          );
+          const alpha=Math.max(0,Math.min(1,Math.max(opAlpha,glowAlpha>0.03?glowAlpha:0)));
+          blackFg[i+3]=Math.round(alpha*255);
+          if(alpha>0.015){
+            for(let c=0;c<3;c++){
+              const clean=(blackFg[i+c]-(1-alpha)*blackBg[i+c])/alpha;
+              blackFg[i+c]=Math.max(0,Math.min(255,Math.round(clean)));
+            }
+          }else{
+            blackFg[i]=blackFg[i+1]=blackFg[i+2]=blackFg[i+3]=0;
+          }
+        }
+      }
+      if(cine?.litFogMatte&&plate==='fog'){
+        // Find the display-space opacity of the isolated haze against the lit
+        // geometry. Its RGB stays the original fog colour under parallax.
+        restorePlate();stage.visible=true;scene.background=litBackground;
+        const readLit=()=>{
+          renderCard();ctx.drawImage(renderer.domElement,0,0);
+          return ctx.getImageData(0,0,shot.width,shot.height).data;
+        };
+        const full=readLit();
+        const fogParts=stage.getObjectByName('cine-set')?.children.filter(n=>n.userData.cinePlate==='fog'&&n.visible)??[];
+        for(const part of fogParts)part.visible=false;
+        const clear=readLit();
+        for(const part of fogParts)part.visible=true;
+        const rgba=foreground.data;
+        for(let i=0;i<rgba.length;i+=4){
+          if(full[i]===clear[i]&&full[i+1]===clear[i+1]&&full[i+2]===clear[i+2]){
+            rgba[i]=rgba[i+1]=rgba[i+2]=rgba[i+3]=0;continue;
+          }
+          let dot=0,lengthSq=0;
+          for(let c=0;c<3;c++){
+            const direction=rgba[i+c]-clear[i+c];
+            dot+=(full[i+c]-clear[i+c])*direction;
+            lengthSq+=direction*direction;
+          }
+          if(lengthSq)rgba[i+3]=255*Math.max(0,Math.min(1,dot/lengthSq));
         }
       }
       // Lift the studio print's plate whites while retaining the game ink.
@@ -562,20 +833,21 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
         }
       }
       ctx.putImageData(foreground,0,0);
-      if(shot.framePortrait&&firstSubject){
+      if((shot.framePortrait||shot.transparent)&&firstSubject&&!shot.breachLight&&cine?.contactShadow!==false){
         const foot=firstSubject.getWorldPosition(new T.Vector3()).project(camera);
         ctx.save();
         ctx.globalCompositeOperation='destination-over';
         ctx.translate((foot.x*.5+.5)*shot.width,(.5-foot.y*.5)*shot.height);
         ctx.scale(1,.28);
-        const radius=shot.width*.24,shadow=ctx.createRadialGradient(0,0,0,0,0,radius);
-        shadow.addColorStop(0,'rgba(0, 6, 9, .65)');
+        const radius=shot.width*(shot.framePortrait?.24:.18),shadow=ctx.createRadialGradient(0,0,0,0,0,radius);
+        shadow.addColorStop(0,shot.framePortrait?'rgba(0, 6, 9, .65)':'rgba(0, 4, 8, .55)');
         shadow.addColorStop(1,'rgba(0, 6, 9, 0)');
         ctx.fillStyle=shadow;ctx.fillRect(-radius,-radius,radius*2,radius*2);
         ctx.restore();
       }
     }
-    return output.toDataURL(shot.transparent||shot.format==='png'?'image/png':'image/webp',shot.webpQuality??.88);
+    // Always preserve PNG lossless alpha when shot.transparent is true so studio.mjs can encode clean RGBA WebP/PNG.
+    return output.toDataURL(shot.transparent||shot.format==='png'||supersample>1?'image/png':'image/webp',shot.webpQuality??.88);
   } finally {
     abilities.clear();
     if(shot.boonEffects?.length)effects.clear();
@@ -584,7 +856,7 @@ export async function shootStudio(owner:DepthRenderer, game:DepthGame, shot:Stud
     for(const [child,visible] of original)child.visible=visible;
     scene.background=background;scene.fog=fog;
     renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);
-    if(shot.card){
+    if(shot.card||cine){
       post.setOptions(postOptions,postTier);
       post.setStyleStrength(inkStrength);
       post.diagnosticFinalAA=finalAA;
